@@ -10,8 +10,8 @@ const profile: AccountProfile = {
       key: "offices",
       title: "Offices and sites",
       questions: [
-        { key: "branches", text: "Does the company have branches?", type: "YES_NO", detailLabel: "Where are they, and how many?", options: null, answer: "YES", detail: "Chattogram", answeredByName: "Rahim", answeredAt: "2026-09-21T00:00:00.000Z" },
-        { key: "staff", text: "How many people work in the company?", type: "NUMBER", detailLabel: null, options: null, answer: null, detail: null, answeredByName: null, answeredAt: null },
+        { key: "branches", text: "Does the company have branches?", type: "YES_NO", detailLabel: "Where are they, and how many?", options: null, example: null, answer: "YES", detail: "Chattogram", answeredByName: "Rahim", answeredAt: "2026-09-21T00:00:00.000Z" },
+        { key: "staff", text: "How many people work in the company?", type: "NUMBER", detailLabel: null, options: null, example: null, answer: null, detail: null, answeredByName: null, answeredAt: null },
       ],
     },
   ],

@@ -27,9 +27,32 @@ describe("the ready-made questions", () => {
     }
   })
 
+  // Owner, 2026-11-28: the "Common Question" sheet replaced the first list.
+  it("asks the Common Question list first, in order, as text with an example each", () => {
+    const asked = PROFILE_QUESTIONS.filter((x) => !x.old)
+    expect(PROFILE_GROUPS[0].title).toBe("Common Question")
+    expect(PROFILE_QUESTIONS.slice(0, asked.length)).toEqual(asked)
+    expect(asked.map((x) => x.key)).toEqual([
+      "siteCount", "branchCount", "branchLink", "publicApps", "internalApps", "totalUsers",
+      "peakUsers", "ispCount", "bandwidth", "endpoints", "publishedApis", "appServers",
+    ])
+    for (const question of asked) {
+      expect(question.group).toBe("common")
+      expect(question.type).toBe("TEXT")
+      expect(question.example).toBeTruthy()
+    }
+  })
+
+  it("keeps the first list as old questions, so saved answers can still be shown", () => {
+    expect(PROFILE_QUESTIONS.filter((x) => x.old).map((x) => x.key)).toEqual([
+      "branches", "staff", "serverRoom", "decider", "approver", "budgetMonth", "buyMethod",
+      "paymentTerms", "vendors", "supportContract", "upgradePlanned",
+    ])
+  })
+
   // The IT setup questions moved to the Heatmap tab (owner, 2026-10-07).
   it("no longer ask about the IT setup", () => {
-    expect(PROFILE_GROUPS.map((g) => g.title)).toEqual(["Offices and sites", "How they buy", "Current vendors", "Plans"])
+    expect(PROFILE_GROUPS.map((g) => g.title)).toEqual(["Common Question", "Offices and sites", "How they buy", "Current vendors", "Plans"])
     for (const key of ["servers", "switches", "firewall", "wifi", "cctv", "cabling", "internet", "backupLine", "dataBackup", "software"]) {
       expect(QUESTION_BY_KEY.has(key)).toBe(false)
     }
@@ -37,7 +60,7 @@ describe("the ready-made questions", () => {
 
   it("are written without em-dashes", () => {
     for (const question of PROFILE_QUESTIONS) {
-      expect(`${question.text} ${question.detailLabel ?? ""} ${(question.options ?? []).join(" ")}`).not.toContain("—")
+      expect(`${question.text} ${question.detailLabel ?? ""} ${(question.options ?? []).join(" ")} ${question.example ?? ""}`).not.toContain("—")
     }
   })
 })

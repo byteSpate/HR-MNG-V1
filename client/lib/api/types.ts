@@ -3907,6 +3907,7 @@ export interface ProfileQuestionView {
   type: ProfileQuestionType
   detailLabel: string | null
   options: string[] | null
+  example: string | null
   answer: string | null
   detail: string | null
   answeredByName: string | null

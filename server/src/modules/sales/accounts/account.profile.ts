@@ -45,6 +45,7 @@ function viewOf(q: ProfileQuestion, row: AnswerRow | undefined, names: Map<strin
     type: q.type,
     detailLabel: q.detailLabel ?? null,
     options: q.options ? [...q.options] : null,
+    example: q.example ?? null,
     answer: row?.answer ?? null,
     detail: row?.detail ?? null,
     answeredByName: row ? (names.get(row.updatedBy) ?? null) : null,
@@ -62,10 +63,10 @@ async function accountFor(client: Pick<typeof prisma, "salesAccount">, accountId
 }
 
 /**
- * The Company profile: every ready-made question with its answer (or none),
- * and the account's own questions. Anyone who may see the account may read it.
- * The counts are of ready-made questions only, so "12 of 21" never mixes in an
- * account's own extras.
+ * The Company profile: every current question with its answer (or none), any
+ * old question that has a saved answer, and the account's own questions. Anyone
+ * who may see the account may read it. The counts are of current questions
+ * only, so "3 of 12" never mixes in old answers or an account's own extras.
  */
 export async function getAccountProfile(accountId: string, actor: AccessTokenPayload): Promise<AccountProfile> {
   const [, employeeId] = await Promise.all([requireAccountVisible(accountId, actor), employeeIdFor(actor)])
@@ -77,11 +78,13 @@ export async function getAccountProfile(accountId: string, actor: AccessTokenPay
   const names = await namesFor(rows.map((r) => r.updatedBy))
   const byKey = new Map(rows.filter((r) => r.questionKey).map((r) => [r.questionKey!, r]))
 
+  const shown = PROFILE_QUESTIONS.filter((q) => !q.old || byKey.has(q.key))
   const groups = PROFILE_GROUPS.map((group) => ({
     key: group.key,
     title: group.title,
-    questions: PROFILE_QUESTIONS.filter((q) => q.group === group.key).map((q) => viewOf(q, byKey.get(q.key), names)),
-  }))
+    questions: shown.filter((q) => q.group === group.key).map((q) => viewOf(q, byKey.get(q.key), names)),
+  })).filter((group) => group.questions.length > 0)
+  const current = PROFILE_QUESTIONS.filter((q) => !q.old)
   return {
     groups,
     custom: rows
@@ -93,8 +96,8 @@ export async function getAccountProfile(accountId: string, actor: AccessTokenPay
         answeredByName: names.get(r.updatedBy) ?? null,
         answeredAt: r.updatedAt.toISOString(),
       })),
-    answered: groups.reduce((n, g) => n + g.questions.filter((q) => q.answer !== null).length, 0),
-    total: PROFILE_QUESTIONS.length,
+    answered: current.filter((q) => byKey.has(q.key)).length,
+    total: current.length,
     canManage: canManageAccount(
       actor, employeeId, account.ownerEmployeeId, account.assignments.map((a) => a.employeeId),
     ),

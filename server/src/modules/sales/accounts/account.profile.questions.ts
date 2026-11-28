@@ -9,6 +9,10 @@ import { AppError } from "../../../middleware/errorHandler"
  * change its text: answers stay attached because they point at the key.
  * Never reuse a key for a different question.
  *
+ * A question that is no longer asked is marked `old`, not removed (owner,
+ * 2026-11-28). The page shows it, below the current questions, only on an
+ * account that has a saved answer for it.
+ *
  * The IT setup questions moved to the Heatmap tab (owner, 2026-10-07). Their
  * keys (servers, switches, firewall, wifi, cctv, cabling, internet, backupLine,
  * dataBackup, software) are retired: do not reuse them.
@@ -20,6 +24,7 @@ import { AppError } from "../../../middleware/errorHandler"
 export type ProfileQuestionType = "YES_NO" | "TEXT" | "NUMBER" | "CHOICE"
 
 export const PROFILE_GROUPS = [
+  { key: "common", title: "Common Question" },
   { key: "offices", title: "Offices and sites" },
   { key: "buying", title: "How they buy" },
   { key: "vendors", title: "Current vendors" },
@@ -37,6 +42,10 @@ export interface ProfileQuestion {
   detailLabel?: string
   /** Pick list only. */
   options?: readonly string[]
+  /** Shown in the empty box while editing. */
+  example?: string
+  /** No longer asked. Shown only where it has a saved answer. */
+  old?: boolean
 }
 
 const MONTHS = [
@@ -45,21 +54,35 @@ const MONTHS = [
 ] as const
 
 export const PROFILE_QUESTIONS: readonly ProfileQuestion[] = [
+  // Common Question
+  { key: "siteCount", group: "common", type: "TEXT", text: "No. of sites and where the app is hosted", example: "2 sites: 1 DC and 1 DR" },
+  { key: "branchCount", group: "common", type: "TEXT", text: "No. of branches or depots", example: "3" },
+  { key: "branchLink", group: "common", type: "TEXT", text: "Branch connection over the Internet or data connection", example: "Data Connections" },
+  { key: "publicApps", group: "common", type: "TEXT", text: "No. of Internet-facing applications", example: "2" },
+  { key: "internalApps", group: "common", type: "TEXT", text: "No. of internal applications", example: "5" },
+  { key: "totalUsers", group: "common", type: "TEXT", text: "Total users", example: "2000" },
+  { key: "peakUsers", group: "common", type: "TEXT", text: "No. of concurrent users during peak hours", example: "300" },
+  { key: "ispCount", group: "common", type: "TEXT", text: "No. of ISPs (for Internet and for data)", example: "Internet ISP 4 and 2 Data ISP" },
+  { key: "bandwidth", group: "common", type: "TEXT", text: "Amount of Internet/data bandwidth, day one and 3 years growth", example: "500 Mbps to 1 Gbps" },
+  { key: "endpoints", group: "common", type: "TEXT", text: "No. of end point devices", example: "600 Desktop and 300 Laptop" },
+  { key: "publishedApis", group: "common", type: "TEXT", text: "No. of published APIs", example: "10" },
+  { key: "appServers", group: "common", type: "TEXT", text: "No. of servers or VMs for applications/services", example: "30 VM" },
+  // Old questions from here down
   // Offices and sites
-  { key: "branches", group: "offices", type: "YES_NO", text: "Does the company have branches?", detailLabel: "Where are they, and how many?" },
-  { key: "staff", group: "offices", type: "NUMBER", text: "How many people work in the company?" },
-  { key: "serverRoom", group: "offices", type: "YES_NO", text: "Is there a data centre or server room?", detailLabel: "Where is it?" },
+  { old: true, key: "branches", group: "offices", type: "YES_NO", text: "Does the company have branches?", detailLabel: "Where are they, and how many?" },
+  { old: true, key: "staff", group: "offices", type: "NUMBER", text: "How many people work in the company?" },
+  { old: true, key: "serverRoom", group: "offices", type: "YES_NO", text: "Is there a data centre or server room?", detailLabel: "Where is it?" },
   // How they buy
-  { key: "decider", group: "buying", type: "TEXT", text: "Who decides on a purchase?" },
-  { key: "approver", group: "buying", type: "TEXT", text: "Who approves the money?" },
-  { key: "budgetMonth", group: "buying", type: "CHOICE", text: "When does the budget year start?", options: MONTHS },
-  { key: "buyMethod", group: "buying", type: "CHOICE", text: "How does the company buy?", options: ["Tender", "Direct purchase", "Both"] },
-  { key: "paymentTerms", group: "buying", type: "TEXT", text: "What are the usual payment terms?" },
+  { old: true, key: "decider", group: "buying", type: "TEXT", text: "Who decides on a purchase?" },
+  { old: true, key: "approver", group: "buying", type: "TEXT", text: "Who approves the money?" },
+  { old: true, key: "budgetMonth", group: "buying", type: "CHOICE", text: "When does the budget year start?", options: MONTHS },
+  { old: true, key: "buyMethod", group: "buying", type: "CHOICE", text: "How does the company buy?", options: ["Tender", "Direct purchase", "Both"] },
+  { old: true, key: "paymentTerms", group: "buying", type: "TEXT", text: "What are the usual payment terms?" },
   // Current vendors
-  { key: "vendors", group: "vendors", type: "TEXT", text: "Which OEMs or vendors does the company use now?" },
-  { key: "supportContract", group: "vendors", type: "YES_NO", text: "Is a support contract running?", detailLabel: "With whom, and when does it end?" },
+  { old: true, key: "vendors", group: "vendors", type: "TEXT", text: "Which OEMs or vendors does the company use now?" },
+  { old: true, key: "supportContract", group: "vendors", type: "YES_NO", text: "Is a support contract running?", detailLabel: "With whom, and when does it end?" },
   // Plans
-  { key: "upgradePlanned", group: "plans", type: "YES_NO", text: "Is any upgrade or expansion planned?", detailLabel: "What, and when?" },
+  { old: true, key: "upgradePlanned", group: "plans", type: "YES_NO", text: "Is any upgrade or expansion planned?", detailLabel: "What, and when?" },
 ]
 
 export const QUESTION_BY_KEY: Map<string, ProfileQuestion> = new Map(PROFILE_QUESTIONS.map((q) => [q.key, q]))

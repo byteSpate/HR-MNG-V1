@@ -100,6 +100,7 @@ function QuestionField({
       ) : (
         <Input
           aria-labelledby={`${id}-label`}
+          placeholder={q.example ? `Example: ${q.example}` : undefined}
           value={value.answer}
           maxLength={300}
           onChange={(e) => onChange({ answer: e.target.value, detail: "" })}

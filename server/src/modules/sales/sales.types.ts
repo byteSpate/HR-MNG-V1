@@ -675,6 +675,7 @@ export interface ProfileQuestionView {
   detailLabel: string | null
   /** Pick list only. */
   options: string[] | null
+  example: string | null
   answer: string | null
   detail: string | null
   answeredByName: string | null
@@ -698,7 +699,7 @@ export interface CustomAnswerView {
 export interface AccountProfile {
   groups: ProfileGroupView[]
   custom: CustomAnswerView[]
-  /** Ready-made questions with an answer, and how many there are. Own questions are not counted. */
+  /** Current questions with an answer, and how many there are. Old and own questions are not counted. */
   answered: number
   total: number
   /** Whether the viewer may change the profile: the owner, a collaborator, or a Sales Admin. */

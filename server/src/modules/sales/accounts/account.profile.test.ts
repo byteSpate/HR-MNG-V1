@@ -48,17 +48,29 @@ beforeEach(() => {
 })
 
 describe("reading the profile", () => {
-  it("lists every ready-made question in its group, with the answers found and who wrote them", async () => {
-    vi.mocked(prisma.salesAccountAnswer.findMany).mockResolvedValue([row()] as any)
+  it("shows only the current questions on an account with no old answers", async () => {
     const profile = await getAccountProfile(ID, OWNER)
-    expect(profile.total).toBe(PROFILE_QUESTIONS.length)
-    expect(profile.answered).toBe(1)
-    expect(profile.groups[0].title).toBe("Offices and sites")
+    expect(profile.groups.map((g) => g.title)).toEqual(["Common Question"])
+    expect(profile.total).toBe(12)
+    expect(profile.answered).toBe(0)
     expect(profile.groups[0].questions[0]).toMatchObject({
-      key: "branches", type: "YES_NO", answer: "YES", detail: "Chattogram",
+      key: "siteCount", type: "TEXT", example: "2 sites: 1 DC and 1 DR", answer: null, answeredByName: null,
+    })
+  })
+
+  it("shows an old question below, only when it has a saved answer, and does not count it", async () => {
+    vi.mocked(prisma.salesAccountAnswer.findMany).mockResolvedValue([
+      row(), row({ id: "row-2", questionKey: "siteCount", answer: "2", detail: null }),
+    ] as any)
+    const profile = await getAccountProfile(ID, OWNER)
+    expect(profile.groups.map((g) => g.title)).toEqual(["Common Question", "Offices and sites"])
+    expect(profile.groups[1].questions).toHaveLength(1)
+    expect(profile.groups[1].questions[0]).toMatchObject({
+      key: "branches", type: "YES_NO", answer: "YES", detail: "Chattogram", example: null,
       detailLabel: "Where are they, and how many?", answeredByName: "Rahim", answeredAt: "2026-09-21T00:00:00.000Z",
     })
-    expect(profile.groups[0].questions[1]).toMatchObject({ key: "staff", answer: null, answeredByName: null })
+    expect(profile.answered).toBe(1)
+    expect(profile.total).toBe(12)
   })
 
   it("keeps the account's own questions in their own list", async () => {
