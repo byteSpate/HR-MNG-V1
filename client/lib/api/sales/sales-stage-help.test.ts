@@ -20,7 +20,7 @@ test("Networking names are management's, exactly as written", () => {
     "Pending Initial Meeting", "Awareness", "Research and Internal Education",
     "Budget and Timing Determination", "Project Funded and Kicked-Off",
     "Solution - Shared Competitive Position", "Solution - Front Runner",
-    "Recommendation to Fund Purchase", "Decision to Fund Purchase", "PO Received",
+    "Recommendation to Fund Purchase", "Decision to Fund Purchase", "Technical Win",
   ])
 })
 
@@ -44,6 +44,6 @@ import { moveNote } from "./sales-stage-help"
 
 test("moveNote tells the user which stage moved, in one sentence", () => {
   assert.equal(moveNote("sales", "Recommendation to Fund Purchase"), 'Sales stage moved to "Recommendation to Fund Purchase".')
-  assert.equal(moveNote("work", "Commercial Proposal & Negotiation"), 'Work stage moved to "Commercial Proposal & Negotiation".')
+  assert.equal(moveNote("work", "Bid & Submission"), 'Technical Stage moved to "Bid & Submission".')
   assert.equal(moveNote(null, "x"), null)
 })

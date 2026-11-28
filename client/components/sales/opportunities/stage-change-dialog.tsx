@@ -18,15 +18,13 @@ const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold tex
 const QUIET = "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 
 /**
- * The stage change box for a quote stage (owner, 2026-10-13). REQUIRED: the
- * first move into a quote stage needs Quote 1, or "Move without a quote" with
- * a reason (when a Sales Admin allows it). OPTIONAL: a revision stage offers a
- * new quote, or "Skip, just move".
+ * The stage change box for a quote stage (owner, 2026-10-13). The first move
+ * into one needs Quote 1, or "Move without a quote" with a reason (when a Sales
+ * Admin allows it).
  */
 export function StageChangeDialog({
   deal,
   stage,
-  ask,
   canSkipQuote,
   salesStage,
   pairReason,
@@ -35,11 +33,10 @@ export function StageChangeDialog({
 }: {
   deal: OpportunitySummary
   stage: OpportunityStage
-  ask: "REQUIRED" | "OPTIONAL"
   canSkipQuote: boolean
   /** The sales stage to save with this move, when it changes too (spec 2026-11-05). */
   salesStage?: SalesStage | null
-  /** The reason for keeping a work stage and sales stage that do not fit. */
+  /** The reason for keeping a Technical Stage and sales stage that do not fit. */
   pairReason?: string
   onClose: () => void
   onMoved: () => void
@@ -51,7 +48,7 @@ export function StageChangeDialog({
   const [error, setError] = useState<string | null>(null)
 
   const move = useMutation({
-    mutationFn: (extra: Omit<Parameters<typeof changeOpportunityStage>[2], "stage"> | undefined) =>
+    mutationFn: (extra: Omit<Parameters<typeof changeOpportunityStage>[2], "stage">) =>
       changeOpportunityStage(accessToken!, deal.id, { stage, salesStage, pairReason, ...extra }),
     onSuccess: onMoved,
     onError: (err) => setError(toMessage(err)),
@@ -85,12 +82,10 @@ export function StageChangeDialog({
         ) : (
           <>
             <p className={`text-caption leading-relaxed ${TONE.muted}`}>
-              {ask === "REQUIRED"
-                ? "This is a quote stage. Write the price you sent. The Funnel and targets use it."
-                : "Did the price change? Save the new quote. If only the terms changed, just move."}
+              This is a quote stage. Write the price you sent. The Funnel and targets use it.
             </p>
             <QuoteFields draft={draft} onChange={setDraft} idPrefix="stage-quote" />
-            {ask === "REQUIRED" && !canSkipQuote ? (
+            {!canSkipQuote ? (
               <p className={`text-caption ${TONE.muted}`}>A Sales Admin has turned off moving without a quote.</p>
             ) : null}
           </>
@@ -118,14 +113,9 @@ export function StageChangeDialog({
               <Button type="button" variant="ghost" disabled={move.isPending} onClick={onClose} className={QUIET}>
                 Cancel
               </Button>
-              {ask === "REQUIRED" && canSkipQuote ? (
+              {canSkipQuote ? (
                 <Button type="button" variant="ghost" disabled={move.isPending} onClick={() => setSkipping(true)} className={QUIET}>
                   Move without a quote
-                </Button>
-              ) : null}
-              {ask === "OPTIONAL" ? (
-                <Button type="button" variant="ghost" disabled={move.isPending} onClick={() => move.mutate(undefined)} className={QUIET}>
-                  Skip, just move
                 </Button>
               ) : null}
               <Button type="button" disabled={move.isPending} onClick={saveWithQuote} className={PRIMARY}>

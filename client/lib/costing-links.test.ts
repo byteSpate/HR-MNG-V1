@@ -5,7 +5,7 @@ import type { DocumentLinkSummary } from "./api/types"
 import { costingLinks, lockedLine } from "./costing-links"
 
 const link = (o: Partial<DocumentLinkSummary>): DocumentLinkSummary => ({
-  id: "d", opportunityId: "o", name: "Costing v1", url: "https://x.com", stage: "COMMERCIAL_NEGOTIATION",
+  id: "d", opportunityId: "o", name: "Costing v1", url: "https://x.com", stage: "BID_SUBMISSION",
   kind: "COSTING_BOQ", quoteId: null, locked: false, createdBy: "u", createdByName: null,
   createdAt: "2026-10-18T00:00:00.000Z", canRemove: false, ...o,
 })

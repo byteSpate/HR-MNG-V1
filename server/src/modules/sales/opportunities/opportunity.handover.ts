@@ -9,6 +9,7 @@ import { nextOpportunitySerial } from "../sales.serial"
 import { INCLUDE, loadForWrite } from "./opportunity.service"
 import { presentOpportunity } from "./opportunity.present"
 import type { HandOverBody } from "./opportunity.validators"
+import { firstStageFor } from "../sales.stages"
 
 /** Found by name: the app has no other record of who is on the Software team (seed.ts:156). */
 export const SOFTWARE_DEPARTMENT = "Software Development"
@@ -93,7 +94,7 @@ export async function handOverToSoftware(opportunityId: string, body: HandOverBo
       const created = await tx.opportunity.create({
         data: {
           serial, salesAccountId: source.salesAccountId, name, track: "SOFTWARE_DEVELOPMENT",
-          stage: "REQUIREMENT_RECEIVED", status: "ONGOING", stageChangedAt: now, lastActivityAt: now,
+          stage: firstStageFor("SOFTWARE_DEVELOPMENT"), status: "ONGOING", stageChangedAt: now, lastActivityAt: now,
           ownerEmployeeId: owner.id, handedOverFromId: source.id, createdBy: actor.sub,
         },
         include: INCLUDE,

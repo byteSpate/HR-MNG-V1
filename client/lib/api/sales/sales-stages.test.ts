@@ -12,12 +12,12 @@ import {
 // own copy and its own test. A typo in either copy fails against this one.
 const RULES: Record<SalesTrack, [OpportunityStage, number, number][]> = {
   NETWORKING: [
-    ["ASSIGNED_QUALIFIED", 1, 4], ["DISCOVERY_DESIGN", 2, 5], ["TECHNICAL_VALIDATION", 2, 7],
-    ["COMMERCIAL_NEGOTIATION", 5, 9], ["CUSTOMER_PROCUREMENT", 8, 9], ["PO_RECEIVED", 10, 10],
+    ["ON_DECK", 1, 4], ["DISCOVERY_QUALIFICATION", 2, 5], ["SOLUTIONING", 2, 7], ["DEMO_POC", 2, 7],
+    ["BID_SUBMISSION", 5, 9], ["TECHNICAL_WIN", 5, 10], ["TECHNICAL_LOSS", 1, 9],
   ],
   SOFTWARE_DEVELOPMENT: [
-    ["REQUIREMENT_RECEIVED", 1, 4], ["REQUIREMENT_GATHERING", 2, 4], ["BRD_SENT", 2, 7], ["SRS_SENT", 2, 7],
-    ["PROPOSAL_SUBMITTED", 2, 9], ["PROPOSAL_REVISION", 5, 9], ["NEGOTIATION", 5, 9], ["AWAITING_DECISION", 5, 9],
+    ["ON_DECK", 1, 4], ["REQUIREMENT_GATHERING", 2, 4], ["BRD_SRS", 2, 7], ["DEMO_POC", 2, 7],
+    ["PROPOSAL_SUBMISSION", 2, 9], ["TECHNICAL_WIN", 5, 10], ["TECHNICAL_LOSS", 1, 9],
   ],
 }
 
@@ -31,7 +31,7 @@ test("each track has ten sales stages, and the two lists share only the first", 
   assert.equal(SOFTWARE_SALES_STAGES[9], "WORK_ORDER_RECEIVED")
 })
 
-test("the rule table covers every work stage of both tracks", () => {
+test("the rule table covers every Technical Stage of both tracks", () => {
   assert.deepEqual(RULES.NETWORKING.map((r) => r[0]), NETWORKING_STAGES)
   assert.deepEqual(RULES.SOFTWARE_DEVELOPMENT.map((r) => r[0]), SOFTWARE_STAGES)
 })
@@ -48,56 +48,64 @@ for (const track of ["NETWORKING", "SOFTWARE_DEVELOPMENT"] as const) {
 }
 
 test("a sales stage of the other track never fits", () => {
-  assert.equal(fitsPair("NETWORKING", "DISCOVERY_DESIGN", "NEED_UNDERSTOOD"), false)
+  assert.equal(fitsPair("NETWORKING", "SOLUTIONING", "NEED_UNDERSTOOD"), false)
 })
 
 test("nearestSalesStage clamps to the nearest allowed stage", () => {
-  assert.equal(nearestSalesStage("NETWORKING", "CUSTOMER_PROCUREMENT", "AWARENESS"), "RECOMMENDATION_TO_FUND")
-  assert.equal(nearestSalesStage("NETWORKING", "ASSIGNED_QUALIFIED", "DECISION_TO_FUND"), "BUDGET_AND_TIMING_DETERMINATION")
-  assert.equal(nearestSalesStage("NETWORKING", "TECHNICAL_VALIDATION", "AWARENESS"), "AWARENESS")
+  assert.equal(nearestSalesStage("NETWORKING", "BID_SUBMISSION", "AWARENESS"), "PROJECT_FUNDED_AND_KICKED_OFF")
+  assert.equal(nearestSalesStage("NETWORKING", "ON_DECK", "DECISION_TO_FUND"), "BUDGET_AND_TIMING_DETERMINATION")
+  assert.equal(nearestSalesStage("NETWORKING", "DEMO_POC", "AWARENESS"), "AWARENESS")
 })
 
-test("nearestWorkStage picks the allowed work stage closest to the current one, the earlier on a tie", () => {
-  assert.equal(nearestWorkStage("NETWORKING", "DISCOVERY_DESIGN", "DECISION_TO_FUND"), "COMMERCIAL_NEGOTIATION")
-  assert.equal(nearestWorkStage("NETWORKING", "CUSTOMER_PROCUREMENT", "AWARENESS"), "TECHNICAL_VALIDATION")
-  assert.equal(nearestWorkStage("NETWORKING", "TECHNICAL_VALIDATION", "AWARENESS"), "TECHNICAL_VALIDATION")
+test("nearestWorkStage picks the allowed Technical Stage closest to the current one, the earlier on a tie", () => {
+  assert.equal(nearestWorkStage("NETWORKING", "SOLUTIONING", "DECISION_TO_FUND"), "BID_SUBMISSION")
+  assert.equal(nearestWorkStage("NETWORKING", "BID_SUBMISSION", "AWARENESS"), "DEMO_POC")
+  assert.equal(nearestWorkStage("NETWORKING", "DEMO_POC", "AWARENESS"), "DEMO_POC")
+  assert.equal(nearestWorkStage("NETWORKING", "DEMO_POC", "PURCHASE_ORDER_RECEIVED"), "TECHNICAL_WIN")
+})
+
+test("Technical Loss is never picked for the user", () => {
+  // From Technical Win, Technical Loss is the closest stage that allows stage 1.
+  assert.equal(nearestWorkStage("NETWORKING", "TECHNICAL_WIN", "PENDING_INITIAL_MEETING"), "ON_DECK")
 })
 
 test("pickPair: the other stage stays when it still fits", () => {
-  const result = pickPair("NETWORKING", { work: "DISCOVERY_DESIGN", sales: "AWARENESS" }, { work: "TECHNICAL_VALIDATION" })
-  assert.deepEqual(result, { work: "TECHNICAL_VALIDATION", sales: "AWARENESS", moved: null })
+  const result = pickPair("NETWORKING", { work: "SOLUTIONING", sales: "AWARENESS" }, { work: "DEMO_POC" })
+  assert.deepEqual(result, { work: "DEMO_POC", sales: "AWARENESS", moved: null })
 })
 
-test("pickPair: the sales stage moves when the new work stage does not allow it, and says so", () => {
-  const result = pickPair("NETWORKING", { work: "DISCOVERY_DESIGN", sales: "AWARENESS" }, { work: "CUSTOMER_PROCUREMENT" })
-  assert.deepEqual(result, { work: "CUSTOMER_PROCUREMENT", sales: "RECOMMENDATION_TO_FUND", moved: "sales" })
+test("pickPair: the sales stage moves when the new Technical Stage does not allow it, and says so", () => {
+  const result = pickPair("NETWORKING", { work: "SOLUTIONING", sales: "AWARENESS" }, { work: "BID_SUBMISSION" })
+  assert.deepEqual(result, { work: "BID_SUBMISSION", sales: "PROJECT_FUNDED_AND_KICKED_OFF", moved: "sales" })
 })
 
-test("pickPair: the work stage moves when the new sales stage does not fit it, and says so", () => {
-  const result = pickPair("NETWORKING", { work: "DISCOVERY_DESIGN", sales: "AWARENESS" }, { sales: "DECISION_TO_FUND" })
-  assert.deepEqual(result, { work: "COMMERCIAL_NEGOTIATION", sales: "DECISION_TO_FUND", moved: "work" })
+test("pickPair: the Technical Stage moves when the new sales stage does not fit it, and says so", () => {
+  const result = pickPair("NETWORKING", { work: "SOLUTIONING", sales: "AWARENESS" }, { sales: "DECISION_TO_FUND" })
+  assert.deepEqual(result, { work: "BID_SUBMISSION", sales: "DECISION_TO_FUND", moved: "work" })
 })
 
-test("pickPair: an Opportunity with no sales stage keeps none when the work stage moves", () => {
+test("pickPair: an Opportunity with no sales stage keeps none when the Technical Stage moves", () => {
   for (const work of NETWORKING_STAGES) {
-    const result = pickPair("NETWORKING", { work: "ASSIGNED_QUALIFIED", sales: null }, { work })
+    const result = pickPair("NETWORKING", { work: "ON_DECK", sales: null }, { work })
     assert.deepEqual(result, { work, sales: null, moved: null })
   }
 })
 
 test("pickPair: picking a sales stage on an Opportunity with none still works", () => {
-  const result = pickPair("SOFTWARE_DEVELOPMENT", { work: "BRD_SENT", sales: null }, { sales: "NEED_UNDERSTOOD" })
-  assert.deepEqual(result, { work: "BRD_SENT", sales: "NEED_UNDERSTOOD", moved: null })
+  const result = pickPair("SOFTWARE_DEVELOPMENT", { work: "BRD_SRS", sales: null }, { sales: "NEED_UNDERSTOOD" })
+  assert.deepEqual(result, { work: "BRD_SRS", sales: "NEED_UNDERSTOOD", moved: null })
 })
 
-test("nextWorkStage is the next stage of the track, and null at the end", () => {
-  assert.equal(nextWorkStage("SOFTWARE_DEVELOPMENT", "BRD_SENT"), "SRS_SENT")
-  assert.equal(nextWorkStage("NETWORKING", "ASSIGNED_QUALIFIED"), "DISCOVERY_DESIGN")
-  assert.equal(nextWorkStage("NETWORKING", "PO_RECEIVED"), null)
-  assert.equal(nextWorkStage("SOFTWARE_DEVELOPMENT", "AWAITING_DECISION"), null)
+test("nextWorkStage stops at the quote stage: Win and Loss are picked by hand", () => {
+  assert.equal(nextWorkStage("SOFTWARE_DEVELOPMENT", "BRD_SRS"), "DEMO_POC")
+  assert.equal(nextWorkStage("NETWORKING", "ON_DECK"), "DISCOVERY_QUALIFICATION")
+  assert.equal(nextWorkStage("NETWORKING", "DEMO_POC"), "BID_SUBMISSION")
+  assert.equal(nextWorkStage("NETWORKING", "BID_SUBMISSION"), null)
+  assert.equal(nextWorkStage("SOFTWARE_DEVELOPMENT", "TECHNICAL_WIN"), null)
+  assert.equal(nextWorkStage("SOFTWARE_DEVELOPMENT", "TECHNICAL_LOSS"), null)
 })
 
-test("pickPair: picking Not set clears the sales stage and never moves the work stage", () => {
-  const result = pickPair("NETWORKING", { work: "DISCOVERY_DESIGN", sales: "AWARENESS" }, { sales: null })
-  assert.deepEqual(result, { work: "DISCOVERY_DESIGN", sales: null, moved: null })
+test("pickPair: picking Not set clears the sales stage and never moves the Technical Stage", () => {
+  const result = pickPair("NETWORKING", { work: "SOLUTIONING", sales: "AWARENESS" }, { sales: null })
+  assert.deepEqual(result, { work: "SOLUTIONING", sales: null, moved: null })
 })

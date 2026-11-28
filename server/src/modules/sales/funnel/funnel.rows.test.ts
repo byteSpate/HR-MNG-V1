@@ -26,7 +26,7 @@ const deal = (over: Partial<FunnelDealInput> = {}): FunnelDealInput => ({
   offeredOn: day("2026-09-05"),
   amount: "35536.00",
   status: "ONGOING",
-  stage: "COMMERCIAL_NEGOTIATION",
+  stage: "BID_SUBMISSION",
   salesStage: null,
   expectedCloseDate: day("2026-10-15"),
   lostToPartner: null,
@@ -380,7 +380,7 @@ describe("composeFunnel: two totals, both labelled", () => {
 
 describe("quotes, quarter and days on a row (owner, 2026-10-13)", () => {
   const q = (id: string, amount: string, on: string) => ({
-    id, amount, quotedOn: day(on), reference: id === "q-2" ? "BS-Q-0012" : null, note: null, stage: "COMMERCIAL_NEGOTIATION" as const,
+    id, amount, quotedOn: day(on), reference: id === "q-2" ? "BS-Q-0012" : null, note: null, stage: "BID_SUBMISSION" as const,
   })
 
   it("shows the latest quote, every quote, and how many times the quote changed", () => {
@@ -413,9 +413,9 @@ describe("quotes, quarter and days on a row (owner, 2026-10-13)", () => {
 })
 
 describe("composeFunnel: the sales stage", () => {
-  it("carries the customer-side stage next to the work stage", () => {
+  it("carries the customer-side stage next to the Technical Stage", () => {
     const row = grid({ deals: [deal({ salesStage: "SOLUTION_FRONT_RUNNER" })] }).rows[0]
-    expect(row.stage).toBe("COMMERCIAL_NEGOTIATION")
+    expect(row.stage).toBe("BID_SUBMISSION")
     expect(row.salesStage).toBe("SOLUTION_FRONT_RUNNER")
   })
 

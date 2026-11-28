@@ -17,7 +17,7 @@ export const SALES_STAGE_LABEL: Record<SalesStage, string> = {
   SOLUTION_FRONT_RUNNER: "Solution - Front Runner",
   RECOMMENDATION_TO_FUND: "Recommendation to Fund Purchase",
   DECISION_TO_FUND: "Decision to Fund Purchase",
-  PURCHASE_ORDER_RECEIVED: "PO Received",
+  PURCHASE_ORDER_RECEIVED: "Technical Win",
   // Software
   NEED_UNDERSTOOD: "Need Understood",
   CUSTOMER_IS_COMPARING_OPTIONS: "Customer Is Comparing Options",
@@ -116,5 +116,5 @@ export const SALES_STAGE_HELP: Record<SalesStage, { meaning: string; example: st
  */
 export function moveNote(moved: "work" | "sales" | null, label: string): string | null {
   if (moved === null) return null
-  return `${moved === "sales" ? "Sales" : "Work"} stage moved to "${label}".`
+  return `${moved === "sales" ? "Sales stage" : "Technical Stage"} moved to "${label}".`
 }

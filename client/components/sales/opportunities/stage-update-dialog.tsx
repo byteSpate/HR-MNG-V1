@@ -56,7 +56,7 @@ export function StageUpdateDialog({
   const [exception, setException] = useState(false)
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [quoteFor, setQuoteFor] = useState<{ stage: OpportunityStage; ask: "REQUIRED" | "OPTIONAL" } | null>(null)
+  const [quoteFor, setQuoteFor] = useState<OpportunityStage | null>(null)
 
   const workChanged = draft.work !== deal.stage
   const salesChanged = draft.sales !== deal.salesStage
@@ -111,10 +111,9 @@ export function StageUpdateDialog({
       ...(salesChanged ? { salesStage: draft.sales } : {}),
       ...(exception ? { pairReason: reason.trim() } : {}),
     }
-    const ask = workChanged ? quoteAskFor(draft.work, deal) : null
     // A quote stage asks for the quote first. This box waits. Nothing is saved
     // until that box saves, and cancelling it brings this box back.
-    if (ask) return setQuoteFor({ stage: draft.work, ask })
+    if (workChanged && quoteAskFor(draft.work, deal)) return setQuoteFor(draft.work)
     move.mutate(body)
   }
 
@@ -122,8 +121,7 @@ export function StageUpdateDialog({
     return (
       <StageChangeDialog
         deal={deal}
-        stage={quoteFor.stage}
-        ask={quoteFor.ask}
+        stage={quoteFor}
         canSkipQuote={canSkipQuote}
         salesStage={salesChanged ? draft.sales : undefined}
         pairReason={exception ? reason.trim() : undefined}
@@ -155,7 +153,7 @@ export function StageUpdateDialog({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <div className={`mb-1.5 text-caption font-semibold ${TONE.muted}`}>Work stage (what we do)</div>
+            <div className={`mb-1.5 text-caption font-semibold ${TONE.muted}`}>Technical Stage (what we do)</div>
             <ul className="flex flex-col gap-1">
               {stagesFor(track).map((stage) => {
                 const on = stage === draft.work
@@ -204,7 +202,7 @@ export function StageUpdateDialog({
                     >
                       <span className={`w-5 font-mono text-caption ${TONE.muted}`}>{index + 1}</span>
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{SALES_STAGE_LABEL[stage]}</span>
-                      {moves ? <span className={TAG}>moves work stage</span> : null}
+                      {moves ? <span className={TAG}>moves Technical Stage</span> : null}
                     </button>
                   </li>
                 )

@@ -43,7 +43,7 @@ const opportunity = (overrides: Record<string, unknown> = {}) => ({
   meetingId: null, track: "NETWORKING", name: "Core refresh",
   softwareNeeded: true, oemAccountManager: null, amount: null, currency: "BDT",
   expectedCloseDate: null, status: "ONGOING", statusReason: null, closedAt: null,
-  stage: "TECHNICAL_VALIDATION", stageChangedAt: NOW, offeredOn: null,
+  stage: "DEMO_POC", stageChangedAt: NOW, offeredOn: null,
   nextStep: null, nextStepDueOn: null, ownerEmployeeId: OWNER.id,
   wonByEmployeeId: null, lastActivityAt: NOW, createdBy: USER.sub,
   createdAt: NOW, updatedAt: NOW, owner: OWNER, salesAccount: ACCOUNT, lines: [], project: null,
@@ -61,7 +61,7 @@ const ON_ACCOUNT = { ...ACCOUNT, assignments: [{ employeeId: "emp-sw" }] }
 /** The new Software Opportunity the Hand-over makes. */
 const CREATED = opportunity({
   id: "opp-2", serial: "BS-OPP-00002", track: "SOFTWARE_DEVELOPMENT",
-  name: "Core refresh (Software)", stage: "REQUIREMENT_RECEIVED",
+  name: "Core refresh (Software)", stage: "ON_DECK",
   ownerEmployeeId: "emp-sw", handedOverFromId: "opp-1", salesAccount: ACCOUNT, lines: [],
   // Prisma fills the link from handedOverFromId, so the read comes back set.
   handedOverFrom: { id: "opp-1", serial: "BS-OPP-00001", name: "Core refresh" },
@@ -100,7 +100,7 @@ describe("Hand-over", () => {
     await handOverToSoftware("opp-1", { ownerEmployeeId: "emp-sw" }, USER)
     expect(prisma.opportunity.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
-        name: "Core refresh (Software)", track: "SOFTWARE_DEVELOPMENT", stage: "REQUIREMENT_RECEIVED",
+        name: "Core refresh (Software)", track: "SOFTWARE_DEVELOPMENT", stage: "ON_DECK",
         status: "ONGOING", handedOverFromId: "opp-1", ownerEmployeeId: "emp-sw", salesAccountId: "account-1",
       }),
     }))

@@ -50,7 +50,7 @@ const opportunity = (overrides: Record<string, unknown> = {}) => ({
   meetingId: null, track: "NETWORKING", name: "Core refresh",
   oemAccountManager: null, amount: dec("125000"), currency: "BDT",
   expectedCloseDate: null, status: "ONGOING", statusReason: null, closedAt: null,
-  stage: "DISCOVERY_DESIGN", salesStage: null, stageChangedAt: NOW,
+  stage: "SOLUTIONING", salesStage: null, stageChangedAt: NOW,
   nextStep: null, nextStepDueOn: null, ownerEmployeeId: OWNER.id,
   wonByEmployeeId: null, lastActivityAt: NOW, createdBy: USER.sub,
   createdAt: NOW, updatedAt: NOW, owner: OWNER, salesAccount: ACCOUNT, lines: [],
@@ -82,7 +82,7 @@ beforeEach(() => {
 })
 
 describe("the stage change request", () => {
-  it("needs a work stage or a sales stage", () => {
+  it("needs a Technical Stage or a sales stage", () => {
     const result = changeOpportunityStageSchema.safeParse({})
     expect(result.success).toBe(false)
     if (!result.success) expect(result.error.issues[0].message).toMatch(/stage/i)
@@ -100,7 +100,7 @@ describe("the stage change request", () => {
 })
 
 describe("moving the sales stage", () => {
-  it("sets only the sales stage, and leaves the work stage and its clock alone", async () => {
+  it("sets only the sales stage, and leaves the Technical Stage and its clock alone", async () => {
     found()
     await changeOpportunityStage("opp-1", { salesStage: "AWARENESS" }, USER)
     const data = updateData()
@@ -110,16 +110,16 @@ describe("moving the sales stage", () => {
     expect(auditRows()).toEqual([expect.objectContaining({ before: { salesStage: null }, after: { salesStage: "AWARENESS" } })])
   })
 
-  it("moves both stages in one write, and starts the work stage clock", async () => {
-    found({ stage: "DISCOVERY_DESIGN", salesStage: "AWARENESS" })
-    await changeOpportunityStage("opp-1", { stage: "TECHNICAL_VALIDATION", salesStage: "SOLUTION_FRONT_RUNNER" }, USER)
+  it("moves both stages in one write, and starts the Technical Stage clock", async () => {
+    found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
+    await changeOpportunityStage("opp-1", { stage: "DEMO_POC", salesStage: "SOLUTION_FRONT_RUNNER" }, USER)
     expect(prisma.opportunity.update).toHaveBeenCalledTimes(1)
-    expect(updateData()).toMatchObject({ stage: "TECHNICAL_VALIDATION", salesStage: "SOLUTION_FRONT_RUNNER", stageChangedAt: NOW })
+    expect(updateData()).toMatchObject({ stage: "DEMO_POC", salesStage: "SOLUTION_FRONT_RUNNER", stageChangedAt: NOW })
   })
 
   it("does nothing when neither stage changes", async () => {
-    found({ stage: "DISCOVERY_DESIGN", salesStage: "AWARENESS" })
-    await changeOpportunityStage("opp-1", { stage: "DISCOVERY_DESIGN", salesStage: "AWARENESS" }, USER)
+    found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
+    await changeOpportunityStage("opp-1", { stage: "SOLUTIONING", salesStage: "AWARENESS" }, USER)
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
     expect(prisma.auditLog.create).not.toHaveBeenCalled()
   })
@@ -127,7 +127,7 @@ describe("moving the sales stage", () => {
 
 describe("a pair that does not fit", () => {
   it("is refused with plain words, and nothing is written", async () => {
-    found({ stage: "DISCOVERY_DESIGN" })
+    found({ stage: "SOLUTIONING" })
     await expect(changeOpportunityStage("opp-1", { salesStage: "PURCHASE_ORDER_RECEIVED" }, USER))
       .rejects.toMatchObject({ statusCode: 400, message: PAIR_REFUSAL })
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
@@ -135,23 +135,23 @@ describe("a pair that does not fit", () => {
   })
 
   it("is saved when a reason is given, and the reason goes to History", async () => {
-    found({ stage: "DISCOVERY_DESIGN" })
+    found({ stage: "SOLUTIONING" })
     await changeOpportunityStage("opp-1", { salesStage: "PURCHASE_ORDER_RECEIVED", pairReason: "Customer paid in advance" }, USER)
     expect(updateData().salesStage).toBe("PURCHASE_ORDER_RECEIVED")
     expect(auditRows()[0].note).toContain("Customer paid in advance")
   })
 
-  it("is refused when a work stage move leaves the old sales stage behind", async () => {
-    found({ stage: "DISCOVERY_DESIGN", salesStage: "AWARENESS" })
-    await expect(changeOpportunityStage("opp-1", { stage: "CUSTOMER_PROCUREMENT", skipQuoteReason: "later" }, USER))
+  it("is refused when a Technical Stage move leaves the old sales stage behind", async () => {
+    found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
+    await expect(changeOpportunityStage("opp-1", { stage: "BID_SUBMISSION", skipQuoteReason: "later" }, USER))
       .rejects.toMatchObject({ statusCode: 400, message: PAIR_REFUSAL })
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
   })
 
   it("never blocks an old Opportunity that has no sales stage", async () => {
-    found({ stage: "ASSIGNED_QUALIFIED", salesStage: null })
-    await changeOpportunityStage("opp-1", { stage: "DISCOVERY_DESIGN" }, USER)
-    expect(updateData()).toMatchObject({ stage: "DISCOVERY_DESIGN" })
+    found({ stage: "ON_DECK", salesStage: null })
+    await changeOpportunityStage("opp-1", { stage: "SOLUTIONING" }, USER)
+    expect(updateData()).toMatchObject({ stage: "SOLUTIONING" })
     expect(updateData().salesStage).toBeUndefined()
   })
 
@@ -184,9 +184,9 @@ describe("quotes and the sales stage", () => {
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
   })
 
-  it("still asks for Quote 1 when the work stage moves into a quote stage", async () => {
-    found({ stage: "TECHNICAL_VALIDATION", salesStage: "SOLUTION_FRONT_RUNNER", offeredOn: null })
-    await expect(changeOpportunityStage("opp-1", { stage: "COMMERCIAL_NEGOTIATION" }, USER))
+  it("still asks for Quote 1 when the Technical Stage moves into a quote stage", async () => {
+    found({ stage: "DEMO_POC", salesStage: "SOLUTION_FRONT_RUNNER", offeredOn: null })
+    await expect(changeOpportunityStage("opp-1", { stage: "BID_SUBMISSION" }, USER))
       .rejects.toMatchObject({ statusCode: 400 })
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
   })
@@ -194,20 +194,20 @@ describe("quotes and the sales stage", () => {
 
 describe("Won, Lost and Cancelled", () => {
   it("Won sets the last Networking sales stage in the same write as the status", async () => {
-    found({ stage: "DISCOVERY_DESIGN", salesStage: "AWARENESS" })
+    found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
     await changeOpportunityStatus("opp-1", { status: "WON" }, USER)
     expect(updateData()).toMatchObject({ status: "WON", salesStage: "PURCHASE_ORDER_RECEIVED" })
     expect(prisma.opportunity.update).toHaveBeenCalledTimes(1)
   })
 
-  it("Won sets Work Order Received on a Software Opportunity, although no Software work stage allows it", async () => {
-    found({ track: "SOFTWARE_DEVELOPMENT", stage: "PROPOSAL_SUBMITTED", salesStage: null })
+  it("Won sets Work Order Received on a Software Opportunity, although no Software Technical Stage allows it", async () => {
+    found({ track: "SOFTWARE_DEVELOPMENT", stage: "PROPOSAL_SUBMISSION", salesStage: null })
     await changeOpportunityStatus("opp-1", { status: "WON" }, USER)
     expect(updateData()).toMatchObject({ status: "WON", salesStage: "WORK_ORDER_RECEIVED" })
   })
 
-  it("Won on a Networking Opportunity still works when the work stage is not PO Received", async () => {
-    found({ stage: "TECHNICAL_VALIDATION" })
+  it("Won on a Networking Opportunity still works when the Technical Stage is not Technical Win", async () => {
+    found({ stage: "DEMO_POC" })
     await expect(changeOpportunityStatus("opp-1", { status: "WON" }, USER)).resolves.toBeDefined()
     expect(updateData().stage).toBeUndefined()
   })
@@ -230,14 +230,14 @@ describe("Won, Lost and Cancelled", () => {
 })
 
 describe("changing the track", () => {
-  it("clears the sales stage with the work stage, because the two lists differ", async () => {
-    found({ stage: "DISCOVERY_DESIGN", salesStage: "AWARENESS" })
+  it("clears the sales stage with the Technical Stage, because the two lists differ", async () => {
+    found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
     await updateOpportunity("opp-1", { track: "SOFTWARE_DEVELOPMENT" } as any, USER)
-    expect(updateData()).toMatchObject({ track: "SOFTWARE_DEVELOPMENT", stage: "REQUIREMENT_RECEIVED", salesStage: null })
+    expect(updateData()).toMatchObject({ track: "SOFTWARE_DEVELOPMENT", stage: "ON_DECK", salesStage: null })
   })
 
   it("leaves a null sales stage alone", async () => {
-    found({ stage: "DISCOVERY_DESIGN", salesStage: null })
+    found({ stage: "SOLUTIONING", salesStage: null })
     await updateOpportunity("opp-1", { track: "SOFTWARE_DEVELOPMENT" } as any, USER)
     expect(updateData().salesStage).toBeNull()
   })
@@ -257,8 +257,8 @@ describe("clearing the sales stage", () => {
     expect(changeOpportunityStageSchema.safeParse({ salesStage: null }).success).toBe(true)
   })
 
-  it("clears it, writes the change to History, and leaves the work stage alone", async () => {
-    found({ stage: "DISCOVERY_DESIGN", salesStage: "AWARENESS" })
+  it("clears it, writes the change to History, and leaves the Technical Stage alone", async () => {
+    found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
     await changeOpportunityStage("opp-1", { salesStage: null }, USER)
     const data = updateData()
     expect(data.salesStage).toBeNull()
@@ -282,7 +282,7 @@ describe("the reason for a pair that does not fit", () => {
 
 describe("changing the track keeps a sales stage that is valid on both tracks", () => {
   it("keeps Pending Initial Meeting", async () => {
-    found({ stage: "ASSIGNED_QUALIFIED", salesStage: "PENDING_INITIAL_MEETING" })
+    found({ stage: "ON_DECK", salesStage: "PENDING_INITIAL_MEETING" })
     await updateOpportunity("opp-1", { track: "SOFTWARE_DEVELOPMENT" } as any, USER)
     expect(updateData().salesStage).toBe("PENDING_INITIAL_MEETING")
   })

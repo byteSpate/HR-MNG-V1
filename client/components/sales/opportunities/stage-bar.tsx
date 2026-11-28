@@ -5,12 +5,13 @@ import { OPPORTUNITY_STATUS_LABEL, STAGE_LABEL } from "@/components/sales/shared
 import { stagesFor } from "@/lib/api/sales/stages"
 
 /**
- * How far along the funnel a deal is: six segments, filled up to its stage.
+ * How far along a deal is: one segment for each step, filled up to its stage.
+ * Technical Win and Technical Loss share the last segment, the result. A
+ * Technical Loss fills only that one, in red, because it can happen at any step.
  *
- * Colour carries the outcome and nothing else. An open deal fills in the
- * page's ink; a won deal in green, a lost one in red, a cancelled one in grey.
- * A closed deal keeps the stage it ended at, the same rule `stageSentence`
- * follows, so "lost at negotiation" still shows how far it got.
+ * Otherwise colour carries the outcome. An open deal fills in the page's ink; a
+ * won deal in green, a lost one in red, a cancelled one in grey. A closed deal
+ * keeps the stage it ended at, the same rule `stageSentence` follows.
  */
 export function StageBar({
   status,
@@ -24,28 +25,27 @@ export function StageBar({
   track: SalesTrack
   className?: string
 }) {
-  const STAGE_ORDER = stagesFor(track)
-  const reached = STAGE_ORDER.indexOf(stage) + 1
+  const steps = stagesFor(track).filter((s) => s !== "TECHNICAL_LOSS")
+  const technicalLoss = stage === "TECHNICAL_LOSS"
+  const reached = technicalLoss ? steps.length : steps.indexOf(stage) + 1
   const fill =
     status === "WON"
       ? tones.green.color
-      : status === "LOST"
+      : status === "LOST" || technicalLoss
         ? tones.red.color
         : status === "CANCELLED"
           ? "#8A94A2"
           : "#17191C"
-  const label =
-    status === "ONGOING"
-      ? `Stage ${reached} of ${STAGE_ORDER.length}: ${STAGE_LABEL[stage]}`
-      : `${OPPORTUNITY_STATUS_LABEL[status]} at stage ${reached} of ${STAGE_ORDER.length}: ${STAGE_LABEL[stage]}`
+  const where = `stage ${reached} of ${steps.length}: ${STAGE_LABEL[stage]}`
+  const label = status === "ONGOING" ? `S${where.slice(1)}` : `${OPPORTUNITY_STATUS_LABEL[status]} at ${where}`
 
   return (
     <div role="img" aria-label={label} title={label} className={cn("flex gap-0.5", className)}>
-      {STAGE_ORDER.map((s, i) => (
+      {steps.map((s, i) => (
         <span
           key={s}
           className="h-1.5 flex-1 rounded-full"
-          style={{ background: i < reached ? fill : "#E4E9EF" }}
+          style={{ background: (technicalLoss ? i === steps.length - 1 : i < reached) ? fill : "#E4E9EF" }}
         />
       ))}
     </div>

@@ -70,7 +70,7 @@ const DEAL = {
   offeredOn: day("2026-09-05"),
   amount: "100.00",
   status: "ONGOING",
-  stage: "COMMERCIAL_NEGOTIATION",
+  stage: "BID_SUBMISSION",
   expectedCloseDate: day("2026-10-15"),
   lostToPartner: null,
   lostToAmount: null,

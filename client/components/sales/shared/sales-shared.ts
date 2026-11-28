@@ -102,43 +102,35 @@ export function channelForMeta(meta: string | null): SalesChannel {
   return channel ?? "OTHER"
 }
 
-/** Each stage is named for who the deal is waiting on. */
+/**
+ * Technical Stage names, in funnel order (the stage filter lists them as
+ * written here). The same words as the server's `STAGE_LABEL`.
+ */
 export const STAGE_LABEL: Record<OpportunityStage, string> = {
-  REQUIREMENT_RECEIVED: "Requirement received",
-  NEGOTIATION: "Quotation Revision",
-  AWAITING_DECISION: "Awaiting decision",
-  // Software Development stages (spec §2.4). The same words the server uses,
-  // so a stage never reads one way in the app and another in an email.
-  REQUIREMENT_GATHERING: "Requirement gathering",
-  BRD_SENT: "BRD sent",
-  SRS_SENT: "SRS sent",
-  PROPOSAL_SUBMITTED: "Proposal submitted",
-  PROPOSAL_REVISION: "Proposal revision",
-  // Networking stages (spec 2026-09-30).
-  ASSIGNED_QUALIFIED: "Opportunity Assigned & Qualified",
-  DISCOVERY_DESIGN: "Discovery & Solution Design",
-  TECHNICAL_VALIDATION: "Technical Validation & Approval",
-  COMMERCIAL_NEGOTIATION: "Commercial Proposal & Negotiation",
-  CUSTOMER_PROCUREMENT: "Customer Approval & Procurement",
-  PO_RECEIVED: "PO Received / Closed Won",
+  ON_DECK: "On Deck",
+  DISCOVERY_QUALIFICATION: "Discovery & Qualification",
+  REQUIREMENT_GATHERING: "Requirement Gathering",
+  SOLUTIONING: "Solutioning",
+  BRD_SRS: "BRD & SRS",
+  DEMO_POC: "Demo / POC",
+  BID_SUBMISSION: "Bid & Submission",
+  PROPOSAL_SUBMISSION: "Proposal Submission",
+  TECHNICAL_WIN: "Technical Win",
+  TECHNICAL_LOSS: "Technical Loss",
 }
 
 /** Who we are waiting on, which is what makes a stage worth acting on. */
 export const STAGE_WAITING_ON: Record<OpportunityStage, string> = {
-  REQUIREMENT_RECEIVED: "Waiting on us to start",
-  NEGOTIATION: "Both sides",
-  AWAITING_DECISION: "Waiting on the customer",
+  ON_DECK: "Waiting on us to start",
+  DISCOVERY_QUALIFICATION: "Waiting on us",
   REQUIREMENT_GATHERING: "Waiting on us",
-  BRD_SENT: "Waiting on the customer",
-  SRS_SENT: "Waiting on the customer",
-  PROPOSAL_SUBMITTED: "Waiting on the customer",
-  PROPOSAL_REVISION: "Waiting on us",
-  ASSIGNED_QUALIFIED: "Waiting on us",
-  DISCOVERY_DESIGN: "Waiting on us",
-  TECHNICAL_VALIDATION: "Waiting on the customer or the OEM",
-  COMMERCIAL_NEGOTIATION: "Both sides",
-  CUSTOMER_PROCUREMENT: "Waiting on the customer",
-  PO_RECEIVED: "PO received. Nothing left to chase.",
+  SOLUTIONING: "Waiting on us",
+  BRD_SRS: "Both sides",
+  DEMO_POC: "Waiting on the customer or the OEM",
+  BID_SUBMISSION: "Both sides",
+  PROPOSAL_SUBMISSION: "Both sides",
+  TECHNICAL_WIN: "The customer accepts our solution. Mark it Won when the order comes.",
+  TECHNICAL_LOSS: "The customer did not accept our solution. If it is over, close it on the Status tab.",
 }
 
 export const OPPORTUNITY_STATUS_LABEL: Record<OpportunityStatus, string> = {
@@ -159,13 +151,13 @@ export const OPPORTUNITY_STATUS_TONE: Record<OpportunityStatus, Tone> = {
  * How a stage reads once the deal is closed.
  *
  * Past tense, and the stage is kept rather than cleared: "Lost, at
- * Negotiation" and "Lost, at stage 4" are different businesses, and the
+ * Bid & Submission" and "Lost, at On Deck" are different businesses, and the
  * second is usually a pricing problem somebody can fix. Clearing the field
  * would have thrown that away permanently.
  */
 export function stageSentence(status: OpportunityStatus, stage: OpportunityStage): string {
   if (status === "ONGOING") return STAGE_LABEL[stage]
-  return `${OPPORTUNITY_STATUS_LABEL[status]}, at ${STAGE_LABEL[stage].toLowerCase()}`
+  return `${OPPORTUNITY_STATUS_LABEL[status]}, at ${STAGE_LABEL[stage]}`
 }
 
 /**

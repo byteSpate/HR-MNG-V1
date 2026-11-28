@@ -1,5 +1,6 @@
 import prisma from "../../../config/prisma"
 import type { HistoryChange } from "../sales.types"
+import { STAGE_LABEL } from "../sales.stages"
 
 /**
  * Turning an audit row's raw `before`/`after` JSON into something a person
@@ -49,7 +50,7 @@ const FIELD_LABEL: Record<string, string> = {
   expectedCloseDate: "Expected close date",
   expectedQuoteOn: "Expected quote date",
   oemAccountManager: "OEM account manager",
-  stage: "Stage",
+  stage: "Technical Stage",
   salesStage: "Sales stage",
   nextStep: "Next step",
   nextStepDueOn: "Next step due",
@@ -173,6 +174,9 @@ function present(field: string, value: unknown, names: Map<string, string>): str
   if (typeof value === "string") {
     // Verbatim unless the *column* is an enum — a customer's name is theirs
     // to capitalise, however they choose to.
+    // A Technical Stage has its own written name. A stage that left the list
+    // keeps the plain form of its old value.
+    if (field === "stage" && value in STAGE_LABEL) return STAGE_LABEL[value as keyof typeof STAGE_LABEL]
     return ENUM_FIELDS.has(field) ? humaniseEnum(value) : value
   }
   return String(value)

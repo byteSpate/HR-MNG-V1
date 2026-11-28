@@ -78,7 +78,7 @@ export interface FunnelRow {
   amount: string | null
   status: OpportunityStatus
   stage: OpportunityStage
-  /** Where the customer is in buying, next to the work stage. Null until set. */
+  /** Where the customer is in buying, next to the Technical Stage. Null until set. */
   salesStage: SalesStage | null
 
   /** The raw date, for editing. */
