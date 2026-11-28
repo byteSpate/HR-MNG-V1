@@ -77,7 +77,7 @@ const opportunity = (overrides: Record<string, unknown> = {}) => ({
   meetingId: null, track: "NETWORKING", name: "Core refresh",
   oemAccountManager: null, amount: dec("125000"), currency: "BDT",
   expectedCloseDate: null, status: "ONGOING", statusReason: null, closedAt: null,
-  stage: "ASSIGNED_QUALIFIED", stageChangedAt: NOW,
+  stage: "ON_DECK", stageChangedAt: NOW,
   nextStep: null, nextStepDueOn: null, ownerEmployeeId: OWNER.id,
   wonByEmployeeId: null, lastActivityAt: NOW, createdBy: USER.sub,
   createdAt: NOW, updatedAt: NOW, owner: OWNER, salesAccount: ACCOUNT, lines: [],
@@ -177,7 +177,7 @@ describe("opportunity serials and creation", () => {
     expect(prisma.opportunity.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({
         serial: "BS-OPP-00001", ownerEmployeeId: OWNER.id,
-        stage: "ASSIGNED_QUALIFIED", status: "ONGOING",
+        stage: "ON_DECK", status: "ONGOING",
       }),
     }))
     expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
@@ -271,10 +271,10 @@ describe("opportunity serials and creation", () => {
 
 describe("opportunity reads and plain edits", () => {
   it("scopes a Sales User list through the parent account and accepts filters", async () => {
-    await listOpportunities({ status: "ONGOING", stage: "TECHNICAL_VALIDATION", mine: true }, USER)
+    await listOpportunities({ status: "ONGOING", stage: "DEMO_POC", mine: true }, USER)
     expect(prisma.opportunity.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
-        status: "ONGOING", stage: "TECHNICAL_VALIDATION", ownerEmployeeId: "emp-1",
+        status: "ONGOING", stage: "DEMO_POC", ownerEmployeeId: "emp-1",
         salesAccount: { OR: [
           { ownerEmployeeId: "emp-1" },
           { assignments: { some: { employeeId: "emp-1" } } },
@@ -403,17 +403,17 @@ describe("stage, status, and next step", () => {
   beforeEach(() => vi.setSystemTime(NOW))
 
   it("moves a stage in either direction and writes one audit and one event", async () => {
-    await changeOpportunityStage("opp-1", { stage: "TECHNICAL_VALIDATION" }, USER)
+    await changeOpportunityStage("opp-1", { stage: "DEMO_POC" }, USER)
     expect(prisma.opportunity.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ stage: "TECHNICAL_VALIDATION", stageChangedAt: NOW, lastActivityAt: NOW }),
+      data: expect.objectContaining({ stage: "DEMO_POC", stageChangedAt: NOW, lastActivityAt: NOW }),
     }))
     expect(prisma.auditLog.create).toHaveBeenCalledTimes(1)
     expect(prisma.event.create).toHaveBeenCalledTimes(1)
   })
 
   it("will not move into the first quote stage without the quote, and moves nothing", async () => {
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "TECHNICAL_VALIDATION", offeredOn: null }) as any)
-    await expect(changeOpportunityStage("opp-1", { stage: "COMMERCIAL_NEGOTIATION" }, USER)).rejects.toMatchObject({
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "DEMO_POC", offeredOn: null }) as any)
+    await expect(changeOpportunityStage("opp-1", { stage: "BID_SUBMISSION" }, USER)).rejects.toMatchObject({
       statusCode: 400,
       message: "Add the quote amount and date to move to this stage. Or click Move without a quote.",
     })
@@ -421,17 +421,17 @@ describe("stage, status, and next step", () => {
   })
 
   it("saves Quote 1 at the new stage; its date becomes the Funnel date and its amount the value", async () => {
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "TECHNICAL_VALIDATION", offeredOn: null }) as any)
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "DEMO_POC", offeredOn: null }) as any)
     vi.mocked(prisma.opportunityQuote.create).mockImplementation((async (a: any) => ({ id: "q-1", ...a.data })) as any)
     vi.mocked(prisma.opportunityQuote.findFirst).mockResolvedValue({ id: "q-1", amount: dec("1200000"), quotedOn: new Date("2026-09-05T00:00:00.000Z") } as any)
 
     await changeOpportunityStage("opp-1", {
-      stage: "COMMERCIAL_NEGOTIATION",
+      stage: "BID_SUBMISSION",
       quote: { amount: "1200000", quotedOn: "2026-09-05", reference: null, note: null },
     }, USER)
 
     expect(prisma.opportunityQuote.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ stage: "COMMERCIAL_NEGOTIATION", amount: dec("1200000") }),
+      data: expect.objectContaining({ stage: "BID_SUBMISSION", amount: dec("1200000") }),
     })
     expect(prisma.opportunity.update).toHaveBeenCalledWith({
       where: { id: "opp-1" }, data: { offeredOn: new Date("2026-09-05T00:00:00.000Z") },
@@ -442,9 +442,9 @@ describe("stage, status, and next step", () => {
   })
 
   it("moves without a quote when given a reason, sets today as the Funnel date and writes the reason to History", async () => {
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "DISCOVERY_DESIGN", offeredOn: null }) as any)
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "SOLUTIONING", offeredOn: null }) as any)
 
-    await changeOpportunityStage("opp-1", { stage: "CUSTOMER_PROCUREMENT", skipQuoteReason: "OEM price next week" }, USER)
+    await changeOpportunityStage("opp-1", { stage: "BID_SUBMISSION", skipQuoteReason: "OEM price next week" }, USER)
 
     expect(prisma.opportunityQuote.create).not.toHaveBeenCalled()
     expect(prisma.opportunity.update).toHaveBeenCalledWith({
@@ -457,8 +457,8 @@ describe("stage, status, and next step", () => {
 
   it("refuses to move without a quote when a Sales Admin has turned that off", async () => {
     vi.mocked(canDo).mockResolvedValueOnce(false)
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "TECHNICAL_VALIDATION", offeredOn: null }) as any)
-    await expect(changeOpportunityStage("opp-1", { stage: "COMMERCIAL_NEGOTIATION", skipQuoteReason: "later" }, USER))
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "DEMO_POC", offeredOn: null }) as any)
+    await expect(changeOpportunityStage("opp-1", { stage: "BID_SUBMISSION", skipQuoteReason: "later" }, USER))
       .rejects.toMatchObject({
         statusCode: 403,
         message: "A Sales Admin has turned off moving without a quote. Add the quote to move to this stage.",
@@ -467,46 +467,29 @@ describe("stage, status, and next step", () => {
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
   })
 
-  it("lets a revision stage move with or without a new quote", async () => {
-    const offeredOn = new Date("2026-08-21T00:00:00.000Z")
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({
-      track: "SOFTWARE_DEVELOPMENT", stage: "PROPOSAL_SUBMITTED", offeredOn,
-    }) as any)
-    await changeOpportunityStage("opp-1", { stage: "PROPOSAL_REVISION" }, USER)
-    expect(prisma.opportunityQuote.create).not.toHaveBeenCalled()
-
-    vi.mocked(prisma.opportunityQuote.create).mockImplementation((async (a: any) => ({ id: "q-2", ...a.data })) as any)
-    await changeOpportunityStage("opp-1", {
-      stage: "PROPOSAL_REVISION", quote: { amount: "900000", quotedOn: "2026-09-08", reference: null, note: null },
-    }, USER)
-    expect(prisma.opportunityQuote.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ stage: "PROPOSAL_REVISION" }),
-    })
-  })
-
   it("refuses a quote sent with a stage that is not a quote stage, and a skip that is not needed", async () => {
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "ASSIGNED_QUALIFIED", offeredOn: null }) as any)
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "ON_DECK", offeredOn: null }) as any)
     await expect(changeOpportunityStage("opp-1", {
-      stage: "DISCOVERY_DESIGN", quote: { amount: "5", quotedOn: "2026-09-08", reference: null, note: null },
+      stage: "SOLUTIONING", quote: { amount: "5", quotedOn: "2026-09-08", reference: null, note: null },
     }, USER)).rejects.toMatchObject({ statusCode: 400, message: "Quotes are added from a quote stage." })
-    await expect(changeOpportunityStage("opp-1", { stage: "DISCOVERY_DESIGN", skipQuoteReason: "x" }, USER))
+    await expect(changeOpportunityStage("opp-1", { stage: "SOLUTIONING", skipQuoteReason: "x" }, USER))
       .rejects.toMatchObject({ statusCode: 400, message: "Only the first move to a quote stage can skip the quote." })
   })
 
   it("moves an Opportunity already on the Funnel with no quote without asking again", async () => {
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({
-      stage: "COMMERCIAL_NEGOTIATION", offeredOn: new Date("2026-08-21T00:00:00.000Z"),
+      stage: "BID_SUBMISSION", offeredOn: new Date("2026-08-21T00:00:00.000Z"),
     }) as any)
-    await changeOpportunityStage("opp-1", { stage: "CUSTOMER_PROCUREMENT" }, USER)
+    await changeOpportunityStage("opp-1", { stage: "TECHNICAL_WIN" }, USER)
     expect(prisma.opportunity.update).toHaveBeenCalledTimes(1)
   })
 
   it("does not stamp a stage that comes before the proposal", async () => {
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({
-      stage: "DISCOVERY_DESIGN", offeredOn: null,
+      stage: "SOLUTIONING", offeredOn: null,
     }) as any)
 
-    await changeOpportunityStage("opp-1", { stage: "TECHNICAL_VALIDATION" }, USER)
+    await changeOpportunityStage("opp-1", { stage: "DEMO_POC" }, USER)
 
     expect(prisma.opportunity.update).toHaveBeenCalledTimes(1)
     expect(prisma.opportunity.update).toHaveBeenCalledWith(expect.objectContaining({
@@ -514,13 +497,13 @@ describe("stage, status, and next step", () => {
     }))
   })
 
-  it("does not overwrite an offer date when a deal returns to Commercial Proposal & Negotiation", async () => {
+  it("does not overwrite an offer date when a deal on the Funnel moves on to Technical Win", async () => {
     const offeredOn = new Date("2026-08-21T00:00:00.000Z")
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({
-      stage: "CUSTOMER_PROCUREMENT", offeredOn,
+      stage: "BID_SUBMISSION", offeredOn,
     }) as any)
 
-    await changeOpportunityStage("opp-1", { stage: "COMMERCIAL_NEGOTIATION" }, USER)
+    await changeOpportunityStage("opp-1", { stage: "TECHNICAL_WIN" }, USER)
 
     expect(prisma.opportunity.update).toHaveBeenCalledTimes(1)
     expect(prisma.opportunity.update).toHaveBeenCalledWith(expect.objectContaining({
@@ -531,7 +514,7 @@ describe("stage, status, and next step", () => {
 
   it("refuses a stage change on a won deal and says its stage stays put", async () => {
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ status: "WON" }) as any)
-    await expect(changeOpportunityStage("opp-1", { stage: "NEGOTIATION" }, USER))
+    await expect(changeOpportunityStage("opp-1", { stage: "TECHNICAL_WIN" }, USER))
       .rejects.toThrow(/cannot move its stage/i)
   })
 
@@ -750,19 +733,19 @@ describe("Software Development track", () => {
   it("creates a Software Opportunity", async () => {
     await createOpportunity({ salesAccountId: ACCOUNT.id, name: "HR app", track: "SOFTWARE_DEVELOPMENT" } as any, USER)
     expect(prisma.opportunity.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ track: "SOFTWARE_DEVELOPMENT", stage: "REQUIREMENT_RECEIVED" }),
+      data: expect.objectContaining({ track: "SOFTWARE_DEVELOPMENT", stage: "ON_DECK" }),
     }))
   })
 
   it("refuses a Software stage on a Networking Opportunity (Review Focus 1)", async () => {
-    await expect(changeOpportunityStage("opp-1", { stage: "BRD_SENT" } as any, USER))
+    await expect(changeOpportunityStage("opp-1", { stage: "BRD_SRS" } as any, USER))
       .rejects.toThrow("That stage is for Software Development Opportunities. Pick a Networking stage.")
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
   })
 
   it("refuses a Networking stage on a Software Opportunity", async () => {
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ track: "SOFTWARE_DEVELOPMENT" }) as any)
-    await expect(changeOpportunityStage("opp-1", { stage: "TECHNICAL_VALIDATION" } as any, USER))
+    await expect(changeOpportunityStage("opp-1", { stage: "SOLUTIONING" } as any, USER))
       .rejects.toThrow("That stage is for Networking Opportunities. Pick a Software Development stage.")
   })
 
@@ -779,10 +762,10 @@ describe("Software Development track", () => {
   })
 
   it("changes track while there are no lines, and resets the stage", async () => {
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "TECHNICAL_VALIDATION" }) as any)
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "DEMO_POC" }) as any)
     await updateOpportunity("opp-1", { track: "SOFTWARE_DEVELOPMENT" } as any, USER)
     expect(prisma.opportunity.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ track: "SOFTWARE_DEVELOPMENT", stage: "REQUIREMENT_RECEIVED", stageChangedAt: expect.any(Date) }),
+      data: expect.objectContaining({ track: "SOFTWARE_DEVELOPMENT", stage: "ON_DECK", stageChangedAt: expect.any(Date) }),
     }))
   })
 
@@ -820,7 +803,7 @@ describe("Software Development track", () => {
   })
 
   it("records the stage reset in the audit, so History shows the move", async () => {
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "TECHNICAL_VALIDATION" }) as any)
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({ stage: "DEMO_POC" }) as any)
     await updateOpportunity("opp-1", { track: "SOFTWARE_DEVELOPMENT" } as any, USER)
     const rows = vi.mocked(prisma.auditLog.create).mock.calls.map((c) => c[0].data)
     // One row per field, so History reads "track moved" and "stage went back".
@@ -828,7 +811,7 @@ describe("Software Development track", () => {
       before: { track: "NETWORKING" }, after: { track: "SOFTWARE_DEVELOPMENT" },
     }))
     expect(rows).toContainEqual(expect.objectContaining({
-      before: { stage: "TECHNICAL_VALIDATION" }, after: { stage: "REQUIREMENT_RECEIVED" },
+      before: { stage: "DEMO_POC" }, after: { stage: "ON_DECK" },
     }))
   })
 
@@ -855,38 +838,38 @@ describe("Networking stages", () => {
   it("starts a Networking Opportunity at stage 1 and a Software one at Requirement received", async () => {
     await createOpportunity({ salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING" } as any, USER)
     expect(prisma.opportunity.create).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ stage: "ASSIGNED_QUALIFIED" }),
+      data: expect.objectContaining({ stage: "ON_DECK" }),
     }))
     await createOpportunity({ salesAccountId: ACCOUNT.id, name: "HR module", track: "SOFTWARE_DEVELOPMENT" } as any, USER)
     expect(prisma.opportunity.create).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ stage: "REQUIREMENT_RECEIVED" }),
+      data: expect.objectContaining({ stage: "ON_DECK" }),
     }))
   })
 
   it("puts a Software Opportunity at stage 1 of Networking when its track changes back", async () => {
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(
-      opportunity({ track: "SOFTWARE_DEVELOPMENT", stage: "PROPOSAL_REVISION" }) as any)
+      opportunity({ track: "SOFTWARE_DEVELOPMENT", stage: "PROPOSAL_SUBMISSION" }) as any)
     await updateOpportunity("opp-1", { track: "NETWORKING" } as any, USER)
     expect(prisma.opportunity.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ track: "NETWORKING", stage: "ASSIGNED_QUALIFIED" }),
+      data: expect.objectContaining({ track: "NETWORKING", stage: "ON_DECK" }),
     }))
   })
 
   it("asks for the quote at stage 4 and at a later stage an Opportunity skips to", async () => {
-    for (const stage of ["COMMERCIAL_NEGOTIATION", "CUSTOMER_PROCUREMENT", "PO_RECEIVED"] as const) {
+    for (const stage of ["BID_SUBMISSION", "BID_SUBMISSION", "TECHNICAL_WIN"] as const) {
       vi.clearAllMocks()
       vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(
-        opportunity({ stage: "ASSIGNED_QUALIFIED", offeredOn: null }) as any)
+        opportunity({ stage: "ON_DECK", offeredOn: null }) as any)
       await expect(changeOpportunityStage("opp-1", { stage }, USER)).rejects.toMatchObject({ statusCode: 400 })
       expect(prisma.opportunity.update).not.toHaveBeenCalled()
     }
   })
 
   it("does not stamp stages 2 and 3", async () => {
-    for (const stage of ["DISCOVERY_DESIGN", "TECHNICAL_VALIDATION"] as const) {
+    for (const stage of ["SOLUTIONING", "DEMO_POC"] as const) {
       vi.clearAllMocks()
       vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(
-        opportunity({ stage: "ASSIGNED_QUALIFIED", offeredOn: null }) as any)
+        opportunity({ stage: "ON_DECK", offeredOn: null }) as any)
       await changeOpportunityStage("opp-1", { stage }, USER)
       expect(prisma.opportunity.update).toHaveBeenCalledTimes(1)
     }
@@ -894,8 +877,8 @@ describe("Networking stages", () => {
 })
 
 describe("Before Quotation (owner, 2026-11-02)", () => {
-  const NETWORKING_BEFORE = ["ASSIGNED_QUALIFIED", "DISCOVERY_DESIGN", "TECHNICAL_VALIDATION"]
-  const SOFTWARE_BEFORE = ["REQUIREMENT_RECEIVED", "REQUIREMENT_GATHERING", "BRD_SENT", "SRS_SENT"]
+  const NETWORKING_BEFORE = ["ON_DECK", "DISCOVERY_QUALIFICATION", "SOLUTIONING", "DEMO_POC"]
+  const SOFTWARE_BEFORE = ["ON_DECK", "REQUIREMENT_GATHERING", "BRD_SRS", "DEMO_POC"]
   const whereOf = (n = 0) => (vi.mocked(prisma.opportunity.findMany).mock.calls[n][0] as any).where
 
   beforeEach(() => vi.setSystemTime(NOW))
@@ -920,8 +903,8 @@ describe("Before Quotation (owner, 2026-11-02)", () => {
   })
 
   it("keeps the other filters", async () => {
-    await listOpportunities({ view: "BEFORE_QUOTATION", ownerEmployeeId: "emp-2", stage: "BRD_SENT" } as any, USER)
-    expect(whereOf()).toMatchObject({ ownerEmployeeId: "emp-2", stage: "BRD_SENT" })
+    await listOpportunities({ view: "BEFORE_QUOTATION", ownerEmployeeId: "emp-2", stage: "BRD_SRS" } as any, USER)
+    expect(whereOf()).toMatchObject({ ownerEmployeeId: "emp-2", stage: "BRD_SRS" })
   })
 
   it("does not change the plain list when no view is asked for", async () => {

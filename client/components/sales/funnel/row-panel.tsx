@@ -84,7 +84,7 @@ export function RowPanel({
           ) : (
             <>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-caption">
-                <dt className={TONE.muted}>Stage</dt>
+                <dt className={TONE.muted}>Technical Stage</dt>
                 <dd className="font-semibold">{stageSentence(data.status, data.stage)}</dd>
                 <dt className={TONE.muted}>Owner</dt>
                 <dd>{data.ownerName}</dd>

@@ -6,7 +6,7 @@ const NOW = new Date("2026-09-09T10:00:00.000Z")
 const row = (overrides: Record<string, unknown> = {}) => ({
   id: "opp-1", serial: "BS-OPP-00001", salesAccountId: "acc-1", meetingId: null, track: "NETWORKING", name: "Core refresh",
   oemAccountManager: null, amount: null, currency: "BDT", expectedCloseDate: null, offeredOn: null, status: "ONGOING",
-  statusReason: null, closedAt: null, stage: "REQUIREMENT_RECEIVED", stageChangedAt: NOW, nextStep: null,
+  statusReason: null, closedAt: null, stage: "ON_DECK", stageChangedAt: NOW, nextStep: null,
   nextStepDueOn: null, ownerEmployeeId: "emp-1", wonByEmployeeId: null, lastActivityAt: NOW, createdBy: "user-1",
   createdAt: NOW, updatedAt: NOW, owner: { id: "emp-1", fullName: "Rahim" }, salesAccount: { name: "Rising Group" },
   lines: [], ...overrides,

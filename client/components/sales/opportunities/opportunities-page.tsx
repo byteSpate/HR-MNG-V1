@@ -115,7 +115,7 @@ const COLUMN_LABEL: Record<ColumnKey, string> = {
   serial: "Serial",
   account: "Account",
   name: "Opportunity",
-  stage: "Stage",
+  stage: "Technical Stage",
   salesStage: "Sales stage",
   status: "Status",
   value: "Value",
@@ -193,7 +193,7 @@ function cellFor(column: ColumnKey, deal: OpportunitySummary, index: number): Ta
       }
     case "stage":
       // Past tense on a closed deal, and the stage is kept rather than
-      // cleared — "Lost, at negotiation" is a different fact from "Lost".
+      // cleared — "Lost, at Bid & Submission" is a different fact from "Lost".
       return {
         node: (
           <span className="block min-w-0">
@@ -435,9 +435,9 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
           </Select>
 
           <Select value={stage} onValueChange={(v) => setStage((v ?? "") as OpportunityStage | "")}>
-            <SelectTrigger aria-label="Opportunity stage" className="h-9 w-auto min-w-[11rem]">
+            <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-[11rem]">
               <SelectValue>
-                {(v: string | null) => (v ? STAGE_LABEL[v as OpportunityStage] : "Any stage")}
+                {(v: string | null) => (v ? STAGE_LABEL[v as OpportunityStage] : "Any Technical Stage")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>

@@ -10,10 +10,8 @@ const marginPercent = z
   .regex(/^-?\d{1,3}(\.\d{1,2})?$/, "Enter the margin as a percentage with up to two decimal places, like 12.5")
   .refine((value) => Math.abs(Number(value)) <= 100, "A margin is between -100% and 100%")
 const opportunityStage = z.enum([
-  "REQUIREMENT_RECEIVED", "NEGOTIATION", "AWAITING_DECISION",
-  "REQUIREMENT_GATHERING", "BRD_SENT", "SRS_SENT", "PROPOSAL_SUBMITTED", "PROPOSAL_REVISION",
-  "ASSIGNED_QUALIFIED", "DISCOVERY_DESIGN", "TECHNICAL_VALIDATION",
-  "COMMERCIAL_NEGOTIATION", "CUSTOMER_PROCUREMENT", "PO_RECEIVED",
+  "ON_DECK", "DISCOVERY_QUALIFICATION", "REQUIREMENT_GATHERING", "SOLUTIONING", "BRD_SRS", "DEMO_POC",
+  "BID_SUBMISSION", "PROPOSAL_SUBMISSION", "TECHNICAL_WIN", "TECHNICAL_LOSS",
 ])
 const salesStage = z.enum([
   "PENDING_INITIAL_MEETING",
@@ -91,12 +89,12 @@ export const changeOpportunityStageSchema = z
     /** Where the customer is in buying (spec 2026-11-05). Moves with or without `stage`. */
     /** `null` clears it back to Not set. Missing leaves it as it is. */
     salesStage: salesStage.nullable().optional(),
-    /** Saves a work stage and sales stage that do not fit. The reason goes to History. */
+    /** Saves a Technical Stage and sales stage that do not fit. The reason goes to History. */
     pairReason: z.string().trim().min(3, "Write a short reason.").max(300).optional(),
     quote: quoteSchema.optional(),
     skipQuoteReason: skipReasonSchema.optional(),
   })
-  .refine((b) => b.stage !== undefined || b.salesStage !== undefined, "Pick a work stage or a sales stage to move to.")
+  .refine((b) => b.stage !== undefined || b.salesStage !== undefined, "Pick a Technical Stage or a sales stage to move to.")
   .refine((b) => !(b.quote && b.skipQuoteReason), "Add a quote or move without one, not both.")
 
 /** Handing the software part to the Software team (spec §2.5). */

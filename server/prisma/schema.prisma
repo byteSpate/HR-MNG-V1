@@ -3034,47 +3034,33 @@ enum OpportunityStatus {
 /// buckets, and a configurable list means last quarter's chart silently
 /// rewrites itself when somebody edits it.
 enum OpportunityStage {
-  // ── Shared by both tracks. A Software Opportunity starts at
-  // REQUIREMENT_RECEIVED. A Networking Opportunity starts at ASSIGNED_QUALIFIED.
-  /// Waiting on us to start. They have said what they need; nothing worked out yet.
-  REQUIREMENT_RECEIVED
-  /// Both sides. They came back; commercial back-and-forth.
-  NEGOTIATION
-  /// Waiting on the customer, with nothing left for us to do but chase.
-  AWAITING_DECISION
-  // ── Software Development stages (spec 2026-09-28 §2.4). A Software
-  // Opportunity uses REQUIREMENT_RECEIVED, these five, NEGOTIATION and
-  // AWAITING_DECISION. `sales.stages.ts` says which stage belongs to which
-  // track; the enum only holds the values.
-  /// Waiting on us. Finding out what the customer needs.
+  // The Technical Stage (owner, 2026-11-28). `sales.stages.ts` says which track
+  // uses which and in what order; the enum only holds the values.
+  /// Both tracks. Waiting on us to start. Every new Opportunity begins here.
+  ON_DECK
+  /// Networking. Finding out the need and checking it is real.
+  DISCOVERY_QUALIFICATION
+  /// Software. Finding out what the customer needs.
   REQUIREMENT_GATHERING
-  /// Waiting on the customer. We sent the BRD; they are checking it.
-  BRD_SENT
-  /// Waiting on the customer. We sent the SRS; they are checking it.
-  SRS_SENT
-  /// Waiting on the customer. The Proposal is with them. Joins the funnel.
-  PROPOSAL_SUBMITTED
-  /// Waiting on us. The customer asked for changes to the Proposal.
-  PROPOSAL_REVISION
-  // ── Networking stages (spec 2026-09-30). In this order. Stage 4 onward joins
-  // the funnel and stamps the offer date. Won, Lost and Cancelled stay a status.
-  /// Waiting on us. The Opportunity is assigned and checked to be real.
-  ASSIGNED_QUALIFIED
-  /// Waiting on us. Finding out the need and designing the solution.
-  DISCOVERY_DESIGN
-  /// Waiting on the customer or the OEM. Checking the design works.
-  TECHNICAL_VALIDATION
-  /// Both sides. The offer is made, and the price is talked over.
-  COMMERCIAL_NEGOTIATION
-  /// Waiting on the customer. Their approval and buying steps.
-  CUSTOMER_PROCUREMENT
-  /// Nothing left to chase. The purchase order has arrived.
-  PO_RECEIVED
+  /// Networking. Designing the solution.
+  SOLUTIONING
+  /// Software. Writing and agreeing the BRD and SRS.
+  BRD_SRS
+  /// Both tracks. Showing that the solution works.
+  DEMO_POC
+  /// Networking. The offer goes out. Joins the funnel.
+  BID_SUBMISSION
+  /// Software. The Proposal goes out. Joins the funnel.
+  PROPOSAL_SUBMISSION
+  /// Both tracks. The customer accepts our solution. Won is still a status.
+  TECHNICAL_WIN
+  /// Both tracks. The customer does not accept our solution. Lost is still a status.
+  TECHNICAL_LOSS
 }
 
 /// The customer side of an Opportunity: where the customer is in buying, next to
-/// `OpportunityStage`, which is the work we do. One enum holds every value;
-/// `sales.stages.ts` says which belong to which track and which work stages
+/// `OpportunityStage`, which is the work we do (Technical Stage). One enum holds every value;
+/// `sales.stages.ts` says which belong to which track and which Technical Stages
 /// allow which of them. Networking names are management's, Software names are
 /// a proposal (spec 2026-11-05).
 enum SalesStage {
@@ -3156,12 +3142,10 @@ model Opportunity {
   /// quarter's achievement is counted on.
   closedAt     DateTime?
 
-  /// No default on purpose. The first stage depends on the track (Networking
-  /// starts at ASSIGNED_QUALIFIED, Software at REQUIREMENT_RECEIVED), so a
-  /// single default would be wrong for one of them. `firstStageFor` in
-  /// sales.stages.ts is the one place that says which.
+  /// No default on purpose. `firstStageFor` in sales.stages.ts is the one place
+  /// that says where a new Opportunity starts.
   stage          OpportunityStage
-  /// Stamped on every stage change, so "stuck in Technical Validation for 40 days" is
+  /// Stamped on every stage change, so "stuck in Demo / POC for 40 days" is
   /// one indexed comparison rather than a scan of the audit log.
   stageChangedAt DateTime         @default(now())
   /// Where the customer is in buying. Null until somebody sets it, and never

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { presentChanges } from "./history.present"
 
 describe("History for the sales stage", () => {
-  it("calls the field Sales stage and writes the value in plain words, as it does for the work stage", () => {
+  it("calls the field Sales stage and writes the value in plain words, as it does for the Technical Stage", () => {
     const [change] = presentChanges({ salesStage: "AWARENESS" }, { salesStage: "PURCHASE_ORDER_RECEIVED" }, new Map())
     expect(change.label).toBe("Sales stage")
     expect(change.before).toBe("Awareness")

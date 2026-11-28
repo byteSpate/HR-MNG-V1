@@ -58,10 +58,10 @@ export function WorkflowPanel({
   // the question is asked once per move, not once per render.
   const [stageChanged, setStageChanged] = useState(false)
   // A quote stage asks for the quote first (owner, 2026-10-13), in a box.
-  const [asking, setAsking] = useState<{ stage: OpportunityStage; ask: "REQUIRED" | "OPTIONAL"; salesStage?: SalesStage } | null>(null)
+  const [asking, setAsking] = useState<{ stage: OpportunityStage; salesStage?: SalesStage } | null>(null)
   // The Update stage box, with both stages in it.
   const [updating, setUpdating] = useState(false)
-  // Said once after "Move to the next work stage" when the sales stage had to move too.
+  // Said once after "Move to the next Technical Stage" when the sales stage had to move too.
   const [movedNote, setMovedNote] = useState<string | null>(null)
 
   const isOpen = deal.status === "ONGOING"
@@ -75,15 +75,14 @@ export function WorkflowPanel({
   // Only on an open deal: a closed one cannot be changed, so the notice would have no action.
   const stagesDisagree = isOpen && deal.salesStage !== null && !fitsPair(deal.track, deal.stage, deal.salesStage)
 
-  // One tap: the work stage goes on by one, and the sales stage follows only if it must.
+  // One tap: the Technical Stage goes on by one, and the sales stage follows only if it must.
   const moveToNextWorkStage = () => {
     if (!nextWork) return
     setError(null)
     setMovedNote(null)
     const pair = pickPair(deal.track, { work: deal.stage, sales: deal.salesStage }, { work: nextWork })
     const salesStage = pair.moved === "sales" ? pair.sales! : undefined
-    const ask = quoteAskFor(nextWork, deal)
-    if (ask) setAsking({ stage: nextWork, ask, salesStage })
+    if (quoteAskFor(nextWork, deal)) setAsking({ stage: nextWork, salesStage })
     else stageMutation.mutate({ stage: nextWork, salesStage })
   }
 
@@ -119,10 +118,10 @@ export function WorkflowPanel({
       <PanelHeading title="Workflow" />
       {error ? <PanelAlert>{error}</PanelAlert> : null}
 
-      {/* The work stage is what we do. The sales stage is where the customer is (spec 2026-11-05). */}
+      {/* The Technical Stage is what we do. The sales stage is where the customer is (spec 2026-11-05). */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="min-w-0">
-          <div className={`text-caption font-semibold ${TONE.muted}`}>Work stage (what we do)</div>
+          <div className={`text-caption font-semibold ${TONE.muted}`}>Technical Stage (what we do)</div>
           <div className="mt-1 text-body-sm font-semibold">{STAGE_LABEL[deal.stage]}</div>
           <div className={`mt-0.5 text-caption ${TONE.muted}`}>
             {isOpen ? STAGE_WAITING_ON[deal.stage] : `This Opportunity is ${OPPORTUNITY_STATUS_LABEL[deal.status].toLowerCase()}, so its stage stays where it ended.`}
@@ -146,7 +145,7 @@ export function WorkflowPanel({
           </Button>
           {nextWork ? (
             <Button type="button" variant="ghost" disabled={!canChangeStage || stageMutation.isPending} onClick={moveToNextWorkStage} className={QUIET}>
-              Move to the next work stage
+              Move to the next Technical Stage
             </Button>
           ) : null}
         </div>
@@ -166,7 +165,6 @@ export function WorkflowPanel({
         <StageChangeDialog
           deal={deal}
           stage={asking.stage}
-          ask={asking.ask}
           canSkipQuote={canSkipQuote}
           salesStage={asking.salesStage}
           onClose={() => setAsking(null)}

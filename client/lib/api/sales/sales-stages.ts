@@ -25,22 +25,18 @@ export const SOFTWARE_SALES_STAGES: SalesStage[] = [
 export const salesStagesFor = (track: SalesTrack): SalesStage[] =>
   track === "SOFTWARE_DEVELOPMENT" ? SOFTWARE_SALES_STAGES : NETWORKING_SALES_STAGES
 
-/** First and last allowed position (1 to 10) in the track's sales list, per work stage. */
+/** First and last allowed position (1 to 10) in the track's sales list, per Technical Stage. */
 const SALES_RANGE: Record<OpportunityStage, readonly [number, number]> = {
-  ASSIGNED_QUALIFIED: [1, 4],
-  DISCOVERY_DESIGN: [2, 5],
-  TECHNICAL_VALIDATION: [2, 7],
-  COMMERCIAL_NEGOTIATION: [5, 9],
-  CUSTOMER_PROCUREMENT: [8, 9],
-  PO_RECEIVED: [10, 10],
-  REQUIREMENT_RECEIVED: [1, 4],
+  ON_DECK: [1, 4],
+  DISCOVERY_QUALIFICATION: [2, 5],
   REQUIREMENT_GATHERING: [2, 4],
-  BRD_SENT: [2, 7],
-  SRS_SENT: [2, 7],
-  PROPOSAL_SUBMITTED: [2, 9],
-  PROPOSAL_REVISION: [5, 9],
-  NEGOTIATION: [5, 9],
-  AWAITING_DECISION: [5, 9],
+  SOLUTIONING: [2, 7],
+  BRD_SRS: [2, 7],
+  DEMO_POC: [2, 7],
+  BID_SUBMISSION: [5, 9],
+  PROPOSAL_SUBMISSION: [2, 9],
+  TECHNICAL_WIN: [5, 10],
+  TECHNICAL_LOSS: [1, 9],
 }
 
 export function fitsPair(track: SalesTrack, work: OpportunityStage, sales: SalesStage): boolean {
@@ -50,7 +46,7 @@ export function fitsPair(track: SalesTrack, work: OpportunityStage, sales: Sales
   return position >= min && position <= max
 }
 
-/** The sales stage closest to `sales` that the work stage allows. */
+/** The sales stage closest to `sales` that the Technical Stage allows. */
 export function nearestSalesStage(track: SalesTrack, work: OpportunityStage, sales: SalesStage): SalesStage {
   const list = salesStagesFor(track)
   const [min, max] = SALES_RANGE[work]
@@ -59,14 +55,17 @@ export function nearestSalesStage(track: SalesTrack, work: OpportunityStage, sal
   return list[clamped - 1]
 }
 
-/** The work stage closest to `work` that allows `sales`. On a tie the earlier stage wins. */
+/**
+ * The Technical Stage closest to `work` that allows `sales`. On a tie the
+ * earlier stage wins. Technical Loss is never picked for the user.
+ */
 export function nearestWorkStage(track: SalesTrack, work: OpportunityStage, sales: SalesStage): OpportunityStage {
   const stages = stagesFor(track)
   const from = stages.indexOf(work)
   let best = work
   let bestDistance = Infinity
   stages.forEach((candidate, index) => {
-    if (!fitsPair(track, candidate, sales)) return
+    if (candidate === "TECHNICAL_LOSS" || !fitsPair(track, candidate, sales)) return
     const distance = Math.abs(index - from)
     if (distance < bestDistance) {
       best = candidate
@@ -76,9 +75,14 @@ export function nearestWorkStage(track: SalesTrack, work: OpportunityStage, sale
   return best
 }
 
+/**
+ * The stage one tap moves to. It stops at the quote stage: Technical Win or
+ * Technical Loss is a result, so the user picks it in Update stage.
+ */
 export function nextWorkStage(track: SalesTrack, work: OpportunityStage): OpportunityStage | null {
   const stages = stagesFor(track)
-  return stages[stages.indexOf(work) + 1] ?? null
+  const next = stages[stages.indexOf(work) + 1]
+  return !next || next === "TECHNICAL_WIN" || next === "TECHNICAL_LOSS" ? null : next
 }
 
 export interface StagePair {
@@ -90,7 +94,7 @@ export interface StagePair {
  * The one-pick rule. The user changes one stage. The other stays if it still
  * fits, and otherwise moves to the nearest allowed value, with `moved` saying
  * which one moved so the dialog can tell the user. A missing sales stage stays
- * missing when the work stage changes: it is never guessed.
+ * missing when the Technical Stage changes: it is never guessed.
  */
 export function pickPair(
   track: SalesTrack,
@@ -103,7 +107,7 @@ export function pickPair(
     return { work, sales: nearestSalesStage(track, work, current.sales), moved: "sales" }
   }
   const sales = change.sales
-  // Not set: there is nothing to fit, so the work stage stays where it is.
+  // Not set: there is nothing to fit, so the Technical Stage stays where it is.
   if (sales === null) return { work: current.work, sales: null, moved: null }
   if (fitsPair(track, current.work, sales)) return { work: current.work, sales, moved: null }
   return { work: nearestWorkStage(track, current.work, sales), sales, moved: "work" }

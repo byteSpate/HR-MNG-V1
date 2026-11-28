@@ -22,30 +22,9 @@ import { Button } from "@/components/ui/button"
 import type { FunnelCellField, FunnelRemark, FunnelRow } from "@/lib/api/types"
 import { longDay, quoteTitle } from "@/lib/quotes"
 import { SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
-import { taka } from "@/components/sales/shared/sales-shared"
+import { STAGE_LABEL, taka } from "@/components/sales/shared/sales-shared"
 import { FunnelCell } from "./funnel-cell"
 import { cn } from "@/lib/utils"
-
-const STAGE_LABEL: Record<string, string> = {
-  REQUIREMENT_RECEIVED: "Requirement received",
-  // The team's own funnel sheet calls Negotiation "Quotation Revision", and
-  // that is deliberate, so it stays.
-  NEGOTIATION: "Quotation Revision",
-  AWAITING_DECISION: "Awaiting decision",
-  // Software Development stages (spec §2.4).
-  REQUIREMENT_GATHERING: "Requirement gathering",
-  BRD_SENT: "BRD sent",
-  SRS_SENT: "SRS sent",
-  PROPOSAL_SUBMITTED: "Proposal submitted",
-  PROPOSAL_REVISION: "Proposal revision",
-  // Networking stages (spec 2026-09-30).
-  ASSIGNED_QUALIFIED: "Opportunity Assigned & Qualified",
-  DISCOVERY_DESIGN: "Discovery & Solution Design",
-  TECHNICAL_VALIDATION: "Technical Validation & Approval",
-  COMMERCIAL_NEGOTIATION: "Commercial Proposal & Negotiation",
-  CUSTOMER_PROCUREMENT: "Customer Approval & Procurement",
-  PO_RECEIVED: "PO Received / Closed Won",
-}
 
 const KIND_LABEL: Record<FunnelRemark["kind"], string> = {
   GENERAL: "Note",
@@ -116,7 +95,7 @@ export function FunnelRowDetail({
                     <span className="font-medium text-ink-body">{quoteTitle(i, row.quotes.length)}</span>
                     <span className="tabular-nums">{taka(q.amount)}</span>
                     <span className={cn("text-xs", TONE.muted)}>
-                      {[longDay(q.quotedOn), q.reference, STAGE_LABEL[q.stage] ?? q.stage].filter(Boolean).join(" · ")}
+                      {[longDay(q.quotedOn), q.reference, STAGE_LABEL[q.stage]].filter(Boolean).join(" · ")}
                     </span>
                   </div>
                   {q.note ? <p className={cn("mt-1 text-xs", TONE.muted)}>{q.note}</p> : null}
@@ -127,8 +106,8 @@ export function FunnelRowDetail({
         </div>
 
         <dl className="grid grid-cols-[8rem_1fr] items-start gap-x-3 gap-y-1.5 text-sm">
-          <dt className={label}>Stage</dt>
-          <dd>{STAGE_LABEL[row.stage] ?? row.stage}</dd>
+          <dt className={label}>Technical Stage</dt>
+          <dd>{STAGE_LABEL[row.stage]}</dd>
           <dt className={label}>Sales Stage</dt>
           <dd>{row.salesStage ? SALES_STAGE_LABEL[row.salesStage] : <span className={TONE.muted}>Not set</span>}</dd>
           <dt className={label}>Use Case</dt>

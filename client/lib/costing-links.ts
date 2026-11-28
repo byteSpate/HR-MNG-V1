@@ -2,7 +2,7 @@ import type { DocumentLinkSummary } from "@/lib/api/types"
 
 /**
  * The Costing and BOQ links of an Opportunity (owner, 2026-10-18), shown in
- * the stage box at Commercial Proposal & Negotiation and under each quote.
+ * the stage box at Bid & Submission and under each quote.
  * Pass a quote id to keep only that quote's links.
  */
 export function costingLinks(links: DocumentLinkSummary[], quoteId?: string): DocumentLinkSummary[] {

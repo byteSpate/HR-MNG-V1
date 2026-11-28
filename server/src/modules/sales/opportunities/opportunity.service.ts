@@ -24,7 +24,7 @@ import { presentChanges, resolveNames } from "../accounts/history.present"
 import { createTaskIn } from "../tasks/task.service"
 import {
   BEFORE_QUOTE_STAGES, firstStageFor, lastSalesStageFor, PAIR_REFUSAL, quoteAskFor, salesStageFitsTrack,
-  salesStageFitsWork, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
+  salesStageFitsWork, STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
 } from "../sales.stages"
 import { QUIET_DAYS, QUOTE_DUE_DAYS, STUCK_DAYS } from "../sales.thresholds"
 import { canDo } from "../sales.permissions"
@@ -468,8 +468,8 @@ export async function changeOpportunityStage(id: string, body: ChangeOpportunity
     if (!fits && !body.pairReason) throw new AppError(400, PAIR_REFUSAL)
     // Moving into a quote stage for the first time needs Quote 1, or a
     // reason to move without one (owner, 2026-10-13). The quote's date is the
-    // Funnel date, so the Opportunity joins the Funnel here either way. A
-    // revision stage may carry a new quote. Every check comes before any write.
+    // Funnel date, so the Opportunity joins the Funnel here either way. Every
+    // check comes before any write.
     const ask = workChanged ? quoteAskFor(nextStage, current) : null
     if (body.quote && ask === null) throw new AppError(400, "Quotes are added from a quote stage.")
     if (body.skipQuoteReason && ask !== "REQUIRED") {
@@ -482,7 +482,7 @@ export async function changeOpportunityStage(id: string, body: ChangeOpportunity
     const data: Prisma.OpportunityUpdateInput = { lastActivityAt: now }
     const before: Record<string, unknown> = {}
     const after: Record<string, unknown> = {}
-    // The work stage clock only runs when the work stage moves.
+    // The Technical Stage clock only runs when that stage moves.
     if (workChanged) {
       data.stage = nextStage
       data.stageChangedAt = now
@@ -513,7 +513,7 @@ export async function changeOpportunityStage(id: string, body: ChangeOpportunity
     await emitEvent(tx, {
       type: "sales.opportunity.stage_changed", entity: "OPPORTUNITY", entityId: id,
       actorUserId: actor.sub, subjectEmployeeId: current.ownerEmployeeId, managerEmployeeId: null,
-      title: workChanged ? `${current.serial} moved to ${nextStage}` : `${current.serial} sales stage set to ${nextSales}`,
+      title: workChanged ? `${current.serial} moved to ${STAGE_LABEL[nextStage]}` : `${current.serial} sales stage set to ${nextSales}`,
       href: `/opportunities/${id}`,
     })
     return presentOpportunity(await tx.opportunity.findFirst({ where: { id }, include: INCLUDE }))

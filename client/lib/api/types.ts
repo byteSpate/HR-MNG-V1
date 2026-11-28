@@ -2806,27 +2806,21 @@ export type OpportunityStatus = "ONGOING" | "WON" | "LOST" | "CANCELLED"
  * Each stage is defined by who the deal is waiting on, which is what makes it
  * actionable rather than decorative. Meaningful only while the status is
  * ONGOING; on close it freezes at whatever it was, and the interface reads it
- * in the past tense — "Lost, at Negotiation".
+ * in the past tense — "Lost, at Bid & Submission".
  */
 export type OpportunityStage =
-  // Shared by both tracks. A Software Opportunity starts at REQUIREMENT_RECEIVED.
-  | "REQUIREMENT_RECEIVED"
-  | "NEGOTIATION"
-  | "AWAITING_DECISION"
-  // Software Development stages (spec 2026-09-28 §2.4). `lib/api/sales/stages.ts`
-  // says which track may use which; the union only holds the values.
+  // The Technical Stage. `lib/api/sales/stages.ts` says which track may use
+  // which; the union only holds the values.
+  | "ON_DECK"
+  | "DISCOVERY_QUALIFICATION"
   | "REQUIREMENT_GATHERING"
-  | "BRD_SENT"
-  | "SRS_SENT"
-  | "PROPOSAL_SUBMITTED"
-  | "PROPOSAL_REVISION"
-  // Networking stages (spec 2026-09-30), in order.
-  | "ASSIGNED_QUALIFIED"
-  | "DISCOVERY_DESIGN"
-  | "TECHNICAL_VALIDATION"
-  | "COMMERCIAL_NEGOTIATION"
-  | "CUSTOMER_PROCUREMENT"
-  | "PO_RECEIVED"
+  | "SOLUTIONING"
+  | "BRD_SRS"
+  | "DEMO_POC"
+  | "BID_SUBMISSION"
+  | "PROPOSAL_SUBMISSION"
+  | "TECHNICAL_WIN"
+  | "TECHNICAL_LOSS"
 
 /**
  * Where the customer is in buying (spec 2026-11-05). It sits next to
@@ -3572,7 +3566,7 @@ export interface FunnelRow {
   amount: string | null
   status: OpportunityStatus
   stage: OpportunityStage
-  /** Where the customer is in buying, next to the work stage. Null until set. */
+  /** Where the customer is in buying, next to the Technical Stage. Null until set. */
   salesStage: SalesStage | null
   closingDate: string | null
   /** "Oct 2026", or empty. Never a day number (§27.6). */

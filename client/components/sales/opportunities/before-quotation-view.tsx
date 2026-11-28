@@ -38,15 +38,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-const HEADERS = ["Account", "Opportunity", "Stage", "Days in stage", "Expected quote date", "Next step", "Last activity", "Owner"]
+const HEADERS = ["Account", "Opportunity", "Technical Stage", "Days in stage", "Expected quote date", "Next step", "Last activity", "Owner"]
 const COLS =
   "minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) auto minmax(0,1.1fr) minmax(0,1.3fr) auto minmax(0,0.9fr)"
 /** A select's "any", since an empty value reads as nothing chosen at all. */
 const ANY = "any"
 /** Every stage that is before a quote, on either track, each once and in order. */
-const STAGES: OpportunityStage[] = [
-  ...new Set<OpportunityStage>([...BEFORE_QUOTE_STAGES.NETWORKING, ...BEFORE_QUOTE_STAGES.SOFTWARE_DEVELOPMENT]),
-]
+const STAGES = (Object.keys(STAGE_LABEL) as OpportunityStage[]).filter(
+  (s) => BEFORE_QUOTE_STAGES.NETWORKING.includes(s) || BEFORE_QUOTE_STAGES.SOFTWARE_DEVELOPMENT.includes(s)
+)
 const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
 const TOGGLE_OFF =
   "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
@@ -233,7 +233,7 @@ export function BeforeQuotationView({
       {showFilters && !isLoading && !query.isError ? (
         <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-white p-3 sm:p-4">
           <Select value={stage || ANY} onValueChange={(v) => setStage(!v || v === ANY ? "" : (v as OpportunityStage))}>
-            <SelectTrigger aria-label="Opportunity stage" className="h-9 w-auto min-w-[11rem]">
+            <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-[11rem]">
               <SelectValue>{(v: string | null) => (v && v !== ANY ? STAGE_LABEL[v as OpportunityStage] : "Any early stage")}</SelectValue>
             </SelectTrigger>
             <SelectContent>

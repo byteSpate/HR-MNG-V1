@@ -29,7 +29,7 @@ const opp = (o: Record<string, unknown> = {}) => ({
   id: "opp-1", serial: "BS-OPP-00001", salesAccountId: "acc-1", track: "NETWORKING", name: "Core refresh",
   oemAccountManager: null, amount: dec("1000000"), currency: "BDT", expectedCloseDate: null,
   offeredOn: null, status: "ONGOING", statusReason: null, closedAt: null,
-  stage: "COMMERCIAL_NEGOTIATION", stageChangedAt: NOW, nextStep: null, nextStepDueOn: null,
+  stage: "BID_SUBMISSION", stageChangedAt: NOW, nextStep: null, nextStepDueOn: null,
   softwareNeeded: null, ownerEmployeeId: "emp-1", wonByEmployeeId: null, lastActivityAt: NOW,
   createdAt: NOW, updatedAt: NOW, owner: { id: "emp-1", fullName: "Rahim" },
   salesAccount: { id: "acc-1", name: "Rising", ownerEmployeeId: "emp-1", assignments: [{ employeeId: "emp-2" }] },
@@ -37,7 +37,7 @@ const opp = (o: Record<string, unknown> = {}) => ({
 })
 const quote = (o: Record<string, unknown> = {}) => ({
   id: "q-1", opportunityId: "opp-1", amount: dec("1200000"), quotedOn: d("2026-10-03"), reference: null, note: null,
-  stage: "COMMERCIAL_NEGOTIATION", createdBy: "user-1", updatedBy: "user-1", createdAt: NOW, updatedAt: NOW, ...o,
+  stage: "BID_SUBMISSION", createdBy: "user-1", updatedBy: "user-1", createdAt: NOW, updatedAt: NOW, ...o,
 })
 const BODY = { amount: "1200000", quotedOn: "2026-10-03", reference: "BS-Q-0012", note: null }
 const audits = () => vi.mocked(prisma.auditLog.create).mock.calls.map((c) => (c[0] as any).data)
@@ -69,7 +69,7 @@ describe("adding a quote", () => {
     expect(prisma.opportunityQuote.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         opportunityId: "opp-1", amount: dec("1200000"), quotedOn: d("2026-10-03"), reference: "BS-Q-0012",
-        stage: "COMMERCIAL_NEGOTIATION", createdBy: "user-1", updatedBy: "user-1",
+        stage: "BID_SUBMISSION", createdBy: "user-1", updatedBy: "user-1",
       }),
     })
     expect(prisma.opportunity.update).toHaveBeenCalledWith({ where: { id: "opp-1" }, data: { offeredOn: d("2026-10-03") } })
@@ -91,7 +91,7 @@ describe("adding a quote", () => {
   })
 
   it("refuses before a quote stage", async () => {
-    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opp({ stage: "DISCOVERY_DESIGN" }) as any)
+    vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opp({ stage: "SOLUTIONING" }) as any)
     await expect(addQuote("opp-1", BODY, OWNER_USER)).rejects.toMatchObject({
       statusCode: 409, message: "Add a quote when the Opportunity reaches a quote stage.",
     })

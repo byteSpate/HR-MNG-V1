@@ -19,10 +19,9 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 
 /**
- * The link box a stage asks for: "Design files" at Discovery & Solution
- * Design, "Costing and BOQ link" at Commercial Proposal & Negotiation. A
- * Costing and BOQ link belongs to a quote (the newest is picked for you), and
- * only Sales Admins and Super Admins can open it (owner, 2026-10-18).
+ * The link box a stage asks for (`STAGE_LINK_FIELDS`). A Costing and BOQ link
+ * belongs to a quote (the newest is picked for you), and only Sales Admins and
+ * Super Admins can open it (owner, 2026-10-18).
  *
  * It lists the links added at the stage the deal is at now, and says so
  * plainly when there are none. It is a reminder and never a gate: the stage
