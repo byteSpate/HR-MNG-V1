@@ -25,7 +25,7 @@ import { onDate } from "@/components/sales/opportunities/lines-panel"
 import { StageChangeDialog } from "@/components/sales/opportunities/stage-change-dialog"
 import { StageUpdateDialog } from "@/components/sales/opportunities/stage-update-dialog"
 
-const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const QUIET = "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 
 /**
@@ -225,7 +225,7 @@ export function WorkflowPanel({
             type="button"
             disabled={nextStepMutation.isPending}
             onClick={() => nextStepMutation.mutate()}
-            className="mt-3 h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+            className="mt-3 h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             {nextStepMutation.isPending ? "Saving…" : "Save next step"}
           </Button>

@@ -69,7 +69,7 @@ const VIEW_MODES = [
 function CalendarLoading() {
   return (
     <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
-      <div className="rounded-md border border-line bg-white p-4">
+      <div className="rounded-md border border-line bg-surface p-4">
         <Skeleton className="mx-auto h-6 w-36" />
         <div className="mt-4 grid grid-cols-7 gap-1.5">
           {/* Six rows of seven: the largest a month grid ever gets, so the
@@ -84,7 +84,7 @@ function CalendarLoading() {
           ))}
         </div>
       </div>
-      <div className="rounded-md border border-line bg-white p-5.5">
+      <div className="rounded-md border border-line bg-surface p-5.5">
         <Skeleton className="h-3.5 w-32" />
         <Skeleton className="mt-3 h-3 w-full" />
         <Skeleton className="mt-2 h-3 w-2/3" />
@@ -290,7 +290,7 @@ export function AttendancePage() {
           <div
             role="group"
             aria-label="Month shown"
-            className="flex items-center gap-0.5 rounded-md border border-line bg-white p-0.5"
+            className="flex items-center gap-0.5 rounded-md border border-line bg-surface p-0.5"
           >
             <Button
               type="button"
@@ -337,7 +337,7 @@ export function AttendancePage() {
           <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {summaryQuery.isPending ? (
               [0, 1, 2].map((i) => (
-                <div key={i} className="rounded-md border border-line bg-white px-5 py-4">
+                <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
                   <Skeleton className="h-3 w-24" />
                   <Skeleton className="mt-2.5 h-6 w-12" />
                   <Skeleton className="mt-2 h-3 w-28" />
@@ -554,7 +554,7 @@ function UnresolvedDays({
               type="button"
               variant="outline"
               size="sm"
-              className="shrink-0 border-warning-line bg-white text-warning hover:bg-warning-tint"
+              className="shrink-0 border-warning-line bg-surface text-warning hover:bg-warning-tint"
               onClick={() => onFix(day)}
             >
               <RiPencilLine className="size-3.5" aria-hidden />

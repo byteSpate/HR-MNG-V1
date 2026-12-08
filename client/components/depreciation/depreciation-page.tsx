@@ -106,7 +106,7 @@ export function DepreciationPage() {
       ) : null}
 
       {blocked ? (
-        <div className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/5 px-5 py-3.5 text-caption">
+        <div className="mb-4 rounded-md border border-warning-line bg-warning-tint px-5 py-3.5 text-caption">
           <p className="font-medium">{formatMonth(month, year)} cannot be posted yet.</p>
           <ul className="mt-1.5 list-inside list-disc space-y-1 text-muted-foreground">
             {preflight!.blockers.map((b) => (
@@ -127,14 +127,14 @@ export function DepreciationPage() {
         {runsQuery.isPending ? (
           <Skeleton className="h-40 w-full" />
         ) : runsQuery.isError ? (
-          <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+          <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
             Failed to load depreciation runs.{" "}
             <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => runsQuery.refetch()}>
               Retry
             </Button>
           </div>
         ) : runs.length === 0 ? (
-          <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+          <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
             No depreciation runs yet. Draft one for last month to begin.
           </div>
         ) : (

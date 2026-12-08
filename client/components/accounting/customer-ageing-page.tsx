@@ -135,7 +135,7 @@ export function CustomerAgeingPage() {
       {ageing.isSuccess && data.length > 0 ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {totals.map((t) => (
-            <div key={t.bucket} className="rounded-md border border-line bg-white px-4 py-3">
+            <div key={t.bucket} className="rounded-md border border-line bg-surface px-4 py-3">
               <div className={`text-caption font-bold tracking-wide uppercase ${TONE.muted}`}>{bucketLabel(t.bucket)}</div>
               <div className="font-heading mt-1 text-lead font-bold tabular-nums">
                 {t.amount > 0 ? formatMoney(t.amount.toFixed(2), "BDT") : "—"}
@@ -233,7 +233,7 @@ function StatementDialog({
                   </tr>
                   {s.entries.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-4 text-center text-caption" colSpan={5} style={{ color: "#5F6B7C" }}>
+                      <td className="px-3 py-4 text-center text-caption" colSpan={5} style={{ color: "var(--color-ink-muted)" }}>
                         No invoices, receipts or credit notes in this period.
                       </td>
                     </tr>
@@ -268,7 +268,7 @@ function StatementDialog({
             type="button"
             disabled={download.isPending}
             onClick={() => download.mutate()}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             {download.isPending ? "Preparing…" : "Download PDF"}
           </Button>

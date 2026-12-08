@@ -50,7 +50,7 @@ export function ProfileHeader({
   const { accessToken } = useSession()
   const employment = employee.employment
   return (
-    <div className="mb-5 flex flex-wrap items-start gap-4 rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="mb-5 flex flex-wrap items-start gap-4 rounded-md border border-line bg-surface px-5.5 py-5">
       <AvatarUpload
         upload={(file) => uploadAvatar(accessToken!, employee.id, file)}
         remove={() => deleteAvatar(accessToken!, employee.id)}

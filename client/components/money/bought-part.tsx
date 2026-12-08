@@ -205,7 +205,7 @@ export function BoughtPart({
             <Button
               type="button"
               onClick={() => { setError(null); setAddingBill(true) }}
-              className="h-8 gap-1 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+              className="h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
             >
               <RiAddLine className="size-3.5" aria-hidden />
               Add supplier bill
@@ -214,7 +214,7 @@ export function BoughtPart({
               <Button
                 type="button"
                 onClick={() => { setError(null); setPaying(true) }}
-                className="h-8 gap-1 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                className="h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
               >
                 <RiAddLine className="size-3.5" aria-hidden />
                 Pay supplier
@@ -227,7 +227,7 @@ export function BoughtPart({
       {error ? <PanelAlert onDismiss={() => setError(null)}>{error}</PanelAlert> : null}
 
       {bills.length === 0 ? (
-        <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+        <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
           <p className={`text-caption leading-relaxed ${TONE.muted}`}>No supplier bills yet.</p>
         </div>
       ) : (
@@ -294,7 +294,7 @@ export function BoughtPart({
                   rowRefs.current[bill.id] = el
                 }}
                 className={cn(
-                  "rounded-md border bg-white px-4 py-4 transition-colors sm:px-5.5 sm:py-5",
+                  "rounded-md border bg-surface px-4 py-4 transition-colors sm:px-5.5 sm:py-5",
                   flashId === bill.id ? "border-warning-line bg-warning-tint" : "border-line"
                 )}
               >
@@ -426,7 +426,7 @@ export function BoughtPart({
       <div className="space-y-3">
         <Heading level="card">Supplier payments</Heading>
         {supplierPayments.length === 0 ? (
-          <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+          <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
             <p className={`text-caption leading-relaxed ${TONE.muted}`}>No supplier payments recorded yet.</p>
           </div>
         ) : (
@@ -448,7 +448,7 @@ export function BoughtPart({
                   : []),
               ]
               return (
-                <li key={p.id} className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+                <li key={p.id} className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className={`min-w-0 ${reversed ? "line-through opacity-60" : ""}`}>
                       <div className="text-caption font-bold tracking-wide">{p.number}</div>

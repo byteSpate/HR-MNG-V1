@@ -34,8 +34,8 @@ export function StageBar({
       : status === "LOST" || technicalLoss
         ? tones.red.color
         : status === "CANCELLED"
-          ? "#8A94A2"
-          : "#17191C"
+          ? "var(--color-ink-subtle)"
+          : "var(--color-ink)"
   const where = `stage ${reached} of ${steps.length}: ${STAGE_LABEL[stage]}`
   const label = status === "ONGOING" ? `S${where.slice(1)}` : `${OPPORTUNITY_STATUS_LABEL[status]} at ${where}`
 
@@ -45,7 +45,7 @@ export function StageBar({
         <span
           key={s}
           className="h-1.5 flex-1 rounded-full"
-          style={{ background: (technicalLoss ? i === steps.length - 1 : i < reached) ? fill : "#E4E9EF" }}
+          style={{ background: (technicalLoss ? i === steps.length - 1 : i < reached) ? fill : "var(--color-line)" }}
         />
       ))}
     </div>

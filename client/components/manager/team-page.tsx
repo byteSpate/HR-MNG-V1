@@ -65,7 +65,7 @@ export function ManagerTeamPage() {
           <Skeleton className="h-24 w-full" />
         </div>
       ) : employeesQuery.isError || meQuery.isError ? (
-        <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
           Failed to load your team.{" "}
           <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => employeesQuery.refetch()}>
             Retry
@@ -78,7 +78,7 @@ export function ManagerTeamPage() {
           {reports.map((e) => (
             <div
               key={e.id}
-              className="flex flex-col gap-3 rounded-md border border-line bg-white px-4 py-3.5"
+              className="flex flex-col gap-3 rounded-md border border-line bg-surface px-4 py-3.5"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-sunken">

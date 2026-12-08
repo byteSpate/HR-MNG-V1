@@ -56,7 +56,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 const PANEL_ROWS = 6
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">{children}</div>
+  return <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">{children}</div>
 }
 
 function PanelHeading({ title, action }: { title: string; action?: React.ReactNode }) {
@@ -68,7 +68,7 @@ function PanelHeading({ title, action }: { title: string; action?: React.ReactNo
   )
 }
 
-const ADD_BUTTON = "h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-white hover:bg-ink-strong"
+const ADD_BUTTON = "h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
 
 function PanelLoading({ title }: { title: string }) {
   return (
@@ -93,7 +93,7 @@ function PanelBroken({ title, onRetry }: { title: string; onRetry: () => void })
         <div className="text-caption font-semibold text-ink-muted">This could not be loaded</div>
         <Button
           onClick={onRetry}
-          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-white hover:bg-ink-strong"
+          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
         >
           <RiRefreshLine className="size-3.5" aria-hidden />
           Retry

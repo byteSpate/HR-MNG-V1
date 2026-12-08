@@ -90,7 +90,7 @@ export function PayrollSettingsPanel({ accessToken }: { accessToken: string }) {
           </button>
         </PanelAlert>
       ) : (
-        <div className="max-w-2xl divide-y divide-line rounded-md border border-line bg-white">
+        <div className="max-w-2xl divide-y divide-line rounded-md border border-line bg-surface">
           {RULES.map((rule) => {
             const on = valueOf(rule.key)
             return (

@@ -21,7 +21,7 @@ export function PreflightPanel({ report }: { report: PreflightReport }) {
   }
 
   return (
-    <div className="rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="rounded-md border border-line bg-surface px-5.5 py-5">
       <div className="text-lead font-bold">
         {report.blockers.length} thing{report.blockers.length === 1 ? "" : "s"} to clear before
         processing

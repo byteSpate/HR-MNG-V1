@@ -152,7 +152,7 @@ function resultOf(q: SalesTargetQuarter): { text: string; className: string } {
 
 function QuarterTable({ quarters }: { quarters: SalesTargetQuarter[] }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-line bg-white">
+    <div className="overflow-x-auto rounded-md border border-line bg-surface">
       <table className="w-full min-w-[36rem] border-collapse text-caption">
         <thead>
           <tr className="border-b border-line text-left">
@@ -232,7 +232,7 @@ function ActionRows({ rows, scope, employeeId }: { rows: SalesActionRow[]; scope
           key={row.key}
           href={actionHref(row, scope, employeeId)}
           style={stagger(i)}
-          className="rise-in group flex items-center justify-between gap-3 rounded-md border border-line bg-white px-4 py-3 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_2px_10px_rgba(16,24,40,0.06)] motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="rise-in group flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_2px_10px_color-mix(in_srgb,var(--color-shadow)_6%,transparent)] motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
           <div className="flex min-w-0 items-center gap-3">
             {ACTION_ICON[row.key]
@@ -272,7 +272,7 @@ function ActionRows({ rows, scope, employeeId }: { rows: SalesActionRow[]; scope
 
 function TeamTable({ team, onReview }: { team: SalesTeamRow[]; onReview: (employeeId: string) => void }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-line bg-white">
+    <div className="overflow-x-auto rounded-md border border-line bg-surface">
       <table className="w-full min-w-[34rem] border-collapse text-caption">
         <thead>
           <tr className="border-b border-line text-left">
@@ -374,7 +374,7 @@ function ScopeBar({
         <Button
           type="button"
           onClick={onSetTarget}
-          className="h-8 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+          className="h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
         >
           Set yearly target
         </Button>
@@ -543,7 +543,7 @@ function TargetForm({
           type="button"
           disabled={save.isPending || !amount.trim()}
           onClick={handleSave}
-          className="h-9 rounded-md bg-ink px-3.5 text-caption font-bold text-white hover:bg-ink-strong"
+          className="h-9 rounded-md bg-ink px-3.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
         >
           {save.isPending ? "Saving…" : "Set target"}
         </Button>
@@ -600,7 +600,7 @@ export function SalesDashboard() {
           ))}
         </div>
       ) : query.isError ? (
-        <div className="mt-5 rounded-md border border-line bg-white px-5.5 py-8 text-center">
+        <div className="mt-5 rounded-md border border-line bg-surface px-5.5 py-8 text-center">
           <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
           </span>
@@ -608,7 +608,7 @@ export function SalesDashboard() {
           <Button
             type="button"
             onClick={() => query.refetch()}
-            className="mt-3 h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+            className="mt-3 h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             Try again
           </Button>

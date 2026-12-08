@@ -92,12 +92,12 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
       </div>
 
       {sessionStatus === "loading" || query.isPending ? (
-        <div className="rounded-md border border-line bg-white px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
           <Skeleton className="h-5 w-56" />
           <Skeleton className="mt-2.5 h-3.5 w-72" />
         </div>
       ) : query.isError ? (
-        <div className="rounded-md border border-line bg-white px-5.5 py-8 text-center">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
           <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
           </span>
@@ -106,7 +106,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
         </div>
       ) : deal ? (
         <>
-          <div className="rounded-md border border-line bg-white px-5.5 py-5">
+          <div className="rounded-md border border-line bg-surface px-5.5 py-5">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className={`font-mono text-caption ${TONE.muted}`}>{deal.serial}</span>
               <Heading level="page" className="[overflow-wrap:anywhere] sm:text-display">{deal.name}</Heading>
@@ -119,7 +119,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                 <Button
                   type="button"
                   onClick={() => setEditOpen(true)}
-                  className="ml-auto h-auto rounded-md border border-line bg-white px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                  className="ml-auto h-auto rounded-md border border-line bg-surface px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
                 >
                   Edit
                 </Button>
@@ -138,7 +138,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                   <Button
                     type="button"
                     onClick={() => setHandOverOpen(true)}
-                    className="h-auto rounded-md border border-line bg-white px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                    className="h-auto rounded-md border border-line bg-surface px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
                   >
                     Hand software to the Software team
                   </Button>

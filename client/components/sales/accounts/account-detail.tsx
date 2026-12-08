@@ -91,12 +91,12 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
       </div>
 
       {sessionStatus === "loading" || accountQuery.isPending ? (
-        <div className="rounded-md border border-line bg-white px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="mt-2.5 h-3.5 w-64" />
         </div>
       ) : accountQuery.isError ? (
-        <div className="rounded-md border border-line bg-white px-5.5 py-8 text-center">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
           <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
           </span>
@@ -109,7 +109,7 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
           </p>
         </div>
       ) : (
-        <div className="rounded-md border border-line bg-white px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
           <div className="flex flex-wrap items-center gap-2.5">
             <Heading level="page">{accountQuery.data.name}</Heading>
             <Tag
@@ -121,7 +121,7 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
               <Button
                 type="button"
                 onClick={() => openEdit(false)}
-                className="ml-auto h-8 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+                className="ml-auto h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
               >
                 Edit
               </Button>

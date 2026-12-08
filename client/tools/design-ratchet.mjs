@@ -11,7 +11,20 @@ export const RULES = {
   rawHeading: /<h[1-3][\s>]/,
   dialogWidth: /<DialogContent[^>]*?className="[^"]*(?:sm:|md:)?max-w-/,
   rawImg: /<img[\s>]/,
+  // Colors must come from the named palette in globals.css (or tokens.ts for JS).
+  // Tailwind's own palette, plain white/black, and color values written in code all bypass it.
+  paletteClass: /(?<![\w-])(?:[a-z]+:)*(?:text|bg|border|ring|fill|stroke|from|to|via|divide|outline|shadow|placeholder|decoration|caret|accent)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/,
+  whiteBlack: /(?<![\w-])(?:[a-z-]+:)*(?:text|bg|border|ring|fill|stroke|from|to|via|divide|outline|shadow|placeholder|decoration|caret|accent)-(?:white|black)(?![\w-])/,
+  colorValue: /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|(?<![a-zA-Z])(?:rgba?|hsla?|oklch)\(/,
 };
+
+/** Rules that look at code only, so a comment that names a hex does not count. */
+const CODE_ONLY = new Set(["colorValue"]);
+
+/** Removes comments, keeping strings. Good enough for counting, not a parser. */
+export function stripComments(src) {
+  return src.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, str) => str ?? "");
+}
 
 const EXEMPT = ["components/ds/", "lib/design/", "app/globals.css"];
 export const isExempt = (rel) => EXEMPT.some((e) => rel.startsWith(e));
@@ -20,7 +33,8 @@ export function countFiles(files) {
   const out = Object.fromEntries(Object.keys(RULES).map((k) => [k, 0]));
   for (const [rel, src] of Object.entries(files)) {
     if (isExempt(rel)) continue;
-    for (const [rule, re] of Object.entries(RULES)) out[rule] += (src.match(new RegExp(re.source, "g")) ?? []).length;
+    const code = stripComments(src);
+    for (const [rule, re] of Object.entries(RULES)) out[rule] += ((CODE_ONLY.has(rule) ? code : src).match(new RegExp(re.source, "g")) ?? []).length;
   }
   return out;
 }
@@ -39,14 +53,14 @@ function walk(dir, acc = []) {
     if (name === "node_modules" || name.startsWith(".")) continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p, acc);
-    else if (p.endsWith(".tsx")) acc.push(p);
+    else if ((p.endsWith(".tsx") || p.endsWith(".ts")) && !p.endsWith(".test.ts") && !p.endsWith(".test.tsx") && !p.endsWith(".d.ts")) acc.push(p);
   }
   return acc;
 }
 
 function readTree(root) {
   const files = {};
-  for (const d of ["app", "components"]) for (const f of walk(join(root, d))) files[relative(root, f).split(sep).join("/")] = readFileSync(f, "utf8");
+  for (const d of ["app", "components", "lib", "hooks"]) for (const f of walk(join(root, d))) files[relative(root, f).split(sep).join("/")] = readFileSync(f, "utf8");
   return files;
 }
 

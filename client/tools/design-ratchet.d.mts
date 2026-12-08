@@ -5,3 +5,4 @@ export function compare(
   baseline: Record<string, number>,
   current: Record<string, number>,
 ): { ok: boolean; worse: string[]; better: string[] }
+export function stripComments(src: string): string

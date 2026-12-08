@@ -26,7 +26,7 @@ function less(total: string, typed: string): string {
 
 function Tile({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className="rounded-md border border-line bg-white px-5 py-4">
+    <div className="rounded-md border border-line bg-surface px-5 py-4">
       <div className="text-caption font-bold tracking-wide text-ink-muted uppercase">{label}</div>
       <div
         className={cn(
@@ -44,7 +44,7 @@ function VatSummarySkeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="rounded-md border border-line bg-white px-5 py-4">
+        <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="mt-2.5 h-6 w-24" />
         </div>
@@ -136,7 +136,7 @@ export function VatSummaryPage() {
               the typed part, worked out here rather than asked for separately:
               two queries for one subtraction would let the two halves drift
               apart, and then neither would be the total. */}
-          <div className="mt-4 rounded-md border border-line bg-white p-4">
+          <div className="mt-4 rounded-md border border-line bg-surface p-4">
             <Heading level="card">Where the VAT came from</Heading>
             <table className="mt-2 w-full text-body-sm">
               <thead>

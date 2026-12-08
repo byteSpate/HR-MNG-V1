@@ -41,9 +41,9 @@ const ANY = "any"
 /** The server's window for "waiting", said in the copy. */
 const WAITING_DAYS = 7
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const TOGGLE_OFF =
-  "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+  "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
 /** "13 Sep 2026", in the viewer's calendar. */
 const dayWithYear = (iso: string) => `${shortDay(iso)} ${new Date(iso).getFullYear()}`
@@ -137,7 +137,7 @@ export function MinutesListPage({ initialMine }: { initialMine: boolean | null }
       {/* Hidden while loading: a filter beside a skeleton reads as an answer
           about a list nobody has counted yet. */}
       {!isLoading && !list.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-white p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search minutes" placeholder="Meeting title or account" />
           <Button type="button" aria-pressed={mine} onClick={() => setMine(!mine)} className={mine ? TOGGLE_ON : TOGGLE_OFF}>
             Mine only
@@ -208,7 +208,7 @@ function WaitingForMinutes({
   onWrite: (meeting: SalesMeetingSummary) => void
 }) {
   return (
-    <section className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
       <Heading level="section">
         Waiting for minutes
         {items && items.length > 0 ? <span className={`font-semibold ${TONE.muted}`}> · {items.length}</span> : null}
@@ -231,7 +231,7 @@ function WaitingForMinutes({
           </span>
           <Button
             onClick={onRetry}
-            className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             <RiRefreshLine className="size-3.5" aria-hidden />
             Retry
@@ -269,7 +269,7 @@ function WaitingForMinutes({
                 <Button
                   onClick={() => onWrite(meeting)}
                   disabled={pendingId !== undefined}
-                  className="h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-white hover:bg-ink-strong"
+                  className="h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
                 >
                   {pendingId === meeting.id ? "Opening…" : "Write the minutes"}
                 </Button>

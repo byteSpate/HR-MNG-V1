@@ -106,9 +106,9 @@ const RichTextEditor = dynamic(
 const FOLLOW_UP_DAYS = 15
 const KINDS = Object.keys(MINUTES_KIND_LABEL) as MinutesKind[]
 
-const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const OUTLINE =
-  "h-auto rounded-md border border-line bg-white px-3.5 py-2 text-caption font-bold text-ink hover:bg-surface-subtle"
+  "h-auto rounded-md border border-line bg-surface px-3.5 py-2 text-caption font-bold text-ink hover:bg-surface-subtle"
 const QUIET =
   "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 const ADD = "h-auto px-2 py-1 text-caption font-bold text-ink-soft hover:bg-surface-hover"
@@ -356,7 +356,7 @@ export function MinutesEditor({ minutesId }: { minutesId: string }) {
       <>
         <BackLink />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="space-y-4 rounded-md border border-line bg-white px-5 py-5">
+          <div className="space-y-4 rounded-md border border-line bg-surface px-5 py-5">
             <Skeleton className="mx-auto h-5 w-72" />
             <Skeleton className="h-3.5 w-1/2" />
             <Skeleton className="h-3.5 w-2/3" />
@@ -728,7 +728,7 @@ function MinutesDocument({
 
 function Card({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
       {title ? <Heading level="section" className="mb-3">{title}</Heading> : null}
       {children}
     </section>
@@ -842,8 +842,8 @@ function RequirementCard({
   const dealMade = detail.originatedDeals.length > 0
   const choice = (value: boolean) =>
     found === value
-      ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
-      : "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+      ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+      : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
   return (
     <Card title="Was a requirement found?">
       <p className={`text-caption leading-relaxed ${TONE.muted}`}>
@@ -1223,7 +1223,7 @@ function TopicsEditor({
               placeholder="Sub-topic, like Network Infrastructure"
               value={topic.title}
               onChange={(e) => update(i, { ...topic, title: e.target.value })}
-              className="h-9 bg-white font-semibold"
+              className="h-9 bg-surface font-semibold"
             />
             {list.length > 1 ? (
               <IconButton label={`Remove sub-topic ${number}.${i + 1}`} onClick={() => onChange(removeAt(list, i))}>
@@ -1237,7 +1237,7 @@ function TopicsEditor({
             value={topic.text}
             rows={2}
             onChange={(e) => update(i, { ...topic, text: e.target.value })}
-            className="bg-white"
+            className="bg-surface"
           />
           <BulletsEditor bullets={topic.bullets} onChange={(bullets) => update(i, { ...topic, bullets })} />
         </div>

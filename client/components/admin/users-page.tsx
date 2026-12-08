@@ -329,7 +329,7 @@ export function UsersPage() {
 
   if (!canManage) {
     return (
-      <div className="mt-7 rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+      <div className="mt-7 rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
         Only a super admin can manage user accounts.
       </div>
     )
@@ -348,7 +348,7 @@ export function UsersPage() {
           </div>
         </div>
         <Button
-          className="h-auto rounded-md bg-ink px-4 py-2.5 text-body-sm font-bold text-white transition-transform duration-150 ease-out-quint hover:bg-ink-strong active:scale-97 motion-reduce:transition-none"
+          className="h-auto rounded-md bg-ink px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform duration-150 ease-out-quint hover:bg-ink-strong active:scale-97 motion-reduce:transition-none"
           onClick={() => {
             setError(null)
             setCreateOpen(true)
@@ -380,7 +380,7 @@ export function UsersPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search user accounts"
-            className="h-10 w-full rounded-md border border-line bg-white pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:shadow-[0_0_0_3px_rgba(23,25,28,0.08)] motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-md border border-line bg-surface pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_8%,transparent)] motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
           />
           {search ? (
             <button
@@ -416,19 +416,19 @@ export function UsersPage() {
       </div>
 
       {error ? (
-        <div className="fade-in mb-4 rounded-md border border-line bg-white px-5 py-3 text-body-sm text-danger">
+        <div className="fade-in mb-4 rounded-md border border-line bg-surface px-5 py-3 text-body-sm text-danger">
           {error}
         </div>
       ) : null}
 
       {usersQuery.isPending ? (
-        <div className="space-y-2 rounded-md border border-line bg-white p-5.5">
+        <div className="space-y-2 rounded-md border border-line bg-surface p-5.5">
           <Skeleton className="h-6 w-full" />
           <Skeleton className="h-6 w-full" />
           <Skeleton className="h-6 w-full" />
         </div>
       ) : usersQuery.isError ? (
-        <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
           Failed to load user accounts.{" "}
           <Button
             variant="link"
@@ -439,7 +439,7 @@ export function UsersPage() {
           </Button>
         </div>
       ) : visible.length === 0 ? (
-        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-white px-6 py-14 text-center">
+        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-surface px-6 py-14 text-center">
           <RiShieldUserLine aria-hidden="true" className="mb-3 size-7 text-line-strong" />
           <p className="text-body-sm font-semibold">No accounts match that</p>
           <p className="mt-1 max-w-80 text-caption text-ink-muted">
@@ -528,7 +528,7 @@ export function UsersPage() {
             </Button>
             <Button
               disabled={!email.trim() || createMutation.isPending}
-              className="bg-ink text-white hover:bg-ink-strong"
+              className="bg-ink text-on-dark hover:bg-ink-strong"
               onClick={() => createMutation.mutate()}
             >
               {createMutation.isPending ? "Creating…" : "Create account"}
@@ -627,7 +627,7 @@ export function UsersPage() {
             </Button>
             <Button
               disabled={roleMutation.isPending}
-              className="bg-ink text-white hover:bg-ink-strong"
+              className="bg-ink text-on-dark hover:bg-ink-strong"
               onClick={() =>
                 roleTarget && roleMutation.mutate({ id: roleTarget.id, role: roleTarget.role })
               }

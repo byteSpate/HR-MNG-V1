@@ -179,7 +179,7 @@ export function AccountProfile({
       {/* The pending banner is NOT here. `my-profile-page` renders it above
           both branches, and this component is one of them — putting it in both
           shows it twice to an administrator. */}
-      <header className="mb-4 flex flex-wrap items-start gap-4 rounded-md border border-line bg-white px-5.5 py-5">
+      <header className="mb-4 flex flex-wrap items-start gap-4 rounded-md border border-line bg-surface px-5.5 py-5">
         <AvatarUpload
           upload={(file) => uploadOwnAvatar(accessToken!, file)}
           remove={() => clearOwnAvatar(accessToken!)}
@@ -444,7 +444,7 @@ function Panel({
   children: React.ReactNode
 }) {
   return (
-    <section className="rounded-md border border-line bg-white px-5 py-4.5">
+    <section className="rounded-md border border-line bg-surface px-5 py-4.5">
       <Heading level="section" className="mb-3.5 flex items-center gap-2">
         <Icon className="size-4 text-ink-muted" aria-hidden />
         {title}

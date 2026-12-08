@@ -124,6 +124,6 @@ test("books style: the Debit column is green and the Credit column is red", () =
 })
 
 test("the Trial Balance colours agree: In is green, Out is red", () => {
-  assert.match(IN_TEXT, /emerald/)
-  assert.match(OUT_TEXT, /red/)
+  assert.equal(IN_TEXT, "text-success")
+  assert.equal(OUT_TEXT, "text-danger")
 })

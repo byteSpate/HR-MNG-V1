@@ -47,9 +47,9 @@ const ANY = "any"
 const STAGES = (Object.keys(STAGE_LABEL) as OpportunityStage[]).filter(
   (s) => BEFORE_QUOTE_STAGES.NETWORKING.includes(s) || BEFORE_QUOTE_STAGES.SOFTWARE_DEVELOPMENT.includes(s)
 )
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const TOGGLE_OFF =
-  "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+  "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
 const todayInput = () => new Date().toLocaleDateString("en-CA")
 
@@ -231,7 +231,7 @@ export function BeforeQuotationView({
       {/* Hidden while the first page loads. A filter beside a skeleton reads as an
           answer about a list nobody has counted yet. */}
       {showFilters && !isLoading && !query.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-white p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
           <Select value={stage || ANY} onValueChange={(v) => setStage(!v || v === ANY ? "" : (v as OpportunityStage))}>
             <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-[11rem]">
               <SelectValue>{(v: string | null) => (v && v !== ANY ? STAGE_LABEL[v as OpportunityStage] : "Any early stage")}</SelectValue>

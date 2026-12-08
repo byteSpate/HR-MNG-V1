@@ -15,7 +15,7 @@ export function Panel({ children, className }: { children: React.ReactNode; clas
     <div
       className={
         className ??
-        "rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5"
+        "rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5"
       }
     >
       {children}
@@ -54,7 +54,7 @@ export function PanelError({ onRetry }: { onRetry: () => void }) {
         <div className="text-caption font-semibold text-ink-muted">This could not be loaded</div>
         <Button
           onClick={onRetry}
-          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-white hover:bg-ink-strong"
+          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
         >
           <RiRefreshLine className="size-3.5" aria-hidden />
           Retry

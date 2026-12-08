@@ -36,7 +36,7 @@ const STATUS_TONE: Record<string, string> = {
   ONGOING: "bg-info-tint text-info-ink",
   WON: "bg-success-tint text-success",
   LOST: "bg-warning-tint text-danger",
-  CANCELLED: "bg-slate-100 text-ink-muted",
+  CANCELLED: "bg-surface-sunken text-ink-muted",
 }
 
 /** The five sorts the header offers (§27.9), given to everyone. The Quote
@@ -94,7 +94,7 @@ export function FunnelGridTable({
   // facts, so they get different sentences.
   if (grid.rows.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-white px-6 py-10 text-center">
+      <div className="rounded-lg border border-line bg-surface px-6 py-10 text-center">
         {filtersActive ? (
           <>
             <p className="text-sm font-medium text-ink-body">No Opportunities match these filters</p>
@@ -162,7 +162,7 @@ export function FunnelGridTable({
         </PanelNotice>
       ) : null}
 
-      <div className="overflow-hidden rounded-lg border border-line bg-white">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
         {/* The grid scrolls in here. The page body never scrolls sideways. */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-325 border-collapse text-sm">

@@ -56,8 +56,8 @@ function QuestionField({
                   className={cn(
                     "h-8 rounded-md border px-3 text-caption font-semibold transition-colors motion-reduce:transition-none",
                     selected
-                      ? "border-ink bg-ink text-white"
-                      : "border-line bg-white hover:border-line-strong",
+                      ? "border-ink bg-ink text-on-dark"
+                      : "border-line bg-surface hover:border-line-strong",
                   )}
                 >
                   {choice.label}
@@ -80,7 +80,7 @@ function QuestionField({
           aria-labelledby={`${id}-label`}
           value={value.answer}
           onChange={(e) => onChange({ answer: e.target.value, detail: "" })}
-          className="h-9 w-full rounded-md border border-line bg-white px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
+          className="h-9 w-full rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
         >
           <option value="">Not answered</option>
           {(q.options ?? []).map((option) => (

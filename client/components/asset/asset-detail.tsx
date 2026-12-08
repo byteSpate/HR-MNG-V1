@@ -236,7 +236,7 @@ export function AssetDetail({
                               : "not yet returned"}
                           </div>
                           {entry.assignment.acknowledgedAt === null && !entry.assignment.returnedAt ? (
-                            <div className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                            <div className="mt-1 text-xs font-semibold text-warning">
                               Unacknowledged
                             </div>
                           ) : null}

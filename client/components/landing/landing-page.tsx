@@ -12,6 +12,7 @@ import {
   quotes,
 } from "@/components/landing/data"
 import { Heading } from "@/components/ds/heading"
+import { DECOR } from "@/lib/design/tokens"
 
 const publicSans = Public_Sans({
   subsets: ["latin"],
@@ -61,7 +62,7 @@ export function LandingPage() {
             </Link>
             <Link
               href="/employee"
-              className="rounded bg-ink px-4 py-2.25 text-body-sm font-bold text-white hover:bg-ink-body"
+              className="rounded bg-ink px-4 py-2.25 text-body-sm font-bold text-on-dark hover:bg-ink-body"
             >
               Get a demo
             </Link>
@@ -81,13 +82,13 @@ export function LandingPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="rounded bg-ink px-6.5 py-3.5 text-body font-bold text-white hover:bg-ink-body"
+              className="rounded bg-ink px-6.5 py-3.5 text-body font-bold text-on-dark hover:bg-ink-body"
             >
               Start free pilot
             </Link>
             <a
               href="#features"
-              className="rounded border border-line-strong bg-white px-6.5 py-3.5 text-body font-bold hover:bg-surface-sunken"
+              className="rounded border border-line-strong bg-surface px-6.5 py-3.5 text-body font-bold hover:bg-surface-sunken"
             >
               See the product
             </a>
@@ -108,8 +109,8 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="rounded-md bg-ink-strong p-6 text-white shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)]">
-          <div className="mb-3.5 text-caption font-bold tracking-[1.2px] text-white/45 uppercase">
+        <div className="rounded-md bg-ink-strong p-6 text-on-dark shadow-[0_30px_60px_-30px_color-mix(in_srgb,var(--color-scrim)_45%,transparent)]">
+          <div className="mb-3.5 text-caption font-bold tracking-[1.2px] text-on-dark/45 uppercase">
             Pick a seat — see your day
           </div>
           <div className="mb-5.5 flex flex-wrap gap-1.5">
@@ -118,7 +119,7 @@ export function LandingPage() {
                 key={r.label}
                 className={cn(
                   "rounded border px-3 py-1.75 text-xs font-bold",
-                  r.label === role.label ? "border-white bg-white text-ink" : "border-white/25 text-white/60"
+                  r.label === role.label ? "border-on-dark bg-surface text-ink" : "border-on-dark/25 text-on-dark/60"
                 )}
               >
                 {r.label}
@@ -126,31 +127,31 @@ export function LandingPage() {
             ))}
           </div>
           <div className="font-heading text-stat font-bold tracking-tighter">{role.stat}</div>
-          <div className="mt-1 text-body-sm text-white/55">{role.statLabel}</div>
-          <div className="mt-5 flex flex-col border-t border-white/12">
+          <div className="mt-1 text-body-sm text-on-dark/55">{role.statLabel}</div>
+          <div className="mt-5 flex flex-col border-t border-on-dark/12">
             {role.actions.map((action) => (
-              <div key={action.text} className="flex items-center gap-3 border-b border-white/8 py-3">
+              <div key={action.text} className="flex items-center gap-3 border-b border-on-dark/8 py-3">
                 <span className="size-1.5 shrink-0 rounded-full" style={{ background: action.dot }} />
                 <span className="flex-1 text-body-sm">{action.text}</span>
-                <span className="text-caption font-bold text-white/45">{action.hint}</span>
+                <span className="text-caption font-bold text-on-dark/45">{action.hint}</span>
               </div>
             ))}
           </div>
           <Link
             href="/employee"
-            className="mt-4.5 block rounded bg-white py-2.75 text-center text-body-sm font-bold text-ink hover:bg-line-strong"
+            className="mt-4.5 block rounded bg-surface py-2.75 text-center text-body-sm font-bold text-ink hover:bg-line-strong"
           >
             Open this dashboard →
           </Link>
         </div>
       </section>
 
-      <section className="bg-ink-strong text-white">
+      <section className="bg-ink-strong text-on-dark">
         <div className="mx-auto flex max-w-290 flex-wrap items-center justify-between gap-6 px-7 py-6.5">
-          <div className="text-body-sm font-semibold text-white/60">Next payroll run across byteSpate</div>
+          <div className="text-body-sm font-semibold text-on-dark/60">Next payroll run across byteSpate</div>
           <div className="flex items-baseline gap-5.5">
             <div className="font-heading text-2xl font-bold tracking-wide tabular-nums">{countdownToPayday()}</div>
-            <div className="text-xs text-white/45">until Aug 1 · 1,248 payslips queued</div>
+            <div className="text-xs text-on-dark/45">until Aug 1 · 1,248 payslips queued</div>
           </div>
           <div className="flex items-center gap-2 text-caption font-bold text-success-line">
             <span className="inline-block size-1.75 rounded-full bg-success-line" />
@@ -172,12 +173,12 @@ export function LandingPage() {
                 key={f.title}
                 className={cn(
                   "flex items-center gap-3.5 rounded px-4 py-3.5",
-                  f.title === feature.title ? "bg-ink text-white" : "text-ink"
+                  f.title === feature.title ? "bg-ink text-on-dark" : "text-ink"
                 )}
               >
                 <span
                   className="font-heading text-xs font-bold"
-                  style={{ color: f.title === feature.title ? "rgba(255,255,255,0.5)" : "#A8B0BA" }}
+                  style={{ color: f.title === feature.title ? "color-mix(in srgb, var(--color-on-dark) 50%, transparent)" : DECOR.landing.featureIdle }}
                 >
                   {String(i + 1).padStart(2, "0")}
                 </span>
@@ -185,14 +186,14 @@ export function LandingPage() {
               </div>
             ))}
           </div>
-          <div className="flex min-h-80 flex-col rounded-md border border-line bg-white p-8.5">
+          <div className="flex min-h-80 flex-col rounded-md border border-line bg-surface p-8.5">
             <div className="text-caption font-bold tracking-[1.2px] text-ink-muted uppercase">{feature.kicker}</div>
             <div className="font-heading mt-2.5 text-heading font-bold tracking-tight">{feature.title}</div>
             <p className="mt-3 text-body leading-[1.7] text-ink-muted text-pretty">{feature.body}</p>
             <div className="mt-5.5 flex flex-col gap-2.5">
               {feature.points.map((point) => (
                 <div key={point} className="flex items-center gap-2.5 text-body-sm font-semibold">
-                  <span className="grid size-4 shrink-0 place-items-center rounded bg-ink text-caption text-white">
+                  <span className="grid size-4 shrink-0 place-items-center rounded bg-ink text-caption text-on-dark">
                     ✓
                   </span>
                   {point}
@@ -206,20 +207,20 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section id="numbers" className="bg-ink-strong text-white">
+      <section id="numbers" className="bg-ink-strong text-on-dark">
         <div className="mx-auto max-w-290 px-7 py-18">
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8">
             {bandStats.map((stat) => (
-              <div key={stat.label} className="border-l border-white/15 pl-5">
+              <div key={stat.label} className="border-l border-on-dark/15 pl-5">
                 <div className="font-heading text-hero-sm font-bold tracking-tighter">{stat.value}</div>
-                <div className="mt-1.5 text-body-sm leading-snug text-white/55">{stat.label}</div>
+                <div className="mt-1.5 text-body-sm leading-snug text-on-dark/55">{stat.label}</div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="voices" className="border-b border-line bg-white">
+      <section id="voices" className="border-b border-line bg-surface">
         <div className="mx-auto max-w-200 px-5 py-15 sm:px-7 sm:py-24 text-center">
           {/* The height reservation stops the page jumping as quotes rotate.
               At 19px a quote is taller than 110px anyway, so on a phone it
@@ -251,7 +252,7 @@ export function LandingPage() {
         <div className="mt-7.5 flex justify-center gap-3">
           <Link
             href="/login"
-            className="rounded bg-ink px-7 py-3.5 text-body font-bold text-white hover:bg-ink-body"
+            className="rounded bg-ink px-7 py-3.5 text-body font-bold text-on-dark hover:bg-ink-body"
           >
             Start free pilot
           </Link>
@@ -261,12 +262,12 @@ export function LandingPage() {
         </div>
       </section>
 
-      <footer className="bg-ink-strong text-white/60">
+      <footer className="bg-ink-strong text-on-dark/60">
         <div className="mx-auto flex max-w-290 flex-wrap items-center justify-between gap-5 px-7 py-9">
           <BrandLogo tone="dark" width={132} />
           <nav className="flex flex-wrap gap-5.5">
             {footerLinks.map((link) => (
-              <a key={link.label} href={link.href} className="text-caption hover:text-white">
+              <a key={link.label} href={link.href} className="text-caption hover:text-on-dark">
                 {link.label}
               </a>
             ))}

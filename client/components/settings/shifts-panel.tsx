@@ -343,8 +343,8 @@ function ShiftEditDialog({
                     onClick={() => toggleDay(day)}
                     className={`rounded-md border px-2.5 py-1.5 text-caption font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ink/25 active:translate-y-px ${
                       active
-                        ? "border-ink bg-ink text-white hover:bg-ink-strong"
-                        : "border-line bg-white text-ink-muted hover:border-line-strong hover:text-ink-body"
+                        ? "border-ink bg-ink text-on-dark hover:bg-ink-strong"
+                        : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink-body"
                     }`}
                   >
                     {label}

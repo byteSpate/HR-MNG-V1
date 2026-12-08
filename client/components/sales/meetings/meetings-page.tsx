@@ -57,9 +57,9 @@ function groupByDay(items: SalesMeetingSummary[]) {
   ].filter((group) => group.items.length > 0)
 }
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const TOGGLE_OFF =
-  "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+  "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
 export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
   const { accessToken, user, status: sessionStatus } = useSession()
@@ -110,7 +110,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
       {/* Hidden while loading: a filter beside a skeleton reads as an answer
           about a list nobody has counted yet. */}
       {!isLoading && !query.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-white p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search meetings" placeholder="Title, place or account" />
           <Button type="button" aria-pressed={mine} onClick={() => setMine(!mine)} className={mine ? TOGGLE_ON : TOGGLE_OFF}>
             Mine only
@@ -137,7 +137,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
       ) : null}
 
       {isLoading ? (
-        <div className="rounded-md border border-line bg-white px-5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5 py-5">
           <Skeleton className="h-4 w-24" />
           <div className="mt-4 space-y-3">
             <Skeleton className="h-3.5 w-3/4" />
@@ -146,7 +146,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
           </div>
         </div>
       ) : query.isError ? (
-        <div className="flex flex-col items-center gap-3 rounded-md border border-line bg-white px-5 py-10 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-md border border-line bg-surface px-5 py-10 text-center">
           <span className="flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
           </span>
@@ -154,14 +154,14 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
           <p className={`text-caption ${TONE.muted}`}>Nothing has changed. Check the connection and try again.</p>
           <Button
             onClick={() => query.refetch()}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             <RiRefreshLine className="size-4" aria-hidden />
             Retry
           </Button>
         </div>
       ) : groups.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-md border border-line bg-white px-5 py-10 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-md border border-line bg-surface px-5 py-10 text-center">
           <span className="flex size-9 items-center justify-center rounded-md bg-surface-hover text-ink-muted">
             <RiInboxLine className="size-5" aria-hidden />
           </span>
@@ -181,7 +181,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
           {groups.map((group) => (
             <section
               key={group.title}
-              className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5"
+              className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5"
             >
               <Heading level="section" className="mb-1">
                 {group.title} <span className={`font-semibold ${TONE.muted}`}>· {group.items.length}</span>

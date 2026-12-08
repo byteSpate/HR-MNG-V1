@@ -98,7 +98,7 @@ function BillForm({
           {bill ? (
             <>
               {" · "}
-              <span className={bill.status === "PAID" ? "font-medium" : "font-semibold text-amber-700"}>
+              <span className={bill.status === "PAID" ? "font-medium" : "font-semibold text-warning"}>
                 {STATUS_LABEL[bill.status]}
               </span>
               {bill.isOverdue ? <span className="font-semibold text-destructive"> · Overdue</span> : null}

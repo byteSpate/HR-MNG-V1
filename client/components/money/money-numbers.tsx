@@ -5,7 +5,7 @@ import { TONE } from "@/components/dashboard/record-kit"
 
 function Tile({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className="rounded-md border border-line bg-white px-5 py-4">
+    <div className="rounded-md border border-line bg-surface px-5 py-4">
       <div className="text-caption font-bold tracking-wide text-ink-muted uppercase">{label}</div>
       <div
         className={cn(

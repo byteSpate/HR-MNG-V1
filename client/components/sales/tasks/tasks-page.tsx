@@ -59,9 +59,9 @@ const ORIGINS = Object.keys(TASK_ORIGIN_LABEL) as SalesTaskOrigin[]
 /** A select's "any", since an empty value reads as nothing chosen at all. */
 const ANY = "any"
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const TOGGLE_OFF =
-  "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+  "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
 export function TasksPage({
   initialDue,
@@ -220,7 +220,7 @@ export function TasksPage({
       {/* Hidden while loading: a filter beside a skeleton reads as an answer
           about a list nobody has counted yet. */}
       {!isLoading && !query.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-white p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search tasks" placeholder="Title, account or Opportunity" />
           <Select value={status || ANY} onValueChange={(v) => setStatus(!v || v === ANY ? "" : (v as SalesTaskStatus))}>
             <SelectTrigger aria-label="Task status" className="h-9 w-auto min-w-[9rem]">

@@ -120,7 +120,7 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
                 id="prj-manager"
                 value={draft.managerEmployeeId}
                 onChange={(e) => setDraft({ ...draft, managerEmployeeId: e.target.value })}
-                className="h-9 w-full rounded-md border border-line bg-white px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
+                className="h-9 w-full rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
               >
                 {people.map((p) => (
                   <option key={p.id} value={p.id}>{p.fullName}</option>
@@ -141,7 +141,7 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
                 id="prj-priority"
                 value={draft.priority}
                 onChange={(e) => setDraft({ ...draft, priority: e.target.value as Draft["priority"] })}
-                className="h-9 w-full rounded-md border border-line bg-white px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
+                className="h-9 w-full rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
               >
                 {PRIORITIES.map((p) => (
                   <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>
@@ -156,7 +156,7 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
                 type="button"
                 disabled={!changed || save.isPending}
                 onClick={() => save.mutate()}
-                className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+                className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
               >
                 {save.isPending ? "Saving…" : "Save"}
               </Button>

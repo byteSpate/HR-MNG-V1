@@ -8,12 +8,12 @@ import { parseDateString } from "@/lib/utils"
 import { HOLIDAY_TYPE_LABEL, formatDayLabel } from "@/components/attendance/attendance-shared"
 
 const LEGEND = [
-  { key: "present", label: "Present", swatch: "#1E7A3C" },
-  { key: "late", label: "Late", swatch: "#9A6B10" },
-  { key: "absent", label: "Absent", swatch: "#B03A3A" },
-  { key: "leave", label: "On leave", swatch: "#3E6DB5" },
-  { key: "holiday", label: "Holiday", swatch: "#7A8698" },
-  { key: "off", label: "Weekly off", swatch: "#C3C9D2" },
+  { key: "present", label: "Present", swatch: "var(--color-success)" },
+  { key: "late", label: "Late", swatch: "var(--color-warning)" },
+  { key: "absent", label: "Absent", swatch: "var(--color-danger)" },
+  { key: "leave", label: "On leave", swatch: "var(--color-info)" },
+  { key: "holiday", label: "Holiday", swatch: "var(--color-ink-subtle)" },
+  { key: "off", label: "Weekly off", swatch: "var(--color-ink-faint)" },
 ] as const
 
 export function AttendanceCalendar({
@@ -50,7 +50,7 @@ export function AttendanceCalendar({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
-      <div className="rounded-md border border-line bg-white p-4">
+      <div className="rounded-md border border-line bg-surface p-4">
         <Calendar
           mode="single"
           month={new Date(year, month - 1, 1)}
@@ -86,7 +86,7 @@ export function AttendanceCalendar({
         </div>
       </div>
 
-      <div className="rounded-md border border-line bg-white p-5.5">
+      <div className="rounded-md border border-line bg-surface p-5.5">
         <div className="text-body-sm font-bold">Holidays this month</div>
         {monthHolidays.length === 0 ? (
           <div className="mt-2 text-caption text-ink-muted">No holidays this month.</div>

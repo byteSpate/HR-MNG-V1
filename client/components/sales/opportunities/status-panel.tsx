@@ -94,7 +94,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
             </Field>
           ) : null}
           <div className="flex gap-2">
-            <Button type="button" disabled={closing !== "WON" && !reason.trim()} onClick={() => setConfirming(true)} className="h-8 bg-ink text-caption font-bold text-white hover:bg-ink-strong">
+            <Button type="button" disabled={closing !== "WON" && !reason.trim()} onClick={() => setConfirming(true)} className="h-8 bg-ink text-caption font-bold text-on-dark hover:bg-ink-strong">
               Mark {OPPORTUNITY_STATUS_LABEL[closing]}
             </Button>
             <Button type="button" variant="link" onClick={() => setClosing(null)} className="h-8 p-0 text-caption font-bold text-ink-muted">
@@ -132,7 +132,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
                 <Input id="correct-reason" value={correctReason} onChange={(e) => setCorrectReason(e.target.value)} />
               </Field>
               <div className="flex gap-2">
-                <Button type="button" disabled={correctReason.trim().length < 2 || correct.isPending} onClick={() => correct.mutate(correcting)} className="h-8 bg-ink text-caption font-bold text-white hover:bg-ink-strong">
+                <Button type="button" disabled={correctReason.trim().length < 2 || correct.isPending} onClick={() => correct.mutate(correcting)} className="h-8 bg-ink text-caption font-bold text-on-dark hover:bg-ink-strong">
                   {correct.isPending ? "Saving…" : `Correct to ${OPPORTUNITY_STATUS_LABEL[correcting]}`}
                 </Button>
                 <Button type="button" variant="link" onClick={() => setCorrecting(null)} className="h-8 p-0 text-caption font-bold text-ink-muted">

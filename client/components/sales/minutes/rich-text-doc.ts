@@ -10,15 +10,11 @@
  * client and server pair here is.
  */
 
+import { DECOR } from "@/lib/design/tokens"
 import type { MinutesBullet, MinutesTopic, RichDoc, RichNode } from "@/lib/api/types"
 
 /** The server's highlight palette (RICH_HIGHLIGHTS). The PDF prints exactly these. */
-export const RICH_HIGHLIGHTS = {
-  yellow: "#FEF08A",
-  green: "#BBF7D0",
-  blue: "#BFDBFE",
-  pink: "#FBCFE8",
-} as const
+export const RICH_HIGHLIGHTS = DECOR.highlights
 
 export const HIGHLIGHT_LABEL: Record<keyof typeof RICH_HIGHLIGHTS, string> = {
   yellow: "Yellow",

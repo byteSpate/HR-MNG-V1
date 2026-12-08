@@ -531,7 +531,7 @@ export function ExpensePage() {
             {mineQuery.isPending ? (
               <Skeleton className="h-40 w-full" />
             ) : mine.length === 0 ? (
-              <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+              <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
                 You have no expense claims yet.
               </div>
             ) : (
@@ -625,13 +625,13 @@ export function ExpensePage() {
             {allQuery.isPending ? (
               <Skeleton className="h-40 w-full" />
             ) : all.length === 0 ? (
-              <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+              <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
                 No expense claims have been submitted.
               </div>
             ) : queue.length === 0 ? (
               // Distinct from the empty system above: this person has filed
               // nothing, which is a different fact from nobody having.
-              <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+              <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
                 No claims from this person.
               </div>
             ) : (
@@ -803,7 +803,7 @@ function MonthStats({
 
   if (query.isError || !query.data) {
     return (
-      <div className="rounded-md border border-line bg-white px-5 py-4 text-caption text-danger">
+      <div className="rounded-md border border-line bg-surface px-5 py-4 text-caption text-danger">
         This month&apos;s totals could not be loaded.{" "}
         <Button
           variant="link"

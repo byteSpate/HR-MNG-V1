@@ -41,7 +41,7 @@ export function FunnelMeetingPanel({
 }: FunnelMeetingPanelProps) {
   if (!meeting) {
     return (
-      <div className="rounded-lg border border-line bg-white px-4 py-4">
+      <div className="rounded-lg border border-line bg-surface px-4 py-4">
         {error ? <PanelAlert>{toMessage(error)}</PanelAlert> : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -65,7 +65,7 @@ export function FunnelMeetingPanel({
   const attending = new Set(meeting.attendees.map((a) => a.employeeId))
 
   return (
-    <div className="rounded-lg border border-line bg-white px-4 py-4">
+    <div className="rounded-lg border border-line bg-surface px-4 py-4">
       {error ? <PanelAlert>{toMessage(error)}</PanelAlert> : null}
 
       {/* A completed meeting is not an error state, so this is a notice and
@@ -115,7 +115,7 @@ export function FunnelMeetingPanel({
                       "inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm",
                       here
                         ? "bg-info-tint text-info-ink ring-1 ring-info"
-                        : "bg-slate-100 text-ink-muted",
+                        : "bg-surface-sunken text-ink-muted",
                       (completed || busy) && "opacity-60"
                     )}
                   >

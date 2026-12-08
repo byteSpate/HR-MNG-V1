@@ -48,7 +48,7 @@ export function MyProfilePage() {
 
   if (profileQuery.isError) {
     return (
-      <div className="mt-7 rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+      <div className="mt-7 rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
         Failed to load your profile.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => profileQuery.refetch()}>
           Retry
@@ -138,7 +138,7 @@ function StaffProfile({
             {canEdit ? (
               <Button
                 type="button"
-                className="bg-ink text-white hover:bg-ink-strong"
+                className="bg-ink text-on-dark hover:bg-ink-strong"
                 onClick={() => setEditOpen(true)}
               >
                 Edit my details

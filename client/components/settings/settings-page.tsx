@@ -124,7 +124,7 @@ export function SettingsPage() {
           title="Settings"
           sub="Reference data the rest of the system is built from."
         />
-        <div className="rounded-md border border-line bg-white px-5 py-12 text-center">
+        <div className="rounded-md border border-line bg-surface px-5 py-12 text-center">
           <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-surface-hover text-ink-muted">
             <RiLockLine className="size-5" aria-hidden />
           </span>

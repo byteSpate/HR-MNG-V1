@@ -233,7 +233,7 @@ export function CreateRecoveryDialog({
               type="button"
               disabled={createMutation.isPending || !valid}
               onClick={() => createMutation.mutate()}
-              className="bg-ink text-white hover:bg-ink-strong"
+              className="bg-ink text-on-dark hover:bg-ink-strong"
             >
               {createMutation.isPending ? "Raising…" : "Raise recovery"}
             </Button>

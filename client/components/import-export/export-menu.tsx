@@ -76,7 +76,7 @@ export function ExportMenu({
         <DropdownMenuTrigger
           disabled={disabled || busy !== null}
           aria-label="Export this list"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-white px-3 text-caption font-bold text-ink outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ink/25 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-caption font-bold text-ink outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ink/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RiDownload2Line className="size-4" aria-hidden />
           {busy ? "Preparing…" : "Export"}

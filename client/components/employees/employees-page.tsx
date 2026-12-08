@@ -457,7 +457,7 @@ export function EmployeesPage() {
         <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(215px,1fr))] gap-4">
           {isLoading
             ? [0, 1, 2].map((i) => (
-                <div key={i} className="rounded-md border border-line bg-white px-5 py-4">
+                <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
                   <Skeleton className="h-3 w-24" />
                   <Skeleton className="mt-2.5 h-6 w-12" />
                   <Skeleton className="mt-2 h-3 w-32" />
@@ -717,7 +717,7 @@ export function EmployeesPage() {
                 <Button
                   type="button"
                   onClick={() => setResult(null)}
-                  className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+                  className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
                 >
                   Done
                 </Button>

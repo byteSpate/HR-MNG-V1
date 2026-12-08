@@ -62,7 +62,7 @@ type DecisionKind = "reject" | "revert"
 /** Shaped like the table it stands in for, so nothing shifts when data lands. */
 function TableSkeleton() {
   return (
-    <div className="rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="rounded-md border border-line bg-surface px-5.5 py-5">
       <div className="space-y-3">
         {[0, 1, 2, 3].map((row) => (
           <div key={row} className="flex items-center gap-4 border-b border-surface-sunken pb-3 last:border-0">
@@ -81,7 +81,7 @@ function TableSkeleton() {
 
 function LoadError({ label, onRetry }: { label: string; onRetry: () => void }) {
   return (
-    <div className="rounded-md border border-line bg-white px-5.5 py-8 text-center">
+    <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
       <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
         <RiErrorWarningLine className="size-5" aria-hidden />
       </span>
@@ -90,7 +90,7 @@ function LoadError({ label, onRetry }: { label: string; onRetry: () => void }) {
         Nothing has changed. Check the connection and try again.
       </p>
       <Button
-        className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+        className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
         onClick={onRetry}
       >
         <RiRefreshLine className="size-4" aria-hidden />
@@ -111,7 +111,7 @@ function EmptyState({
   body: string
 }) {
   return (
-    <div className="rounded-md border border-line bg-white px-5.5 py-10 text-center">
+    <div className="rounded-md border border-line bg-surface px-5.5 py-10 text-center">
       <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-surface-hover text-ink-muted">
         <Icon className="size-5" aria-hidden />
       </span>
@@ -382,12 +382,12 @@ export function LeavePage() {
             <Button
               type="button"
               onClick={() => openRequest(r)}
-              className="h-auto gap-1.5 rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-white transition-[background-color,transform] hover:bg-ink-strong active:translate-y-px motion-reduce:transition-none"
+              className="h-auto gap-1.5 rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark transition-[background-color,transform] hover:bg-ink-strong active:translate-y-px motion-reduce:transition-none"
             >
               {actionable ? (
-                <RiCheckboxCircleLine className="size-3.5 text-white" aria-hidden />
+                <RiCheckboxCircleLine className="size-3.5 text-on-dark" aria-hidden />
               ) : (
-                <RiEyeLine className="size-3.5 text-white" aria-hidden />
+                <RiEyeLine className="size-3.5 text-on-dark" aria-hidden />
               )}
               {actionable ? "Decide" : "View"}
             </Button>

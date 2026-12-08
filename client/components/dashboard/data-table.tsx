@@ -44,7 +44,7 @@ function CellBody({ cell }: { cell: TableCell }) {
     <div className="min-w-0">
       <div
         className="flex items-center gap-1.5 overflow-hidden text-body-sm text-ellipsis whitespace-nowrap"
-        style={{ fontWeight: cell.weight ?? 400, color: "#1C2733" }}
+        style={{ fontWeight: cell.weight ?? 400, color: "var(--color-ink-body)" }}
       >
         {Icon ? <Icon className="size-4 shrink-0 text-ink-muted" aria-hidden /> : null}
         <span className="truncate">{cell.text}</span>
@@ -101,7 +101,7 @@ export function DataTable({
   actionHref?: string
 }) {
   return (
-    <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
       {/* Callers that own their own heading (the settings panels, four of the
           attendance sections) pass both of these empty. Rendering the row
           anyway left an empty 15px bar plus its margin above the table. */}

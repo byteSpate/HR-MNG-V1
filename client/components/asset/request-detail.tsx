@@ -40,8 +40,8 @@ const ACTION_LABEL: Record<string, string> = {
 
 /** Terminal steps read differently from steps that moved it along. */
 const ACTION_TONE: Record<string, string> = {
-  REJECT: "bg-red-500",
-  CANCEL: "bg-neutral-400",
+  REJECT: "bg-danger",
+  CANCEL: "bg-ink-subtle",
 }
 
 function formatMoment(iso: string): string {
@@ -117,7 +117,7 @@ function Timeline({
         <li className="relative flex gap-3">
           <span
             aria-hidden
-            className="relative mt-1.5 size-[11px] shrink-0 rounded-full border-2 border-line-strong bg-white"
+            className="relative mt-1.5 size-[11px] shrink-0 rounded-full border-2 border-line-strong bg-surface"
           />
           <div className="min-w-0 flex-1">
             <div className="text-body-sm font-semibold text-ink-muted">{pendingLabel}</div>

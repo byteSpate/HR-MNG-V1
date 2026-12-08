@@ -30,7 +30,7 @@ export function CustomQnaEditor({
   return (
     <div className="space-y-3">
       {rows.map((row, i) => (
-        <div key={i} className="rounded-md border border-line bg-white p-3">
+        <div key={i} className="rounded-md border border-line bg-surface p-3">
           <div className="grid gap-2.5">
             <Field label="Question" htmlFor={`${idPrefix}-q-${i}`}>
               <Input

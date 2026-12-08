@@ -230,9 +230,9 @@ export function ImportDialog({
 
         {step === "result" && created !== null ? (
           <div className="space-y-4">
-            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-5 py-4">
-              <p className="text-body-sm font-semibold text-emerald-800">Done.</p>
-              <p className="mt-0.5 text-caption text-emerald-700">{countText(created, noun)} added.</p>
+            <div className="rounded-md border border-success-line bg-success-tint px-5 py-4">
+              <p className="text-body-sm font-semibold text-success">Done.</p>
+              <p className="mt-0.5 text-caption text-success">{countText(created, noun)} added.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" onClick={reset}>

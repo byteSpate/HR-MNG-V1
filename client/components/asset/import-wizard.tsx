@@ -212,11 +212,11 @@ export function ImportWizard({ onImported }: { onImported: () => void }) {
 
       {step === "result" && result ? (
         <div className="space-y-4">
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-5 py-4 dark:border-emerald-900 dark:bg-emerald-950">
-            <p className="text-body-sm font-semibold text-emerald-800 dark:text-emerald-200">
+          <div className="rounded-md border border-success-line bg-success-tint px-5 py-4">
+            <p className="text-body-sm font-semibold text-success">
               Import complete.
             </p>
-            <p className="mt-0.5 text-caption text-emerald-700 dark:text-emerald-300">
+            <p className="mt-0.5 text-caption text-success">
               {result.assetCount} asset{result.assetCount === 1 ? "" : "s"} created,{" "}
               {result.assignmentCount} with open custody carried over.
             </p>

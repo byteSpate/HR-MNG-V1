@@ -95,7 +95,7 @@ export function PaymentsTable({
       <div className="grid gap-2">
         <PanelAlert>{toMessage(query.error)}</PanelAlert>
         <div>
-          <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong">
+          <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong">
             Try again
           </Button>
         </div>
@@ -104,7 +104,7 @@ export function PaymentsTable({
   }
   const { rows, totals } = query.data
   if (rows.length === 0) {
-    return <p className={`rounded-md border border-line bg-white px-4 py-4 text-caption ${TONE.muted}`}>{emptyText}</p>
+    return <p className={`rounded-md border border-line bg-surface px-4 py-4 text-caption ${TONE.muted}`}>{emptyText}</p>
   }
   const sorted = sortRows(rows, sort, dir)
   const cell = "border-b border-r border-surface-sunken px-3 py-2 last:border-r-0"
@@ -119,7 +119,7 @@ export function PaymentsTable({
           formats={["csv", "pdf"]}
         />
       </div>
-      <div className="overflow-x-auto rounded-md border border-line bg-white">
+      <div className="overflow-x-auto rounded-md border border-line bg-surface">
         <table className="w-full min-w-[46rem] border-collapse text-caption">
           <thead>
             <tr className="bg-surface-subtle text-left text-caption font-bold tracking-wide text-ink-muted uppercase">

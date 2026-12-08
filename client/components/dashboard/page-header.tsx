@@ -54,7 +54,7 @@ export function PageHeader({
           {cta ? (
             <Button
               onClick={onCta}
-              className="h-auto shrink-0 rounded-md bg-ink px-4 py-2.5 text-body-sm font-bold text-white transition-transform hover:bg-ink-strong active:translate-y-px motion-reduce:transition-none"
+              className="h-auto shrink-0 rounded-md bg-ink px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform hover:bg-ink-strong active:translate-y-px motion-reduce:transition-none"
             >
               {CtaIcon ? <CtaIcon className="size-4" aria-hidden /> : null}
               {cta}
@@ -95,8 +95,8 @@ export function MiniStat({
     <div
       className={
         moving
-          ? "rise-in rounded-md border border-line bg-white px-5 py-4 transition-[transform,box-shadow] duration-180 ease-out hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_rgba(28,39,51,0.28)] motion-reduce:transition-none"
-          : "rounded-md border border-line bg-white px-5 py-4"
+          ? "rise-in rounded-md border border-line bg-surface px-5 py-4 transition-[transform,box-shadow] duration-180 ease-out hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)] motion-reduce:transition-none"
+          : "rounded-md border border-line bg-surface px-5 py-4"
       }
       style={moving ? { animationDelay: `${Math.min(index, 6) * 40}ms` } : undefined}
     >

@@ -45,9 +45,9 @@ import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import type { TableCell } from "@/components/dashboard/types"
 import { Heading } from "@/components/ds/heading"
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const TOGGLE_OFF =
-  "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+  "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
 type OpportunityView = "ALL" | "BEFORE"
 const VIEW_KEY = "sales.opportunities.view"
@@ -386,7 +386,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
       {/* Hidden while the first page loads. A filter row beside a skeleton
           reads as an answer about a list nobody has counted yet. */}
       {!isLoading && !query.isError ? (
-        <section className="mb-3 rounded-md border border-line bg-white p-3 sm:p-4">
+        <section className="mb-3 rounded-md border border-line bg-surface p-3 sm:p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <Heading level="section">Refine the view</Heading>
@@ -402,7 +402,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
                 type="button"
                 onClick={() => setPickerOpen((prev) => !prev)}
                 aria-expanded={pickerOpen}
-                className="h-8 gap-1.5 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                className="h-8 gap-1.5 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
               >
                 <RiLayoutColumnLine className="size-3.5" aria-hidden />
                 {columns.length} columns
@@ -455,8 +455,8 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
             aria-pressed={mine}
             className={
               mine
-                ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
-                : "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+                ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
             }
           >
             Mine only

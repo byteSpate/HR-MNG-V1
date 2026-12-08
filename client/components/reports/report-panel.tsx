@@ -83,7 +83,7 @@ export function ReportPanel({
 
   return (
     <>
-      <div className="rounded-md border border-line bg-white px-5 py-4.5">
+      <div className="rounded-md border border-line bg-surface px-5 py-4.5">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-4">
           {filters}
           {/* Downloading a report that did not load would download an error. */}

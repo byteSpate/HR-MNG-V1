@@ -22,7 +22,7 @@ export function ActivityFeed({
   viewAllHref: string
 }) {
   return (
-    <div className="min-w-0 rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+    <div className="min-w-0 rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
       <div className="mb-3.5 flex items-center justify-between">
         <div className="text-lead font-bold">Recent activity</div>
         <Link href={viewAllHref} className="text-caption font-semibold hover:underline pointer-coarse:py-3">
@@ -42,7 +42,7 @@ export function ActivityFeed({
             <div
               key={`${item.time}-${item.title}`}
               className="flex items-center gap-3.5 py-2.5"
-              style={{ borderTop: i === 0 ? "none" : "1px solid #EEF1F5" }}
+              style={{ borderTop: i === 0 ? "none" : "1px solid var(--color-surface-sunken)" }}
             >
               <div
                 className="grid size-8.5 shrink-0 place-items-center rounded text-body-sm font-extrabold"

@@ -221,8 +221,8 @@ function StructureCard({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-md border bg-white transition-[border-color,box-shadow] duration-180 ease-out",
-        "hover:border-line-strong hover:shadow-[0_10px_24px_-16px_rgba(28,39,51,0.28)]",
+        "flex flex-col rounded-md border bg-surface transition-[border-color,box-shadow] duration-180 ease-out",
+        "hover:border-line-strong hover:shadow-[0_10px_24px_-16px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)]",
         // An inactive structure is still real and still pays the people on it,
         // so it is marked rather than dimmed into unreadability.
         structure.isActive ? "border-line" : "border-dashed border-line-strong",
@@ -306,7 +306,7 @@ function StructureCard({
           </div>
           <div className="mt-2.5 flex gap-2">
             <Button
-              className="h-auto rounded-md bg-danger px-3.5 py-2 text-caption font-bold text-white hover:bg-danger"
+              className="h-auto rounded-md bg-danger px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-danger"
               disabled={deleting}
               onClick={onConfirmDelete}
             >
@@ -508,7 +508,7 @@ export function SalaryStructuresPage() {
           </div>
           {canWrite && !draft ? (
             <Button
-              className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+              className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
               onClick={() => setDraft({ ...BLANK_DRAFT, components: [{ ...BLANK_COMPONENT }] })}
             >
               <RiAddLine className="size-4" aria-hidden />
@@ -778,7 +778,7 @@ export function SalaryStructuresPage() {
           // lands. Was one full-width grey slab.
           <div className="grid gap-4 lg:grid-cols-2">
             {[0, 1].map((card) => (
-              <div key={card} className="space-y-3 rounded-md border border-line bg-white px-5 py-4">
+              <div key={card} className="space-y-3 rounded-md border border-line bg-surface px-5 py-4">
                 <Skeleton className="h-3.5 w-1/3" />
                 <Skeleton className="h-6 w-1/2" />
                 <div className="space-y-1.5 border-t border-surface-sunken pt-3">
@@ -789,7 +789,7 @@ export function SalaryStructuresPage() {
             ))}
           </div>
         ) : structuresQuery.isError ? (
-          <div className="rounded-md border border-line bg-white px-5.5 py-8 text-center">
+          <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
             <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
               <RiErrorWarningLine className="size-5" aria-hidden />
             </span>
@@ -798,7 +798,7 @@ export function SalaryStructuresPage() {
               Nothing has changed. Check the connection and try again.
             </p>
             <Button
-              className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+              className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
               onClick={() => structuresQuery.refetch()}
             >
               <RiRefreshLine className="size-4" aria-hidden />
@@ -808,7 +808,7 @@ export function SalaryStructuresPage() {
         ) : structures.length === 0 ? (
           // The old empty state said payroll could not run and then offered
           // nothing to do about it.
-          <div className="rounded-md border border-line bg-white px-5.5 py-10 text-center">
+          <div className="rounded-md border border-line bg-surface px-5.5 py-10 text-center">
             <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-surface-hover text-ink-muted">
               <RiWallet3Line className="size-5" aria-hidden />
             </span>
@@ -819,7 +819,7 @@ export function SalaryStructuresPage() {
             </p>
             {canWrite && !draft ? (
               <Button
-                className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+                className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
                 onClick={() =>
                   setDraft({ ...BLANK_DRAFT, components: [{ ...BLANK_COMPONENT }] })
                 }

@@ -77,7 +77,7 @@ function ProductLine({ product, accounts }: { product: HeatmapOverviewProduct; a
         />
       </button>
       {open ? (
-        <div className="grid gap-4 border-t border-line bg-white px-4 py-3 animate-in fade-in-0 slide-in-from-top-1 fill-mode-backwards duration-300 motion-reduce:animate-none sm:grid-cols-2">
+        <div className="grid gap-4 border-t border-line bg-surface px-4 py-3 animate-in fade-in-0 slide-in-from-top-1 fill-mode-backwards duration-300 motion-reduce:animate-none sm:grid-cols-2">
           <AccountList colour="GREEN" accounts={product.greenAccounts} />
           <AccountList colour="RED" accounts={product.redAccounts} />
         </div>
@@ -119,18 +119,18 @@ export function HeatmapBand({ employeeId }: { employeeId?: string }) {
             <Button
               type="button"
               onClick={() => query.refetch()}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
             >
               Try again
             </Button>
           </div>
         </div>
       ) : query.data.products.length === 0 ? (
-        <p className={`rounded-md border border-line bg-white px-4 py-4 text-caption ${TONE.muted}`}>
+        <p className={`rounded-md border border-line bg-surface px-4 py-4 text-caption ${TONE.muted}`}>
           The heatmap list is empty. A Sales Admin can add products in Sales Settings.
         </p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-white">
+        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
           {query.data.products.map((product) => (
             <ProductLine key={product.id} product={product} accounts={query.data.accounts} />
           ))}

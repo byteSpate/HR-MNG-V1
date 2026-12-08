@@ -173,7 +173,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
   }
   if (runQuery.isError || !run) {
     return (
-      <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+      <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
         Failed to load this run.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => runQuery.refetch()}>
           Retry
@@ -329,7 +329,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       </div>
 
       {processMutation.isPending ? (
-        <div role="status" className="rounded-md border border-line bg-white px-5 py-3.5 text-caption text-ink-muted">
+        <div role="status" className="rounded-md border border-line bg-surface px-5 py-3.5 text-caption text-ink-muted">
           Working out every payslip. This can take a minute. Please wait.
         </div>
       ) : null}
@@ -363,7 +363,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       ) : null}
 
       {run.accounting && (!run.accounting.accrual.ok || !run.accounting.payment.ok) ? (
-        <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
+        <div className="rounded-md border border-warning-line bg-warning-tint p-4 text-sm">
           <p className="font-medium">This run cannot be posted to the ledger yet</p>
           {!run.accounting.accrual.ok ? <p className="mt-1">Approving accrues to <strong>{run.accounting.accrual.label}</strong>, which is {run.accounting.accrual.status === "MISSING" ? "not covered by any financial year" : run.accounting.accrual.status.toLowerCase()}.</p> : null}
           {!run.accounting.payment.ok ? <p className="mt-1">Disbursing posts to <strong>{run.accounting.payment.label}</strong>, which is {run.accounting.payment.status === "MISSING" ? "not covered by any financial year" : run.accounting.payment.status.toLowerCase()}.</p> : null}
@@ -406,7 +406,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
           />
 
           {canPick ? (
-            <div className="space-y-3 rounded-md border border-line bg-white px-5.5 py-5">
+            <div className="space-y-3 rounded-md border border-line bg-surface px-5.5 py-5">
               <div className="text-body-sm font-bold">Who is paid in this run</div>
               <p className="text-caption leading-relaxed text-ink-muted">
                 Untick a person to leave them out of this run. Then press Reprocess. Nobody is left
@@ -446,7 +446,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       ) : null}
 
       {canEmail ? (
-        <div className="rounded-md border border-line bg-white px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-lead font-bold">Bank files and payslips</div>

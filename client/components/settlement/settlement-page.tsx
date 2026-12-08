@@ -112,7 +112,7 @@ export function SettlementPage() {
     return (
       <>
         <PageHeader kicker="Workspace" title="Settlements" sub="Full and final" />
-        <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
           You do not have access to settlements.
         </div>
       </>
@@ -175,7 +175,7 @@ export function SettlementPage() {
       ) : (
         <div className="space-y-6">
           {awaiting.length > 0 ? (
-            <div className="rounded-md border border-line bg-white px-5.5 py-5">
+            <div className="rounded-md border border-line bg-surface px-5.5 py-5">
               <div className="text-lead font-bold">Leavers awaiting settlement</div>
               <ul className="mt-3 space-y-2">
                 {awaiting.map((employee) => (
@@ -205,7 +205,7 @@ export function SettlementPage() {
           {settlementsQuery.isPending ? (
             <Skeleton className="h-40 w-full" />
           ) : settlements.length === 0 ? (
-            <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+            <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
               No settlements yet. One is created when Finance calculates for a leaver.
             </div>
           ) : (

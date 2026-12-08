@@ -103,7 +103,7 @@ export function SupplierPage() {
     {
       node: (
         <div className="flex items-center gap-2">
-          <span style={{ fontWeight: 600, color: "#1C2733" }}>{s.name}</span>
+          <span style={{ fontWeight: 600, color: "var(--color-ink-body)" }}>{s.name}</span>
           {!s.bin || !s.contactName ? <Tag label="Details missing" tone="yellow" /> : null}
         </div>
       ),

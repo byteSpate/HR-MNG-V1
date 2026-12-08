@@ -23,8 +23,8 @@ export const SIDE_STYLE: SideStyle = "bank"
 type Pair = { debit?: unknown; credit?: unknown }
 
 /** Green: money coming in. Red: money going out. Full class names, so Tailwind sees them. */
-export const IN_TEXT = "text-emerald-700"
-export const OUT_TEXT = "text-red-700"
+export const IN_TEXT = "text-success"
+export const OUT_TEXT = "text-danger"
 
 export function createSideStyle(style: SideStyle) {
   const flip = style === "bank"

@@ -207,7 +207,7 @@ export function EmployeeDetailPage({
 
   if (employeeQuery.isError) {
     return (
-      <div className="mt-7 rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+      <div className="mt-7 rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
         Could not load this employee.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => employeeQuery.refetch()}>
           Retry
@@ -355,13 +355,13 @@ export function EmployeeDetailPage({
       />
 
       {accountError ? (
-        <div className="mb-4 rounded-md border border-line bg-white px-5 py-3 text-body-sm text-danger">
+        <div className="mb-4 rounded-md border border-line bg-surface px-5 py-3 text-body-sm text-danger">
           {accountError}
         </div>
       ) : null}
 
       {salesRoleError ? (
-        <div className="mb-4 rounded-md border border-line bg-white px-5 py-3 text-body-sm text-danger">
+        <div className="mb-4 rounded-md border border-line bg-surface px-5 py-3 text-body-sm text-danger">
           {salesRoleError}
         </div>
       ) : null}

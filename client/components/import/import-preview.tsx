@@ -77,7 +77,7 @@ export function issuesCell(rowIssues: ImportIssue[]): TableCell {
  */
 export function ImportPreviewEmpty({ noun }: { noun: string }) {
   return (
-    <div className="rounded-md border border-line bg-white px-5.5 py-8 text-center">
+    <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
       <div className="text-body-sm font-bold">No rows to import</div>
       <p className="mx-auto mt-1 max-w-[46ch] text-caption leading-relaxed text-ink-muted">
         The file was read successfully but held no {noun}. Check that the data starts under the

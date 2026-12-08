@@ -5,75 +5,49 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.905 0.182 98.111);
-    --chart-2: oklch(0.795 0.184 86.047);
-    --chart-3: oklch(0.681 0.162 75.834);
-    --chart-4: oklch(0.554 0.135 66.442);
-    --chart-5: oklch(0.476 0.114 61.907);
+    /* shadcn/ui reads these names. Each one points at a named color in @theme below,
+       so the app has one palette, not two. To change a color, change it in @theme. */
+    --background: var(--color-surface);
+    --foreground: var(--color-ink-strong);
+    --card: var(--color-surface);
+    --card-foreground: var(--color-ink-strong);
+    --popover: var(--color-surface);
+    --popover-foreground: var(--color-ink-strong);
+    --primary: var(--color-ink);
+    --primary-foreground: var(--color-on-dark);
+    --secondary: var(--color-surface-sunken);
+    --secondary-foreground: var(--color-ink);
+    --muted: var(--color-surface-sunken);
+    --muted-foreground: var(--color-ink-muted);
+    --accent: var(--color-surface-hover);
+    --accent-foreground: var(--color-ink);
+    --destructive: var(--color-danger);
+    --border: var(--color-line);
+    --input: var(--color-line);
+    --ring: var(--color-ink-subtle);
+    --chart-1: var(--color-ink);
+    --chart-2: var(--color-ink-mid);
+    --chart-3: var(--color-ink-subtle);
+    --chart-4: var(--color-ink-faint);
+    --chart-5: var(--color-line-strong);
     --radius: 0.45rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: var(--color-ink);
+    --sidebar-foreground: var(--color-on-dark);
+    --sidebar-primary: var(--color-on-dark);
+    --sidebar-primary-foreground: var(--color-ink);
+    --sidebar-accent: color-mix(in srgb, var(--color-on-dark) 10%, transparent);
+    --sidebar-accent-foreground: var(--color-on-dark);
+    --sidebar-border: color-mix(in srgb, var(--color-on-dark) 12%, transparent);
+    --sidebar-ring: color-mix(in srgb, var(--color-on-dark) 60%, transparent);
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.905 0.182 98.111);
-    --chart-2: oklch(0.795 0.184 86.047);
-    --chart-3: oklch(0.681 0.162 75.834);
-    --chart-4: oklch(0.554 0.135 66.442);
-    --chart-5: oklch(0.476 0.114 61.907);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-}
+/* Dark mode is not built yet. When it is, it will set the named colors in @theme
+   under a .dark selector, and every screen will follow. */
 
-@theme {
+/* The palette. Every color on screen comes from a name here (tokens.ts has the same
+   values for code that needs them in JS). `static` writes every name out as a CSS
+   variable, so `var(--color-ink)` works anywhere, even if no class uses it. */
+@theme static {
     --color-ink: #17191c;
     --color-ink-strong: #0e1012;
     --color-ink-body: #1c2733;
@@ -97,6 +71,21 @@
     --color-danger: #b03a3a;
     --color-danger-tint: #fdf6f6;
     --color-danger-line: #f0d9d9;
+    --color-brand-red: #fe0101;
+    --color-brand-green: #028805;
+    --color-ink-mid: #33373d;
+    --color-ink-subtle: #8a94a2;
+    --color-ink-faint: #c9d0d9;
+    --color-on-dark: #ffffff;
+    --color-scrim: #000000;
+    --color-shadow: #1c2733;
+    --color-success-soft: #e3f3e8;
+    --color-success-bright: #2fa75c;
+    --color-warning-soft: #fbf0d9;
+    --color-danger-soft: #fbe4e4;
+    --color-neutral-soft: #eceef1;
+    --color-progress: #3730a3;
+    --color-progress-soft: #e0e7ff;
     --text-caption: 12px;
     --text-caption--line-height: 1.6;
     --text-body-sm: 13px;
@@ -180,7 +169,7 @@
        sidebar alike. The track is clear. A phone and a tablet draw their own
        thin bar that fades away, so these lines change nothing there. */
     scrollbar-width: thin;
-    scrollbar-color: rgb(95 107 124 / 0.45) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-ink-muted) 45%, transparent) transparent;
     }
   /* Safari before 18.2 ignores the two lines above, so it gets the same look
      here. Chrome and Firefox stop at the lines above and skip this block. */
@@ -193,13 +182,13 @@
       background: transparent;
       }
     ::-webkit-scrollbar-thumb {
-      background-color: rgb(95 107 124 / 0.45);
+      background-color: color-mix(in srgb, var(--color-ink-muted) 45%, transparent);
       border-radius: 9999px;
       border: 2px solid transparent;
       background-clip: content-box;
       }
     ::-webkit-scrollbar-thumb:hover {
-      background-color: rgb(95 107 124 / 0.7);
+      background-color: color-mix(in srgb, var(--color-ink-muted) 70%, transparent);
       }
     ::-webkit-scrollbar-corner {
       background: transparent;

@@ -51,14 +51,14 @@ export function ProjectDailyLogTab({ project }: { project: ProjectSummary }) {
         <Button
           type="button"
           onClick={() => setWeek(currentWeek ? addDays(currentWeek, -7) : null)}
-          className="h-8 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+          className="h-8 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
         >
           Previous week
         </Button>
         <Button
           type="button"
           onClick={() => setWeek(null)}
-          className="h-8 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+          className="h-8 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
         >
           This week
         </Button>
@@ -67,7 +67,7 @@ export function ProjectDailyLogTab({ project }: { project: ProjectSummary }) {
           // Next week has no lines yet, so there is nothing to look at.
           disabled={atCurrent}
           onClick={() => currentWeek && setWeek(addDays(currentWeek, 7))}
-          className="h-8 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle disabled:opacity-50"
+          className="h-8 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle disabled:opacity-50"
         >
           Next week
         </Button>

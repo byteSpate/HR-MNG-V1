@@ -49,7 +49,7 @@ function DealMoneyPageSkeleton() {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-md border border-line bg-white px-5 py-4">
+          <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
             <Skeleton className="h-3 w-14" />
             <Skeleton className="mt-2.5 h-6 w-24" />
           </div>
