@@ -138,7 +138,7 @@ export function StageLinks({ deal, canManage }: { deal: OpportunitySummary; canM
                 id="stage-link-quote"
                 value={quoteId}
                 onChange={(e) => setQuoteId(e.target.value)}
-                className="h-9 w-full rounded-md border border-line bg-white px-2 text-body-sm focus:ring-2 focus:ring-ink/20 focus:outline-none"
+                className="h-9 w-full rounded-md border border-line bg-surface px-2 text-body-sm focus:ring-2 focus:ring-ink/20 focus:outline-none"
               >
                 {deal.quotes.map((q, i) => (
                   <option key={q.id} value={q.id}>
@@ -153,7 +153,7 @@ export function StageLinks({ deal, canManage }: { deal: OpportunitySummary; canM
             type="button"
             disabled={!canAdd}
             onClick={() => add.mutate()}
-            className="h-9 bg-ink text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-9 bg-ink text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             {add.isPending ? "Saving…" : "Add link"}
           </Button>

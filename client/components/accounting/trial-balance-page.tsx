@@ -123,8 +123,8 @@ export function TrialBalancePage() {
                   <TableHead className="w-20">Code</TableHead>
                   <TableHead>Account</TableHead>
                   <TableHead className="w-36 text-right">Opening</TableHead>
-                  <TableHead className="w-36 text-right text-emerald-700">In (+)</TableHead>
-                  <TableHead className="w-36 text-right text-red-700">Out (-)</TableHead>
+                  <TableHead className="w-36 text-right text-success">In (+)</TableHead>
+                  <TableHead className="w-36 text-right text-danger">Out (-)</TableHead>
                   <TableHead className="w-36 text-right">Closing</TableHead>
                 </TableRow>
               </TableHeader>
@@ -150,8 +150,8 @@ export function TrialBalancePage() {
                         </Link>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{formatSigned(r.opening)}</TableCell>
-                      <TableCell className="text-right text-emerald-700 tabular-nums">{formatAmount(r.in)}</TableCell>
-                      <TableCell className="text-right text-red-700 tabular-nums">{formatAmount(r.out)}</TableCell>
+                      <TableCell className="text-right text-success tabular-nums">{formatAmount(r.in)}</TableCell>
+                      <TableCell className="text-right text-danger tabular-nums">{formatAmount(r.out)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatSigned(r.closing)}</TableCell>
                     </TableRow>
                   ))
@@ -160,8 +160,8 @@ export function TrialBalancePage() {
                 <TableRow className="border-t-2 font-medium">
                   <TableCell colSpan={2} className="text-right">Total</TableCell>
                   <TableCell className="text-right tabular-nums">{formatSigned(openingGap)}</TableCell>
-                  <TableCell className="text-right text-emerald-700 tabular-nums">{formatTotal(tb.data!.totals.periodDebit)}</TableCell>
-                  <TableCell className="text-right text-red-700 tabular-nums">{formatTotal(tb.data!.totals.periodCredit)}</TableCell>
+                  <TableCell className="text-right text-success tabular-nums">{formatTotal(tb.data!.totals.periodDebit)}</TableCell>
+                  <TableCell className="text-right text-danger tabular-nums">{formatTotal(tb.data!.totals.periodCredit)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatSigned(closingGap)}</TableCell>
                 </TableRow>
               </TableBody>

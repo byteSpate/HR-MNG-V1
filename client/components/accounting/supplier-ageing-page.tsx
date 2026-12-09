@@ -101,7 +101,7 @@ export function SupplierAgeingPage() {
       {ageing.isSuccess && data.length > 0 ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {totals.map((t) => (
-            <div key={t.bucket} className="rounded-md border border-line bg-white px-4 py-3">
+            <div key={t.bucket} className="rounded-md border border-line bg-surface px-4 py-3">
               <div className={`text-caption font-bold tracking-wide uppercase ${TONE.muted}`}>{bucketLabel(t.bucket)}</div>
               <div className="font-heading mt-1 text-lead font-bold tabular-nums">
                 {t.amount > 0 ? formatMoney(t.amount.toFixed(2), "BDT") : "—"}

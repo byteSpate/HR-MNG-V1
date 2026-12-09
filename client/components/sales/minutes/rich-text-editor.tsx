@@ -100,7 +100,7 @@ export function RichTextEditor({
   })
 
   return (
-    <div className="rounded-md border border-line-strong bg-white focus-within:border-ink/40 focus-within:ring-2 focus-within:ring-ink/10">
+    <div className="rounded-md border border-line-strong bg-surface focus-within:border-ink/40 focus-within:ring-2 focus-within:ring-ink/10">
       {editor ? <Toolbar editor={editor} /> : <div className="h-9 border-b border-surface-sunken bg-surface-subtle" />}
       <EditorContent editor={editor} />
     </div>
@@ -271,9 +271,9 @@ function Toolbar({ editor }: { editor: Editor }) {
                 chain().toggleHighlight({ color: RICH_HIGHLIGHTS[name] }).run()
                 setPanel(null)
               }}
-              className="inline-flex h-7 items-center gap-1.5 rounded border border-line-strong bg-white px-2 text-caption font-semibold text-ink-body hover:bg-surface-hover"
+              className="inline-flex h-7 items-center gap-1.5 rounded border border-line-strong bg-surface px-2 text-caption font-semibold text-ink-body hover:bg-surface-hover"
             >
-              <span className="size-3.5 rounded-sm border border-black/10" style={{ background: RICH_HIGHLIGHTS[name] }} aria-hidden />
+              <span className="size-3.5 rounded-sm border border-scrim/10" style={{ background: RICH_HIGHLIGHTS[name] }} aria-hidden />
               {HIGHLIGHT_LABEL[name]}
             </button>
           ))}
@@ -305,13 +305,13 @@ function Toolbar({ editor }: { editor: Editor }) {
                   applyLink()
                 }
               }}
-              className="h-8 min-w-[14rem] flex-1 bg-white"
+              className="h-8 min-w-[14rem] flex-1 bg-surface"
             />
             <Button
               type="button"
               onClick={applyLink}
               disabled={!href.trim()}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
             >
               {s.link ? "Change the link" : "Add the link"}
             </Button>
@@ -364,7 +364,7 @@ function Tool({
       onClick={onClick}
       className={cn(
         "inline-flex size-7 items-center justify-center rounded text-ink-soft transition-colors hover:bg-line disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4",
-        active && "bg-ink text-white hover:bg-ink-strong"
+        active && "bg-ink text-on-dark hover:bg-ink-strong"
       )}
     >
       {children}

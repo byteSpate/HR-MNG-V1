@@ -156,7 +156,7 @@ export function ApprovalsSection({
       </div>
 
       {isPending && items.length > 0 ? (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-line bg-white px-4 py-3">
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface px-4 py-3">
           <Checkbox
             checked={allSelected}
             onCheckedChange={() =>
@@ -173,7 +173,7 @@ export function ApprovalsSection({
               onClick={() =>
                 decideMutation.mutate({ ids: [...selected], decision: "APPROVE" })
               }
-              className="h-auto rounded-md bg-ink px-4 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+              className="h-auto rounded-md bg-ink px-4 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
             >
               Approve
             </Button>

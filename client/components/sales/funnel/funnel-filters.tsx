@@ -73,7 +73,7 @@ export function FunnelFilters({ value, onChange, accounts, totals }: FunnelFilte
   const accountText = accounts.find((a) => a.id === value.salesAccountId)?.name ?? EVERY_ACCOUNT
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-line bg-white px-4 py-3">
+    <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-ink-muted">Opportunity status</span>

@@ -34,7 +34,7 @@ export function AuthShell({
         is not decoration: on a shared office machine it is the only thing that
         says which system is being signed into.
       */}
-      <aside className="relative isolate flex w-full min-w-0 flex-col overflow-hidden bg-ink-strong px-6 py-5 text-white md:w-[42%] md:min-w-95 md:p-10">
+      <aside className="relative isolate flex w-full min-w-0 flex-col overflow-hidden bg-ink-strong px-6 py-5 text-on-dark md:w-[42%] md:min-w-95 md:p-10">
         {/*
           The source logo is a glow on black. Echoing it here in the brand's own
           red and green keeps the panel from being a flat rectangle without
@@ -44,12 +44,12 @@ export function AuthShell({
         <div
           aria-hidden
           className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-[26rem] rounded-full opacity-45 blur-3xl"
-          style={{ background: "radial-gradient(circle, #FE0101 0%, transparent 68%)" }}
+          style={{ background: "radial-gradient(circle, var(--color-brand-red) 0%, transparent 68%)" }}
         />
         <div
           aria-hidden
           className="pointer-events-none absolute -top-28 left-1/3 -z-10 size-72 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, #028805 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, var(--color-brand-green) 0%, transparent 70%)" }}
         />
 
         <BrandLogo tone="dark" width={186} className="self-start" />
@@ -58,7 +58,7 @@ export function AuthShell({
           <Heading level="hero" className="text-stat leading-[1.12]">
             One login. Your whole working month.
           </Heading>
-          <p className="mt-4.5 max-w-[46ch] text-body leading-[1.7] text-white/60">
+          <p className="mt-4.5 max-w-[46ch] text-body leading-[1.7] text-on-dark/60">
             Check in, request leave, read payslips, approve claims. Whatever your role, it is behind
             this door.
           </p>

@@ -6,9 +6,11 @@
 export type HeroAction = { dot: string; text: string; hint: string }
 export type HeroRole = { label: string; stat: string; statLabel: string; actions: HeroAction[] }
 
-const green = "#7BC894"
-const yellow = "#E5C170"
-const grey = "rgba(255,255,255,0.45)"
+import { DECOR } from "@/lib/design/tokens"
+
+const green = DECOR.landing.green
+const yellow = DECOR.landing.yellow
+const grey = "color-mix(in srgb, var(--color-on-dark) 45%, transparent)"
 
 export const heroRoles: HeroRole[] = [
   {

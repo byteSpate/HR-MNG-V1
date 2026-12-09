@@ -36,7 +36,7 @@ function cellsOf(c: ContactDirectoryRow): TableCell[] {
 
 const STATUSES = Object.keys(CONTACT_STATUS_LABEL) as SalesContactStatus[]
 const selectClass =
-  "h-9 rounded-md border border-line bg-white px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
+  "h-9 rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
 
 /**
  * Every contact of every account the viewer may see (owner, 2026-10-18), as a

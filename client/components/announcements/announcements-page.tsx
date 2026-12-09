@@ -98,9 +98,9 @@ function NoticeCard({
       // long list does not make the last card wait on the first twenty.
       style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
       className={cn(
-        "group relative rounded-md border bg-white p-4 sm:p-5",
+        "group relative rounded-md border bg-surface p-4 sm:p-5",
         "animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-backwards duration-300 ease-out",
-        "transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-line-strong hover:shadow-[0_10px_24px_-16px_rgba(28,39,51,0.35)]",
+        "transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-line-strong hover:shadow-[0_10px_24px_-16px_color-mix(in_srgb,var(--color-shadow)_35%,transparent)]",
         // Motion is a courtesy here, not information: the border and shadow
         // still answer the hover without it.
         "motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0",
@@ -168,7 +168,7 @@ function EmptyNotices({
   onCompose: () => void
 }) {
   return (
-    <div className="animate-in fade-in-0 rounded-md border border-line bg-white px-6 py-12 text-center duration-300 motion-reduce:animate-none">
+    <div className="animate-in fade-in-0 rounded-md border border-line bg-surface px-6 py-12 text-center duration-300 motion-reduce:animate-none">
       <span className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-surface-hover text-ink-muted">
         <RiMegaphoneLine className="size-5" aria-hidden />
       </span>
@@ -355,7 +355,7 @@ export function AnnouncementsPage() {
         {isLoading ? (
           <div className="space-y-2.5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="rounded-md border border-line bg-white p-4 sm:p-5">
+              <div key={i} className="rounded-md border border-line bg-surface p-4 sm:p-5">
                 <Skeleton className="h-4 w-1/3" />
                 <Skeleton className="mt-2.5 h-3 w-full" />
                 <Skeleton className="mt-1.5 h-3 w-2/3" />

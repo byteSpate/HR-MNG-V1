@@ -48,9 +48,65 @@ export const PALETTE = {
   "danger": "#b03a3a",
   "danger-tint": "#fdf6f6",
   "danger-line": "#f0d9d9",
+  /** The two colors of the logo. The sign-in page glows use them. */
+  "brand-red": "#fe0101",
+  "brand-green": "#028805",
+  /** Icons, chart bars that are "now", the middle of the dark band. */
+  "ink-mid": "#33373d",
+  /** Swatches and dots only. Not for text: 3.1:1 on white. */
+  "ink-subtle": "#8a94a2",
+  /** Chart bars and empty steps. Never text. */
+  "ink-faint": "#c9d0d9",
+  /** Text and lines on the dark side menu and dark band. Use with /opacity for softer. */
+  "on-dark": "#ffffff",
+  /** Dimming behind a dialog. Always with /opacity. */
+  "scrim": "#000000",
+  /** The hue of every shadow. Always with a low alpha. */
+  "shadow": "#1c2733",
+  /** Status tag fills: stronger than the -tint panel backgrounds. */
+  "success-soft": "#e3f3e8",
+  /** The live "checked in" dot on the dark clock card. */
+  "success-bright": "#2fa75c",
+  "warning-soft": "#fbf0d9",
+  "danger-soft": "#fbe4e4",
+  "neutral-soft": "#eceef1",
+  /** A step that is moving but waits on someone outside (ordered, awaiting collection). */
+  "progress": "#3730a3",
+  "progress-soft": "#e0e7ff",
 } as const
 
 export type ColorName = keyof typeof PALETTE
+
+/**
+ * Colors that are content or decoration, not the interface palette. They stay fixed
+ * when the palette changes, on purpose: an avatar keeps its tint, a highlight in saved
+ * minutes prints the same, the Sales Hub ring stays a rainbow. Kept here so that every
+ * color in the client lives in lib/design.
+ */
+export const DECOR = {
+  /** Initials fallback for people with no photo. Every pair clears 4.5:1. */
+  avatarTints: [
+    { bg: "#e7edf7", fg: "#33507a" },
+    { bg: "#e8f0ea", fg: "#3a5c43" },
+    { bg: "#f5ebe4", fg: "#7a4e2e" },
+    { bg: "#eeeaf6", fg: "#4f3d78" },
+    { bg: "#e5f0f1", fg: "#2f5b60" },
+    { bg: "#f6e9ec", fg: "#7a3b4c" },
+  ],
+  /** Sales Hub button: ring (closes on its first hue) and click burst. */
+  rainbowRing: ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1", "#d946ef", "#f43f5e"],
+  rainbowBurst: ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1"],
+  /** The way back from the Sales Hub: the same hues, dark. */
+  darkRainbowRing: ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81", "#7f1d1d"],
+  darkRainbowBurst: ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81"],
+  /** Minutes highlight colors. The server's RICH_HIGHLIGHTS: the PDF prints exactly these. */
+  highlights: { yellow: "#FEF08A", green: "#BBF7D0", blue: "#BFDBFE", pink: "#FBCFE8" },
+  /** The landing page (not in use yet). */
+  landing: { green: "#7bc894", yellow: "#e5c170", featureIdle: "#a8b0ba" },
+} as const
+
+/** A named palette color as a CSS value, for inline styles: cssVar("ink") is "var(--color-ink)". */
+export const cssVar = (name: ColorName): string => `var(--color-${name})`
 
 /** Text and background pairs that are used together. Each must pass WCAG AA. */
 export const TEXT_ON_SURFACE_PAIRS: ReadonlyArray<readonly [ColorName, ColorName]> = [
@@ -72,6 +128,14 @@ export const TEXT_ON_SURFACE_PAIRS: ReadonlyArray<readonly [ColorName, ColorName
   ["info", "surface"],
   ["info-ink", "info-tint"],
   ["surface", "info"],
+  ["on-dark", "ink"],
+  ["on-dark", "ink-mid"],
+  ["success", "success-soft"],
+  ["warning", "warning-soft"],
+  ["danger", "danger-soft"],
+  ["ink", "neutral-soft"],
+  ["progress", "progress-soft"],
+  ["info-ink", "info-tint"],
 ]
 
 function channel(v: number): number {

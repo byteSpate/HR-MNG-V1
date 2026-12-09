@@ -210,7 +210,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
             <Button
               type="button"
               onClick={() => { clearLineForm(); setAdding(true) }}
-              className="h-8 gap-1 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+              className="h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
             >
               <RiAddLine className="size-3.5" aria-hidden />
               {modules ? "Add module" : "Add"}
@@ -422,7 +422,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
               type="button"
               disabled={saveLine.isPending || !product.trim()}
               onClick={() => saveLine.mutate()}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
             >
               {saveLine.isPending ? "Saving…" : editing ? (modules ? "Save module" : "Save product") : (modules ? "Add module" : "Add product")}
             </Button>

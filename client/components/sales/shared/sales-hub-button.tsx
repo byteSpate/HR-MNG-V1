@@ -5,9 +5,10 @@ import { RiBuilding2Line } from "@remixicon/react"
 
 import { AnimatedNavButton } from "@/components/sales/shared/animated-nav-button"
 import { useSession } from "@/lib/auth/session-context"
+import { DECOR } from "@/lib/design/tokens"
 
-const RAINBOW_RING = ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1", "#d946ef", "#f43f5e"]
-const RAINBOW_BURST = ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1"]
+const RAINBOW_RING = [...DECOR.rainbowRing]
+const RAINBOW_BURST = [...DECOR.rainbowBurst]
 
 /**
  * The one entry point into the Techno Sales Hub, in the header's icon cluster next
@@ -35,7 +36,7 @@ export function SalesHubButton() {
       label="Techno Sales Hub"
       icon={RiBuilding2Line}
       ringGradientStops={RAINBOW_RING}
-      pillClassName="bg-white text-ink shadow-[0_1px_2px_rgba(23,25,28,0.06)] group-hover:bg-surface-hover"
+      pillClassName="bg-surface text-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_6%,transparent)] group-hover:bg-surface-hover"
       burstColors={RAINBOW_BURST}
     />
   )

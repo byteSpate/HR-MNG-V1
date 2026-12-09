@@ -248,7 +248,7 @@ function WaiveDialog({
               type="button"
               disabled={pending || reason.trim().length === 0}
               onClick={onConfirm}
-              className="bg-ink text-white hover:bg-ink-strong"
+              className="bg-ink text-on-dark hover:bg-ink-strong"
             >
               {pending ? "Waiving…" : "Waive recovery"}
             </Button>

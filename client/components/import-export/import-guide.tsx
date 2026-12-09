@@ -52,7 +52,7 @@ export function ImportGuide({ basePath }: { basePath: string }) {
   }
 
   return (
-    <div className="space-y-3 rounded-md border border-line bg-white px-4 py-4 text-left">
+    <div className="space-y-3 rounded-md border border-line bg-surface px-4 py-4 text-left">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-body-sm font-bold">What your file needs</div>
         <div className="flex flex-wrap gap-2">

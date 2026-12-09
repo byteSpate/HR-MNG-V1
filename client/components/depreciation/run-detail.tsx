@@ -81,7 +81,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
   if (runQuery.isPending) return <Skeleton className="h-64 w-full" />
   if (runQuery.isError || !runQuery.data) {
     return (
-      <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+      <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
         Failed to load this run.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => runQuery.refetch()}>
           Retry

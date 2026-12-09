@@ -52,7 +52,7 @@ export function HoldingsCard({ employeeId }: { employeeId: string }) {
   // nothing, which is exactly the wrong answer during an exit conversation.
   if (assetsQuery.isPending) {
     return (
-      <div className="flex flex-col rounded-md border border-line bg-white px-5.5 py-5">
+      <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
         <div className="mb-4 text-lead font-bold">Company assets</div>
         <div className="space-y-2.5">
           <Skeleton className="h-14 w-full" />
@@ -64,7 +64,7 @@ export function HoldingsCard({ employeeId }: { employeeId: string }) {
 
   if (assetsQuery.isError) {
     return (
-      <div className="flex flex-col rounded-md border border-line bg-white px-5.5 py-5">
+      <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
         <div className="mb-4 text-lead font-bold">Company assets</div>
         <p className="text-body-sm text-danger">
           Could not load company assets.{" "}
@@ -86,7 +86,7 @@ export function HoldingsCard({ employeeId }: { employeeId: string }) {
   const unacknowledged = holdings.filter((a) => a.heldBy!.acknowledgedAt === null).length
 
   return (
-    <div className="flex flex-col rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="text-lead font-bold">Company assets</div>
         {holdings.length > 0 ? (

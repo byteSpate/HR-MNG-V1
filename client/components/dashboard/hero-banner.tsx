@@ -35,10 +35,10 @@ export function HeroBanner({
 }) {
   return (
     <div
-      className="relative overflow-hidden rounded-b-md px-4.5 pt-6 text-white sm:px-7.5 sm:pt-7.5"
+      className="relative overflow-hidden rounded-b-md px-4.5 pt-6 text-on-dark sm:px-7.5 sm:pt-7.5"
       style={{
         paddingBottom: HERO_OVERLAP_PX + HERO_CLEARANCE_PX,
-        background: "linear-gradient(120deg, #17191C 0%, #33373D 55%, #17191C 100%)",
+        background: "linear-gradient(120deg, var(--color-ink) 0%, var(--color-ink-mid) 55%, var(--color-ink) 100%)",
       }}
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -51,20 +51,20 @@ export function HeroBanner({
           </Heading>
           {/* Two facts, two lines. They were joined with a middle dot, which
               made the date look like part of the sentence after it. */}
-          <div className="text-body-sm text-white/75">{sub}</div>
-          <div className="mt-0.5 text-caption text-white/55">{today}</div>
+          <div className="text-body-sm text-on-dark/75">{sub}</div>
+          <div className="mt-0.5 text-caption text-on-dark/55">{today}</div>
         </div>
 
         {/* `Button` here has no `asChild`, so the link wraps it rather than
             replacing it. */}
         {ctaHref ? (
           <Link href={ctaHref} className="shrink-0">
-            <Button className="h-auto rounded-md bg-white px-4 py-2.5 text-body-sm font-bold text-ink hover:bg-surface-sunken">
+            <Button className="h-auto rounded-md bg-surface px-4 py-2.5 text-body-sm font-bold text-ink hover:bg-surface-sunken">
               {cta}
             </Button>
           </Link>
         ) : (
-          <Button className="h-auto shrink-0 rounded-md bg-white px-4 py-2.5 text-body-sm font-bold text-ink hover:bg-surface-sunken">
+          <Button className="h-auto shrink-0 rounded-md bg-surface px-4 py-2.5 text-body-sm font-bold text-ink hover:bg-surface-sunken">
             {cta}
           </Button>
         )}

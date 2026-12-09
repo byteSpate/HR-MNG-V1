@@ -33,13 +33,13 @@ export function FilterChip({
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         "active:scale-97 motion-reduce:transition-none",
         active
-          ? "border-ink bg-ink text-white"
-          : "border-line bg-white text-ink-soft hover:border-line-strong hover:bg-surface-subtle"
+          ? "border-ink bg-ink text-on-dark"
+          : "border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-surface-subtle"
       )}
     >
       {label}
       {count === undefined ? null : (
-        <span className={cn("text-caption font-bold", active ? "text-white/60" : "text-ink-muted")}>
+        <span className={cn("text-caption font-bold", active ? "text-on-dark/60" : "text-ink-muted")}>
           {count}
         </span>
       )}

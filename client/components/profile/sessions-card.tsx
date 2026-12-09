@@ -83,7 +83,7 @@ export function SessionsCard() {
   const rows = sessions.data ?? []
 
   return (
-    <section className="rounded-md border border-line bg-white px-5 py-4.5">
+    <section className="rounded-md border border-line bg-surface px-5 py-4.5">
       <header className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <Heading level="section" className="flex items-center gap-2">
           <RiDeviceLine className="size-4 text-ink-muted" aria-hidden />

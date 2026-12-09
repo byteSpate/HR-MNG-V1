@@ -6,13 +6,14 @@ import { RiArrowLeftLine } from "@remixicon/react"
 import { AnimatedNavButton } from "@/components/sales/shared/animated-nav-button"
 import { ROLE_ROUTES } from "@/lib/auth/role-routes"
 import { useSession } from "@/lib/auth/session-context"
+import { DECOR } from "@/lib/design/tokens"
 
 // A dark rainbow, not a grayscale one: the same six hues as SalesHubButton
 // (rose, orange, yellow, green, cyan, indigo), each dropped to its own
 // deep/muted shade. Grayscale read as "a dark outline", not "an effect" —
 // this keeps the multicolour identity while suiting the calmer exit action.
-const DARK_RAINBOW_RING = ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81", "#7f1d1d"]
-const DARK_RAINBOW_BURST = ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81"]
+const DARK_RAINBOW_RING = [...DECOR.darkRainbowRing]
+const DARK_RAINBOW_BURST = [...DECOR.darkRainbowBurst]
 
 /**
  * The way back to a role dashboard, shown only inside the Sales Hub — the
@@ -43,7 +44,7 @@ export function BackToDashboardButton() {
       label="Dashboard"
       icon={RiArrowLeftLine}
       ringGradientStops={DARK_RAINBOW_RING}
-      pillClassName="bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(23,25,28,0.2)] group-hover:bg-primary/80"
+      pillClassName="bg-primary text-primary-foreground shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_20%,transparent)] group-hover:bg-primary/80"
       burstColors={DARK_RAINBOW_BURST}
     />
   )

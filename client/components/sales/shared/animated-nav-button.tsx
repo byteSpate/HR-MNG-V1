@@ -111,7 +111,7 @@ export function AnimatedNavButton({
       {/* The pill — in normal flow, so it is what sizes the Link. */}
       <span
         className={
-          "relative z-10 flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-caption font-bold transition-[background-color,transform,box-shadow] duration-150 ease-out-quint group-hover:-translate-y-0.5 group-hover:shadow-[0_10px_20px_-10px_rgba(23,25,28,0.45)] group-active:translate-y-0 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 " +
+          "relative z-10 flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-caption font-bold transition-[background-color,transform,box-shadow] duration-150 ease-out-quint group-hover:-translate-y-0.5 group-hover:shadow-[0_10px_20px_-10px_color-mix(in_srgb,var(--color-ink)_45%,transparent)] group-active:translate-y-0 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 " +
           pillClassName
         }
       >

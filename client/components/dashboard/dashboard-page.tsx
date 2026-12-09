@@ -151,7 +151,7 @@ export function DashboardPage() {
 
   if (dashboardQuery.isError || !dashboardQuery.data) {
     return (
-      <div className="mt-10 rounded-md border border-line bg-white p-8 text-center">
+      <div className="mt-10 rounded-md border border-line bg-surface p-8 text-center">
         <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
           <RiErrorWarningLine className="size-5" aria-hidden />
         </span>
@@ -162,7 +162,7 @@ export function DashboardPage() {
             : "Something went wrong on the way to the server."}
         </p>
         <Button
-          className="mt-4 h-auto rounded-md bg-ink px-4 py-2 text-body-sm font-bold text-white hover:bg-ink-strong"
+          className="mt-4 h-auto rounded-md bg-ink px-4 py-2 text-body-sm font-bold text-on-dark hover:bg-ink-strong"
           onClick={() => dashboardQuery.refetch()}
         >
           <RiRefreshLine className="size-4" aria-hidden />

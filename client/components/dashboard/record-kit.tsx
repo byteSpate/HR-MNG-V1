@@ -114,7 +114,7 @@ export function PanelFrame({
           {extra}
           <Button
             onClick={onAction}
-            className="h-auto shrink-0 rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto shrink-0 rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             <RiAddLine className="size-4" aria-hidden />
             {actionLabel}
@@ -270,7 +270,7 @@ export function PanelTable({
           </div>
           <Button
             onClick={onRetry}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             <RiRefreshLine className="size-4" aria-hidden />
             Retry
@@ -296,7 +296,7 @@ export function PanelTable({
           {emptyAction ? (
             <Button
               onClick={onEmptyAction}
-              className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+              className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
             >
               {emptyActionIcon ?? <RiAddLine className="size-4" aria-hidden />}
               {emptyAction}
@@ -313,7 +313,7 @@ export function PanelTable({
 /** The bordered white surface every panel state is drawn on. */
 function PanelShell({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
       {children}
     </div>
   )
@@ -621,7 +621,7 @@ export function DialogActions({
         type="button"
         disabled={pending || disabled}
         onClick={onSubmit}
-        className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+        className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
       >
         {pending ? "Saving…" : submitLabel}
       </Button>
@@ -671,7 +671,7 @@ export function ConfirmDialog({
           <AlertDialogAction
             disabled={pending}
             onClick={onConfirm}
-            className="bg-ink text-white hover:bg-ink-strong"
+            className="bg-ink text-on-dark hover:bg-ink-strong"
           >
             {pending ? "Working…" : confirmLabel}
           </AlertDialogAction>
@@ -723,7 +723,7 @@ export function ConfirmDeleteDialog({
           <AlertDialogAction
             disabled={pending}
             onClick={onConfirm}
-            className="bg-danger text-white hover:bg-danger"
+            className="bg-danger text-on-dark hover:bg-danger"
           >
             {pending ? "Deleting…" : "Delete"}
           </AlertDialogAction>

@@ -24,7 +24,7 @@ import { Heading } from "@/components/ds/heading"
  * only place that format is stated.
  */
 export const AUTH_INPUT =
-  "h-11 w-full rounded-lg border-line bg-white text-body text-ink placeholder:text-ink-muted focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-ink/12"
+  "h-11 w-full rounded-lg border-line bg-surface text-body text-ink placeholder:text-ink-muted focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-ink/12"
 
 export function AuthField({
   label,
@@ -114,7 +114,7 @@ export function AuthNotice({
   children: ReactNode
 }) {
   return (
-    <div className="rounded-lg border border-line bg-white px-5 py-4.5">
+    <div className="rounded-lg border border-line bg-surface px-5 py-4.5">
       <div className="flex items-center gap-2.5">
         <span aria-hidden className="shrink-0 text-ink [&>svg]:size-4.5">
           {icon}
@@ -145,10 +145,10 @@ export function AuthNotice({
  * which is the whole job here.
  */
 const STRENGTH_LEVELS = [
-  { label: "Weak", color: "#B03A3A" },
-  { label: "Fair", color: "#9A6B10" },
-  { label: "Good", color: "#3D6FB4" },
-  { label: "Strong", color: "#1E7A3C" },
+  { label: "Weak", color: "var(--color-danger)" },
+  { label: "Fair", color: "var(--color-warning)" },
+  { label: "Good", color: "var(--color-info)" },
+  { label: "Strong", color: "var(--color-success)" },
 ] as const
 
 function scorePassword(password: string): number {
@@ -185,7 +185,7 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
             key={i}
             aria-hidden
             className="h-1 flex-1 rounded-full transition-colors duration-200 ease-out-quint motion-reduce:transition-none"
-            style={{ background: i < filled ? level.color : "#E4E9EF" }}
+            style={{ background: i < filled ? level.color : "var(--color-line)" }}
           />
         ))}
       </div>
@@ -210,7 +210,7 @@ export function AuthSubmit({
       type="submit"
       disabled={submitting}
       className={cn(
-        "h-11 w-full rounded-lg bg-ink text-body font-bold text-white",
+        "h-11 w-full rounded-lg bg-ink text-body font-bold text-on-dark",
         "hover:bg-ink-strong disabled:opacity-60"
       )}
     >

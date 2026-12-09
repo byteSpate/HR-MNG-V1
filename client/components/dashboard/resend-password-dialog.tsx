@@ -93,7 +93,7 @@ export function ResendPasswordDialog({
               </Button>
             </div>
             <DialogFooter>
-              <Button onClick={close} className="bg-ink text-white hover:bg-ink-strong">
+              <Button onClick={close} className="bg-ink text-on-dark hover:bg-ink-strong">
                 Done
               </Button>
             </DialogFooter>
@@ -121,7 +121,7 @@ export function ResendPasswordDialog({
               <Button
                 onClick={handleSend}
                 disabled={pending}
-                className="bg-ink text-white hover:bg-ink-strong"
+                className="bg-ink text-on-dark hover:bg-ink-strong"
               >
                 {pending ? "Sending…" : "Send new password"}
               </Button>

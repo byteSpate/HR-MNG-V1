@@ -98,7 +98,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
 
   return (
     <section aria-label="Logs" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-white p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
         <Button type="button" variant="outline" aria-label="Earlier week" onClick={() => setWeekStart(shiftWeek(weekStart, -1))} className="h-9 px-2">
           <RiArrowLeftSLine className="size-4" aria-hidden />
         </Button>
@@ -159,7 +159,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
         <div className="grid gap-2">
           <PanelAlert>{toMessage(query.error)}</PanelAlert>
           <div>
-            <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong">
+            <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong">
               Try again
             </Button>
           </div>
@@ -167,7 +167,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
       ) : isLoading ? (
         <Skeleton className="h-64 w-full" />
       ) : items.length === 0 ? (
-        <p className={`rounded-md border border-line bg-white px-4 py-4 text-caption ${TONE.muted}`}>
+        <p className={`rounded-md border border-line bg-surface px-4 py-4 text-caption ${TONE.muted}`}>
           {ownLog && !isSalesAdmin
             ? "Nothing logged this week yet. Press I did this to record work you have done."
             : "Nothing logged for this person this week."}
@@ -175,7 +175,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
       ) : (
         <div className="grid gap-3">
           {slots.map((slot) => (
-            <section key={slot.date} aria-label={slot.label} className="overflow-hidden rounded-md border border-line bg-white">
+            <section key={slot.date} aria-label={slot.label} className="overflow-hidden rounded-md border border-line bg-surface">
               <Heading level="card" className="flex items-baseline justify-between gap-2 bg-surface-subtle px-4 py-2">
                 <span>{slot.label}</span>
                 <span className={`font-semibold tabular-nums ${TONE.muted}`}>{onDay(slot.date)}</span>

@@ -66,12 +66,12 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
       </div>
 
       {sessionStatus === "loading" || query.isPending ? (
-        <div className="rounded-md border border-line bg-white px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
           <Skeleton className="h-5 w-48" />
           <Skeleton className="mt-2.5 h-3.5 w-64" />
         </div>
       ) : query.isError ? (
-        <div className="rounded-md border border-line bg-white px-5.5 py-8 text-center">
+        <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
           <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <span aria-hidden>!</span>
           </span>
@@ -81,7 +81,7 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
         </div>
       ) : project ? (
         <>
-          <div className="rounded-md border border-line bg-white px-5.5 py-5">
+          <div className="rounded-md border border-line bg-surface px-5.5 py-5">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className={`font-mono text-caption ${TONE.muted}`}>{project.serial}</span>
               <Heading level="page">{project.name}</Heading>

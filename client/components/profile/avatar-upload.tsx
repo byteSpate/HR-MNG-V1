@@ -69,7 +69,7 @@ export function AvatarUpload({
             className="group relative flex h-24 w-24 shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-md bg-surface-sunken transition-transform duration-150 ease-out-quint hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none active:translate-y-0 active:scale-97 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             {image}
-            <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity duration-150 ease-out-quint group-hover:opacity-100 motion-reduce:transition-none">
+            <span className="absolute inset-0 flex items-center justify-center bg-scrim/45 text-on-dark opacity-0 transition-opacity duration-150 ease-out-quint group-hover:opacity-100 motion-reduce:transition-none">
               <RiZoomInLine className="size-6" aria-hidden="true" />
             </span>
           </button>
@@ -123,7 +123,7 @@ export function AvatarUpload({
               aria-label="Change profile photo"
             >
               {image}
-              <span className="absolute inset-0 hidden items-center justify-center bg-black/55 text-caption font-bold text-white group-hover:flex">
+              <span className="absolute inset-0 hidden items-center justify-center bg-scrim/55 text-caption font-bold text-on-dark group-hover:flex">
                 {pending ? "…" : "Change"}
               </span>
             </Button>

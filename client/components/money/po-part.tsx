@@ -96,7 +96,7 @@ export function PoPart({
               setError(null)
               setRecording(true)
             }}
-            className="h-8 gap-1 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+            className="h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
           >
             <RiAddLine className="size-3.5" aria-hidden />
             Record PO
@@ -107,7 +107,7 @@ export function PoPart({
       {error ? <PanelAlert onDismiss={() => setError(null)}>{error}</PanelAlert> : null}
 
       {pos.length === 0 ? (
-        <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+        <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
           <p className={`text-caption leading-relaxed ${TONE.muted}`}>
             No PO yet. Record the customer&apos;s PO when it arrives.
           </p>
@@ -115,7 +115,7 @@ export function PoPart({
       ) : (
         <ul className="space-y-3">
           {pos.map((po) => (
-            <li key={po.id} className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+            <li key={po.id} className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">

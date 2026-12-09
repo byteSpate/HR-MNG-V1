@@ -415,7 +415,7 @@ function OpportunityFields({
             id="opp-track"
             value={track}
             onChange={(e) => setTrack(e.target.value as SalesTrack)}
-            className="h-9 w-full rounded-[var(--radius)] border border-[var(--border)] bg-white px-2.5 text-body-sm"
+            className="h-9 w-full rounded-[var(--radius)] border border-[var(--border)] bg-surface px-2.5 text-body-sm"
           >
             {TRACKS.map((t) => <option key={t} value={t}>{TRACK_LABEL[t]}</option>)}
           </select>

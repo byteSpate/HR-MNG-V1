@@ -60,7 +60,7 @@ export function AvatarLightbox({
             alt={alt}
             width={900}
             height={900}
-            className="block h-auto max-h-[82svh] w-auto max-w-[90vw] rounded-2xl object-contain shadow-[0_24px_60px_-12px_rgba(10,14,20,0.55)]"
+            className="block h-auto max-h-[82svh] w-auto max-w-[90vw] rounded-2xl object-contain shadow-[0_24px_60px_-12px_color-mix(in_srgb,var(--color-ink-strong)_55%,transparent)]"
           />
           {/* Inside the frame, not floating off the corner: the image can be
               90vw on a phone, where an outset control clips off-screen. The
@@ -68,7 +68,7 @@ export function AvatarLightbox({
               light or dark, which a plain icon cannot promise. */}
           <DialogClose
             aria-label="Close"
-            className="absolute top-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-[transform,background-color] duration-150 ease-out-quint hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:outline-none active:scale-90 motion-reduce:transition-none"
+            className="absolute top-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-scrim/55 text-on-dark backdrop-blur-sm transition-[transform,background-color] duration-150 ease-out-quint hover:bg-scrim/75 focus-visible:ring-2 focus-visible:ring-on-dark/80 focus-visible:outline-none active:scale-90 motion-reduce:transition-none"
           >
             <RiCloseLine className="size-5" />
           </DialogClose>

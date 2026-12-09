@@ -215,7 +215,7 @@ export function SignInEmailCard({ email }: { email: string }) {
 
   return (
     <>
-      <div className="rounded-md border border-line bg-white px-5.5 py-5">
+      <div className="rounded-md border border-line bg-surface px-5.5 py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-body-sm font-bold">

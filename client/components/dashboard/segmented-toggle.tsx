@@ -43,7 +43,7 @@ export function SegmentedToggle<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn("flex rounded-md border border-line bg-white p-0.5", className)}
+      className={cn("flex rounded-md border border-line bg-surface p-0.5", className)}
     >
       {options.map(({ value: optionValue, label: optionLabel, Icon }) => {
         const active = optionValue === value
@@ -58,7 +58,7 @@ export function SegmentedToggle<T extends string>({
             className={cn(
               "gap-1.5 rounded px-3 text-caption transition-colors",
               active
-                ? "bg-ink font-bold text-white hover:bg-ink hover:text-white"
+                ? "bg-ink font-bold text-on-dark hover:bg-ink hover:text-on-dark"
                 : "font-semibold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
             )}
           >

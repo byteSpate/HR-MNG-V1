@@ -163,7 +163,7 @@ export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary
                 id="prj-status"
                 value={chosen}
                 onChange={(e) => { setChosen(e.target.value as ProjectStatus); setError(null) }}
-                className="h-9 w-full rounded-md border border-line bg-white px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
+                className="h-9 w-full rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
               >
                 {PROJECT_STATUSES.map((s) => (
                   <option key={s} value={s}>{PROJECT_STATUS_LABEL[s]}</option>
@@ -180,7 +180,7 @@ export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary
                 type="button"
                 disabled={(!!needsReason && !reason.trim()) || saveStatus.isPending}
                 onClick={submitStatus}
-                className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+                className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
               >
                 {saveStatus.isPending ? "Saving…" : "Save status"}
               </Button>

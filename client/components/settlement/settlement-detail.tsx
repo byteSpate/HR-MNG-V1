@@ -89,7 +89,7 @@ export function SettlementDetail({
   })
 
   return (
-    <div className="space-y-5 rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="space-y-5 rounded-md border border-line bg-surface px-5.5 py-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="font-heading text-title font-bold tracking-tight">

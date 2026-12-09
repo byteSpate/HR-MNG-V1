@@ -37,7 +37,7 @@ export function LeaveBalanceCard({ employeeId }: { employeeId: string }) {
   if (balancesQuery.isError || !balancesQuery.data) return null
 
   return (
-    <div className="flex flex-col rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
       <div className="mb-4 text-lead font-bold">Leave balance</div>
       {balancesQuery.data.length === 0 ? (
         <p className="text-body-sm text-ink-muted">No leave balance to show.</p>

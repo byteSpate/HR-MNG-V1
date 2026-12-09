@@ -34,7 +34,7 @@ function Money({ amount }: { amount: string | null }) {
 export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
   if (team.rows.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-white px-6 py-10 text-center">
+      <div className="rounded-lg border border-line bg-surface px-6 py-10 text-center">
         <p className="text-sm font-medium text-ink-body">Nobody is in the Sales Hub yet</p>
         <p className={cn("mt-1 text-sm", TONE.muted)}>
           Give somebody a sales role and their funnel will appear here.
@@ -51,7 +51,7 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
         Reviewing the week of {team.weekStart}. {walked} of {team.rows.length} walked so far. Targets are for {team.quarterLabel}.
       </p>
 
-      <div className="overflow-hidden rounded-lg border border-line bg-white">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="overflow-x-auto">
           {/* One line per value, so rows stay one height (owner, 2026-10-19). */}
           <table className="w-full min-w-350 border-collapse text-sm [&_td]:whitespace-nowrap">

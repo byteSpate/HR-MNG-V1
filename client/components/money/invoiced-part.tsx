@@ -205,7 +205,7 @@ export function InvoicedPart({
                 key={po.id}
                 type="button"
                 onClick={() => startCreate(po)}
-                className="h-8 gap-1 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                className="h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
               >
                 <RiAddLine className="size-3.5" aria-hidden />
                 Create invoice ({po.serial})
@@ -218,7 +218,7 @@ export function InvoicedPart({
       {error ? <PanelAlert onDismiss={() => setError(null)}>{error}</PanelAlert> : null}
 
       {invoices.length === 0 ? (
-        <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+        <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
           <p className={`text-caption leading-relaxed ${TONE.muted}`}>
             {pos.length === 0
               ? "No invoices yet. Record the customer's PO first."
@@ -289,7 +289,7 @@ export function InvoicedPart({
                   rowRefs.current[inv.id] = el
                 }}
                 className={cn(
-                  "rounded-md border bg-white px-4 py-4 transition-colors sm:px-5.5 sm:py-5",
+                  "rounded-md border bg-surface px-4 py-4 transition-colors sm:px-5.5 sm:py-5",
                   flashId === inv.id ? "border-warning-line bg-warning-tint" : "border-line"
                 )}
               >

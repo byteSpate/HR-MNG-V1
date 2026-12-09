@@ -14,11 +14,11 @@ import type {
  * on — kept in one place so no component re-derives them.
  */
 export const STATUS_TONE: Record<AssetComputedStatus, string> = {
-  AVAILABLE: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  ASSIGNED: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
-  IN_REPAIR: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  LOST: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
-  RETIRED: "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300",
+  AVAILABLE: "bg-success-soft text-success",
+  ASSIGNED: "bg-info-tint text-info-ink",
+  IN_REPAIR: "bg-warning-soft text-warning",
+  LOST: "bg-danger-soft text-danger",
+  RETIRED: "bg-neutral-soft text-ink-soft",
 }
 
 export const STATUS_LABEL: Record<AssetComputedStatus, string> = {
@@ -37,12 +37,12 @@ export const CONDITION_LABEL: Record<AssetCondition, string> = {
 }
 
 export const REQUEST_STATUS_TONE: Record<AssetRequestStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  APPROVED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  ORDERED: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200",
-  REJECTED: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
-  CANCELLED: "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300",
-  FULFILLED: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
+  PENDING: "bg-warning-soft text-warning",
+  APPROVED: "bg-success-soft text-success",
+  ORDERED: "bg-progress-soft text-progress",
+  REJECTED: "bg-danger-soft text-danger",
+  CANCELLED: "bg-neutral-soft text-ink-soft",
+  FULFILLED: "bg-info-tint text-info-ink",
 }
 
 export const REQUEST_STATUS_LABEL: Record<AssetRequestStatus, string> = {
@@ -74,14 +74,14 @@ export const REQUEST_STAGE_LABEL: Record<AssetRequestStage, string> = {
 }
 
 export const REQUEST_STAGE_TONE: Record<AssetRequestStage, string> = {
-  AWAITING_APPROVAL: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  APPROVED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  ORDERED: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200",
-  IN_REPAIR: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  AWAITING_COLLECTION: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200",
-  DONE: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
-  REJECTED: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
-  CANCELLED: "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300",
+  AWAITING_APPROVAL: "bg-warning-soft text-warning",
+  APPROVED: "bg-success-soft text-success",
+  ORDERED: "bg-progress-soft text-progress",
+  IN_REPAIR: "bg-warning-soft text-warning",
+  AWAITING_COLLECTION: "bg-progress-soft text-progress",
+  DONE: "bg-info-tint text-info-ink",
+  REJECTED: "bg-danger-soft text-danger",
+  CANCELLED: "bg-neutral-soft text-ink-soft",
 }
 
 /**
@@ -129,9 +129,9 @@ export const LEDGER_STATE_LABEL: Record<LedgerState, string> = {
 }
 
 export const LEDGER_STATE_TONE: Record<LedgerState, string> = {
-  NOT_CAPITALISED: "bg-[#F1F4F8] text-[#5F6B7C]",
-  CAPITALISED_UNPAID: "bg-amber-50 text-amber-700",
-  PAID: "bg-emerald-50 text-emerald-700",
+  NOT_CAPITALISED: "bg-surface-hover text-ink-muted",
+  CAPITALISED_UNPAID: "bg-warning-tint text-warning",
+  PAID: "bg-success-tint text-success",
 }
 
 export const canManageAssets = (role: Role) => role === "HR_ADMIN" || role === "SUPER_ADMIN"
@@ -152,9 +152,9 @@ export const RECOVERY_STATUS_LABEL: Record<AssetRecoveryStatus, string> = {
 }
 
 export const RECOVERY_STATUS_TONE: Record<AssetRecoveryStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  RECOVERED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  WAIVED: "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300",
+  PENDING: "bg-warning-soft text-warning",
+  RECOVERED: "bg-success-soft text-success",
+  WAIVED: "bg-neutral-soft text-ink-soft",
 }
 
 /** "Aug 10, 2026". A table cell needs the year; leave's SHORT_DATE does not. */

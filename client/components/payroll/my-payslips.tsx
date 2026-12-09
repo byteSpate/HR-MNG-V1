@@ -40,7 +40,7 @@ export function MyPayslips() {
 
   if (payslipsQuery.isError) {
     return (
-      <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+      <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
         Failed to load your payslips.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => payslipsQuery.refetch()}>
           Retry
@@ -53,7 +53,7 @@ export function MyPayslips() {
 
   if (payslips.length === 0) {
     return (
-      <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+      <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
         You have no payslips yet. One appears here once a payroll run covering you is approved.
       </div>
     )

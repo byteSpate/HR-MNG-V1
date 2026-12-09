@@ -29,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { Heading } from "@/components/ds/heading"
 
-const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const QUIET =
   "h-auto min-h-8 rounded-md px-2.5 py-1 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body disabled:opacity-40"
 
@@ -46,7 +46,7 @@ type Editing = { level: HeatmapListLevel; id: string } | null
 type Removing = { level: HeatmapListLevel; row: Row } | null
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">{children}</section>
+  return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">{children}</section>
 }
 
 /** Every action returns the whole list. Each one also tells open account tabs to read the list again. */

@@ -139,7 +139,7 @@ function EditForm({
           <Button
             type="submit"
             disabled={mutation.isPending}
-            className="bg-ink text-white hover:bg-ink-strong"
+            className="bg-ink text-on-dark hover:bg-ink-strong"
           >
             {mutation.isPending ? "Saving…" : "Save changes"}
           </Button>

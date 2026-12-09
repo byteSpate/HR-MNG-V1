@@ -64,7 +64,7 @@ export function CardDropZone({
         disabled && "pointer-events-none opacity-60",
       )}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-white text-ink-muted shadow-[0_1px_2px_rgba(28,39,51,0.08)]">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface text-ink-muted shadow-[0_1px_2px_color-mix(in_srgb,var(--color-shadow)_8%,transparent)]">
         <RiImageAddLine className="size-5" aria-hidden />
       </span>
       <span className="min-w-0">
@@ -132,7 +132,7 @@ export function VisitingCardPicker({
   return (
     <div className="space-y-2">
       {file ? (
-        <div className="rise-in flex items-center gap-3 rounded-md border border-line bg-white p-2.5 motion-reduce:animate-none">
+        <div className="rise-in flex items-center gap-3 rounded-md border border-line bg-surface p-2.5 motion-reduce:animate-none">
           <span className="flex h-[52px] w-21 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-surface-subtle">
             {preview ? (
               <Img src={preview} alt="The chosen visiting card" width={84} height={52} className="h-full w-full object-contain" />

@@ -37,7 +37,7 @@ export function ProfileCard({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="text-lead font-bold">{title}</div>
         {action}

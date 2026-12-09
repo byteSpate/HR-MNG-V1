@@ -54,7 +54,7 @@ export function NationalIdRejectDialog({
               type="button"
               disabled={pending || note.trim().length === 0}
               onClick={() => onConfirm(note.trim())}
-              className="bg-ink text-white hover:bg-ink-strong"
+              className="bg-ink text-on-dark hover:bg-ink-strong"
             >
               {pending ? "Saving…" : "Reject"}
             </Button>

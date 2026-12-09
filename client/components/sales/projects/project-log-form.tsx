@@ -45,7 +45,7 @@ export function ProjectLogForm({ projectId }: { projectId: string }) {
 
   return (
     <form
-      className="grid gap-2 rounded-md border border-line bg-white p-3 sm:p-4"
+      className="grid gap-2 rounded-md border border-line bg-surface p-3 sm:p-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!canSave) return
@@ -96,7 +96,7 @@ export function ProjectLogForm({ projectId }: { projectId: string }) {
         <Button
           type="submit"
           disabled={!canSave}
-          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-white hover:bg-ink-strong"
+          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
         >
           {save.isPending ? "Saving…" : "Save"}
         </Button>

@@ -119,7 +119,7 @@ export function TimeAmendmentDialog({
                   note: note.trim(),
                 })
               }
-              className="bg-ink text-white hover:bg-ink-strong"
+              className="bg-ink text-on-dark hover:bg-ink-strong"
             >
               {pending ? "Saving…" : confirmLabel}
             </Button>

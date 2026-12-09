@@ -18,13 +18,13 @@ import { Input } from "@/components/ui/input"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { cx } from "@/components/ds/classes"
 
-const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
 const QUIET = "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 const OPTION =
   "flex w-full flex-wrap items-baseline gap-2 rounded-md border px-2.5 py-2 text-left text-caption transition-colors " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
 const OPTION_ON = "border-ink bg-surface-hover font-semibold"
-const OPTION_OFF = "border-line bg-white hover:border-line-strong"
+const OPTION_OFF = "border-line bg-surface hover:border-line-strong"
 const TAG = "rounded bg-warning-tint px-1.5 py-px text-caption font-semibold text-warning"
 
 /**

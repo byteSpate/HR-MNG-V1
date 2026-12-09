@@ -52,12 +52,12 @@ export function TimeClockCard({
   const checkedInAt = clock(state.checkIn)
 
   return (
-    <div className="flex min-w-0 flex-col gap-3.5 rounded-md bg-linear-to-br from-ink to-ink-strong p-4 text-white sm:p-5.5">
+    <div className="flex min-w-0 flex-col gap-3.5 rounded-md bg-linear-to-br from-ink to-ink-strong p-4 text-on-dark sm:p-5.5">
       <div className="flex items-center justify-between">
-        <div className="text-body-sm font-semibold text-white/75">Time clock</div>
+        <div className="text-body-sm font-semibold text-on-dark/75">Time clock</div>
         <span
           className="rounded px-2.5 py-0.5 text-caption font-bold"
-          style={{ background: state.checkedIn ? "#2FA75C" : "rgba(255,255,255,0.18)" }}
+          style={{ background: state.checkedIn ? "var(--color-success-bright)" : "color-mix(in srgb, var(--color-on-dark) 18%, transparent)" }}
         >
           {state.checkedIn ? "Checked in" : "Checked out"}
         </span>
@@ -67,7 +67,7 @@ export function TimeClockCard({
         <div className="font-heading text-stat font-bold tracking-tight tabular-nums">
           {now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}
         </div>
-        <div className="mt-0.5 text-caption text-white/65">
+        <div className="mt-0.5 text-caption text-on-dark/65">
           {state.detail
             ? state.detail
             : checkedInAt
@@ -81,8 +81,8 @@ export function TimeClockCard({
       <Button
         disabled={pending || (!state.canCheckIn && !state.canCheckOut)}
         onClick={state.canCheckOut ? onCheckOut : onCheckIn}
-        // `hover:bg-white/90` is load-bearing, not decoration. The default
-        // variant ships `hover:bg-primary/80`, and passing `bg-white` alone
+        // `hover:bg-on-dark/90` is load-bearing, not decoration. The default
+        // variant ships `hover:bg-primary/80`, and passing `bg-surface` alone
         // leaves that untouched — so on hover the button turned near-black
         // behind near-black text and the label vanished. The same trap
         // `avatar-upload.tsx` documents: a base colour here does not override
@@ -91,12 +91,12 @@ export function TimeClockCard({
         // The previous `hover:brightness-[1.06]` could never have helped:
         // white is already at full brightness, so it was a no-op sitting
         // where a real hover state was needed.
-        className="h-auto rounded-md bg-white px-3 py-3 text-sm font-bold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-white/90 active:translate-y-px disabled:opacity-50 motion-reduce:transition-none"
+        className="h-auto rounded-md bg-surface px-3 py-3 text-sm font-bold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-on-dark/90 active:translate-y-px disabled:opacity-50 motion-reduce:transition-none"
       >
         {pending ? "Saving…" : state.canCheckOut ? "Check out" : "Check in"}
       </Button>
 
-      <div className="flex justify-between gap-3 border-t border-white/15 pt-3 text-xs text-white/70">
+      <div className="flex justify-between gap-3 border-t border-on-dark/15 pt-3 text-xs text-on-dark/70">
         <span className="truncate">{state.shift}</span>
         {/* Was an em-dash standing in for "no hours yet", which reads as a
             missing value rather than a real state. */}

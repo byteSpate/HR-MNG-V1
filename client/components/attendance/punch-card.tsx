@@ -112,7 +112,7 @@ export function PunchCard({
 
   if (isLoading || !today) {
     return (
-      <div className="rounded-md border border-line bg-white p-5.5">
+      <div className="rounded-md border border-line bg-surface p-5.5">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="mt-3 h-10 w-full" />
       </div>
@@ -126,7 +126,7 @@ export function PunchCard({
   const notice = dayNotice(today)
 
   return (
-    <div className="rounded-md border border-line bg-white p-5.5">
+    <div className="rounded-md border border-line bg-surface p-5.5">
       {/* Above the button, not below it: the point is to be read before the
           tap, not to explain one that already happened. */}
       {notice ? (
@@ -162,7 +162,7 @@ export function PunchCard({
             <Button
               onClick={onCheckIn}
               disabled={isPunching}
-              className="h-auto rounded-md bg-ink px-5 py-2.5 text-body-sm font-bold text-white hover:bg-ink-strong"
+              className="h-auto rounded-md bg-ink px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-ink-strong"
             >
               {isPunching ? (
                 <RiLoader4Line className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
@@ -175,7 +175,7 @@ export function PunchCard({
             <Button
               onClick={onCheckOut}
               disabled={isPunching}
-              className="h-auto rounded-md bg-ink px-5 py-2.5 text-body-sm font-bold text-white hover:bg-ink-strong"
+              className="h-auto rounded-md bg-ink px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-ink-strong"
             >
               {isPunching ? (
                 <RiLoader4Line className="mr-1.5 size-4 animate-spin" aria-hidden="true" />

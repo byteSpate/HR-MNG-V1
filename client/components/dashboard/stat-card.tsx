@@ -46,7 +46,7 @@ const STAT_ICON: Record<string, RemixiconComponentType> = {
  * neutral-black shadow on a cool grey canvas reads as dirt.
  */
 const SURFACE =
-  "@container flex flex-col gap-2.5 rounded-md border border-line bg-white p-4 shadow-[0_8px_24px_-12px_rgba(28,39,51,0.20)] @[260px]:p-5"
+  "@container flex flex-col gap-2.5 rounded-md border border-line bg-surface p-4 shadow-[0_8px_24px_-12px_color-mix(in_srgb,var(--color-shadow)_20%,transparent)] @[260px]:p-5"
 
 function CardBody({ stat }: { stat: Stat }) {
   const Icon = stat.icon ? STAT_ICON[stat.icon] : undefined
@@ -61,8 +61,8 @@ function CardBody({ stat }: { stat: Stat }) {
             <span
               className="flex size-6 shrink-0 items-center justify-center rounded-md"
               style={{
-                background: tinted ? tones[stat.tone].bg : "#F1F4F8",
-                color: tinted ? tones[stat.tone].color : "#33373D",
+                background: tinted ? tones[stat.tone].bg : "var(--color-surface-hover)",
+                color: tinted ? tones[stat.tone].color : "var(--color-ink-mid)",
               }}
             >
               <Icon className="size-3.5" aria-hidden />
@@ -96,7 +96,7 @@ function CardBody({ stat }: { stat: Stat }) {
             <div
               key={i}
               className="w-1.5 rounded-sm"
-              style={{ height: `${h}%`, background: i === stat.hotBar ? "#33373D" : "#C9D0D9" }}
+              style={{ height: `${h}%`, background: i === stat.hotBar ? "var(--color-ink-mid)" : "var(--color-ink-faint)" }}
             />
           ))}
         </div>
@@ -127,8 +127,8 @@ export function StatCard({ stat }: { stat: Stat }) {
         // lifts a hair on hover and presses back down on click, so the
         // pointer gets the same tactile answer twice rather than only on press.
         "transition-[box-shadow,transform,border-color] duration-180 ease-out",
-        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_14px_30px_-12px_rgba(28,39,51,0.30)]",
-        "active:translate-y-0 active:shadow-[0_6px_18px_-12px_rgba(28,39,51,0.28)]",
+        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_14px_30px_-12px_color-mix(in_srgb,var(--color-shadow)_30%,transparent)]",
+        "active:translate-y-0 active:shadow-[0_6px_18px_-12px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)]",
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         // The lift is decoration to somebody who asked for less motion; the
         // border and shadow still answer the hover.

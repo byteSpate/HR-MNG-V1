@@ -5,10 +5,10 @@ import type { IconName } from "@/components/dashboard/icons"
 export type Tone = "green" | "yellow" | "red" | "neutral"
 
 export const tones: Record<Tone, { bg: string; color: string }> = {
-  green: { bg: "#E3F3E8", color: "#1E7A3C" },
-  yellow: { bg: "#FBF0D9", color: "#9A6B10" },
-  red: { bg: "#FBE4E4", color: "#B03A3A" },
-  neutral: { bg: "#ECEEF1", color: "#17191C" },
+  green: { bg: "var(--color-success-soft)", color: "var(--color-success)" },
+  yellow: { bg: "var(--color-warning-soft)", color: "var(--color-warning)" },
+  red: { bg: "var(--color-danger-soft)", color: "var(--color-danger)" },
+  neutral: { bg: "var(--color-neutral-soft)", color: "var(--color-ink)" },
 }
 
 export type Stat = {

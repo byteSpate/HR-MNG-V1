@@ -301,7 +301,7 @@ export function FunnelPage() {
                 A Sales User who may read the team (`team.funnel`) gets the
                 list alone, with no control that cannot work for them. */}
             {!isAdmin ? null : meetingQuery.isError && meetingQuery.data === undefined ? (
-              <div className="space-y-2 rounded-lg border border-line bg-white px-4 py-4">
+              <div className="space-y-2 rounded-lg border border-line bg-surface px-4 py-4">
                 <PanelAlert>{toMessage(meetingQuery.error)}</PanelAlert>
                 <Button variant="outline" size="sm" onClick={() => void meetingQuery.refetch()}>
                   Try again
@@ -434,8 +434,8 @@ export function FunnelPage() {
               onClick={() => setFunnelView(view)}
               className={
                 funnelView === view
-                  ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
-                  : "h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+                  ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                  : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
               }
             >
               {view === "QUOTED" ? "Quoted" : "Before Quotation"}

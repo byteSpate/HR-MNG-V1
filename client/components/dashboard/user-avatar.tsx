@@ -5,6 +5,7 @@ import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { initialsFrom } from "@/lib/auth/use-identity"
 import { Img } from "@/components/ds/img"
+import { DECOR } from "@/lib/design/tokens"
 
 /**
  * Muted tints for the initials fallback. A directory of forty people with no
@@ -14,14 +15,7 @@ import { Img } from "@/components/ds/img"
  *
  * Every pair clears 4.5:1, so the initials stay legible rather than decorative.
  */
-const TINTS = [
-  { bg: "#E7EDF7", fg: "#33507A" },
-  { bg: "#E8F0EA", fg: "#3A5C43" },
-  { bg: "#F5EBE4", fg: "#7A4E2E" },
-  { bg: "#EEEAF6", fg: "#4F3D78" },
-  { bg: "#E5F0F1", fg: "#2F5B60" },
-  { bg: "#F6E9EC", fg: "#7A3B4C" },
-] as const
+const TINTS = DECOR.avatarTints
 
 /** Stable across renders and reloads: the same person is always the same
     colour, which is the entire point. */

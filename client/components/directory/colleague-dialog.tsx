@@ -57,7 +57,7 @@ export function ColleagueDialog({
                     {/* Touch has no hover state, so this simply never shows
                         on a phone — where the tap opens the photo anyway and
                         needs no hint to be discoverable. */}
-                    <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/45 text-white opacity-0 transition-opacity duration-150 ease-out-quint group-hover:opacity-100 motion-reduce:transition-none">
+                    <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-scrim/45 text-on-dark opacity-0 transition-opacity duration-150 ease-out-quint group-hover:opacity-100 motion-reduce:transition-none">
                       <RiZoomInLine className="size-5" aria-hidden="true" />
                     </span>
                   </button>
@@ -160,7 +160,7 @@ function ContactRow({
       href={href}
       className="group flex items-center gap-3 rounded-lg border border-line px-3.5 py-3 transition-[transform,border-color,background-color] duration-150 ease-out-quint hover:-translate-y-0.5 hover:border-line-strong hover:bg-surface-subtle active:translate-y-0 active:scale-99 active:duration-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-hover text-ink-muted transition-colors duration-150 ease-out-quint group-hover:bg-ink group-hover:text-white motion-reduce:transition-none">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-hover text-ink-muted transition-colors duration-150 ease-out-quint group-hover:bg-ink group-hover:text-on-dark motion-reduce:transition-none">
         <Icon className="size-4.5" />
       </span>
       <div className="min-w-0 flex-1">

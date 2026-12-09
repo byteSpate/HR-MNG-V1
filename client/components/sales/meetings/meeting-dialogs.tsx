@@ -556,7 +556,7 @@ function MeetingForm({
                 setNewName("")
                 setNewDesignation("")
               }}
-              className="h-9 rounded-md border border-line bg-white px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+              className="h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
             >
               Add
             </Button>
@@ -745,7 +745,7 @@ function MeetingStatusForm({
             type="button"
             onClick={() => start.mutate(meeting.id)}
             disabled={start.isPending}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             {start.isPending ? "Opening…" : "Write the minutes"}
           </Button>

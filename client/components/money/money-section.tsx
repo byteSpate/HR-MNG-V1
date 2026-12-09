@@ -79,7 +79,7 @@ function formatDay(day: string): string {
  */
 function MoneyNotRecorded({ data }: { data: DealMoneyNotRecorded }) {
   return (
-    <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
       <Heading level="section">Money</Heading>
       <p className={`mt-1.5 text-caption leading-relaxed ${TONE.muted}`}>
         {data.notRecordedReason === "WON_BEFORE_GO_LIVE"
@@ -95,13 +95,13 @@ function MoneySkeleton() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-md border border-line bg-white px-5 py-4">
+          <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
             <Skeleton className="h-3 w-14" />
             <Skeleton className="mt-2.5 h-6 w-24" />
           </div>
         ))}
       </div>
-      <div className="rounded-md border border-line bg-white px-4 py-4 sm:px-5.5 sm:py-5">
+      <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="mt-3 h-16 w-full" />
       </div>

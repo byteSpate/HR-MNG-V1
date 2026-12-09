@@ -54,7 +54,7 @@ export function AssetValuePage() {
       {reportQuery.isPending ? (
         <Skeleton className="h-40 w-full" />
       ) : reportQuery.isError ? (
-        <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
           Failed to load the value report.
         </div>
       ) : (

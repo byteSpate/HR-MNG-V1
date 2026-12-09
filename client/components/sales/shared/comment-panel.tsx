@@ -114,7 +114,7 @@ function CommentRow({
               type="button"
               disabled={save.isPending || !draft.trim()}
               onClick={() => save.mutate(draft.trim())}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
             >
               {save.isPending ? "Saving…" : "Save"}
             </Button>
@@ -198,7 +198,7 @@ export function CommentPanel({
   const items = query.data?.items ?? []
 
   return (
-    <section className="rounded-md border border-line bg-white px-5.5 py-5">
+    <section className="rounded-md border border-line bg-surface px-5.5 py-5">
       <Heading level="section">{label}</Heading>
 
       {canWrite ? (
@@ -213,8 +213,8 @@ export function CommentPanel({
                   aria-pressed={kind === k}
                   className={
                     kind === k
-                      ? "h-7 rounded-md bg-ink px-2.5 text-caption font-bold text-white hover:bg-ink-strong"
-                      : "h-7 rounded-md border border-line bg-white px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                      ? "h-7 rounded-md bg-ink px-2.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                      : "h-7 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
                   }
                 >
                   {KIND_LABEL[k]}
@@ -235,7 +235,7 @@ export function CommentPanel({
             type="button"
             disabled={add.isPending || !body.trim()}
             onClick={() => add.mutate()}
-            className="mt-2 h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong"
+            className="mt-2 h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             {add.isPending ? "Saving…" : "Add"}
           </Button>

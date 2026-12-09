@@ -101,7 +101,7 @@ export function DocumentsCard({
   )
 
   return (
-    <div className="flex flex-col rounded-md border border-line bg-white px-5.5 py-5">
+    <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
       <div className="mb-4 text-lead font-bold">Documents</div>
 
       {canManage ? (

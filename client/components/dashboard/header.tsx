@@ -138,7 +138,7 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
 
 export function Header({ profileHref }: { profileHref: string }) {
   return (
-    <header className="flex h-15 items-center gap-4 border-b border-line bg-white px-4 sm:px-7">
+    <header className="flex h-15 items-center gap-4 border-b border-line bg-surface px-4 sm:px-7">
       <MenuButton />
       {/* Do not change the outer gap — the grouping div below is what keeps
           the avatar block from moving when the help control is absent. The

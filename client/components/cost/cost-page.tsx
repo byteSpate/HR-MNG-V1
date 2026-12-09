@@ -75,7 +75,7 @@ function MonthStepper({
     <div
       role="group"
       aria-label="Month shown"
-      className="flex items-center gap-0.5 rounded-md border border-line bg-white p-0.5"
+      className="flex items-center gap-0.5 rounded-md border border-line bg-surface p-0.5"
     >
       <Button
         type="button"
@@ -247,12 +247,12 @@ function CommitmentsTable({
     { text: formatCostDate(c.startedOn) },
     c.endedOn
       ? badgeCell(
-          "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300",
+          "bg-neutral-soft text-ink-soft",
           "Ended",
           formatCostDate(c.endedOn)
         )
       : badgeCell(
-          "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+          "bg-success-soft text-success",
           "Active"
         ),
     ...(canManage
@@ -328,7 +328,7 @@ function ExpectationList({
       className={
         late
           ? "rounded-md border border-warning-line bg-warning-tint px-4 py-3"
-          : "rounded-md border border-line bg-white px-4 py-3"
+          : "rounded-md border border-line bg-surface px-4 py-3"
       }
     >
       <div
@@ -380,7 +380,7 @@ function StatSkeletons() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="rounded-md border border-line bg-white px-5 py-4">
+        <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="mt-2.5 h-6 w-24" />
           <Skeleton className="mt-1.5 h-3 w-16" />

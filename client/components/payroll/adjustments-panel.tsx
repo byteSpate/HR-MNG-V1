@@ -111,7 +111,7 @@ export function AdjustmentsPanel({ month, year }: { month: number; year: number 
       ) : null}
 
       {adjustments.length === 0 ? (
-        <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-ink-muted">
+        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
           No adjustments for this month.
         </div>
       ) : (

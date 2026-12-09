@@ -146,7 +146,7 @@ export function CollaboratorsSection({ account }: { account: SalesAccountSummary
                         type="button"
                         disabled={removeNow.isPending || ask.isPending}
                         onClick={() => (isAdmin ? removeNow.mutate(person.id) : ask.mutate(person.id))}
-                        className={`${SMALL} bg-ink text-white hover:bg-ink-strong`}
+                        className={`${SMALL} bg-ink text-on-dark hover:bg-ink-strong`}
                       >
                         {isAdmin ? "Remove" : "Send the request"}
                       </Button>
@@ -184,7 +184,7 @@ export function CollaboratorsSection({ account }: { account: SalesAccountSummary
             type="button"
             disabled={!pick || add.isPending}
             onClick={() => add.mutate(pick)}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             Add collaborator
           </Button>

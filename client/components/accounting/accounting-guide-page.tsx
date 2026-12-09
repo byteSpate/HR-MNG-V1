@@ -31,7 +31,7 @@ function LedgerLines({ lines: written }: { lines: LedgerLine[] }) {
   // named the way the bank's statement names them; see lib/accounting/side-style.ts.)
   const lines = [...written].sort((a, b) => Number(a.side === "Credit") - Number(b.side === "Credit"))
   return (
-    <dl className="my-4 rounded-md border border-line bg-white">
+    <dl className="my-4 rounded-md border border-line bg-surface">
       {lines.map((line, i) => (
         <div
           key={i}

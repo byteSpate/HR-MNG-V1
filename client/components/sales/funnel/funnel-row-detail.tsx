@@ -33,7 +33,7 @@ const KIND_LABEL: Record<FunnelRemark["kind"], string> = {
 }
 
 const KIND_TONE: Record<FunnelRemark["kind"], string> = {
-  GENERAL: "bg-slate-100 text-ink-muted",
+  GENERAL: "bg-surface-sunken text-ink-muted",
   CUSTOMER_FEEDBACK: "bg-info-tint text-info-ink",
   MANAGEMENT_NOTE: "bg-warning-tint text-warning",
 }
@@ -90,7 +90,7 @@ export function FunnelRowDetail({
           ) : (
             <ul className="mt-2 space-y-2">
               {row.quotes.map((q, i) => (
-                <li key={q.id} className="rounded-md bg-white px-3 py-2 ring-1 ring-line">
+                <li key={q.id} className="rounded-md bg-surface px-3 py-2 ring-1 ring-line">
                   <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="font-medium text-ink-body">{quoteTitle(i, row.quotes.length)}</span>
                     <span className="tabular-nums">{taka(q.amount)}</span>
@@ -144,7 +144,7 @@ export function FunnelRowDetail({
         {/* Derived, never stored (§27.8). It sits above the remarks because it
             is the fact they are all about. */}
         {row.offerLine ? (
-          <p className="mt-2 rounded-md bg-white px-3 py-2 text-sm text-ink-body ring-1 ring-line">
+          <p className="mt-2 rounded-md bg-surface px-3 py-2 text-sm text-ink-body ring-1 ring-line">
             {row.offerLine}
           </p>
         ) : null}
@@ -157,7 +157,7 @@ export function FunnelRowDetail({
         ) : (
           <ul className="mt-2 space-y-2">
             {row.remarks.map((remark) => (
-              <li key={remark.id} className="rounded-md bg-white px-3 py-2 ring-1 ring-line">
+              <li key={remark.id} className="rounded-md bg-surface px-3 py-2 ring-1 ring-line">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
@@ -224,7 +224,7 @@ export function FunnelRowDetail({
             {row.lines.map((line, index) => (
               <li
                 key={index}
-                className="flex items-baseline justify-between gap-3 rounded-md bg-white px-3 py-2 ring-1 ring-line"
+                className="flex items-baseline justify-between gap-3 rounded-md bg-surface px-3 py-2 ring-1 ring-line"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-ink-body">{line.product}</p>

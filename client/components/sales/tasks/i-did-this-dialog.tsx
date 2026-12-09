@@ -149,7 +149,7 @@ function IDidThisForm({
           <Button
             type="button"
             onClick={onDone}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             Done
           </Button>
@@ -268,7 +268,7 @@ export function IDidThisButton() {
       <Button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-4 z-30 h-auto gap-1.5 rounded-full bg-ink px-4 py-2.5 text-caption font-bold text-white shadow-lg hover:bg-ink-strong motion-reduce:transition-none sm:right-6 sm:bottom-6"
+        className="fixed right-4 bottom-4 z-30 h-auto gap-1.5 rounded-full bg-ink px-4 py-2.5 text-caption font-bold text-on-dark shadow-lg hover:bg-ink-strong motion-reduce:transition-none sm:right-6 sm:bottom-6"
       >
         <RiCheckboxCircleLine className="size-4" aria-hidden />
         I did this

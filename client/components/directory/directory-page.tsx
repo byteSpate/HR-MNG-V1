@@ -112,7 +112,7 @@ export function DirectoryPage() {
             aria-label="Search the directory"
             // Not ui/input: that primitive owns its own padding, and a leading
             // icon plus a trailing clear button needs both sides opened up.
-            className="h-10 w-full rounded-md border border-line bg-white pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:shadow-[0_0_0_3px_rgba(23,25,28,0.08)] motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-md border border-line bg-surface pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_8%,transparent)] motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
             <button
@@ -158,7 +158,7 @@ export function DirectoryPage() {
               replaces it produces a layout jump at exactly the moment the
               page is meant to feel finished. */}
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="rounded-md border border-line bg-white px-4 py-3.5">
+            <div key={i} className="rounded-md border border-line bg-surface px-4 py-3.5">
               <div className="flex items-center gap-3">
                 <Skeleton className="size-11 shrink-0 rounded-md" />
                 <div className="grid flex-1 gap-1.5">
@@ -171,7 +171,7 @@ export function DirectoryPage() {
           ))}
         </div>
       ) : employeesQuery.isError ? (
-        <div className="rounded-md border border-line bg-white p-5.5 text-body-sm text-danger">
+        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
           Failed to load the directory.{" "}
           <Button
             variant="link"
@@ -182,7 +182,7 @@ export function DirectoryPage() {
           </Button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-white px-6 py-14 text-center">
+        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-surface px-6 py-14 text-center">
           <RiUserSearchLine aria-hidden="true" className="mb-3 size-7 text-line-strong" />
           <p className="text-body-sm font-semibold">No colleagues match that</p>
           <p className="mt-1 max-w-80 text-caption text-ink-muted">
@@ -256,12 +256,12 @@ function ColleagueCard({
       aria-label={`${fullName}, ${designation} in ${department.name}. View details`}
       style={animate ? { animationDelay: `${delayMs}ms` } : undefined}
       className={cn(
-        "group flex flex-col gap-3 rounded-md border border-line bg-white px-4 py-3.5 text-left",
+        "group flex flex-col gap-3 rounded-md border border-line bg-surface px-4 py-3.5 text-left",
         // transform and opacity only, and both under 300ms. The lift is 2px:
         // enough that the card under the cursor is unambiguous, small enough
         // that a grid of them does not ripple.
         "transition-[transform,border-color,box-shadow] duration-200 ease-out-quint",
-        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_6px_18px_-8px_rgba(23,39,51,0.28)]",
+        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_6px_18px_-8px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)]",
         "focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none",
         // The press cancels the hover lift and dips below rest, so the card
         // reads as pushed rather than merely stopped.

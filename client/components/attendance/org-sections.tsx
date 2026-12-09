@@ -202,7 +202,7 @@ function DailyBoard({ accessToken }: { accessToken: string }) {
       {dailyQuery.isPending ? (
         <div className="mb-3.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="rounded-md border border-line bg-white px-5 py-4">
+            <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
               <Skeleton className="h-3 w-20" />
               <Skeleton className="mt-2.5 h-6 w-10" />
               <Skeleton className="mt-2 h-3 w-24" />
@@ -818,7 +818,7 @@ function HolidayPanel({
               setError(null)
               setAdding(true)
             }}
-            className="h-auto shrink-0 rounded-md bg-ink px-4 py-2 text-caption font-bold text-white hover:bg-ink-strong"
+            className="h-auto shrink-0 rounded-md bg-ink px-4 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
           >
             Add holiday
           </Button>

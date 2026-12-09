@@ -57,7 +57,7 @@ export function FunnelSummaryStrip({ summary }: { summary: FunnelSummary }) {
   const coverage = coverageText(summary)
   const heads = ["Quarter", "Target", "Won", "Gap", "Open quoted", "Coverage", "Quotes missing"]
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-white">
+    <div className="overflow-hidden rounded-lg border border-line bg-surface">
       <div className="overflow-x-auto">
         <table className="w-full min-w-190 border-collapse text-sm" aria-label={`Targets for ${summary.quarterLabel}`}>
           <thead className="bg-surface-subtle text-xs uppercase tracking-wide text-ink-muted">

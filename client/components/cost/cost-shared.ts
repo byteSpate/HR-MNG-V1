@@ -6,8 +6,8 @@ import type { CostStatus, Role } from "@/lib/api/types"
  * `asset-shared.ts`.
  */
 export const STATUS_TONE: Record<CostStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  PAID: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+  PENDING: "bg-warning-soft text-warning",
+  PAID: "bg-success-soft text-success",
 }
 
 export const STATUS_LABEL: Record<CostStatus, string> = {

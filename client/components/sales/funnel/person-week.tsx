@@ -49,7 +49,7 @@ function TakeOutLines({ title, items, empty }: { title: string; items: SalesTask
       {items.length === 0 ? (
         <p className={cn("text-caption", TONE.muted)}>{empty}</p>
       ) : (
-        <ul className="overflow-hidden rounded-md border border-line bg-white">
+        <ul className="overflow-hidden rounded-md border border-line bg-surface">
           {items.map((task) => (
             <li key={task.id} className="flex flex-wrap items-baseline gap-x-2 border-t border-surface-sunken px-3 py-2 first:border-t-0">
               <span className="min-w-0 flex-1 basis-56 text-caption font-semibold [overflow-wrap:anywhere]">{task.title}</span>
@@ -78,7 +78,7 @@ function PersonWeekSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="Loading this person's week"
-      className="space-y-4 rounded-lg border border-line bg-white px-4 py-4"
+      className="space-y-4 rounded-lg border border-line bg-surface px-4 py-4"
     >
       <div className="flex items-baseline justify-between gap-2">
         <Skeleton className="h-4 w-24" />
@@ -113,7 +113,7 @@ export function PersonWeekPanel({
       <div className="grid gap-2">
         <PanelAlert>{toMessage(query.error)}</PanelAlert>
         <div>
-          <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-white hover:bg-ink-strong">
+          <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong">
             Try again
           </Button>
         </div>
@@ -126,7 +126,7 @@ export function PersonWeekPanel({
   const total = Object.values(week.countsByType).reduce((a, b) => a + b, 0)
 
   return (
-    <section aria-label={`${week.employee.fullName}'s week`} className="space-y-4 rounded-lg border border-line bg-white px-4 py-4">
+    <section aria-label={`${week.employee.fullName}'s week`} className="space-y-4 rounded-lg border border-line bg-surface px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <Heading level="card">This week</Heading>
         <span className={cn("text-caption tabular-nums", TONE.muted)}>Week of {onDay(week.weekStart)}</span>
