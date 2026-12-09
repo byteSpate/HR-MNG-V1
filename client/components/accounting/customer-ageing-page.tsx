@@ -268,7 +268,7 @@ function StatementDialog({
             type="button"
             disabled={download.isPending}
             onClick={() => download.mutate()}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             {download.isPending ? "Preparing…" : "Download PDF"}
           </Button>

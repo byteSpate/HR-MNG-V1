@@ -159,7 +159,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
         <div className="grid gap-2">
           <PanelAlert>{toMessage(query.error)}</PanelAlert>
           <div>
-            <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong">
+            <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover">
               Try again
             </Button>
           </div>

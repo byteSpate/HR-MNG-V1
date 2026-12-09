@@ -17,7 +17,7 @@ export function ChartCard({ title, sub, bars }: { title: string; sub: string; ba
             <div className="text-caption font-bold text-ink-soft">{bar.display}</div>
             <div
               className="w-full max-w-8.5 rounded-t-sm rounded-b-[2px]"
-              style={{ height: `${bar.height}%`, background: i === bars.length - 1 ? "var(--color-ink)" : "var(--color-ink-faint)" }}
+              style={{ height: `${bar.height}%`, background: i === bars.length - 1 ? "var(--color-action)" : "var(--color-ink-faint)" }}
             />
             <div className="text-caption font-semibold text-ink-muted">{bar.label}</div>
           </div>

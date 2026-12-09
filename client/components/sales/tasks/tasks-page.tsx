@@ -59,7 +59,7 @@ const ORIGINS = Object.keys(TASK_ORIGIN_LABEL) as SalesTaskOrigin[]
 /** A select's "any", since an empty value reads as nothing chosen at all. */
 const ANY = "any"
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const TOGGLE_OFF =
   "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 

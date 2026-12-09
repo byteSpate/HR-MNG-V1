@@ -65,7 +65,7 @@ export function DocumentsPanel({
           <Field label="Web address" htmlFor="doc-url">
             <Input id="doc-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://drive.google.com/..." />
           </Field>
-          <Button type="button" disabled={!name.trim() || !url.trim().startsWith("https://") || add.isPending} onClick={() => add.mutate()} className="h-9 bg-ink text-caption font-bold text-on-dark hover:bg-ink-strong">
+          <Button type="button" disabled={!name.trim() || !url.trim().startsWith("https://") || add.isPending} onClick={() => add.mutate()} className="h-9 bg-action text-caption font-bold text-on-dark hover:bg-action-hover">
             {add.isPending ? "Saving…" : "Add link"}
           </Button>
           {badAddress ? (

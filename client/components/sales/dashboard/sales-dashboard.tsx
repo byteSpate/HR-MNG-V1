@@ -543,7 +543,7 @@ function TargetForm({
           type="button"
           disabled={save.isPending || !amount.trim()}
           onClick={handleSave}
-          className="h-9 rounded-md bg-ink px-3.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+          className="h-9 rounded-md bg-action px-3.5 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           {save.isPending ? "Saving…" : "Set target"}
         </Button>
@@ -608,7 +608,7 @@ export function SalesDashboard() {
           <Button
             type="button"
             onClick={() => query.refetch()}
-            className="mt-3 h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="mt-3 h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             Try again
           </Button>

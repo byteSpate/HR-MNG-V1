@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { SessionProvider } from "@/lib/auth/session-context";
 import { QueryProvider } from "@/lib/query/query-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { THEME_BOOT_SCRIPT } from "@/lib/design/apply-theme";
 
 const geistHeading = Geist({subsets:['latin'],variable:'--font-heading'});
 
@@ -48,11 +49,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
+    // data-theme is the default (Deep green). The script below swaps in this device's
+    // saved theme before the first paint, which is why <html> needs suppressHydrationWarning.
     <html
       lang="en"
+      data-theme="deep-green"
+      suppressHydrationWarning
       className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable, geistHeading.variable, notoBengali.variable)}
     >
-      {/* suppressHydrationWarning sits on <body> and nowhere else, and it is
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      {/* suppressHydrationWarning sits on <body>, and it is
           not covering for a render bug of ours. Browser extensions mutate
           <body> before React hydrates — Grammarly writes
           `data-gr-ext-installed` and `data-new-gr-c-s-check-loaded`, password

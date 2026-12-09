@@ -153,7 +153,7 @@ export function StageLinks({ deal, canManage }: { deal: OpportunitySummary; canM
             type="button"
             disabled={!canAdd}
             onClick={() => add.mutate()}
-            className="h-9 bg-ink text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-9 bg-action text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             {add.isPending ? "Saving…" : "Add link"}
           </Button>

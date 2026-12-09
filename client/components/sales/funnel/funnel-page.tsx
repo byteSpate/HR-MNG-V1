@@ -434,7 +434,7 @@ export function FunnelPage() {
               onClick={() => setFunnelView(view)}
               className={
                 funnelView === view
-                  ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                  ? "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                   : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
               }
             >

@@ -29,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { Heading } from "@/components/ds/heading"
 
-const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
 const QUIET =
   "h-auto min-h-8 rounded-md px-2.5 py-1 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body disabled:opacity-40"
 

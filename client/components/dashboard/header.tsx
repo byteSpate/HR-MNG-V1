@@ -5,10 +5,16 @@ import { RiArrowDownSLine, RiLoader4Line, RiLogoutBoxRLine, RiMenuLine, RiUser3L
 
 import { Button } from "@/components/ui/button"
 import { useSidebar } from "@/components/ui/sidebar"
+import { toast } from "sonner"
+
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -20,6 +26,11 @@ import { BackToDashboardButton } from "@/components/sales/shared/back-to-dashboa
 import { SalesHubButton } from "@/components/sales/shared/sales-hub-button"
 import { useIdentity } from "@/lib/auth/use-identity"
 import { useSignOut } from "@/lib/auth/use-sign-out"
+import { useSession } from "@/lib/auth/session-context"
+import { setOwnTheme } from "@/lib/api/auth"
+import type { ThemeName } from "@/lib/api/types"
+import { applyTheme } from "@/lib/design/apply-theme"
+import { DEFAULT_THEME, THEMES, themePalette, type ThemeAttr } from "@/lib/design/tokens"
 
 /**
  * Deliberately not `SidebarTrigger`: that primitive hard-codes a panel-toggle
@@ -41,6 +52,62 @@ function MenuButton() {
     >
       <RiMenuLine className="size-4" />
     </Button>
+  )
+}
+
+/** A tiny picture of a theme: its side menu colour with its button colour on top. */
+function ThemeSwatch({ attr }: { attr: ThemeAttr }) {
+  const colours = themePalette(attr)
+  return (
+    <span
+      aria-hidden="true"
+      className="relative size-5 shrink-0 overflow-hidden rounded border border-line"
+      style={{ background: colours.rail }}
+    >
+      <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-sm" style={{ background: colours.action }} />
+    </span>
+  )
+}
+
+/**
+ * The person's colour theme. It shows at once and is then saved on their account,
+ * so their phone and their computer match. If the save fails, the old theme comes back.
+ */
+function ThemeChoice() {
+  const { user, accessToken, setSession } = useSession()
+  const current: ThemeName = user?.theme ?? DEFAULT_THEME
+
+  async function choose(next: ThemeName) {
+    if (!user || !accessToken || next === current) return
+    const before = current
+    applyTheme(next)
+    setSession(accessToken, { ...user, theme: next })
+    try {
+      await setOwnTheme(accessToken, next)
+    } catch {
+      applyTheme(before)
+      setSession(accessToken, { ...user, theme: before })
+      toast.error("Your theme was not saved. Check your connection and try again.")
+    }
+  }
+
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel className="px-2 pt-1.5 text-caption font-bold text-ink-muted">Theme</DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={current} onValueChange={(value) => void choose(value as ThemeName)}>
+        {THEMES.map((theme) => (
+          <DropdownMenuRadioItem
+            key={theme.id}
+            value={theme.id}
+            closeOnClick={false}
+            className="gap-2.5 px-2 py-1.5 text-body-sm font-medium"
+          >
+            <ThemeSwatch attr={theme.attr} />
+            {theme.label}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuGroup>
   )
 }
 
@@ -114,6 +181,10 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
           <RiUser3Line className="size-4 text-ink-muted" />
           My profile
         </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+        <ThemeChoice />
+        <DropdownMenuSeparator />
 
         <DropdownMenuItem
           variant="destructive"

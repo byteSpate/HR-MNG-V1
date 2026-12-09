@@ -215,7 +215,7 @@ export function LeaveDetail({
                         type="button"
                         disabled={pending}
                         onClick={() => onApprove(request)}
-                        className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                        className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
                       >
                         <RiCheckLine className="size-4" aria-hidden />
                         Approve

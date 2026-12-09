@@ -818,7 +818,7 @@ function HolidayPanel({
               setError(null)
               setAdding(true)
             }}
-            className="h-auto shrink-0 rounded-md bg-ink px-4 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto shrink-0 rounded-md bg-action px-4 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             Add holiday
           </Button>

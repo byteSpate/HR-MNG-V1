@@ -114,7 +114,7 @@ function CommentRow({
               type="button"
               disabled={save.isPending || !draft.trim()}
               onClick={() => save.mutate(draft.trim())}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               {save.isPending ? "Saving…" : "Save"}
             </Button>
@@ -213,7 +213,7 @@ export function CommentPanel({
                   aria-pressed={kind === k}
                   className={
                     kind === k
-                      ? "h-7 rounded-md bg-ink px-2.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                      ? "h-7 rounded-md bg-action px-2.5 text-caption font-bold text-on-dark hover:bg-action-hover"
                       : "h-7 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
                   }
                 >
@@ -235,7 +235,7 @@ export function CommentPanel({
             type="button"
             disabled={add.isPending || !body.trim()}
             onClick={() => add.mutate()}
-            className="mt-2 h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="mt-2 h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             {add.isPending ? "Saving…" : "Add"}
           </Button>

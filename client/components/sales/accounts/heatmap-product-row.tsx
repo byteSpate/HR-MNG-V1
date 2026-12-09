@@ -82,7 +82,7 @@ function NoteForm({ note, pending, onSave }: { note: string | null; pending: boo
       <Button
         type="submit"
         disabled={!changed || pending}
-        className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+        className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
       >
         Save note
       </Button>

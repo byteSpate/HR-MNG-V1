@@ -93,7 +93,7 @@ export function RemovalRequestsPanel() {
                       type="button"
                       disabled={reason.trim().length < 3 || refuse.isPending}
                       onClick={() => refuse.mutate(row.id)}
-                      className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                      className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
                     >
                       Send the refusal
                     </Button>
@@ -107,7 +107,7 @@ export function RemovalRequestsPanel() {
                       type="button"
                       disabled={approve.isPending}
                       onClick={() => approve.mutate(row.id)}
-                      className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                      className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
                     >
                       Approve
                     </Button>

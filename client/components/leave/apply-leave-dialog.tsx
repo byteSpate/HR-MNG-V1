@@ -461,7 +461,7 @@ export function ApplyLeaveDialog({
             <Button
               type="submit"
               disabled={applyMutation.isPending}
-              className="bg-ink text-on-dark hover:bg-ink-strong"
+              className="bg-action text-on-dark hover:bg-action-hover"
             >
               {applyMutation.isPending ? "Submitting…" : "Submit request"}
             </Button>

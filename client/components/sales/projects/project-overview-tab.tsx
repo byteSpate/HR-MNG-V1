@@ -24,7 +24,7 @@ function Bar({ percent, label }: { percent: number; label: string }) {
       aria-valuenow={percent}
       className="h-1.5 w-full rounded-full bg-line"
     >
-      <div className="h-full rounded-full bg-ink" style={{ width: `${percent}%` }} />
+      <div className="h-full rounded-full bg-action" style={{ width: `${percent}%` }} />
     </div>
   )
 }

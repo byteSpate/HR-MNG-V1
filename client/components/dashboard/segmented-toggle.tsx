@@ -58,7 +58,7 @@ export function SegmentedToggle<T extends string>({
             className={cn(
               "gap-1.5 rounded px-3 text-caption transition-colors",
               active
-                ? "bg-ink font-bold text-on-dark hover:bg-ink hover:text-on-dark"
+                ? "bg-action font-bold text-on-dark hover:bg-action hover:text-on-dark"
                 : "font-semibold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
             )}
           >

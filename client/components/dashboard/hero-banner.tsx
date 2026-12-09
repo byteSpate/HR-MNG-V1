@@ -35,15 +35,15 @@ export function HeroBanner({
 }) {
   return (
     <div
-      className="relative overflow-hidden rounded-b-md px-4.5 pt-6 text-on-dark sm:px-7.5 sm:pt-7.5"
+      className="relative overflow-hidden rounded-b-md px-4.5 pt-6 text-band-ink sm:px-7.5 sm:pt-7.5"
       style={{
         paddingBottom: HERO_OVERLAP_PX + HERO_CLEARANCE_PX,
-        background: "linear-gradient(120deg, var(--color-ink) 0%, var(--color-ink-mid) 55%, var(--color-ink) 100%)",
+        background: "linear-gradient(120deg, var(--color-band) 0%, var(--color-band-mid) 55%, var(--color-band) 100%)",
       }}
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <div className="mb-2 text-caption font-bold tracking-[1.2px] text-line-strong uppercase">
+          <div className="mb-2 text-caption font-bold tracking-[1.2px] text-band-muted uppercase">
             {kicker}
           </div>
           <Heading level="display" className="mb-1.5">
@@ -51,20 +51,20 @@ export function HeroBanner({
           </Heading>
           {/* Two facts, two lines. They were joined with a middle dot, which
               made the date look like part of the sentence after it. */}
-          <div className="text-body-sm text-on-dark/75">{sub}</div>
-          <div className="mt-0.5 text-caption text-on-dark/55">{today}</div>
+          <div className="text-body-sm text-band-muted">{sub}</div>
+          <div className="mt-0.5 text-caption text-band-muted">{today}</div>
         </div>
 
         {/* `Button` here has no `asChild`, so the link wraps it rather than
             replacing it. */}
         {ctaHref ? (
           <Link href={ctaHref} className="shrink-0">
-            <Button className="h-auto rounded-md bg-surface px-4 py-2.5 text-body-sm font-bold text-ink hover:bg-surface-sunken">
+            <Button className="h-auto rounded-md bg-band-button px-4 py-2.5 text-body-sm font-bold text-band-button-ink hover:bg-band-button/90">
               {cta}
             </Button>
           </Link>
         ) : (
-          <Button className="h-auto shrink-0 rounded-md bg-surface px-4 py-2.5 text-body-sm font-bold text-ink hover:bg-surface-sunken">
+          <Button className="h-auto shrink-0 rounded-md bg-band-button px-4 py-2.5 text-body-sm font-bold text-band-button-ink hover:bg-band-button/90">
             {cta}
           </Button>
         )}

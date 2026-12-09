@@ -231,7 +231,7 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
                 resetForm()
                 setAddOpen(true)
               }}
-              className="h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               Add
             </Button>

@@ -114,7 +114,7 @@ export function PanelFrame({
           {extra}
           <Button
             onClick={onAction}
-            className="h-auto shrink-0 rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto shrink-0 rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiAddLine className="size-4" aria-hidden />
             {actionLabel}
@@ -270,7 +270,7 @@ export function PanelTable({
           </div>
           <Button
             onClick={onRetry}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiRefreshLine className="size-4" aria-hidden />
             Retry
@@ -296,7 +296,7 @@ export function PanelTable({
           {emptyAction ? (
             <Button
               onClick={onEmptyAction}
-              className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               {emptyActionIcon ?? <RiAddLine className="size-4" aria-hidden />}
               {emptyAction}
@@ -621,7 +621,7 @@ export function DialogActions({
         type="button"
         disabled={pending || disabled}
         onClick={onSubmit}
-        className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+        className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
       >
         {pending ? "Saving…" : submitLabel}
       </Button>
@@ -671,7 +671,7 @@ export function ConfirmDialog({
           <AlertDialogAction
             disabled={pending}
             onClick={onConfirm}
-            className="bg-ink text-on-dark hover:bg-ink-strong"
+            className="bg-action text-on-dark hover:bg-action-hover"
           >
             {pending ? "Working…" : confirmLabel}
           </AlertDialogAction>

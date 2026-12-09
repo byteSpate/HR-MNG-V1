@@ -1,5 +1,5 @@
 import { apiFetch } from "./client"
-import type { AccountIdentity, LoginResponse, PublicUser, SessionView } from "./types"
+import type { AccountIdentity, LoginResponse, PublicUser, SessionView, ThemeName } from "./types"
 
 export function loginAdmin(email: string, password: string): Promise<LoginResponse> {
   return apiFetch<LoginResponse>("/api/auth/login", {
@@ -98,6 +98,15 @@ export function setDisplayName(
     method: "PATCH",
     accessToken,
     body: JSON.stringify({ displayName }),
+  })
+}
+
+/** Saves the person's own colour theme on their account. */
+export function setOwnTheme(accessToken: string, theme: ThemeName): Promise<{ theme: ThemeName }> {
+  return apiFetch<{ theme: ThemeName }>("/api/auth/me/theme", {
+    method: "PATCH",
+    accessToken,
+    body: JSON.stringify({ theme }),
   })
 }
 

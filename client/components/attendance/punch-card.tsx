@@ -162,7 +162,7 @@ export function PunchCard({
             <Button
               onClick={onCheckIn}
               disabled={isPunching}
-              className="h-auto rounded-md bg-ink px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-ink-strong"
+              className="h-auto rounded-md bg-action px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-action-hover"
             >
               {isPunching ? (
                 <RiLoader4Line className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
@@ -175,7 +175,7 @@ export function PunchCard({
             <Button
               onClick={onCheckOut}
               disabled={isPunching}
-              className="h-auto rounded-md bg-ink px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-ink-strong"
+              className="h-auto rounded-md bg-action px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-action-hover"
             >
               {isPunching ? (
                 <RiLoader4Line className="mr-1.5 size-4 animate-spin" aria-hidden="true" />

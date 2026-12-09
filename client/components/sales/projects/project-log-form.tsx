@@ -96,7 +96,7 @@ export function ProjectLogForm({ projectId }: { projectId: string }) {
         <Button
           type="submit"
           disabled={!canSave}
-          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+          className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           {save.isPending ? "Saving…" : "Save"}
         </Button>
