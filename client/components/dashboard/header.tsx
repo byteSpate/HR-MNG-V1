@@ -5,7 +5,6 @@ import { RiArrowDownSLine, RiLoader4Line, RiLogoutBoxRLine, RiMenuLine, RiUser3L
 
 import { Button } from "@/components/ui/button"
 import { useSidebar } from "@/components/ui/sidebar"
-import { toast } from "sonner"
 
 import {
   DropdownMenu,
@@ -26,11 +25,9 @@ import { BackToDashboardButton } from "@/components/sales/shared/back-to-dashboa
 import { SalesHubButton } from "@/components/sales/shared/sales-hub-button"
 import { useIdentity } from "@/lib/auth/use-identity"
 import { useSignOut } from "@/lib/auth/use-sign-out"
-import { useSession } from "@/lib/auth/session-context"
-import { setOwnTheme } from "@/lib/api/auth"
 import type { ThemeName } from "@/lib/api/types"
-import { applyTheme } from "@/lib/design/apply-theme"
-import { DEFAULT_THEME, THEMES, themePalette, type ThemeAttr } from "@/lib/design/tokens"
+import { THEMES } from "@/lib/design/tokens"
+import { ThemeIntroDialog, ThemeSwatch, useChooseTheme } from "@/components/dashboard/theme-picker"
 
 /**
  * Deliberately not `SidebarTrigger`: that primitive hard-codes a panel-toggle
@@ -55,44 +52,9 @@ function MenuButton() {
   )
 }
 
-/** A tiny picture of a theme: its side menu colour with its button colour on top. */
-function ThemeSwatch({ attr }: { attr: ThemeAttr }) {
-  const colours = themePalette(attr)
-  // The small square shows the theme's button colour, or its band colour
-  // when the button is the same colour as the menu (Light menu is white on white).
-  const mark = colours["band-button"] === colours.rail ? colours.band : colours["band-button"]
-  return (
-    <span
-      aria-hidden="true"
-      className="relative size-5 shrink-0 overflow-hidden rounded border border-line"
-      style={{ background: colours.rail }}
-    >
-      <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-sm" style={{ background: mark }} />
-    </span>
-  )
-}
-
-/**
- * The person's colour theme. It shows at once and is then saved on their account,
- * so their phone and their computer match. If the save fails, the old theme comes back.
- */
+/** The theme list in the account menu. It saves the same way as the first-time window. */
 function ThemeChoice() {
-  const { user, accessToken, setSession } = useSession()
-  const current: ThemeName = user?.theme ?? DEFAULT_THEME
-
-  async function choose(next: ThemeName) {
-    if (!user || !accessToken || next === current) return
-    const before = current
-    applyTheme(next)
-    setSession(accessToken, { ...user, theme: next })
-    try {
-      await setOwnTheme(accessToken, next)
-    } catch {
-      applyTheme(before)
-      setSession(accessToken, { ...user, theme: before })
-      toast.error("Your theme was not saved. Check your connection and try again.")
-    }
-  }
+  const { current, choose } = useChooseTheme()
 
   return (
     <DropdownMenuGroup>
@@ -212,6 +174,8 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
 
 export function Header({ profileHref }: { profileHref: string }) {
   return (
+    <>
+    <ThemeIntroDialog />
     <header className="flex h-15 items-center gap-4 border-b border-line bg-surface px-4 sm:px-7">
       <MenuButton />
       {/* Do not change the outer gap — the grouping div below is what keeps
@@ -230,5 +194,6 @@ export function Header({ profileHref }: { profileHref: string }) {
         <AccountMenu profileHref={profileHref} />
       </div>
     </header>
+    </>
   )
 }

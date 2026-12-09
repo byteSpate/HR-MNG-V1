@@ -26,4 +26,6 @@ export interface PublicUser {
   salesRole: SalesRole | null
   /** The colour theme the person picked. The client applies it on sign-in. */
   theme: Theme
+  /** False until the person has seen the one-time "choose your colours" window. */
+  themeIntroSeen: boolean
 }

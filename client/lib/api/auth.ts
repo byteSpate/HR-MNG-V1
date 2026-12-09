@@ -110,6 +110,11 @@ export function setOwnTheme(accessToken: string, theme: ThemeName): Promise<{ th
   })
 }
 
+/** The person closed the one-time "choose your colours" window. */
+export function markThemeIntroSeen(accessToken: string): Promise<void> {
+  return apiFetch<void>("/api/auth/me/theme-intro", { method: "PATCH", accessToken })
+}
+
 export function uploadOwnAvatar(accessToken: string, file: File): Promise<{ avatarUrl: string }> {
   const form = new FormData()
   form.append("file", file)

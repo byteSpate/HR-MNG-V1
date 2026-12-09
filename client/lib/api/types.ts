@@ -30,6 +30,8 @@ export interface PublicUser {
   salesRole: SalesRole | null
   /** The colour theme the person picked. Missing from a server that predates themes. */
   theme?: ThemeName
+  /** False until the person has seen the one-time "choose your colours" window. */
+  themeIntroSeen?: boolean
 }
 
 /** Mirrors the server's Theme enum. */

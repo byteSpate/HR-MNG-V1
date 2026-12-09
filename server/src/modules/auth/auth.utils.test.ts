@@ -77,13 +77,20 @@ describe("toPublicUser", () => {
       mustChangePassword: true,
       employeeCode: undefined,
       salesRole: null,
-      theme: "DEEP_GREEN",
+      theme: "LEGACY",
+      themeIntroSeen: false,
     })
   })
 
   it("carries the saved theme through, so sign-in can apply it", () => {
     const user = { id: "u1", email: "a@b.com", role: "EMPLOYEE" as const, isActive: true, mustChangePassword: false, theme: "LEGACY" as const }
     expect(toPublicUser(user).theme).toBe("LEGACY")
+  })
+
+  it("says whether the theme window was seen, and defaults to Legacy", () => {
+    const base = { id: "u1", email: "a@b.com", role: "EMPLOYEE" as const, isActive: true, mustChangePassword: false }
+    expect(toPublicUser(base)).toMatchObject({ theme: "LEGACY", themeIntroSeen: false })
+    expect(toPublicUser({ ...base, themeIntroSeenAt: new Date() }).themeIntroSeen).toBe(true)
   })
 
   it("carries salesRole through when the user has Sales Hub access", () => {

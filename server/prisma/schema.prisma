@@ -31,7 +31,10 @@ model User {
   avatarUrl             String?
   /// The colour theme this person picked from their account menu. Kept on the
   /// account, not the device, so a phone and a desk computer look the same.
-  theme                 Theme                @default(DEEP_GREEN)
+  theme                 Theme                @default(LEGACY)
+  /// When this person closed the one-time "choose your colours" window, or
+  /// picked a theme. Empty means they have not seen it yet.
+  themeIntroSeenAt      DateTime?
   employee              Employee?
   refreshTokens         RefreshToken[]
   passwordResetTokens   PasswordResetToken[]
@@ -42,7 +45,8 @@ model User {
   updatedAt             DateTime             @updatedAt
 }
 
-/// The three colour themes. Deep green is the default for everyone.
+/// The three colour themes. Legacy (the original look) is the default, so nobody
+/// sees the app change until they choose to.
 enum Theme {
   DEEP_GREEN
   LEGACY

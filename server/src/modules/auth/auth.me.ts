@@ -140,8 +140,21 @@ export async function clearOwnAvatar(userId: string): Promise<{ avatarUrl: null 
 export async function setOwnTheme(userId: string, theme: Theme): Promise<{ theme: Theme }> {
   const updated = await prisma.user.update({
     where: { id: userId },
-    data: { theme },
+    // Picking a theme also means they know the feature exists, so the
+    // one-time window is not shown again.
+    data: { theme, themeIntroSeenAt: new Date() },
     select: { theme: true },
   })
   return { theme: updated.theme }
+}
+
+/**
+ * The person closed the one-time "choose your colours" window without picking.
+ * Only the first close is recorded; a later call changes nothing.
+ */
+export async function markThemeIntroSeen(userId: string): Promise<void> {
+  await prisma.user.updateMany({
+    where: { id: userId, themeIntroSeenAt: null },
+    data: { themeIntroSeenAt: new Date() },
+  })
 }

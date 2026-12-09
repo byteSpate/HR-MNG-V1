@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express"
 
 import * as authService from "./auth.service"
 import { refreshLifetimeMs } from "./auth.utils"
-import { clearOwnAvatar, setDisplayName, setOwnTheme, uploadOwnAvatar } from "./auth.me"
+import { clearOwnAvatar, setDisplayName, markThemeIntroSeen, setOwnTheme, uploadOwnAvatar } from "./auth.me"
 import { listSessions, revokeSession } from "./auth.sessions"
 import {
   approveEmailChange,
@@ -191,6 +191,15 @@ export async function setThemeHandler(req: Request, res: Response, next: NextFun
   }
   try {
     return res.status(200).json(await setOwnTheme(req.user!.sub, parsed.data.theme))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function themeIntroSeenHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    await markThemeIntroSeen(req.user!.sub)
+    return res.status(204).end()
   } catch (err) {
     return next(err)
   }

@@ -109,7 +109,8 @@ export type ColorName = keyof typeof PALETTE
 /**
  * The three colour themes. A person picks one from their account menu and it is saved
  * on their account. `id` is the server's value; `attr` is set as data-theme on <html>.
- * Deep green is the default: its colours are PALETTE itself.
+ * Legacy (the original look) is the default, so nobody sees the app change until they
+ * choose to. Deep green's colours are PALETTE itself; the others override some of them.
  */
 export const THEMES = [
   { id: "DEEP_GREEN", attr: "deep-green", label: "Deep green" },
@@ -119,7 +120,7 @@ export const THEMES = [
 
 export type ThemeId = (typeof THEMES)[number]["id"]
 export type ThemeAttr = (typeof THEMES)[number]["attr"]
-export const DEFAULT_THEME: ThemeId = "DEEP_GREEN"
+export const DEFAULT_THEME: ThemeId = "LEGACY"
 
 /** Only the colours each theme changes. globals.css has the same values. */
 export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<Record<ColorName, string>>> = {

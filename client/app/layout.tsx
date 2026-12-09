@@ -53,7 +53,7 @@ export default function RootLayout({
     // saved theme before the first paint, which is why <html> needs suppressHydrationWarning.
     <html
       lang="en"
-      data-theme="deep-green"
+      data-theme="legacy"
       suppressHydrationWarning
       className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable, geistHeading.variable, notoBengali.variable)}
     >

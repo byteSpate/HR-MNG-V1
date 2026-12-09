@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => ({
   default: {
-    user: { findUnique: vi.fn(), update: vi.fn() },
+    user: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   },
 }))
 
@@ -14,7 +14,7 @@ vi.mock("../media/media.service", () => ({
 
 import prisma from "../../config/prisma"
 import { destroyAsset, uploadBuffer } from "../media/media.service"
-import { clearOwnAvatar, setDisplayName, setOwnTheme, uploadOwnAvatar } from "./auth.me"
+import { clearOwnAvatar, markThemeIntroSeen, setDisplayName, setOwnTheme, uploadOwnAvatar } from "./auth.me"
 
 const adminAccount = { role: "SUPER_ADMIN", employee: null }
 const staffAccount = { role: "EMPLOYEE", employee: { id: "emp-1" } }
@@ -136,7 +136,7 @@ describe("clearOwnAvatar", () => {
 })
 
 describe("setOwnTheme", () => {
-  it("lets a staff account pick its theme, and saves only the theme", async () => {
+  it("lets a staff account pick its theme, and marks the theme window as seen", async () => {
     // Unlike name and photo, the theme is the person's own choice at every role.
     vi.mocked(prisma.user.update).mockResolvedValue({ theme: "LIGHT_MENU" } as never)
 
@@ -146,8 +146,21 @@ describe("setOwnTheme", () => {
     expect(prisma.user.findUnique).not.toHaveBeenCalled()
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "u-2" },
-      data: { theme: "LIGHT_MENU" },
+      data: { theme: "LIGHT_MENU", themeIntroSeenAt: expect.any(Date) },
       select: { theme: true },
+    })
+  })
+})
+
+describe("markThemeIntroSeen", () => {
+  it("records only the first close, so a second call changes nothing", async () => {
+    vi.mocked(prisma.user.updateMany).mockResolvedValue({ count: 1 } as never)
+
+    await markThemeIntroSeen("u-3")
+
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: "u-3", themeIntroSeenAt: null },
+      data: { themeIntroSeenAt: expect.any(Date) },
     })
   })
 })
