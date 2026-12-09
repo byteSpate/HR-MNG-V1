@@ -89,8 +89,8 @@ export const PALETTE = {
   "band-mid": "#1f3d2b",
   "band-ink": "#ffffff",
   "band-muted": "#c1c6c3",
-  "band-button": "#ffffff",
-  "band-button-ink": "#131a16",
+  "band-button": "#1d7c3f",
+  "band-button-ink": "#ffffff",
 } as const
 
 export type ColorName = keyof typeof PALETTE
@@ -138,7 +138,8 @@ export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<R
     "rail-edge": "#0e1012",
     "band": "#17191c",
     "band-mid": "#33373d",
-    "band-button-ink": "#17191c",
+    "band-button": "#028805",
+    "band-button-ink": "#ffffff",
     "rail-muted": "#abacad",
     "band-muted": "#c3c3c4",
   },

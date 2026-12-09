@@ -105,8 +105,8 @@
     --color-band-mid: #1f3d2b;
     --color-band-ink: #ffffff;
     --color-band-muted: #c1c6c3;
-    --color-band-button: #ffffff;
-    --color-band-button-ink: #131a16;
+    --color-band-button: #1d7c3f;
+    --color-band-button-ink: #ffffff;
     --text-caption: 12px;
     --text-caption--line-height: 1.6;
     --text-body-sm: 13px;
@@ -161,7 +161,8 @@
     --color-rail-edge: #0e1012;
     --color-band: #17191c;
     --color-band-mid: #33373d;
-    --color-band-button-ink: #17191c;
+    --color-band-button: #028805;
+    --color-band-button-ink: #ffffff;
     --color-rail-muted: #abacad;
     --color-band-muted: #c3c3c4;
 }

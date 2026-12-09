@@ -88,9 +88,8 @@ export function TimeClockCard({
         // `avatar-upload.tsx` documents: a base colour here does not override
         // a hover colour there.
         //
-        // The previous `hover:brightness-[1.06]` could never have helped:
-        // white is already at full brightness, so it was a no-op sitting
-        // where a real hover state was needed.
+        // The older `hover:brightness-[1.06]` did nothing on a white button,
+        // so a real hover colour is kept here.
         className="h-auto rounded-md bg-band-button px-3 py-3 text-sm font-bold text-band-button-ink transition-[background-color,transform] duration-150 ease-out hover:bg-band-button/90 active:translate-y-px disabled:opacity-50 motion-reduce:transition-none"
       >
         {pending ? "Saving…" : state.canCheckOut ? "Check out" : "Check in"}
