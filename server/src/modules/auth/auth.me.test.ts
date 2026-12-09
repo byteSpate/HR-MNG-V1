@@ -14,7 +14,7 @@ vi.mock("../media/media.service", () => ({
 
 import prisma from "../../config/prisma"
 import { destroyAsset, uploadBuffer } from "../media/media.service"
-import { clearOwnAvatar, setDisplayName, uploadOwnAvatar } from "./auth.me"
+import { clearOwnAvatar, setDisplayName, setOwnTheme, uploadOwnAvatar } from "./auth.me"
 
 const adminAccount = { role: "SUPER_ADMIN", employee: null }
 const staffAccount = { role: "EMPLOYEE", employee: { id: "emp-1" } }
@@ -132,5 +132,22 @@ describe("clearOwnAvatar", () => {
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { avatarUrl: null } })
     )
+  })
+})
+
+describe("setOwnTheme", () => {
+  it("lets a staff account pick its theme, and saves only the theme", async () => {
+    // Unlike name and photo, the theme is the person's own choice at every role.
+    vi.mocked(prisma.user.update).mockResolvedValue({ theme: "LIGHT_MENU" } as never)
+
+    const result = await setOwnTheme("u-2", "LIGHT_MENU")
+
+    expect(result).toEqual({ theme: "LIGHT_MENU" })
+    expect(prisma.user.findUnique).not.toHaveBeenCalled()
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: "u-2" },
+      data: { theme: "LIGHT_MENU" },
+      select: { theme: true },
+    })
   })
 })

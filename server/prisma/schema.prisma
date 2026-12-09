@@ -29,6 +29,9 @@ model User {
   displayName           String?
   /// Packed "publicId:version", exactly as Employee.profilePicture is.
   avatarUrl             String?
+  /// The colour theme this person picked from their account menu. Kept on the
+  /// account, not the device, so a phone and a desk computer look the same.
+  theme                 Theme                @default(DEEP_GREEN)
   employee              Employee?
   refreshTokens         RefreshToken[]
   passwordResetTokens   PasswordResetToken[]
@@ -37,6 +40,13 @@ model User {
   notifications         Notification[]
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
+}
+
+/// The three colour themes. Deep green is the default for everyone.
+enum Theme {
+  DEEP_GREEN
+  LOGO_GREEN
+  LIGHT_MENU
 }
 
 enum Role {

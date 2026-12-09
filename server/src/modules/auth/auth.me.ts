@@ -16,7 +16,7 @@ import prisma from "../../config/prisma"
 import { AppError } from "../../middleware/errorHandler"
 import { packAvatar, unpackAvatar, type UploadedFile } from "../employee/employee.media"
 import { destroyAsset, signedAvatarUrl, uploadBuffer } from "../media/media.service"
-import { Role } from "../../generated/prisma/client"
+import { Role, type Theme } from "../../generated/prisma/client"
 
 /** Distinct from the employee folder, so the two can never collide on an id. */
 function userAvatarPublicId(userId: string): string {
@@ -131,4 +131,17 @@ export async function clearOwnAvatar(userId: string): Promise<{ avatarUrl: null 
   })
 
   return { avatarUrl: null }
+}
+
+/**
+ * The colour theme is a personal choice, so every role may set its own,
+ * staff included. It changes how the app looks for this person only.
+ */
+export async function setOwnTheme(userId: string, theme: Theme): Promise<{ theme: Theme }> {
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: { theme },
+    select: { theme: true },
+  })
+  return { theme: updated.theme }
 }

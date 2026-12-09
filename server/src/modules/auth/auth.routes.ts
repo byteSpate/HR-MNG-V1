@@ -15,6 +15,7 @@ import {
   resetPasswordHandler,
   revokeSessionHandler,
   setDisplayNameHandler,
+  setThemeHandler,
   staffLoginHandler,
   uploadOwnAvatarHandler,
   requestEmailChangeHandler,
@@ -41,6 +42,7 @@ router.delete("/sessions/:sessionId", requireAuth, revokeSessionHandler)
 // record to carry them. The service refuses a staff caller — for them both
 // live on the Employee row and belong to HR.
 router.patch("/me", requireAuth, setDisplayNameHandler)
+router.patch("/me/theme", requireAuth, setThemeHandler)
 router.patch("/me/avatar", requireAuth, avatarUpload, uploadOwnAvatarHandler)
 router.delete("/me/avatar", requireAuth, clearOwnAvatarHandler)
 router.post("/forgot-password", createAuthRateLimit(), forgotPasswordHandler)

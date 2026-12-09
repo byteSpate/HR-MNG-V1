@@ -77,7 +77,13 @@ describe("toPublicUser", () => {
       mustChangePassword: true,
       employeeCode: undefined,
       salesRole: null,
+      theme: "DEEP_GREEN",
     })
+  })
+
+  it("carries the saved theme through, so sign-in can apply it", () => {
+    const user = { id: "u1", email: "a@b.com", role: "EMPLOYEE" as const, isActive: true, mustChangePassword: false, theme: "LOGO_GREEN" as const }
+    expect(toPublicUser(user).theme).toBe("LOGO_GREEN")
   })
 
   it("carries salesRole through when the user has Sales Hub access", () => {
