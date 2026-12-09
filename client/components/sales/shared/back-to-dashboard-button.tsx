@@ -6,26 +6,13 @@ import { RiArrowLeftLine } from "@remixicon/react"
 import { AnimatedNavButton } from "@/components/sales/shared/animated-nav-button"
 import { ROLE_ROUTES } from "@/lib/auth/role-routes"
 import { useSession } from "@/lib/auth/session-context"
-import { DECOR } from "@/lib/design/tokens"
-
-// A dark rainbow, not a grayscale one: the same six hues as SalesHubButton
-// (rose, orange, yellow, green, cyan, indigo), each dropped to its own
-// deep/muted shade. Grayscale read as "a dark outline", not "an effect" —
-// this keeps the multicolour identity while suiting the calmer exit action.
-const DARK_RAINBOW_RING = [...DECOR.darkRainbowRing]
-const DARK_RAINBOW_BURST = [...DECOR.darkRainbowBurst]
 
 /**
  * The way back to a role dashboard, shown only inside the Sales Hub — the
  * mirror image of SalesHubButton, which hides itself in exactly this slot
  * for the same reason: a door back to where you already are is dead weight
  * in the header everywhere else. Same `AnimatedNavButton` underneath; this
- * component is only the route/session check and the dark-rainbow palette.
- *
- * `bg-primary`/`text-primary-foreground` — the same named tokens the
- * shadcn `default` button variant itself reads from — rather than a
- * hardcoded colour: they happen to render near-black on near-white in this
- * theme, but naming them means a theme change carries this button along.
+ * component is only the route and session check.
  *
  * Destination is computed from the person's role, not from browser history,
  * which is empty on a fresh tab and wrong after a refresh. Shown whenever
@@ -43,9 +30,6 @@ export function BackToDashboardButton() {
       ariaLabel="Back to your dashboard"
       label="Dashboard"
       icon={RiArrowLeftLine}
-      ringGradientStops={DARK_RAINBOW_RING}
-      pillClassName="bg-primary text-primary-foreground shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_20%,transparent)] group-hover:bg-primary/80"
-      burstColors={DARK_RAINBOW_BURST}
     />
   )
 }

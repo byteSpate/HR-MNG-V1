@@ -97,6 +97,11 @@ export const PALETTE = {
   "rail-hover": "#2a3b31",
   "rail-active-hover": "#196936",
   "band-button-hover": "#196936",
+  "confetti-1": "#0b6b2e",
+  "confetti-2": "#1d7c3f",
+  "confetti-3": "#2fa75c",
+  "confetti-4": "#8fd1a4",
+  "confetti-5": "#085523",
 } as const
 
 export type ColorName = keyof typeof PALETTE
@@ -151,6 +156,11 @@ export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<R
     "rail-hover": "#2e3033",
     "rail-active-hover": "#4a4c4e",
     "band-button-hover": "#eef1f5",
+    "confetti-1": "#17191c",
+    "confetti-2": "#3a3c3e",
+    "confetti-3": "#5f6b7c",
+    "confetti-4": "#8a94a2",
+    "confetti-5": "#0e1012",
   },
   "light-menu": {
     "rail": "#ffffff",
@@ -176,7 +186,7 @@ export function themePalette(attr: ThemeAttr): Record<ColorName, string> {
 /**
  * Colors that are content or decoration, not the interface palette. They stay fixed
  * when the palette changes, on purpose: an avatar keeps its tint, a highlight in saved
- * minutes prints the same, the Sales Hub ring stays a rainbow. Kept here so that every
+ * minutes prints the same. Kept here so that every
  * color in the client lives in lib/design.
  */
 export const DECOR = {
@@ -189,12 +199,6 @@ export const DECOR = {
     { bg: "#e5f0f1", fg: "#2f5b60" },
     { bg: "#f6e9ec", fg: "#7a3b4c" },
   ],
-  /** Sales Hub button: ring (closes on its first hue) and click burst. */
-  rainbowRing: ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1", "#d946ef", "#f43f5e"],
-  rainbowBurst: ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1"],
-  /** The way back from the Sales Hub: the same hues, dark. */
-  darkRainbowRing: ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81", "#7f1d1d"],
-  darkRainbowBurst: ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81"],
   /** Minutes highlight colors. The server's RICH_HIGHLIGHTS: the PDF prints exactly these. */
   highlights: { yellow: "#FEF08A", green: "#BBF7D0", blue: "#BFDBFE", pink: "#FBCFE8" },
   /** The landing page (not in use yet). */
