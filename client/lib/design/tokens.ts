@@ -148,8 +148,6 @@ export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<R
     "rail-deep": "#ffffff",
     "rail-ink": "#1a241e",
     "rail-muted": "#4a574e",
-    "rail-active": "#e4f0e7",
-    "rail-active-ink": "#0b6b2e",
     "rail-edge": "#e0e7e2",
     "band": "#0b6b2e",
     "band-mid": "#085523",
