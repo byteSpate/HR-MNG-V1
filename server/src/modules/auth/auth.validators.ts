@@ -72,7 +72,7 @@ export type DisplayNameInput = z.infer<typeof displayNameSchema>
 
 /** One of the three colour themes. Anything else is refused. */
 export const themeSchema = z.object({
-  theme: z.enum(["DEEP_GREEN", "LOGO_GREEN", "LIGHT_MENU"]),
+  theme: z.enum(["DEEP_GREEN", "LEGACY", "LIGHT_MENU"]),
 })
 export type ThemeInput = z.infer<typeof themeSchema>
 

@@ -33,7 +33,7 @@ export interface PublicUser {
 }
 
 /** Mirrors the server's Theme enum. */
-export type ThemeName = "DEEP_GREEN" | "LOGO_GREEN" | "LIGHT_MENU"
+export type ThemeName = "DEEP_GREEN" | "LEGACY" | "LIGHT_MENU"
 
 export type SalesAccountStatus = "ACTIVE" | "INACTIVE" | "DO_NOT_CONTACT"
 

@@ -134,8 +134,8 @@
    their account menu; it is saved on their account and set as data-theme on <html>.
    Each block below changes only the colours that differ from Deep green.
    tokens.ts holds the same values, and tokens.test.ts checks they match. */
-/* Logo green: the exact logo green, near-black menu, cool greys. */
-:root[data-theme="logo-green"] {
+/* Legacy: the black and white look the app had before the green themes. */
+:root[data-theme="legacy"] {
     --color-ink: #17191c;
     --color-ink-strong: #0e1012;
     --color-ink-body: #1c2733;
@@ -151,18 +151,18 @@
     --color-ink-faint: #c9d0d9;
     --color-shadow: #1c2733;
     --color-neutral-soft: #eceef1;
-    --color-action: #028805;
-    --color-action-hover: #026e04;
-    --color-action-soft: #e6f4e6;
-    --color-action-ink: #027004;
+    --color-action: #17191c;
+    --color-action-hover: #0e1012;
+    --color-action-soft: #eef1f5;
+    --color-action-ink: #17191c;
     --color-rail: #17191c;
     --color-rail-deep: #0e1012;
-    --color-rail-active: #028805;
+    --color-rail-active: #3a3c3e;
     --color-rail-edge: #0e1012;
     --color-band: #17191c;
     --color-band-mid: #33373d;
-    --color-band-button: #028805;
-    --color-band-button-ink: #ffffff;
+    --color-band-button: #ffffff;
+    --color-band-button-ink: #17191c;
     --color-rail-muted: #abacad;
     --color-band-muted: #c3c3c4;
 }

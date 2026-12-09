@@ -102,7 +102,7 @@ export type ColorName = keyof typeof PALETTE
  */
 export const THEMES = [
   { id: "DEEP_GREEN", attr: "deep-green", label: "Deep green" },
-  { id: "LOGO_GREEN", attr: "logo-green", label: "Logo green" },
+  { id: "LEGACY", attr: "legacy", label: "Legacy" },
   { id: "LIGHT_MENU", attr: "light-menu", label: "Light menu" },
 ] as const
 
@@ -112,7 +112,7 @@ export const DEFAULT_THEME: ThemeId = "DEEP_GREEN"
 
 /** Only the colours each theme changes. globals.css has the same values. */
 export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<Record<ColorName, string>>> = {
-  "logo-green": {
+  "legacy": {
     "ink": "#17191c",
     "ink-strong": "#0e1012",
     "ink-body": "#1c2733",
@@ -128,18 +128,18 @@ export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<R
     "ink-faint": "#c9d0d9",
     "shadow": "#1c2733",
     "neutral-soft": "#eceef1",
-    "action": "#028805",
-    "action-hover": "#026e04",
-    "action-soft": "#e6f4e6",
-    "action-ink": "#027004",
+    "action": "#17191c",
+    "action-hover": "#0e1012",
+    "action-soft": "#eef1f5",
+    "action-ink": "#17191c",
     "rail": "#17191c",
     "rail-deep": "#0e1012",
-    "rail-active": "#028805",
+    "rail-active": "#3a3c3e",
     "rail-edge": "#0e1012",
     "band": "#17191c",
     "band-mid": "#33373d",
-    "band-button": "#028805",
-    "band-button-ink": "#ffffff",
+    "band-button": "#ffffff",
+    "band-button-ink": "#17191c",
     "rail-muted": "#abacad",
     "band-muted": "#c3c3c4",
   },

@@ -45,7 +45,7 @@ model User {
 /// The three colour themes. Deep green is the default for everyone.
 enum Theme {
   DEEP_GREEN
-  LOGO_GREEN
+  LEGACY
   LIGHT_MENU
 }
 

@@ -187,7 +187,7 @@ export async function setDisplayNameHandler(req: Request, res: Response, next: N
 export async function setThemeHandler(req: Request, res: Response, next: NextFunction) {
   const parsed = themeSchema.safeParse(req.body)
   if (!parsed.success) {
-    return res.status(400).json({ error: "This theme does not exist. Pick Deep green, Logo green or Light menu." })
+    return res.status(400).json({ error: "This theme does not exist. Pick Deep green, Legacy or Light menu." })
   }
   try {
     return res.status(200).json(await setOwnTheme(req.user!.sub, parsed.data.theme))

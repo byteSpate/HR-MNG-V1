@@ -64,7 +64,7 @@ function ThemeSwatch({ attr }: { attr: ThemeAttr }) {
       className="relative size-5 shrink-0 overflow-hidden rounded border border-line"
       style={{ background: colours.rail }}
     >
-      <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-sm" style={{ background: colours.action }} />
+      <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-sm" style={{ background: colours["band-button"] }} />
     </span>
   )
 }

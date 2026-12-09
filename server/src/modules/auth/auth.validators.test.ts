@@ -69,7 +69,7 @@ describe("updateUserStatusSchema", () => {
 
 describe("themeSchema", () => {
   it("accepts each of the three themes", () => {
-    for (const theme of ["DEEP_GREEN", "LOGO_GREEN", "LIGHT_MENU"]) {
+    for (const theme of ["DEEP_GREEN", "LEGACY", "LIGHT_MENU"]) {
       expect(themeSchema.safeParse({ theme }).success).toBe(true)
     }
   })
