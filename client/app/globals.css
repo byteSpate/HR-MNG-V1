@@ -74,6 +74,9 @@
     --color-danger: #b03a3a;
     --color-danger-tint: #fdf6f6;
     --color-danger-line: #f0d9d9;
+    --color-success-hover: #1a6833;
+    --color-warning-hover: #75500a;
+    --color-danger-hover: #963131;
     --color-brand-red: #fe0101;
     --color-brand-green: #028805;
     --color-ink-mid: #2c3a31;

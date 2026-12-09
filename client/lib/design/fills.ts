@@ -20,4 +20,14 @@ export const FILL = {
     "bg-rail-active text-rail-active-ink hover:bg-rail-active-hover hover:text-rail-active-ink active:bg-rail-active-hover active:text-rail-active-ink data-active:bg-rail-active data-active:text-rail-active-ink data-active:hover:bg-rail-active-hover",
   /** A button on the welcome band or the time clock. */
   bandButton: "bg-band-button text-band-button-ink hover:bg-band-button-hover hover:text-band-button-ink",
+
+  /** Solid status buttons: white text on green, amber or red. Same in every theme. */
+  success: "bg-success text-on-dark hover:bg-success-hover hover:text-on-dark",
+  warning: "bg-warning text-on-dark hover:bg-warning-hover hover:text-on-dark",
+  danger: "bg-danger text-on-dark hover:bg-danger-hover hover:text-on-dark",
+
+  /** Quiet status buttons: coloured text, and a light tint of the same colour on hover. */
+  successQuiet: "text-success hover:bg-success-tint hover:text-success",
+  warningQuiet: "text-warning hover:bg-warning-tint hover:text-warning",
+  dangerQuiet: "text-danger hover:bg-danger-tint hover:text-danger",
 } as const

@@ -37,6 +37,7 @@ import {
 import { PanelAlert } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
 import { cn } from "@/lib/utils"
+import { FILL } from "@/lib/design/fills"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -306,7 +307,7 @@ function StructureCard({
           </div>
           <div className="mt-2.5 flex gap-2">
             <Button
-              className="h-auto rounded-md bg-danger px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-danger"
+              className={`h-auto rounded-md px-3.5 py-2 text-caption font-bold ${FILL.danger}`}
               disabled={deleting}
               onClick={onConfirmDelete}
             >

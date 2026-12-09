@@ -87,3 +87,17 @@ test("a themed fill may only hover to its own -hover colour", () => {
   })
   assert.equal(good.fillHover, 0)
 })
+
+test("solid status buttons need their own -hover colour", () => {
+  const c = countFiles({ "components/a.tsx": '<a className="bg-danger hover:bg-danger" /><a className="bg-success enabled:hover:bg-success" />' })
+  assert.equal(c.fillHover, 2)
+  assert.equal(countFiles({ "components/a.tsx": '<a className="bg-danger hover:bg-danger-hover" />' }).fillHover, 0)
+})
+
+test("a status colour never hovers to a different status colour", () => {
+  const c = countFiles({
+    "components/a.tsx": '<a className="text-danger hover:bg-warning-tint" /><a className="hover:bg-danger-line text-warning" />',
+  })
+  assert.equal(c.toneHover, 2)
+  assert.equal(countFiles({ "components/a.tsx": '<a className="text-danger hover:bg-danger-tint" />' }).toneHover, 0)
+})

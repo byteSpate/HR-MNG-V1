@@ -48,6 +48,9 @@ export const PALETTE = {
   "danger": "#b03a3a",
   "danger-tint": "#fdf6f6",
   "danger-line": "#f0d9d9",
+  "success-hover": "#1a6833",
+  "warning-hover": "#75500a",
+  "danger-hover": "#963131",
   /** The two colors of the logo. The sign-in page glows use them. */
   "brand-red": "#fe0101",
   "brand-green": "#028805",
@@ -243,6 +246,9 @@ export const TEXT_ON_SURFACE_PAIRS: ReadonlyArray<readonly [ColorName, ColorName
   ["band-muted", "band-mid"],
   ["band-button-ink", "band-button"],
   ["band-button-ink", "band-button-hover"],
+  ["on-dark", "success-hover"],
+  ["on-dark", "warning-hover"],
+  ["on-dark", "danger-hover"],
   ["rail-ink", "rail-hover"],
   ["rail-active-ink", "rail-active-hover"],
 ]

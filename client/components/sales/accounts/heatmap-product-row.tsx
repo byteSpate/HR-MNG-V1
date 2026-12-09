@@ -47,11 +47,11 @@ function MarkButton({
         "flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none disabled:cursor-default motion-reduce:transition-none",
         kind === "GREEN"
           ? pressed
-            ? "border-success bg-success text-on-dark enabled:hover:bg-success"
+            ? "border-success bg-success text-on-dark enabled:hover:bg-success-hover"
             : "border-success-line text-success enabled:hover:bg-surface-sunken disabled:opacity-50"
           : pressed
-            ? "border-danger bg-danger text-on-dark enabled:hover:bg-danger"
-            : "border-warning-line text-danger enabled:hover:bg-warning-tint disabled:opacity-50",
+            ? "border-danger bg-danger text-on-dark enabled:hover:bg-danger-hover"
+            : "border-warning-line text-danger enabled:hover:bg-danger-tint disabled:opacity-50",
       )}
     >
       <Icon className="size-[18px]" aria-hidden />
@@ -174,7 +174,7 @@ export function HeatmapProductRow({
                     onClick={() => all.mutate(allMarkTarget(product, "GREEN"))}
                     className={cn(
                       "h-auto rounded-md border px-3 py-1.5 text-caption font-bold",
-                      allTicked ? "border-success bg-success text-on-dark hover:bg-success" : "border-success-line text-success hover:bg-surface-sunken",
+                      allTicked ? "border-success bg-success text-on-dark hover:bg-success-hover" : "border-success-line text-success hover:bg-surface-sunken",
                     )}
                   >
                     All ✓
@@ -188,7 +188,7 @@ export function HeatmapProductRow({
                     onClick={() => all.mutate(allMarkTarget(product, "RED"))}
                     className={cn(
                       "h-auto rounded-md border px-3 py-1.5 text-caption font-bold",
-                      allCrossed ? "border-danger bg-danger text-on-dark hover:bg-danger" : "border-warning-line text-danger hover:bg-warning-tint",
+                      allCrossed ? "border-danger bg-danger text-on-dark hover:bg-danger-hover" : "border-warning-line text-danger hover:bg-danger-tint",
                     )}
                   >
                     All ✗

@@ -36,6 +36,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ApiError } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
+import { FILL } from "@/lib/design/fills"
 import { Heading } from "@/components/ds/heading"
 
 /**
@@ -723,7 +724,7 @@ export function ConfirmDeleteDialog({
           <AlertDialogAction
             disabled={pending}
             onClick={onConfirm}
-            className="bg-danger text-on-dark hover:bg-danger"
+            className={FILL.danger}
           >
             {pending ? "Deleting…" : "Delete"}
           </AlertDialogAction>

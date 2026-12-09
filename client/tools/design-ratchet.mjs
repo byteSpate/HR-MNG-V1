@@ -19,8 +19,23 @@ export const RULES = {
   // A themed fill hovers only to its own `-hover` colour (lib/design/fills.ts).
   // `hover:bg-action`, `hover:bg-rail-ink/10` or `hover:bg-band-button/90` pick a
   // hover by hand, which is how a green menu item once hovered to grey.
-  fillHover: /(?<![\w-])(?:[a-z-]+:)*hover:bg-(?:action|rail(?:-active|-ink|-deep)?|band-button|band)(?:\/[\w.\[\]]+)?(?![\w-])/,
+  fillHover: /(?<![\w-])(?:[a-z-]+:)*hover:bg-(?:action|rail(?:-active|-ink|-deep)?|band-button|band|success|warning|danger)(?:\/[\w.\[\]]+)?(?![\w-])/,
+  // A status colour hovers to its own colour: red text never gets an amber hover,
+  // amber text never a red one. Checked inside one class string.
+  toneHover: toneHoverRule(),
 };
+
+function toneHoverRule() {
+  const tones = ["success", "warning", "danger"];
+  const parts = [];
+  for (const t of tones) {
+    const others = tones.filter((o) => o !== t).join("|");
+    const text = `\\btext-${t}(?![\\w-])`;
+    const hover = `\\bhover:bg-(?:${others})(?:-[a-z]+)?(?![\\w-])`;
+    parts.push(`"[^"\\n]*${text}[^"\\n]*${hover}[^"\\n]*"`, `"[^"\\n]*${hover}[^"\\n]*${text}[^"\\n]*"`);
+  }
+  return new RegExp(parts.join("|"));
+}
 
 /** Rules that look at code only, so a comment that names a hex does not count. */
 const CODE_ONLY = new Set(["colorValue"]);

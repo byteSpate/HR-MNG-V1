@@ -359,7 +359,7 @@ function ExpectationList({
                 onClick={() => onRecord(c)}
                 className={
                   late
-                    ? "h-auto rounded-md px-2 py-1 text-caption font-bold text-warning underline transition-colors hover:bg-danger-line"
+                    ? "h-auto rounded-md px-2 py-1 text-caption font-bold text-warning underline transition-colors hover:bg-warning-tint"
                     : "h-auto rounded-md px-2 py-1 text-caption font-bold text-ink-muted underline transition-colors hover:bg-surface-hover hover:text-ink-body"
                 }
               >
@@ -731,7 +731,7 @@ export function CostPage() {
                         setTab("bills")
                         setBillOverdueOnly((prev) => !prev)
                       }}
-                      className="flex h-auto w-full items-center gap-2 rounded-md border border-danger-line bg-danger-tint px-4 py-2.5 text-left text-caption font-semibold text-danger transition-colors hover:bg-warning-tint"
+                      className="flex h-auto w-full items-center gap-2 rounded-md border border-danger-line bg-danger-tint px-4 py-2.5 text-left text-caption font-semibold text-danger transition-colors hover:bg-danger-soft"
                     >
                       <RiErrorWarningLine className="size-4 shrink-0" aria-hidden />
                       <span>

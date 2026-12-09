@@ -97,7 +97,7 @@ function RowAction({
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         "active:scale-97 disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none",
         tone === "destructive"
-          ? "border-danger-line text-danger hover:border-warning-line hover:bg-danger-tint"
+          ? "border-danger-line text-danger hover:border-danger hover:bg-danger-tint"
           : "border-line text-ink-soft hover:border-line-strong hover:bg-surface-subtle"
       )}
     >
