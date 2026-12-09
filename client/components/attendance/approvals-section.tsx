@@ -173,7 +173,7 @@ export function ApprovalsSection({
               onClick={() =>
                 decideMutation.mutate({ ids: [...selected], decision: "APPROVE" })
               }
-              className="h-auto rounded-md bg-ink px-4 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-auto rounded-md bg-action px-4 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               Approve
             </Button>

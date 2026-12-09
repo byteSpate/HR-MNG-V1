@@ -140,7 +140,7 @@ function ExitForm({
           <Button
             type="submit"
             disabled={mutation.isPending || lastWorkingDay === ""}
-            className="bg-ink text-on-dark hover:bg-ink-strong"
+            className="bg-action text-on-dark hover:bg-action-hover"
           >
             {mutation.isPending ? "Saving…" : "Record exit"}
           </Button>

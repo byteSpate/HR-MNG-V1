@@ -76,3 +76,28 @@ test("colour rules: Tailwind palette, plain white/black and colour values in cod
 test("stripComments keeps strings that look like comments", () => {
   assert.equal(stripComments('const u = "http://x" // note'), 'const u = "http://x" ');
 });
+
+test("a themed fill may only hover to its own -hover colour", () => {
+  const bad = countFiles({
+    "components/a.tsx": '<a className="bg-action hover:bg-action" /><a className="hover:bg-rail-ink/10 data-active:hover:bg-band-button/90" />',
+  })
+  assert.equal(bad.fillHover, 3)
+  const good = countFiles({
+    "components/a.tsx": '<a className="bg-action hover:bg-action-hover" /><a className="hover:bg-rail-hover data-active:hover:bg-rail-active-hover" />',
+  })
+  assert.equal(good.fillHover, 0)
+})
+
+test("solid status buttons need their own -hover colour", () => {
+  const c = countFiles({ "components/a.tsx": '<a className="bg-danger hover:bg-danger" /><a className="bg-success enabled:hover:bg-success" />' })
+  assert.equal(c.fillHover, 2)
+  assert.equal(countFiles({ "components/a.tsx": '<a className="bg-danger hover:bg-danger-hover" />' }).fillHover, 0)
+})
+
+test("a status colour never hovers to a different status colour", () => {
+  const c = countFiles({
+    "components/a.tsx": '<a className="text-danger hover:bg-warning-tint" /><a className="hover:bg-danger-line text-warning" />',
+  })
+  assert.equal(c.toneHover, 2)
+  assert.equal(countFiles({ "components/a.tsx": '<a className="text-danger hover:bg-danger-tint" />' }).toneHover, 0)
+})

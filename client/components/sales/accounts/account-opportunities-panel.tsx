@@ -112,7 +112,7 @@ export function AccountOpportunitiesPanel({ account }: { account: SalesAccountSu
             onClick={() => setCreateOpen(true)}
             disabled={!can("opportunity.create")}
             title={can("opportunity.create") ? undefined : "A Sales Admin has turned this off for Sales Users."}
-            className="h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             New opportunity
           </Button>

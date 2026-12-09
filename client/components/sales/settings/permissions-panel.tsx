@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { groupPermissions, lastChangeOf, pendingChanges, type PermissionDraft } from "./permission-draft"
 import { Heading } from "@/components/ds/heading"
 
-const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
 
 function Panel({ children }: { children: React.ReactNode }) {
   return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">{children}</section>

@@ -28,7 +28,14 @@ export interface PublicUser {
   mustChangePassword: boolean
   employeeCode?: string
   salesRole: SalesRole | null
+  /** The colour theme the person picked. Missing from a server that predates themes. */
+  theme?: ThemeName
+  /** False until the person has seen the one-time "choose your colours" window. */
+  themeIntroSeen?: boolean
 }
+
+/** Mirrors the server's Theme enum. */
+export type ThemeName = "DEEP_GREEN" | "LEGACY" | "LIGHT_MENU"
 
 export type SalesAccountStatus = "ACTIVE" | "INACTIVE" | "DO_NOT_CONTACT"
 

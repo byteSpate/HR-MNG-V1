@@ -210,8 +210,8 @@ export function AuthSubmit({
       type="submit"
       disabled={submitting}
       className={cn(
-        "h-11 w-full rounded-lg bg-ink text-body font-bold text-on-dark",
-        "hover:bg-ink-strong disabled:opacity-60"
+        "h-11 w-full rounded-lg bg-action text-body font-bold text-on-dark",
+        "hover:bg-action-hover disabled:opacity-60"
       )}
     >
       {submitting ? (

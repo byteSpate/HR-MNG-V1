@@ -45,7 +45,7 @@ import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import type { TableCell } from "@/components/dashboard/types"
 import { Heading } from "@/components/ds/heading"
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const TOGGLE_OFF =
   "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
@@ -455,7 +455,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
             aria-pressed={mine}
             className={
               mine
-                ? "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                ? "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                 : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
             }
           >

@@ -1,4 +1,4 @@
-import type { Role, SalesRole } from "../../generated/prisma/client"
+import type { Role, SalesRole, Theme } from "../../generated/prisma/client"
 
 export interface AccessTokenPayload {
   sub: string
@@ -24,4 +24,8 @@ export interface PublicUser {
   /** Mirrors AccessTokenPayload.salesRole — the client needs it in the
       session to decide whether to show a door to the Sales Hub. */
   salesRole: SalesRole | null
+  /** The colour theme the person picked. The client applies it on sign-in. */
+  theme: Theme
+  /** False until the person has seen the one-time "choose your colours" window. */
+  themeIntroSeen: boolean
 }

@@ -54,7 +54,7 @@ export function PageHeader({
           {cta ? (
             <Button
               onClick={onCta}
-              className="h-auto shrink-0 rounded-md bg-ink px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform hover:bg-ink-strong active:translate-y-px motion-reduce:transition-none"
+              className="h-auto shrink-0 rounded-md bg-action px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform hover:bg-action-hover active:translate-y-px motion-reduce:transition-none"
             >
               {CtaIcon ? <CtaIcon className="size-4" aria-hidden /> : null}
               {cta}

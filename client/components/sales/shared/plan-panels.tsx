@@ -68,7 +68,7 @@ function PanelHeading({ title, action }: { title: string; action?: React.ReactNo
   )
 }
 
-const ADD_BUTTON = "h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const ADD_BUTTON = "h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
 
 function PanelLoading({ title }: { title: string }) {
   return (
@@ -93,7 +93,7 @@ function PanelBroken({ title, onRetry }: { title: string; onRetry: () => void })
         <div className="text-caption font-semibold text-ink-muted">This could not be loaded</div>
         <Button
           onClick={onRetry}
-          className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+          className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           <RiRefreshLine className="size-3.5" aria-hidden />
           Retry

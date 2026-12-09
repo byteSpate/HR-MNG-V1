@@ -47,7 +47,7 @@ const ANY = "any"
 const STAGES = (Object.keys(STAGE_LABEL) as OpportunityStage[]).filter(
   (s) => BEFORE_QUOTE_STAGES.NETWORKING.includes(s) || BEFORE_QUOTE_STAGES.SOFTWARE_DEVELOPMENT.includes(s)
 )
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const TOGGLE_OFF =
   "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 

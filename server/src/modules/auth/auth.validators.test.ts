@@ -5,6 +5,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   staffLoginSchema,
+  themeSchema,
   updateUserStatusSchema,
 } from "./auth.validators"
 
@@ -63,5 +64,18 @@ describe("updateUserStatusSchema", () => {
 
   it("rejects a non-boolean isActive", () => {
     expect(updateUserStatusSchema.safeParse({ isActive: "yes" }).success).toBe(false)
+  })
+})
+
+describe("themeSchema", () => {
+  it("accepts each of the three themes", () => {
+    for (const theme of ["DEEP_GREEN", "LEGACY", "LIGHT_MENU"]) {
+      expect(themeSchema.safeParse({ theme }).success).toBe(true)
+    }
+  })
+
+  it("refuses a theme that does not exist, and a missing one", () => {
+    expect(themeSchema.safeParse({ theme: "DARK" }).success).toBe(false)
+    expect(themeSchema.safeParse({}).success).toBe(false)
   })
 })

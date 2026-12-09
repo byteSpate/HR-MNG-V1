@@ -311,7 +311,7 @@ function Toolbar({ editor }: { editor: Editor }) {
               type="button"
               onClick={applyLink}
               disabled={!href.trim()}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               {s.link ? "Change the link" : "Add the link"}
             </Button>
@@ -364,7 +364,7 @@ function Tool({
       onClick={onClick}
       className={cn(
         "inline-flex size-7 items-center justify-center rounded text-ink-soft transition-colors hover:bg-line disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4",
-        active && "bg-ink text-on-dark hover:bg-ink-strong"
+        active && "bg-action text-on-dark hover:bg-action-hover"
       )}
     >
       {children}

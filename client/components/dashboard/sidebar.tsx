@@ -1,5 +1,6 @@
 "use client"
 
+import { FILL } from "@/lib/design/fills"
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -39,17 +40,15 @@ import type { NavGroup, NavItem } from "@/components/dashboard/types"
 // enough that you can tell where you are from a glance. No new palette
 // enters the codebase; two already run side by side here.
 const GRADIENT = {
-  default: "from-ink to-ink-strong",
-  sales: "from-ink-body to-ink",
+  default: "from-rail to-rail-deep",
+  sales: "from-rail to-rail-deep",
 } as const
 
 /** Shared so a parent row and a leaf row are the same control at a glance. */
 function itemClasses(active: boolean) {
   return cn(
-    "h-auto rounded px-3 py-2 text-body-sm transition-colors hover:bg-on-dark/10 hover:text-on-dark active:bg-on-dark/10 active:text-on-dark",
-    active
-      ? "bg-on-dark/15 font-bold text-on-dark data-active:bg-on-dark/15 data-active:font-bold data-active:text-on-dark"
-      : "font-medium text-on-dark/68"
+    "h-auto rounded px-3 py-2 text-body-sm transition-colors",
+    active ? cn(FILL.railActive, "font-bold data-active:font-bold") : cn(FILL.railItem, "font-medium")
   )
 }
 
@@ -163,7 +162,7 @@ function NavParent({
       {open ? (
         <SidebarMenuSub
           id={panelId}
-          className="animate-in fade-in slide-in-from-top-1 mx-0 border-on-dark/12 pl-3 duration-200 motion-reduce:animate-none"
+          className="animate-in fade-in slide-in-from-top-1 mx-0 border-rail-ink/12 pl-3 duration-200 motion-reduce:animate-none"
         >
           {children.map((child) => {
             const active = pathname === child.href
@@ -174,10 +173,8 @@ function NavParent({
                   isActive={active}
                   onClick={onNavigate}
                   className={cn(
-                    "h-auto rounded px-2.5 py-1.5 text-caption transition-colors hover:bg-on-dark/10 hover:text-on-dark active:bg-on-dark/10 active:text-on-dark",
-                    active
-                      ? "bg-on-dark/12 font-bold text-on-dark data-active:bg-on-dark/12 data-active:font-bold data-active:text-on-dark"
-                      : "font-medium text-on-dark/60"
+                    "h-auto rounded px-2.5 py-1.5 text-caption transition-colors",
+                    active ? cn(FILL.railActive, "font-bold data-active:font-bold") : cn(FILL.railItem, "font-medium")
                   )}
                 >
                   <span className="flex-1">{child.label}</span>
@@ -261,32 +258,34 @@ export function Sidebar({
 
   return (
     <UiSidebar collapsible="offcanvas" className="border-r-0">
-      <div className={cn("flex h-full flex-col bg-linear-to-b px-3 pt-[18px] pb-3.5 text-on-dark", GRADIENT[tone])}>
+      <div className={cn("flex h-full flex-col border-r border-rail-edge bg-linear-to-b px-3 pt-[18px] pb-3.5 text-rail-ink", GRADIENT[tone])}>
         <SidebarHeader className="mb-1.5 gap-4 p-0 px-2.5 pt-1 pb-4">
           {/* The lockup already carries the tagline, so the only line worth
               adding here is which system you are in. */}
           <div className="grid gap-2">
-            <BrandLogo tone="dark" width={172} />
+            {/* The Light menu theme puts the logo on white, so it needs the light-surface file. */}
+            <BrandLogo tone="dark" width={172} className="theme-light:hidden" />
+            <BrandLogo tone="light" width={172} className="hidden theme-light:inline-flex" />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-0.5">
-              <span className="text-caption tracking-widest text-on-dark/50">{systemLabel}</span>
+              <span className="text-caption tracking-widest text-rail-muted">{systemLabel}</span>
               {/* Not decoration: a Sales Admin and a Sales User see the same
                   screens with different controls on them, and until now the
                   only way to tell which you held was to notice what was
                   missing. */}
               {accessLabel ? (
-                <span className="rounded-full bg-on-dark/12 px-2 py-0.5 text-caption font-bold tracking-wide text-on-dark/75 uppercase">
+                <span className="rounded-full bg-rail-ink/12 px-2 py-0.5 text-caption font-bold tracking-wide text-rail-muted uppercase">
                   {accessLabel}
                 </span>
               ) : null}
             </div>
           </div>
-          <Separator className="bg-on-dark/10" />
+          <Separator className="bg-rail-ink/10" />
         </SidebarHeader>
 
         <SidebarContent className="flex-1 gap-0 overflow-y-auto">
           {navGroups.map((group) => (
             <SidebarGroup key={group.label} className="p-0">
-              <SidebarGroupLabel className="h-auto px-3 pt-3.5 pb-1.5 text-caption font-bold tracking-[1.2px] text-on-dark/38 uppercase">
+              <SidebarGroupLabel className="h-auto px-3 pt-3.5 pb-1.5 text-caption font-bold tracking-[1.2px] text-rail-muted uppercase">
                 {group.label}
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -316,13 +315,13 @@ export function Sidebar({
           ))}
         </SidebarContent>
 
-        <SidebarFooter className="mt-3 flex-row items-center gap-1 rounded-md border border-on-dark/[0.09] bg-on-dark/[0.07] p-1.5 transition-colors duration-200 ease-out-quint hover:border-on-dark/15 motion-reduce:transition-none">
+        <SidebarFooter className="mt-3 flex-row items-center gap-1 rounded-md border border-rail-ink/[0.09] bg-rail-ink/[0.07] p-1.5 transition-colors duration-200 ease-out-quint hover:border-rail-ink/15 motion-reduce:transition-none">
           {loading ? (
             <div className="flex flex-1 items-center gap-2.5 px-1.5 py-1">
-              <Skeleton className="size-8 shrink-0 rounded-full bg-on-dark/12" />
+              <Skeleton className="size-8 shrink-0 rounded-full bg-rail-ink/12" />
               <div className="grid flex-1 gap-1.5">
-                <Skeleton className="h-2.5 w-24 bg-on-dark/12" />
-                <Skeleton className="h-2 w-14 bg-on-dark/12" />
+                <Skeleton className="h-2.5 w-24 bg-rail-ink/12" />
+                <Skeleton className="h-2 w-14 bg-rail-ink/12" />
               </div>
             </div>
           ) : (
@@ -333,12 +332,12 @@ export function Sidebar({
             <Link
               href={profileHref}
               onClick={() => setOpenMobile(false)}
-              className="flex min-w-0 flex-1 items-center gap-2.5 rounded px-1.5 py-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-on-dark/10 focus-visible:ring-2 focus-visible:ring-on-dark/60 focus-visible:outline-none active:scale-99 motion-reduce:transition-none"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded px-1.5 py-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-rail-hover focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-99 motion-reduce:transition-none"
             >
               <UserAvatar name={name} avatarUrl={avatarUrl} className="size-8" />
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="truncate text-caption font-semibold">{name}</div>
-                <div className="truncate text-caption text-on-dark/55">{subtitle}</div>
+                <div className="truncate text-caption text-rail-muted">{subtitle}</div>
               </div>
             </Link>
           )}
@@ -350,7 +349,7 @@ export function Sidebar({
             disabled={signingOut}
             title="Sign out"
             aria-label="Sign out"
-            className="grid size-7 shrink-0 place-items-center rounded text-on-dark/55 transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-on-dark/10 hover:text-on-dark focus-visible:ring-2 focus-visible:ring-on-dark/60 focus-visible:outline-none active:scale-92 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
+            className="grid size-7 shrink-0 place-items-center rounded text-rail-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-rail-hover hover:text-rail-ink focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-92 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
           >
             {signingOut ? (
               <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />

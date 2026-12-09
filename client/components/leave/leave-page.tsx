@@ -90,7 +90,7 @@ function LoadError({ label, onRetry }: { label: string; onRetry: () => void }) {
         Nothing has changed. Check the connection and try again.
       </p>
       <Button
-        className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+        className="mt-3 h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
         onClick={onRetry}
       >
         <RiRefreshLine className="size-4" aria-hidden />
@@ -382,7 +382,7 @@ export function LeavePage() {
             <Button
               type="button"
               onClick={() => openRequest(r)}
-              className="h-auto gap-1.5 rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark transition-[background-color,transform] hover:bg-ink-strong active:translate-y-px motion-reduce:transition-none"
+              className="h-auto gap-1.5 rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark transition-[background-color,transform] hover:bg-action-hover active:translate-y-px motion-reduce:transition-none"
             >
               {actionable ? (
                 <RiCheckboxCircleLine className="size-3.5 text-on-dark" aria-hidden />

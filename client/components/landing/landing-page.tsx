@@ -62,7 +62,7 @@ export function LandingPage() {
             </Link>
             <Link
               href="/employee"
-              className="rounded bg-ink px-4 py-2.25 text-body-sm font-bold text-on-dark hover:bg-ink-body"
+              className="rounded bg-action px-4 py-2.25 text-body-sm font-bold text-on-dark hover:bg-action-hover"
             >
               Get a demo
             </Link>
@@ -82,7 +82,7 @@ export function LandingPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="rounded bg-ink px-6.5 py-3.5 text-body font-bold text-on-dark hover:bg-ink-body"
+              className="rounded bg-action px-6.5 py-3.5 text-body font-bold text-on-dark hover:bg-action-hover"
             >
               Start free pilot
             </Link>
@@ -252,7 +252,7 @@ export function LandingPage() {
         <div className="mt-7.5 flex justify-center gap-3">
           <Link
             href="/login"
-            className="rounded bg-ink px-7 py-3.5 text-body font-bold text-on-dark hover:bg-ink-body"
+            className="rounded bg-action px-7 py-3.5 text-body font-bold text-on-dark hover:bg-action-hover"
           >
             Start free pilot
           </Link>

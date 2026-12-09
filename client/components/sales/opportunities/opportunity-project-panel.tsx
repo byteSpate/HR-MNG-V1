@@ -49,7 +49,7 @@ export function OpportunityProjectPanel({ deal, canStart }: { deal: OpportunityS
           <p className={`text-caption ${TONE.muted}`}>
             Start a Project if this Opportunity needs delivery work, such as install or setup. A sale with no delivery work does not need one.
           </p>
-          <Button type="button" disabled={start.isPending} onClick={() => start.mutate()} className="h-8 bg-ink text-caption font-bold text-on-dark hover:bg-ink-strong">
+          <Button type="button" disabled={start.isPending} onClick={() => start.mutate()} className="h-8 bg-action text-caption font-bold text-on-dark hover:bg-action-hover">
             {start.isPending ? "Starting…" : "Start project"}
           </Button>
         </div>

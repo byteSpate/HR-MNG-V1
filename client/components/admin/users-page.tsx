@@ -97,7 +97,7 @@ function RowAction({
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         "active:scale-97 disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none",
         tone === "destructive"
-          ? "border-danger-line text-danger hover:border-warning-line hover:bg-danger-tint"
+          ? "border-danger-line text-danger hover:border-danger hover:bg-danger-tint"
           : "border-line text-ink-soft hover:border-line-strong hover:bg-surface-subtle"
       )}
     >
@@ -348,7 +348,7 @@ export function UsersPage() {
           </div>
         </div>
         <Button
-          className="h-auto rounded-md bg-ink px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform duration-150 ease-out-quint hover:bg-ink-strong active:scale-97 motion-reduce:transition-none"
+          className="h-auto rounded-md bg-action px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform duration-150 ease-out-quint hover:bg-action-hover active:scale-97 motion-reduce:transition-none"
           onClick={() => {
             setError(null)
             setCreateOpen(true)
@@ -528,7 +528,7 @@ export function UsersPage() {
             </Button>
             <Button
               disabled={!email.trim() || createMutation.isPending}
-              className="bg-ink text-on-dark hover:bg-ink-strong"
+              className="bg-action text-on-dark hover:bg-action-hover"
               onClick={() => createMutation.mutate()}
             >
               {createMutation.isPending ? "Creating…" : "Create account"}
@@ -627,7 +627,7 @@ export function UsersPage() {
             </Button>
             <Button
               disabled={roleMutation.isPending}
-              className="bg-ink text-on-dark hover:bg-ink-strong"
+              className="bg-action text-on-dark hover:bg-action-hover"
               onClick={() =>
                 roleTarget && roleMutation.mutate({ id: roleTarget.id, role: roleTarget.role })
               }

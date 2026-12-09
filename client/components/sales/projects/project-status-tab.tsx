@@ -180,7 +180,7 @@ export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary
                 type="button"
                 disabled={(!!needsReason && !reason.trim()) || saveStatus.isPending}
                 onClick={submitStatus}
-                className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
               >
                 {saveStatus.isPending ? "Saving…" : "Save status"}
               </Button>

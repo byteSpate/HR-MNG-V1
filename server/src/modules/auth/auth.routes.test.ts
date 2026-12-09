@@ -22,6 +22,8 @@ const publicUser = {
   isActive: true,
   mustChangePassword: false,
   salesRole: null,
+      theme: "LEGACY" as const,
+      themeIntroSeen: false,
 }
 
 describe("POST /api/auth/login (administrative)", () => {

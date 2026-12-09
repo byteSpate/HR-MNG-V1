@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { logout as apiLogout } from "@/lib/api/auth"
 import type { PublicUser } from "@/lib/api/types"
 import { onSessionRenewed, renewSession } from "@/lib/auth/token-refresh"
+import { applyTheme } from "@/lib/design/apply-theme"
 
 type SessionStatus = "loading" | "authenticated" | "unauthenticated"
 
@@ -55,6 +56,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       stop()
     }
   }, [])
+
+  // The account's theme wins over this device's copy. Signing out keeps the last
+  // theme on screen; the next person's own theme applies when they sign in.
+  useEffect(() => {
+    if (user) applyTheme(user.theme)
+  }, [user])
 
   const setSession = useCallback((token: string, sessionUser: PublicUser) => {
     setAccessToken(token)

@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* For the few places the Light menu theme needs a different piece, not only a
+   different colour: the logo on the side menu. */
+@custom-variant theme-light (&:where([data-theme="light-menu"] *));
 
 :root {
     /* shadcn/ui reads these names. Each one points at a named color in @theme below,
@@ -13,7 +16,7 @@
     --card-foreground: var(--color-ink-strong);
     --popover: var(--color-surface);
     --popover-foreground: var(--color-ink-strong);
-    --primary: var(--color-ink);
+    --primary: var(--color-action);
     --primary-foreground: var(--color-on-dark);
     --secondary: var(--color-surface-sunken);
     --secondary-foreground: var(--color-ink);
@@ -24,21 +27,21 @@
     --destructive: var(--color-danger);
     --border: var(--color-line);
     --input: var(--color-line);
-    --ring: var(--color-ink-subtle);
+    --ring: var(--color-action);
     --chart-1: var(--color-ink);
     --chart-2: var(--color-ink-mid);
     --chart-3: var(--color-ink-subtle);
     --chart-4: var(--color-ink-faint);
     --chart-5: var(--color-line-strong);
     --radius: 0.45rem;
-    --sidebar: var(--color-ink);
-    --sidebar-foreground: var(--color-on-dark);
-    --sidebar-primary: var(--color-on-dark);
-    --sidebar-primary-foreground: var(--color-ink);
-    --sidebar-accent: color-mix(in srgb, var(--color-on-dark) 10%, transparent);
-    --sidebar-accent-foreground: var(--color-on-dark);
-    --sidebar-border: color-mix(in srgb, var(--color-on-dark) 12%, transparent);
-    --sidebar-ring: color-mix(in srgb, var(--color-on-dark) 60%, transparent);
+    --sidebar: var(--color-rail-deep);
+    --sidebar-foreground: var(--color-rail-ink);
+    --sidebar-primary: var(--color-rail-active);
+    --sidebar-primary-foreground: var(--color-rail-active-ink);
+    --sidebar-accent: color-mix(in srgb, var(--color-rail-ink) 10%, transparent);
+    --sidebar-accent-foreground: var(--color-rail-ink);
+    --sidebar-border: var(--color-rail-edge);
+    --sidebar-ring: color-mix(in srgb, var(--color-rail-ink) 60%, transparent);
 }
 
 /* Dark mode is not built yet. When it is, it will set the named colors in @theme
@@ -48,17 +51,17 @@
    values for code that needs them in JS). `static` writes every name out as a CSS
    variable, so `var(--color-ink)` works anywhere, even if no class uses it. */
 @theme static {
-    --color-ink: #17191c;
-    --color-ink-strong: #0e1012;
-    --color-ink-body: #1c2733;
-    --color-ink-soft: #3d4756;
-    --color-ink-muted: #5f6b7c;
-    --color-line: #e4e9ef;
-    --color-line-strong: #cfd6e0;
+    --color-ink: #131a16;
+    --color-ink-strong: #0b110d;
+    --color-ink-body: #1a241e;
+    --color-ink-soft: #364239;
+    --color-ink-muted: #56655b;
+    --color-line: #e0e7e2;
+    --color-line-strong: #c8d3cb;
     --color-surface: #ffffff;
-    --color-surface-subtle: #f7f9fb;
-    --color-surface-sunken: #eef1f5;
-    --color-surface-hover: #f1f4f8;
+    --color-surface-subtle: #f6f8f6;
+    --color-surface-sunken: #e9efeb;
+    --color-surface-hover: #f0f4f1;
     --color-info: #2d6cb5;
     --color-info-ink: #1f4e79;
     --color-info-tint: #eaf2fb;
@@ -71,21 +74,51 @@
     --color-danger: #b03a3a;
     --color-danger-tint: #fdf6f6;
     --color-danger-line: #f0d9d9;
+    --color-success-hover: #1a6833;
+    --color-warning-hover: #75500a;
+    --color-danger-hover: #963131;
     --color-brand-red: #fe0101;
     --color-brand-green: #028805;
-    --color-ink-mid: #33373d;
-    --color-ink-subtle: #8a94a2;
-    --color-ink-faint: #c9d0d9;
+    --color-ink-mid: #2c3a31;
+    --color-ink-subtle: #85938a;
+    --color-ink-faint: #c5d0c8;
     --color-on-dark: #ffffff;
     --color-scrim: #000000;
-    --color-shadow: #1c2733;
+    --color-shadow: #12251a;
     --color-success-soft: #e3f3e8;
     --color-success-bright: #2fa75c;
     --color-warning-soft: #fbf0d9;
     --color-danger-soft: #fbe4e4;
-    --color-neutral-soft: #eceef1;
+    --color-neutral-soft: #e9ede9;
     --color-progress: #3730a3;
     --color-progress-soft: #e0e7ff;
+    /* Theme colours. The values here are Deep green, the default theme. */
+    --color-action: #0b6b2e;
+    --color-action-hover: #085523;
+    --color-action-soft: #e4f0e7;
+    --color-action-ink: #0b6b2e;
+    --color-rail: #12251a;
+    --color-rail-deep: #0d1a12;
+    --color-rail-ink: #ffffff;
+    --color-rail-muted: #aab1ad;
+    --color-rail-active: #1d7c3f;
+    --color-rail-active-ink: #ffffff;
+    --color-rail-edge: #0d1a12;
+    --color-band: #12251a;
+    --color-band-mid: #1f3d2b;
+    --color-band-ink: #ffffff;
+    --color-band-muted: #c1c6c3;
+    --color-band-button: #1d7c3f;
+    --color-band-button-ink: #ffffff;
+    --color-rail-hover: #2a3b31;
+    --color-rail-active-hover: #196936;
+    --color-band-button-hover: #196936;
+    /* Click effect on the Sales Hub button: confetti and ripple. Theme colours only, never red. */
+    --color-confetti-1: #0b6b2e;
+    --color-confetti-2: #1d7c3f;
+    --color-confetti-3: #2fa75c;
+    --color-confetti-4: #8fd1a4;
+    --color-confetti-5: #085523;
     --text-caption: 12px;
     --text-caption--line-height: 1.6;
     --text-body-sm: 13px;
@@ -106,6 +139,67 @@
     --text-hero-sm: 40px;
     --text-hero: 60px;
     --text-giant: 80px;
+}
+
+/* ── Themes ─────────────────────────────────────────────────────────────
+   Deep green is the default and lives in @theme above. A person picks a theme from
+   their account menu; it is saved on their account and set as data-theme on <html>.
+   Each block below changes only the colours that differ from Deep green.
+   tokens.ts holds the same values, and tokens.test.ts checks they match. */
+/* Legacy: the black and white look the app had before the green themes. */
+:root[data-theme="legacy"] {
+    --color-ink: #17191c;
+    --color-ink-strong: #0e1012;
+    --color-ink-body: #1c2733;
+    --color-ink-soft: #3d4756;
+    --color-ink-muted: #5f6b7c;
+    --color-line: #e4e9ef;
+    --color-line-strong: #cfd6e0;
+    --color-surface-subtle: #f7f9fb;
+    --color-surface-sunken: #eef1f5;
+    --color-surface-hover: #f1f4f8;
+    --color-ink-mid: #33373d;
+    --color-ink-subtle: #8a94a2;
+    --color-ink-faint: #c9d0d9;
+    --color-shadow: #1c2733;
+    --color-neutral-soft: #eceef1;
+    --color-action: #17191c;
+    --color-action-hover: #0e1012;
+    --color-action-soft: #eef1f5;
+    --color-action-ink: #17191c;
+    --color-rail: #17191c;
+    --color-rail-deep: #0e1012;
+    --color-rail-active: #3a3c3e;
+    --color-rail-edge: #0e1012;
+    --color-band: #17191c;
+    --color-band-mid: #33373d;
+    --color-band-button: #ffffff;
+    --color-band-button-ink: #17191c;
+    --color-rail-muted: #abacad;
+    --color-band-muted: #c3c3c4;
+    --color-rail-hover: #2e3033;
+    --color-rail-active-hover: #4a4c4e;
+    --color-band-button-hover: #eef1f5;
+    --color-confetti-1: #17191c;
+    --color-confetti-2: #3a3c3e;
+    --color-confetti-3: #5f6b7c;
+    --color-confetti-4: #8a94a2;
+    --color-confetti-5: #0e1012;
+}
+/* Light menu: Deep green's greys and green, a white menu, and a solid green band. */
+:root[data-theme="light-menu"] {
+    --color-rail: #ffffff;
+    --color-rail-deep: #ffffff;
+    --color-rail-ink: #1a241e;
+    --color-rail-muted: #4a574e;
+    --color-rail-edge: #e0e7e2;
+    --color-band: #0b6b2e;
+    --color-band-mid: #085523;
+    --color-band-muted: #d6eadc;
+    --color-band-button: #ffffff;
+    --color-band-button-ink: #0b6b2e;
+    --color-rail-hover: #e9efeb;
+    --color-band-button-hover: #e9efeb;
 }
 
 @theme inline {
@@ -236,32 +330,6 @@
   animation: fade-in 200ms var(--ease-out-quint) both;
 }
 
-/* ── Click burst ──────────────────────────────────────────────────────────
-   A one-shot particle thrown outward from a click — the Sales Hub door and
-   its way-back button. `--tx`/`--ty` are per-particle, set inline by the
-   caller (a handful of points around a circle, not a random scatter — a
-   random spread reads as noise, a ring reads as a burst).
-
-   Keyframes, not a transition, for the same reason as the entrance motion
-   above: this fires once, per click, and is never interrupted or
-   retargeted. 0.35, not 0, at the far end — same "nothing appears from
-   nothing" logic as `rise-in`, applied to a particle disappearing instead
-   of arriving. */
-@keyframes pop-particle {
-  from {
-    opacity: 1;
-    transform: translate(0, 0) scale(1) rotate(0deg);
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--tx), var(--ty)) scale(0.35) rotate(70deg);
-  }
-}
-
-.pop-particle {
-  animation: pop-particle 520ms var(--ease-out-quint) both;
-}
-
 /* Reduced motion means fewer and gentler animations, not zero. The fade
    stays — it still explains that content arrived — and the movement, which
    is the part that causes motion sickness, is what goes. The delay override
@@ -275,15 +343,8 @@
   .fade-in {
     animation-delay: 0ms !important;
   }
-
-  /* Pure decorative motion with nothing to explain — unlike rise-in/fade-in,
-     which still mark that content arrived, a burst carries no information,
-     so it is suppressed entirely rather than reduced to a fade. */
-  .pop-particle {
-    animation: none;
-    opacity: 0;
-  }
 }
+
 /* Phones zoom in on a field under 16px. This is outside every layer on purpose, so it beats
    a size picked on one page. From tablet width up, pages keep their own denser sizes. */
 @media (max-width: 767px) {

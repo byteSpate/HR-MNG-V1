@@ -56,7 +56,7 @@ function QuestionField({
                   className={cn(
                     "h-8 rounded-md border px-3 text-caption font-semibold transition-colors motion-reduce:transition-none",
                     selected
-                      ? "border-ink bg-ink text-on-dark"
+                      ? "border-action bg-action text-on-dark"
                       : "border-line bg-surface hover:border-line-strong",
                   )}
                 >

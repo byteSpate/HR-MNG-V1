@@ -422,7 +422,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
               type="button"
               disabled={saveLine.isPending || !product.trim()}
               onClick={() => saveLine.mutate()}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               {saveLine.isPending ? "Saving…" : editing ? (modules ? "Save module" : "Save product") : (modules ? "Add module" : "Add product")}
             </Button>

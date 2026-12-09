@@ -33,7 +33,7 @@ export function FilterChip({
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         "active:scale-97 motion-reduce:transition-none",
         active
-          ? "border-ink bg-ink text-on-dark"
+          ? "border-action bg-action text-on-dark"
           : "border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-surface-subtle"
       )}
     >

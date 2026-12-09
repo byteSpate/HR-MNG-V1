@@ -1,5 +1,5 @@
 // Static presentation data for the marketing Landing Page, transcribed from
-// the approved design (PeopleCore HR & Payroll — Landing Page). This page is
+// the approved design (byteSpate HR & Payroll landing page). This page is
 // intentionally not wired to any route yet — the component is kept in the
 // codebase for when it's ready to ship.
 

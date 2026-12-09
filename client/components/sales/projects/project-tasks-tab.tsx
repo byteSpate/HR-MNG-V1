@@ -211,7 +211,7 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
               type="button"
               disabled={add.isPending || title.trim().length < 2 || !dueOn}
               onClick={() => add.mutate()}
-              className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               {add.isPending ? "Saving…" : "Add task"}
             </Button>
@@ -266,7 +266,7 @@ function CancelTaskDialog({
             type="button"
             disabled={pending || reason.trim().length < 2}
             onClick={() => onConfirm(reason.trim())}
-            className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             {pending ? "Cancelling…" : "Cancel the task"}
           </Button>

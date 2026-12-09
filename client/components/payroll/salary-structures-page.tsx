@@ -37,6 +37,7 @@ import {
 import { PanelAlert } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
 import { cn } from "@/lib/utils"
+import { FILL } from "@/lib/design/fills"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -306,7 +307,7 @@ function StructureCard({
           </div>
           <div className="mt-2.5 flex gap-2">
             <Button
-              className="h-auto rounded-md bg-danger px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-danger"
+              className={`h-auto rounded-md px-3.5 py-2 text-caption font-bold ${FILL.danger}`}
               disabled={deleting}
               onClick={onConfirmDelete}
             >
@@ -508,7 +509,7 @@ export function SalaryStructuresPage() {
           </div>
           {canWrite && !draft ? (
             <Button
-              className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
               onClick={() => setDraft({ ...BLANK_DRAFT, components: [{ ...BLANK_COMPONENT }] })}
             >
               <RiAddLine className="size-4" aria-hidden />
@@ -798,7 +799,7 @@ export function SalaryStructuresPage() {
               Nothing has changed. Check the connection and try again.
             </p>
             <Button
-              className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="mt-3 h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
               onClick={() => structuresQuery.refetch()}
             >
               <RiRefreshLine className="size-4" aria-hidden />
@@ -819,7 +820,7 @@ export function SalaryStructuresPage() {
             </p>
             {canWrite && !draft ? (
               <Button
-                className="mt-3 h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                className="mt-3 h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
                 onClick={() =>
                   setDraft({ ...BLANK_DRAFT, components: [{ ...BLANK_COMPONENT }] })
                 }

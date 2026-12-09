@@ -156,7 +156,7 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
                 type="button"
                 disabled={!changed || save.isPending}
                 onClick={() => save.mutate()}
-                className="h-8 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
               >
                 {save.isPending ? "Saving…" : "Save"}
               </Button>

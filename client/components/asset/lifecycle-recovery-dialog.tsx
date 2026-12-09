@@ -126,7 +126,7 @@ export function LifecycleRecoveryDialog({
                     : { note: note.trim() }
                 )
               }
-              className="bg-ink text-on-dark hover:bg-ink-strong"
+              className="bg-action text-on-dark hover:bg-action-hover"
             >
               {pending ? "Saving…" : isLost ? "Mark lost" : "Retire asset"}
             </Button>

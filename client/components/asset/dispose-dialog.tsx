@@ -99,7 +99,7 @@ export function DisposeDialog({
                   note: note.trim() ? note.trim() : undefined,
                 })
               }
-              className="bg-ink text-on-dark hover:bg-ink-strong"
+              className="bg-action text-on-dark hover:bg-action-hover"
             >
               {pending ? "Disposing…" : "Dispose asset"}
             </Button>

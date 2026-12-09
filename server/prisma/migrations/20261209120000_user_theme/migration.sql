@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "Theme" AS ENUM ('DEEP_GREEN', 'LOGO_GREEN', 'LIGHT_MENU');
+
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN     "theme" "Theme" NOT NULL DEFAULT 'DEEP_GREEN';

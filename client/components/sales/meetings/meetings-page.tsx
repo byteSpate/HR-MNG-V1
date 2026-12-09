@@ -57,7 +57,7 @@ function groupByDay(items: SalesMeetingSummary[]) {
   ].filter((group) => group.items.length > 0)
 }
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const TOGGLE_OFF =
   "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
@@ -154,7 +154,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
           <p className={`text-caption ${TONE.muted}`}>Nothing has changed. Check the connection and try again.</p>
           <Button
             onClick={() => query.refetch()}
-            className="h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiRefreshLine className="size-4" aria-hidden />
             Retry

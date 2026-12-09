@@ -96,7 +96,7 @@ function CardBody({ stat }: { stat: Stat }) {
             <div
               key={i}
               className="w-1.5 rounded-sm"
-              style={{ height: `${h}%`, background: i === stat.hotBar ? "var(--color-ink-mid)" : "var(--color-ink-faint)" }}
+              style={{ height: `${h}%`, background: i === stat.hotBar ? "var(--color-action)" : "var(--color-ink-faint)" }}
             />
           ))}
         </div>

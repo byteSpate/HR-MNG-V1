@@ -70,7 +70,7 @@ function RequestForm({
           <Button
             type="submit"
             disabled={mutation.isPending || value.trim() === ""}
-            className="bg-ink text-on-dark hover:bg-ink-strong"
+            className="bg-action text-on-dark hover:bg-action-hover"
           >
             {mutation.isPending ? "Submitting…" : "Submit request"}
           </Button>

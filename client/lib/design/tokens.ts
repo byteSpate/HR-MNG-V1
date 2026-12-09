@@ -25,17 +25,17 @@ export type TypeName = keyof typeof TYPE_SCALE
 
 /** Named colors. Hex is lower case so the test can match it in the CSS. */
 export const PALETTE = {
-  "ink": "#17191c",
-  "ink-strong": "#0e1012",
-  "ink-body": "#1c2733",
-  "ink-soft": "#3d4756",
-  "ink-muted": "#5f6b7c",
-  "line": "#e4e9ef",
-  "line-strong": "#cfd6e0",
+  "ink": "#131a16",
+  "ink-strong": "#0b110d",
+  "ink-body": "#1a241e",
+  "ink-soft": "#364239",
+  "ink-muted": "#56655b",
+  "line": "#e0e7e2",
+  "line-strong": "#c8d3cb",
   "surface": "#ffffff",
-  "surface-subtle": "#f7f9fb",
-  "surface-sunken": "#eef1f5",
-  "surface-hover": "#f1f4f8",
+  "surface-subtle": "#f6f8f6",
+  "surface-sunken": "#e9efeb",
+  "surface-hover": "#f0f4f1",
   "info": "#2d6cb5",
   "info-ink": "#1f4e79",
   "info-tint": "#eaf2fb",
@@ -48,39 +48,146 @@ export const PALETTE = {
   "danger": "#b03a3a",
   "danger-tint": "#fdf6f6",
   "danger-line": "#f0d9d9",
+  "success-hover": "#1a6833",
+  "warning-hover": "#75500a",
+  "danger-hover": "#963131",
   /** The two colors of the logo. The sign-in page glows use them. */
   "brand-red": "#fe0101",
   "brand-green": "#028805",
   /** Icons, chart bars that are "now", the middle of the dark band. */
-  "ink-mid": "#33373d",
+  "ink-mid": "#2c3a31",
   /** Swatches and dots only. Not for text: 3.1:1 on white. */
-  "ink-subtle": "#8a94a2",
+  "ink-subtle": "#85938a",
   /** Chart bars and empty steps. Never text. */
-  "ink-faint": "#c9d0d9",
+  "ink-faint": "#c5d0c8",
   /** Text and lines on the dark side menu and dark band. Use with /opacity for softer. */
   "on-dark": "#ffffff",
   /** Dimming behind a dialog. Always with /opacity. */
   "scrim": "#000000",
   /** The hue of every shadow. Always with a low alpha. */
-  "shadow": "#1c2733",
+  "shadow": "#12251a",
   /** Status tag fills: stronger than the -tint panel backgrounds. */
   "success-soft": "#e3f3e8",
   /** The live "checked in" dot on the dark clock card. */
   "success-bright": "#2fa75c",
   "warning-soft": "#fbf0d9",
   "danger-soft": "#fbe4e4",
-  "neutral-soft": "#eceef1",
+  "neutral-soft": "#e9ede9",
   /** A step that is moving but waits on someone outside (ordered, awaiting collection). */
   "progress": "#3730a3",
   "progress-soft": "#e0e7ff",
+  /** Theme colours. These values are Deep green, the default theme. See THEMES. */
+  "action": "#0b6b2e",
+  "action-hover": "#085523",
+  "action-soft": "#e4f0e7",
+  "action-ink": "#0b6b2e",
+  "rail": "#12251a",
+  "rail-deep": "#0d1a12",
+  "rail-ink": "#ffffff",
+  "rail-muted": "#aab1ad",
+  "rail-active": "#1d7c3f",
+  "rail-active-ink": "#ffffff",
+  "rail-edge": "#0d1a12",
+  "band": "#12251a",
+  "band-mid": "#1f3d2b",
+  "band-ink": "#ffffff",
+  "band-muted": "#c1c6c3",
+  "band-button": "#1d7c3f",
+  "band-button-ink": "#ffffff",
+  "rail-hover": "#2a3b31",
+  "rail-active-hover": "#196936",
+  "band-button-hover": "#196936",
+  "confetti-1": "#0b6b2e",
+  "confetti-2": "#1d7c3f",
+  "confetti-3": "#2fa75c",
+  "confetti-4": "#8fd1a4",
+  "confetti-5": "#085523",
 } as const
 
 export type ColorName = keyof typeof PALETTE
 
 /**
+ * The three colour themes. A person picks one from their account menu and it is saved
+ * on their account. `id` is the server's value; `attr` is set as data-theme on <html>.
+ * Legacy (the original look) is the default, so nobody sees the app change until they
+ * choose to. Deep green's colours are PALETTE itself; the others override some of them.
+ */
+export const THEMES = [
+  { id: "DEEP_GREEN", attr: "deep-green", label: "Deep green" },
+  { id: "LEGACY", attr: "legacy", label: "Legacy" },
+  { id: "LIGHT_MENU", attr: "light-menu", label: "Light menu" },
+] as const
+
+export type ThemeId = (typeof THEMES)[number]["id"]
+export type ThemeAttr = (typeof THEMES)[number]["attr"]
+export const DEFAULT_THEME: ThemeId = "LEGACY"
+
+/** Only the colours each theme changes. globals.css has the same values. */
+export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<Record<ColorName, string>>> = {
+  "legacy": {
+    "ink": "#17191c",
+    "ink-strong": "#0e1012",
+    "ink-body": "#1c2733",
+    "ink-soft": "#3d4756",
+    "ink-muted": "#5f6b7c",
+    "line": "#e4e9ef",
+    "line-strong": "#cfd6e0",
+    "surface-subtle": "#f7f9fb",
+    "surface-sunken": "#eef1f5",
+    "surface-hover": "#f1f4f8",
+    "ink-mid": "#33373d",
+    "ink-subtle": "#8a94a2",
+    "ink-faint": "#c9d0d9",
+    "shadow": "#1c2733",
+    "neutral-soft": "#eceef1",
+    "action": "#17191c",
+    "action-hover": "#0e1012",
+    "action-soft": "#eef1f5",
+    "action-ink": "#17191c",
+    "rail": "#17191c",
+    "rail-deep": "#0e1012",
+    "rail-active": "#3a3c3e",
+    "rail-edge": "#0e1012",
+    "band": "#17191c",
+    "band-mid": "#33373d",
+    "band-button": "#ffffff",
+    "band-button-ink": "#17191c",
+    "rail-muted": "#abacad",
+    "band-muted": "#c3c3c4",
+    "rail-hover": "#2e3033",
+    "rail-active-hover": "#4a4c4e",
+    "band-button-hover": "#eef1f5",
+    "confetti-1": "#17191c",
+    "confetti-2": "#3a3c3e",
+    "confetti-3": "#5f6b7c",
+    "confetti-4": "#8a94a2",
+    "confetti-5": "#0e1012",
+  },
+  "light-menu": {
+    "rail": "#ffffff",
+    "rail-deep": "#ffffff",
+    "rail-ink": "#1a241e",
+    "rail-muted": "#4a574e",
+    "rail-edge": "#e0e7e2",
+    "band": "#0b6b2e",
+    "band-mid": "#085523",
+    "band-muted": "#d6eadc",
+    "band-button": "#ffffff",
+    "band-button-ink": "#0b6b2e",
+    "rail-hover": "#e9efeb",
+    "band-button-hover": "#e9efeb",
+  },
+}
+
+/** The full palette of one theme. */
+export function themePalette(attr: ThemeAttr): Record<ColorName, string> {
+  return attr === "deep-green" ? { ...PALETTE } : { ...PALETTE, ...THEME_OVERRIDES[attr] }
+}
+
+/**
  * Colors that are content or decoration, not the interface palette. They stay fixed
  * when the palette changes, on purpose: an avatar keeps its tint, a highlight in saved
- * minutes prints the same, the Sales Hub ring stays a rainbow. Kept here so that every
+ * minutes prints the same. Kept here so that every
  * color in the client lives in lib/design.
  */
 export const DECOR = {
@@ -93,12 +200,6 @@ export const DECOR = {
     { bg: "#e5f0f1", fg: "#2f5b60" },
     { bg: "#f6e9ec", fg: "#7a3b4c" },
   ],
-  /** Sales Hub button: ring (closes on its first hue) and click burst. */
-  rainbowRing: ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1", "#d946ef", "#f43f5e"],
-  rainbowBurst: ["#f43f5e", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#6366f1"],
-  /** The way back from the Sales Hub: the same hues, dark. */
-  darkRainbowRing: ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81", "#7f1d1d"],
-  darkRainbowBurst: ["#7f1d1d", "#7c2d12", "#713f12", "#14532d", "#164e63", "#312e81"],
   /** Minutes highlight colors. The server's RICH_HIGHLIGHTS: the PDF prints exactly these. */
   highlights: { yellow: "#FEF08A", green: "#BBF7D0", blue: "#BFDBFE", pink: "#FBCFE8" },
   /** The landing page (not in use yet). */
@@ -136,6 +237,25 @@ export const TEXT_ON_SURFACE_PAIRS: ReadonlyArray<readonly [ColorName, ColorName
   ["ink", "neutral-soft"],
   ["progress", "progress-soft"],
   ["info-ink", "info-tint"],
+  ["on-dark", "action"],
+  ["on-dark", "action-hover"],
+  ["action-ink", "surface"],
+  ["action-ink", "surface-hover"],
+  ["action-ink", "action-soft"],
+  ["rail-ink", "rail"],
+  ["rail-ink", "rail-deep"],
+  ["rail-muted", "rail-deep"],
+  ["rail-active-ink", "rail-active"],
+  ["band-ink", "band"],
+  ["band-ink", "band-mid"],
+  ["band-muted", "band-mid"],
+  ["band-button-ink", "band-button"],
+  ["band-button-ink", "band-button-hover"],
+  ["on-dark", "success-hover"],
+  ["on-dark", "warning-hover"],
+  ["on-dark", "danger-hover"],
+  ["rail-ink", "rail-hover"],
+  ["rail-active-ink", "rail-active-hover"],
 ]
 
 function channel(v: number): number {

@@ -41,7 +41,7 @@ const ANY = "any"
 /** The server's window for "waiting", said in the copy. */
 const WAITING_DAYS = 7
 
-const TOGGLE_ON = "h-9 rounded-md bg-ink px-3 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const TOGGLE_ON = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const TOGGLE_OFF =
   "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
@@ -231,7 +231,7 @@ function WaitingForMinutes({
           </span>
           <Button
             onClick={onRetry}
-            className="h-auto rounded-md bg-ink px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+            className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiRefreshLine className="size-3.5" aria-hidden />
             Retry
@@ -269,7 +269,7 @@ function WaitingForMinutes({
                 <Button
                   onClick={() => onWrite(meeting)}
                   disabled={pendingId !== undefined}
-                  className="h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+                  className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
                 >
                   {pendingId === meeting.id ? "Opening…" : "Write the minutes"}
                 </Button>

@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { cx } from "@/components/ds/classes"
 
-const PRIMARY = "h-auto rounded-md bg-ink px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-ink-strong"
+const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
 const QUIET = "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 const OPTION =
   "flex w-full flex-wrap items-baseline gap-2 rounded-md border px-2.5 py-2 text-left text-caption transition-colors " +

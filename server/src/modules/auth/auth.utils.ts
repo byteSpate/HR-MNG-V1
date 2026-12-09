@@ -64,6 +64,8 @@ export function toPublicUser(
     isActive: boolean
     mustChangePassword: boolean
     salesRole?: PublicUser["salesRole"] | null
+    theme?: PublicUser["theme"]
+    themeIntroSeenAt?: Date | null
   },
   employeeCode?: string
 ): PublicUser {
@@ -75,5 +77,7 @@ export function toPublicUser(
     mustChangePassword: user.mustChangePassword,
     employeeCode,
     salesRole: user.salesRole ?? null,
+    theme: user.theme ?? "LEGACY",
+    themeIntroSeen: !!user.themeIntroSeenAt,
   }
 }

@@ -5,10 +5,15 @@ import { RiArrowDownSLine, RiLoader4Line, RiLogoutBoxRLine, RiMenuLine, RiUser3L
 
 import { Button } from "@/components/ui/button"
 import { useSidebar } from "@/components/ui/sidebar"
+
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -20,6 +25,9 @@ import { BackToDashboardButton } from "@/components/sales/shared/back-to-dashboa
 import { SalesHubButton } from "@/components/sales/shared/sales-hub-button"
 import { useIdentity } from "@/lib/auth/use-identity"
 import { useSignOut } from "@/lib/auth/use-sign-out"
+import type { ThemeName } from "@/lib/api/types"
+import { THEMES } from "@/lib/design/tokens"
+import { ThemeIntroDialog, ThemeSwatch, useChooseTheme } from "@/components/dashboard/theme-picker"
 
 /**
  * Deliberately not `SidebarTrigger`: that primitive hard-codes a panel-toggle
@@ -41,6 +49,30 @@ function MenuButton() {
     >
       <RiMenuLine className="size-4" />
     </Button>
+  )
+}
+
+/** The theme list in the account menu. It saves the same way as the first-time window. */
+function ThemeChoice() {
+  const { current, choose } = useChooseTheme()
+
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel className="px-2 pt-1.5 text-caption font-bold text-ink-muted">Theme</DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={current} onValueChange={(value) => void choose(value as ThemeName)}>
+        {THEMES.map((theme) => (
+          <DropdownMenuRadioItem
+            key={theme.id}
+            value={theme.id}
+            closeOnClick={false}
+            className="gap-2.5 px-2 py-1.5 text-body-sm font-medium"
+          >
+            <ThemeSwatch attr={theme.attr} />
+            {theme.label}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuGroup>
   )
 }
 
@@ -115,6 +147,10 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
           My profile
         </DropdownMenuItem>
 
+        <DropdownMenuSeparator />
+        <ThemeChoice />
+        <DropdownMenuSeparator />
+
         <DropdownMenuItem
           variant="destructive"
           disabled={signingOut}
@@ -138,6 +174,8 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
 
 export function Header({ profileHref }: { profileHref: string }) {
   return (
+    <>
+    <ThemeIntroDialog />
     <header className="flex h-15 items-center gap-4 border-b border-line bg-surface px-4 sm:px-7">
       <MenuButton />
       {/* Do not change the outer gap — the grouping div below is what keeps
@@ -156,5 +194,6 @@ export function Header({ profileHref }: { profileHref: string }) {
         <AccountMenu profileHref={profileHref} />
       </div>
     </header>
+    </>
   )
 }

@@ -152,7 +152,7 @@ export function AccountTimelinePanel({
                 resetForm()
                 setLogOpen(true)
               }}
-              className="h-auto rounded-md bg-ink px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-ink-strong"
+              className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               Log a call
             </Button>
