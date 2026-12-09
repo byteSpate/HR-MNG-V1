@@ -58,13 +58,16 @@ function MenuButton() {
 /** A tiny picture of a theme: its side menu colour with its button colour on top. */
 function ThemeSwatch({ attr }: { attr: ThemeAttr }) {
   const colours = themePalette(attr)
+  // The small square shows the theme's button colour, or its band colour
+  // when the button is the same colour as the menu (Light menu is white on white).
+  const mark = colours["band-button"] === colours.rail ? colours.band : colours["band-button"]
   return (
     <span
       aria-hidden="true"
       className="relative size-5 shrink-0 overflow-hidden rounded border border-line"
       style={{ background: colours.rail }}
     >
-      <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-sm" style={{ background: colours["band-button"] }} />
+      <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-sm" style={{ background: mark }} />
     </span>
   )
 }

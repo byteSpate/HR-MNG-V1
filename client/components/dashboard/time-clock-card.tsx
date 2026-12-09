@@ -76,7 +76,7 @@ export function TimeClockCard({
         </div>
       </div>
 
-      {error ? <div className="text-caption font-semibold text-warning-line theme-light:text-warning">{error}</div> : null}
+      {error ? <div className="text-caption font-semibold text-warning-line">{error}</div> : null}
 
       <Button
         disabled={pending || (!state.canCheckIn && !state.canCheckOut)}
