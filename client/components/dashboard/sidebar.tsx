@@ -1,5 +1,6 @@
 "use client"
 
+import { FILL } from "@/lib/design/fills"
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -46,10 +47,8 @@ const GRADIENT = {
 /** Shared so a parent row and a leaf row are the same control at a glance. */
 function itemClasses(active: boolean) {
   return cn(
-    "h-auto rounded px-3 py-2 text-body-sm transition-colors hover:bg-rail-ink/10 hover:text-rail-ink active:bg-rail-ink/10 active:text-rail-ink",
-    active
-      ? "bg-rail-active font-bold text-rail-active-ink data-active:bg-rail-active data-active:font-bold data-active:text-rail-active-ink"
-      : "font-medium text-rail-muted"
+    "h-auto rounded px-3 py-2 text-body-sm transition-colors",
+    active ? cn(FILL.railActive, "font-bold data-active:font-bold") : cn(FILL.railItem, "font-medium")
   )
 }
 
@@ -174,10 +173,8 @@ function NavParent({
                   isActive={active}
                   onClick={onNavigate}
                   className={cn(
-                    "h-auto rounded px-2.5 py-1.5 text-caption transition-colors hover:bg-rail-ink/10 hover:text-rail-ink active:bg-rail-ink/10 active:text-rail-ink",
-                    active
-                      ? "bg-rail-active font-bold text-rail-active-ink data-active:bg-rail-active data-active:font-bold data-active:text-rail-active-ink"
-                      : "font-medium text-rail-muted"
+                    "h-auto rounded px-2.5 py-1.5 text-caption transition-colors",
+                    active ? cn(FILL.railActive, "font-bold data-active:font-bold") : cn(FILL.railItem, "font-medium")
                   )}
                 >
                   <span className="flex-1">{child.label}</span>
@@ -335,7 +332,7 @@ export function Sidebar({
             <Link
               href={profileHref}
               onClick={() => setOpenMobile(false)}
-              className="flex min-w-0 flex-1 items-center gap-2.5 rounded px-1.5 py-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-rail-ink/10 focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-99 motion-reduce:transition-none"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded px-1.5 py-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-rail-hover focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-99 motion-reduce:transition-none"
             >
               <UserAvatar name={name} avatarUrl={avatarUrl} className="size-8" />
               <div className="min-w-0 flex-1 leading-tight">
@@ -352,7 +349,7 @@ export function Sidebar({
             disabled={signingOut}
             title="Sign out"
             aria-label="Sign out"
-            className="grid size-7 shrink-0 place-items-center rounded text-rail-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-rail-ink/10 hover:text-rail-ink focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-92 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
+            className="grid size-7 shrink-0 place-items-center rounded text-rail-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-rail-hover hover:text-rail-ink focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-92 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
           >
             {signingOut ? (
               <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />

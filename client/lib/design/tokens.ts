@@ -91,6 +91,9 @@ export const PALETTE = {
   "band-muted": "#c1c6c3",
   "band-button": "#1d7c3f",
   "band-button-ink": "#ffffff",
+  "rail-hover": "#2a3b31",
+  "rail-active-hover": "#196936",
+  "band-button-hover": "#196936",
 } as const
 
 export type ColorName = keyof typeof PALETTE
@@ -142,6 +145,9 @@ export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<R
     "band-button-ink": "#17191c",
     "rail-muted": "#abacad",
     "band-muted": "#c3c3c4",
+    "rail-hover": "#2e3033",
+    "rail-active-hover": "#4a4c4e",
+    "band-button-hover": "#eef1f5",
   },
   "light-menu": {
     "rail": "#ffffff",
@@ -154,6 +160,8 @@ export const THEME_OVERRIDES: Record<Exclude<ThemeAttr, "deep-green">, Partial<R
     "band-muted": "#d6eadc",
     "band-button": "#ffffff",
     "band-button-ink": "#0b6b2e",
+    "rail-hover": "#e9efeb",
+    "band-button-hover": "#e9efeb",
   },
 }
 
@@ -234,6 +242,9 @@ export const TEXT_ON_SURFACE_PAIRS: ReadonlyArray<readonly [ColorName, ColorName
   ["band-ink", "band-mid"],
   ["band-muted", "band-mid"],
   ["band-button-ink", "band-button"],
+  ["band-button-ink", "band-button-hover"],
+  ["rail-ink", "rail-hover"],
+  ["rail-active-ink", "rail-active-hover"],
 ]
 
 function channel(v: number): number {

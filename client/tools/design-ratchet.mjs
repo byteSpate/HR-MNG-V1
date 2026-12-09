@@ -16,6 +16,10 @@ export const RULES = {
   paletteClass: /(?<![\w-])(?:[a-z]+:)*(?:text|bg|border|ring|fill|stroke|from|to|via|divide|outline|shadow|placeholder|decoration|caret|accent)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/,
   whiteBlack: /(?<![\w-])(?:[a-z-]+:)*(?:text|bg|border|ring|fill|stroke|from|to|via|divide|outline|shadow|placeholder|decoration|caret|accent)-(?:white|black)(?![\w-])/,
   colorValue: /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|(?<![a-zA-Z])(?:rgba?|hsla?|oklch)\(/,
+  // A themed fill hovers only to its own `-hover` colour (lib/design/fills.ts).
+  // `hover:bg-action`, `hover:bg-rail-ink/10` or `hover:bg-band-button/90` pick a
+  // hover by hand, which is how a green menu item once hovered to grey.
+  fillHover: /(?<![\w-])(?:[a-z-]+:)*hover:bg-(?:action|rail(?:-active|-ink|-deep)?|band-button|band)(?:\/[\w.\[\]]+)?(?![\w-])/,
 };
 
 /** Rules that look at code only, so a comment that names a hex does not count. */

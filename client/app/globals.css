@@ -107,6 +107,9 @@
     --color-band-muted: #c1c6c3;
     --color-band-button: #1d7c3f;
     --color-band-button-ink: #ffffff;
+    --color-rail-hover: #2a3b31;
+    --color-rail-active-hover: #196936;
+    --color-band-button-hover: #196936;
     --text-caption: 12px;
     --text-caption--line-height: 1.6;
     --text-body-sm: 13px;
@@ -165,6 +168,9 @@
     --color-band-button-ink: #17191c;
     --color-rail-muted: #abacad;
     --color-band-muted: #c3c3c4;
+    --color-rail-hover: #2e3033;
+    --color-rail-active-hover: #4a4c4e;
+    --color-band-button-hover: #eef1f5;
 }
 /* Light menu: Deep green's greys and green, a white menu, and a solid green band. */
 :root[data-theme="light-menu"] {
@@ -178,6 +184,8 @@
     --color-band-muted: #d6eadc;
     --color-band-button: #ffffff;
     --color-band-button-ink: #0b6b2e;
+    --color-rail-hover: #e9efeb;
+    --color-band-button-hover: #e9efeb;
 }
 
 @theme inline {

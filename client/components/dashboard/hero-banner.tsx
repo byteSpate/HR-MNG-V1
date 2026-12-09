@@ -1,3 +1,4 @@
+import { FILL } from "@/lib/design/fills"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -59,12 +60,12 @@ export function HeroBanner({
             replacing it. */}
         {ctaHref ? (
           <Link href={ctaHref} className="shrink-0">
-            <Button className="h-auto rounded-md bg-band-button px-4 py-2.5 text-body-sm font-bold text-band-button-ink hover:bg-band-button/90">
+            <Button className={`h-auto rounded-md px-4 py-2.5 text-body-sm font-bold ${FILL.bandButton}`}>
               {cta}
             </Button>
           </Link>
         ) : (
-          <Button className="h-auto shrink-0 rounded-md bg-band-button px-4 py-2.5 text-body-sm font-bold text-band-button-ink hover:bg-band-button/90">
+          <Button className={`h-auto shrink-0 rounded-md px-4 py-2.5 text-body-sm font-bold ${FILL.bandButton}`}>
             {cta}
           </Button>
         )}

@@ -7,5 +7,6 @@
   "rawImg": 0,
   "paletteClass": 0,
   "whiteBlack": 0,
-  "colorValue": 0
+  "colorValue": 0,
+  "fillHover": 0
 }

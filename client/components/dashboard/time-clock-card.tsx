@@ -1,5 +1,6 @@
 "use client"
 
+import { FILL } from "@/lib/design/fills"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -81,16 +82,10 @@ export function TimeClockCard({
       <Button
         disabled={pending || (!state.canCheckIn && !state.canCheckOut)}
         onClick={state.canCheckOut ? onCheckOut : onCheckIn}
-        // `hover:bg-band-button/90` is load-bearing, not decoration. The default
-        // variant ships `hover:bg-primary/80`, and passing `bg-surface` alone
-        // leaves that untouched — so on hover the button turned near-black
-        // behind near-black text and the label vanished. The same trap
-        // `avatar-upload.tsx` documents: a base colour here does not override
-        // a hover colour there.
-        //
-        // The older `hover:brightness-[1.06]` did nothing on a white button,
-        // so a real hover colour is kept here.
-        className="h-auto rounded-md bg-band-button px-3 py-3 text-sm font-bold text-band-button-ink transition-[background-color,transform] duration-150 ease-out hover:bg-band-button/90 active:translate-y-px disabled:opacity-50 motion-reduce:transition-none"
+        // The hover colour must be set here. The Button's default style has its
+        // own hover (`hover:bg-primary/80`), and a base colour alone does not
+        // replace it. FILL.bandButton brings the matching hover with it.
+        className={`h-auto rounded-md px-3 py-3 text-sm font-bold ${FILL.bandButton} transition-[background-color,transform] duration-150 ease-out active:translate-y-px disabled:opacity-50 motion-reduce:transition-none`}
       >
         {pending ? "Saving…" : state.canCheckOut ? "Check out" : "Check in"}
       </Button>
