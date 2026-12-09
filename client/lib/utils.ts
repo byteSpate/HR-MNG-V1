@@ -1,7 +1,17 @@
 import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
 
 import type { LeaveSession } from "@/lib/api/types"
+import { BIG_SCALE, TYPE_SCALE } from "@/lib/design/tokens"
+
+/**
+ * tailwind-merge only knows Tailwind's own sizes (text-sm, text-lg...). Without this it
+ * reads `text-caption` as a colour, so `cn("text-caption text-on-dark")` dropped the size.
+ * Telling it the app's size names keeps a size and a colour side by side.
+ */
+const twMerge = extendTailwindMerge({
+  extend: { theme: { text: [...Object.keys(TYPE_SCALE), ...Object.keys(BIG_SCALE)] } },
+})
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
