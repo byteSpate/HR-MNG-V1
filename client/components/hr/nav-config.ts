@@ -14,10 +14,10 @@ export const navGroups: NavGroup[] = [
   {
     label: "Payroll (read)",
     items: [
-      { label: "Payroll", href: "/hr/payroll", icon: "RiWallet3Line" },
-      { label: "Employee expenses", href: "/hr/expenses", icon: "RiReceiptLine" },
+      { label: "Payroll", href: "/hr/payroll", icon: "RiWallet3Line", children: [{ label: "Payroll runs", href: "/hr/payroll" }, { label: "Adjustments", href: "/hr/payroll/adjustments" }] },
+      { label: "Employee expenses", href: "/hr/expenses", icon: "RiReceiptLine", children: [{ label: "All claims", href: "/hr/expenses" }, { label: "Reports", href: "/hr/expenses/reports" }] },
       { label: "Settlements", href: "/hr/settlements", icon: "RiReceiptLine" },
-      { label: "Expenses", href: "/hr/costs", icon: "RiBillLine" },
+      { label: "Expenses", href: "/hr/costs", icon: "RiBillLine", children: [{ label: "Bills", href: "/hr/costs" }, { label: "Fixed costs", href: "/hr/costs/fixed" }] },
     ],
   },
   {

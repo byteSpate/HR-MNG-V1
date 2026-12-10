@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SearchSelect } from "@/components/ui/search-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { formatAssetDate } from "@/components/asset/asset-shared"
@@ -61,16 +62,6 @@ export function CreateRecoveryDialog({
     () =>
       Object.fromEntries((assetsQuery.data ?? []).map((a) => [a.id, `${a.assetTag} · ${a.name}`])),
     [assetsQuery.data]
-  )
-  const employeeItems = useMemo(
-    () =>
-      Object.fromEntries(
-        (employeesQuery.data ?? []).map((e: EmployeeView) => [
-          e.id,
-          `${e.work.fullName} · ${e.employment?.employeeCode ?? ""}`,
-        ])
-      ),
-    [employeesQuery.data]
   )
 
   // Read-only context for the chosen asset. 4a's book-value report exists in
@@ -140,22 +131,14 @@ export function CreateRecoveryDialog({
                 </div>
                 <div>
                   <Label className="mb-1.5 block text-xs font-bold">Employee</Label>
-                  <Select
-                    items={employeeItems}
+                  <SearchSelect
+                    items={(employeesQuery.data ?? []).map((e: EmployeeView) => ({ value: e.id, label: `${e.work.fullName} · ${e.employment?.employeeCode ?? ""}` }))}
                     value={employeeId}
-                    onValueChange={(v) => v && setEmployeeId(v)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose an employee" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(employeesQuery.data ?? []).map((e: EmployeeView) => (
-                        <SelectItem key={e.id} value={e.id}>
-                          {e.work.fullName} · {e.employment?.employeeCode ?? ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={setEmployeeId}
+                    placeholder="Type a name or ID"
+                    emptyText="No one has that name or ID."
+                    disabled={employeesQuery.isPending}
+                  />
                 </div>
               </div>
 

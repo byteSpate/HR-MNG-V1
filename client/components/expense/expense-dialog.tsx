@@ -1,6 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { clearDraft, hasDraft, useDraftState } from "@/lib/drafts"
+import { DraftNotice } from "@/components/dashboard/draft-notice"
+
+/** Where a new claim's typing is kept if the popup closes before Submit. */
+export const NEW_CLAIM_DRAFT = "expense-claim:new"
 
 import { ROUTE_CATEGORY_CODES } from "@/lib/api/types"
 import type { Currency, ExpenseCategory, ExpenseClaim, ExpenseClaimInput } from "@/lib/api/types"
@@ -45,8 +50,11 @@ export function ExpenseDialog({
   existing?: ExpenseClaim | null
 }) {
   const isEdit = !!existing
-  const [amount, setAmount] = useState(existing ? String(Number(existing.amount)) : "")
-  const [currency, setCurrency] = useState<Currency>(existing?.currency ?? "BDT")
+  // Only a new claim keeps a draft. An edit starts from the saved claim.
+  const draftKey = isEdit ? null : NEW_CLAIM_DRAFT
+  const [restored, setRestored] = useState(() => draftKey !== null && hasDraft(draftKey))
+  const [amount, setAmount] = useDraftState(draftKey, "amount", existing ? String(Number(existing.amount)) : "")
+  const [currency, setCurrency] = useDraftState<Currency>(draftKey, "currency", existing?.currency ?? "BDT")
   // Without `items`, Base UI's Select shows the category's uuid on the
   // closed trigger instead of its name.
   const categoryItems = useMemo(
@@ -54,13 +62,28 @@ export function ExpenseDialog({
     [categories]
   )
 
-  const [name, setName] = useState(existing?.name ?? "")
-  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? categories[0]?.id ?? "")
-  const [expenseDate, setExpenseDate] = useState(existing?.expenseDate.slice(0, 10) ?? today())
-  const [description, setDescription] = useState(existing?.description ?? "")
-  const [travelFrom, setTravelFrom] = useState(existing?.travelFrom ?? "")
-  const [travelTo, setTravelTo] = useState(existing?.travelTo ?? "")
+  const [name, setName] = useDraftState(draftKey, "name", existing?.name ?? "")
+  const [categoryId, setCategoryId] = useDraftState(draftKey, "categoryId", existing?.categoryId ?? categories[0]?.id ?? "")
+  const [expenseDate, setExpenseDate] = useDraftState(draftKey, "expenseDate", existing?.expenseDate.slice(0, 10) ?? today())
+  const [description, setDescription] = useDraftState(draftKey, "description", existing?.description ?? "")
+  const [travelFrom, setTravelFrom] = useDraftState(draftKey, "travelFrom", existing?.travelFrom ?? "")
+  const [travelTo, setTravelTo] = useDraftState(draftKey, "travelTo", existing?.travelTo ?? "")
+  // A file cannot be kept in a draft, so it is picked again.
   const [receipt, setReceipt] = useState<File | null>(null)
+
+  function startAgain() {
+    if (draftKey) clearDraft(draftKey)
+    setRestored(false)
+    setName("")
+    setAmount("")
+    setCurrency("BDT")
+    setCategoryId(categories[0]?.id ?? "")
+    setExpenseDate(today())
+    setDescription("")
+    setTravelFrom("")
+    setTravelTo("")
+    setReceipt(null)
+  }
 
   /**
    * A journey has a route; a stationery bill does not. Driven by the selected
@@ -81,6 +104,7 @@ export function ExpenseDialog({
         </DialogHeader>
 
         <div className="space-y-4">
+          {restored ? <DraftNotice onStartAgain={startAgain} /> : null}
           {/* First field, and the one that identifies the claim. Category is
               below it because a category groups rows; it does not tell two of
               them apart, and three "Other" claims in a month are three
@@ -235,7 +259,15 @@ export function ExpenseDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              // Cancel throws the draft away. A click outside keeps it.
+              if (draftKey) clearDraft(draftKey)
+              onOpenChange(false)
+            }}
+            disabled={pending}
+          >
             Cancel
           </Button>
           <Button

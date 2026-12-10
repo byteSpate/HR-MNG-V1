@@ -55,7 +55,8 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DecisionDialog } from "@/components/leave/decision-dialog"
-import { ExpenseDialog } from "@/components/expense/expense-dialog"
+import { ExpenseDialog, NEW_CLAIM_DRAFT } from "@/components/expense/expense-dialog"
+import { clearDraft } from "@/lib/drafts"
 import { ExpenseReports } from "@/components/expense/expense-report-panel"
 import { OutstandingReimbursementsPanel } from "@/components/expense/outstanding-reimbursements-panel"
 import {
@@ -151,7 +152,19 @@ function claimRow(claim: ExpenseClaim, extra: TableCell[]): TableCell[] {
   ]
 }
 
-export function ExpensePage() {
+/**
+ * The parts of Employee expenses for HR, Finance and Admin, each its own page
+ * (owner, 2026-12-10). Staff have one page, so `section` does nothing for them.
+ */
+export type ExpenseSection = "claims" | "owed" | "reports"
+
+const EXPENSE_TITLE: Record<ExpenseSection, string> = {
+  claims: "Employee expenses",
+  owed: "To pay back",
+  reports: "Expense reports",
+}
+
+export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }) {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -180,6 +193,8 @@ export function ExpensePage() {
   const isStaff = !!user && STAFF_ROLES.includes(user.role)
   const isReviewer = !!user && FINANCE_ROLES.includes(user.role)
   const isAdmin = !!user && PAYROLL_ADMIN_ROLES.includes(user.role)
+  // To pay back is only for the people who pay. HR sees All claims instead.
+  const part: ExpenseSection = section === "owed" && !isReviewer ? "claims" : section
 
   const mineQuery = useQuery({
     queryKey: ["expenses", "me"],
@@ -190,7 +205,7 @@ export function ExpensePage() {
   const allQuery = useQuery({
     queryKey: ["expenses", "all"],
     queryFn: () => listExpenseClaims(accessToken!),
-    enabled: isAuthed && isAdmin,
+    enabled: isAuthed && isAdmin && part !== "owed",
   })
   const categoriesQuery = useQuery({ queryKey: ["expense-categories"], queryFn: () => listExpenseCategories(accessToken!), enabled: isAuthed })
 
@@ -228,7 +243,7 @@ export function ExpensePage() {
   const monthQuery = useQuery({
     queryKey: ["expenses", "report", monthRange.from, monthRange.to, isAdmin ? "all" : "self"],
     queryFn: () => getExpenseReport(accessToken!, { from: monthRange.from, to: monthRange.to }),
-    enabled: isAuthed && (isStaff || isAdmin),
+    enabled: isAuthed && (isStaff || (isAdmin && part === "claims")),
   })
 
   function invalidate() {
@@ -268,6 +283,7 @@ export function ExpensePage() {
     },
     onSuccess: ({ receiptError }) => {
       setError(receiptError)
+      clearDraft(NEW_CLAIM_DRAFT)
       setOpen(false)
       invalidate()
     },
@@ -497,12 +513,16 @@ export function ExpensePage() {
           "Expenses"; an administrator has a second expenses module for the
           company's own costs, so theirs has to say whose these are. */}
       <PageHeader
-        kicker="Workspace"
-        title={isAdmin ? "Employee expenses" : "Expenses"}
+        kicker={isAdmin ? "Employee expenses" : "Workspace"}
+        title={isAdmin ? EXPENSE_TITLE[part] : "Expenses"}
         sub={
-          isAdmin
-            ? "Claims sent by staff: approvals and paying back"
-            : "Claims, approvals and reimbursements"
+          !isAdmin
+            ? "Your claims, and money paid back to you"
+            : part === "owed"
+              ? "Approved claims that are not paid back yet"
+              : part === "reports"
+                ? "Download claims for any dates, as a PDF or a spreadsheet"
+                : "Claims sent by staff, waiting for a decision or already decided"
         }
       />
 
@@ -513,7 +533,7 @@ export function ExpensePage() {
       ) : null}
 
       <div className="space-y-6">
-        {isStaff || isAdmin ? (
+        {isStaff || (isAdmin && part === "claims") ? (
           <MonthStats
             query={monthQuery}
             label={monthRange.label}
@@ -546,11 +566,11 @@ export function ExpensePage() {
           </div>
         ) : null}
 
-        {isReviewer ? (
+        {isReviewer && part === "owed" ? (
           <OutstandingReimbursementsPanel accessToken={accessToken!} />
         ) : null}
 
-        {isAdmin ? (
+        {isAdmin && part === "claims" ? (
           <div className="space-y-4">
             <div className="text-lead font-bold">All claims</div>
 
@@ -660,7 +680,7 @@ export function ExpensePage() {
           own whatever they ask for, and only Finance and HR can pick a person.
           Staff asked for a PDF of their own claims, with every field.
         */}
-        {isAdmin || isStaff ? (
+        {isStaff || (isAdmin && part === "reports") ? (
           <div className="space-y-4">
             <div>
               <div className="text-lead font-bold">{isAdmin ? "Reports" : "Download my expenses"}</div>

@@ -17,7 +17,7 @@ import type { TableCell } from "@/components/dashboard/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { CommitmentDialog } from "@/components/cost/commitment-dialog"
 import { CostDialog, type CostPrefill } from "@/components/cost/cost-dialog"
 import {
@@ -398,7 +398,20 @@ function StatSkeletons() {
  * The month is the screen: the totals, the bill table and the missing-bill
  * prompts are all scoped to whichever `period` the header's stepper is on.
  */
-export function CostPage() {
+/**
+ * The parts of Expenses, each its own page (owner, 2026-12-10). Bills is the
+ * Expenses page itself and keeps the month's totals. Fixed costs and Import
+ * load only what they show.
+ */
+export type CostSection = "bills" | "commitments" | "import"
+
+const COST_TITLE: Record<CostSection, string> = {
+  bills: "Expenses",
+  commitments: "Fixed costs",
+  import: "Import expenses",
+}
+
+export function CostPage({ section = "bills" }: { section?: CostSection }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const queryClient = useQueryClient()
 
@@ -406,6 +419,9 @@ export function CostPage() {
   const role = user?.role
   const canManage = !!role && canManageCosts(role)
   const readable = !!role && canReadCosts(role)
+  // Import is for the people who can record bills. Anyone else sees Bills.
+  const part: CostSection = section === "import" && !canManage ? "bills" : section
+  const onBills = part === "bills"
 
   const [period, setPeriod] = useState<Period>(currentPeriod())
   const [costDialog, setCostDialog] = useState<{ costId: string | null; prefill?: CostPrefill } | null>(
@@ -414,9 +430,6 @@ export function CostPage() {
   const [payTarget, setPayTarget] = useState<string | null>(null)
   const [commitmentTarget, setCommitmentTarget] = useState<CostCommitment | "new" | null>(null)
 
-  // Controlled, so the overdue strip can send the reader to the bills it
-  // counts rather than naming a number on a tab they are not looking at.
-  const [tab, setTab] = useState("bills")
   const [billSearch, setBillSearch] = useState("")
   const [billCategory, setBillCategory] = useState(ALL)
   const [billOverdueOnly, setBillOverdueOnly] = useState(false)
@@ -432,13 +445,13 @@ export function CostPage() {
   const summaryQuery = useQuery({
     queryKey: ["cost-summary", period.year, period.month],
     queryFn: () => getCostSummary(accessToken!, period.year, period.month),
-    enabled: isAuthed && readable,
+    enabled: isAuthed && readable && onBills,
   })
 
   const billsQuery = useQuery({
     queryKey: ["costs", "bills", period.year, period.month],
     queryFn: () => listCosts(accessToken!, { year: period.year, month: period.month }),
-    enabled: isAuthed && readable,
+    enabled: isAuthed && readable && onBills,
   })
 
   // Unfiltered: this list feeds both the "missing bill" prompts (active
@@ -446,7 +459,7 @@ export function CostPage() {
   const commitmentsQuery = useQuery({
     queryKey: ["costs", "commitments"],
     queryFn: () => listCostCommitments(accessToken!),
-    enabled: isAuthed && readable,
+    enabled: isAuthed && readable && part !== "import",
   })
 
   function invalidateAll() {
@@ -611,10 +624,17 @@ export function CostPage() {
   return (
     <>
       <PageHeader
-        kicker="Workspace"
-        title="Expenses"
-        sub="What the company itself spends (rent, utilities, salaries, office and entertainment). One bill for each category each month"
+        kicker="Expenses"
+        title={COST_TITLE[part]}
+        sub={
+          part === "commitments"
+            ? "Costs that come back every month, like rent. Each one is expected as a bill."
+            : part === "import"
+              ? "Add many bills at once from a file"
+              : "What the company itself spends (rent, utilities, salaries, office and entertainment). One bill for each category each month"
+        }
         aside={
+          onBills ? (
           <div className="flex flex-wrap items-start gap-3">
             <ImportExportTools
               basePath="/api/costs"
@@ -634,13 +654,16 @@ export function CostPage() {
             />
             <MonthStepper period={period} onShift={(d) => setPeriod((p) => shiftPeriod(p, d))} />
           </div>
+          ) : undefined
         }
-        cta={canManage ? "Record a bill" : undefined}
+        cta={canManage && onBills ? "Record a bill" : undefined}
         onCta={openCreate}
       />
 
       {readable ? (
         <div className="space-y-5">
+          {onBills ? (
+          <>
           {/* A future month has no totals to report, so the stat row would
               simply be absent. What it can report is what the month is already
               contracted to cost. */}
@@ -728,7 +751,6 @@ export function CostPage() {
                       type="button"
                       aria-pressed={billOverdueOnly}
                       onClick={() => {
-                        setTab("bills")
                         setBillOverdueOnly((prev) => !prev)
                       }}
                       className="flex h-auto w-full items-center gap-2 rounded-md border border-danger-line bg-danger-tint px-4 py-2.5 text-left text-caption font-semibold text-danger transition-colors hover:bg-danger-soft"
@@ -796,12 +818,11 @@ export function CostPage() {
             />
           ) : null}
 
-          <Tabs value={tab} onValueChange={(next) => next && setTab(next)}>
-            <TabsList>
-              <TabsTrigger value="bills">Bills</TabsTrigger>
-              <TabsTrigger value="commitments">Fixed costs</TabsTrigger>
-              {canManage ? <TabsTrigger value="import">Import</TabsTrigger> : null}
-            </TabsList>
+          </>
+          ) : null}
+
+          {/* Each tab is its own page now, chosen in the side menu. */}
+          <Tabs value={part}>
 
             <TabsContent value="bills" className="pt-3">
               <FilterBar

@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { SearchSelect } from "@/components/ui/search-select"
 import { EXPENSE_STATUS_LABEL, EXPENSE_STATUS_TONE } from "@/components/payroll/payroll-shared"
 
 /**
@@ -158,14 +159,6 @@ export function ExpenseReports({
   const exportBlocked = downloading !== null || invalidRange || !report || reportQuery.isPending
 
   const showPeople = !!people && people.length > 0
-  const peopleItems = useMemo(
-    () =>
-      Object.fromEntries([
-        ["ALL", "Everyone"],
-        ...(people ?? []).map((p) => [p!.id, p!.fullName] as [string, string]),
-      ]),
-    [people]
-  )
   const statusItems = useMemo(
     () => Object.fromEntries(STATUSES.map((s) => [s.value, s.label])),
     []
@@ -231,23 +224,13 @@ export function ExpenseReports({
           {showPeople ? (
             <div className="w-52">
               <Label className="mb-1.5 block text-xs font-bold">Person</Label>
-              <Select
-                items={peopleItems}
+              <SearchSelect
+                items={[{ value: "ALL", label: "Everyone" }, ...(people ?? []).map((p) => ({ value: p!.id, label: p!.fullName }))]}
                 value={employeeId}
-                onValueChange={(v) => v && setEmployeeId(v)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Everyone</SelectItem>
-                  {(people ?? []).map((p) => (
-                    <SelectItem key={p!.id} value={p!.id}>
-                      {p!.fullName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(v) => setEmployeeId(v || "ALL")}
+                placeholder="Type a name"
+                emptyText="No one has that name."
+              />
             </div>
           ) : null}
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { BackLink } from "@/components/sales/shared/back-link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
@@ -270,9 +270,7 @@ export function EmployeeDetailPage({
   return (
     <>
       <div className="pt-7 pb-4">
-        <Link href={backHref} className="text-caption font-semibold text-ink-muted hover:underline">
-          ← Back
-        </Link>
+        <BackLink href={backHref} label={backHref.endsWith("/team") ? "My team" : "Employees"} />
       </div>
 
       <ProfileHeader
