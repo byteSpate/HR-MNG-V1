@@ -171,7 +171,7 @@ export function AssetDetail({
                     disabled={acknowledgePending}
                     onClick={() => onAcknowledge(heldBy.assignmentId)}
                   >
-                    {acknowledgePending ? "Acknowledging…" : "Acknowledge"}
+                    {acknowledgePending ? "Saving…" : "Confirm I have it"}
                   </Button>
                 ) : null}
                 {onRetire && canRetire ? (

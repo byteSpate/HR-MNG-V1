@@ -364,11 +364,11 @@ function HoldingsTable({
                     disabled={acknowledgingId === a.id}
                     onClick={() => onAcknowledge(a.id)}
                   >
-                    {acknowledgingId === a.id ? "Acknowledging…" : "Acknowledge"}
+                    {acknowledgingId === a.id ? "Saving…" : "Confirm I have it"}
                   </Button>
                 </div>
               ) : (
-                <span className="text-xs text-muted-foreground">Acknowledged</span>
+                <span className="text-xs text-muted-foreground">Confirmed</span>
               ),
           },
         ]
@@ -757,9 +757,12 @@ function RegisterFilters({
 export type AssetSection =
   | "register" | "recoveries" | "unacknowledged" | "repairs" | "requests" | "import"
   | "mine" | "team" | "approvals"
+  | "my-requests"
 
 const HR_ASSET_SECTIONS = ["register", "recoveries", "unacknowledged", "repairs", "requests", "import"] as const
 const MANAGER_ASSET_SECTIONS = ["mine", "team", "approvals"] as const
+/** An employee's parts. Requests lead: asking is what brings most people here. */
+const EMPLOYEE_ASSET_SECTIONS = ["my-requests", "mine", "recoveries"] as const
 
 const ASSET_SECTION_TITLE: Record<AssetSection, string> = {
   register: "Assets",
@@ -769,6 +772,7 @@ const ASSET_SECTION_TITLE: Record<AssetSection, string> = {
   requests: "Requests",
   import: "Import",
   mine: "My assets",
+  "my-requests": "My asset requests",
   team: "My team's assets",
   approvals: "Approvals",
 }
@@ -788,7 +792,10 @@ export function AssetPage({ section }: { section?: AssetSection }) {
     section && (HR_ASSET_SECTIONS as readonly string[]).includes(section) ? (section as (typeof HR_ASSET_SECTIONS)[number]) : "register"
   const managerPart: (typeof MANAGER_ASSET_SECTIONS)[number] =
     section && (MANAGER_ASSET_SECTIONS as readonly string[]).includes(section) ? (section as (typeof MANAGER_ASSET_SECTIONS)[number]) : "mine"
-  const pageTitle = manage ? ASSET_SECTION_TITLE[hrTab] : isManagerRole ? ASSET_SECTION_TITLE[managerPart] : "Assets"
+  const employeePart: (typeof EMPLOYEE_ASSET_SECTIONS)[number] =
+    section && (EMPLOYEE_ASSET_SECTIONS as readonly string[]).includes(section) ? (section as (typeof EMPLOYEE_ASSET_SECTIONS)[number]) : "my-requests"
+  const isEmployeeRole = role === "EMPLOYEE"
+  const pageTitle = isEmployeeRole ? (employeePart === "recoveries" ? "Asset recoveries" : employeePart === "mine" ? "What I'm holding" : ASSET_SECTION_TITLE[employeePart]) : manage ? ASSET_SECTION_TITLE[hrTab] : isManagerRole ? ASSET_SECTION_TITLE[managerPart] : "Assets"
 
   const [filters, setFilters] = useState<Filters>({})
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
@@ -814,7 +821,7 @@ export function AssetPage({ section }: { section?: AssetSection }) {
     queryKey: ["asset-categories"],
     staleTime: REFERENCE_STALE_MS,
     queryFn: () => listCategories(accessToken!),
-    enabled: isAuthed,
+    enabled: isAuthed && ((manage && hrTab === "register") || role === "FINANCE_OFFICER"),
   })
 
   const registerQuery = useQuery({
@@ -843,7 +850,7 @@ export function AssetPage({ section }: { section?: AssetSection }) {
   const holdingsQuery = useQuery({
     queryKey: ["assets", "me"],
     queryFn: () => getMyHoldings(accessToken!),
-    enabled: isAuthed && staff && (!isManagerRole || managerPart === "mine"),
+    enabled: isAuthed && staff && (isManagerRole ? managerPart === "mine" : employeePart === "mine"),
   })
 
   const unacknowledgedQuery = useQuery({
@@ -861,7 +868,7 @@ export function AssetPage({ section }: { section?: AssetSection }) {
   const requestsQuery = useQuery({
     queryKey: ["assets", "requests"],
     queryFn: () => listAssetRequests(accessToken!),
-    enabled: isAuthed && ((manage && hrTab === "requests") || (staff && (!isManagerRole || managerPart === "approvals"))),
+    enabled: isAuthed && ((manage && hrTab === "requests") || (staff && (isManagerRole ? managerPart === "approvals" : employeePart === "my-requests"))),
   })
 
   // Status is derived, so one write can change what several lists say —
@@ -1276,6 +1283,7 @@ export function AssetPage({ section }: { section?: AssetSection }) {
               to this page is asking for something, or chasing what they
               already asked for. The button moved up with the section it
               belongs to. */}
+          {employeePart === "my-requests" ? (
           <section>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
               <div className="text-lead font-bold">My requests</div>
@@ -1315,7 +1323,9 @@ export function AssetPage({ section }: { section?: AssetSection }) {
               </button>
             ) : null}
           </section>
+          ) : null}
 
+          {employeePart === "mine" ? (
           <section>
             <SectionTitle>What I&apos;m holding</SectionTitle>
             <HoldingsTable
@@ -1327,11 +1337,14 @@ export function AssetPage({ section }: { section?: AssetSection }) {
               acknowledgingId={acknowledgingId}
             />
           </section>
+          ) : null}
 
+          {employeePart === "recoveries" ? (
           <section>
-            <SectionTitle>Asset recoveries</SectionTitle>
+            <SectionTitle>Money asked back for an asset</SectionTitle>
             <MyRecoveries />
           </section>
+          ) : null}
         </div>
       ) : null}
 
