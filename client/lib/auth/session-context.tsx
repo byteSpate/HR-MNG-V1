@@ -6,6 +6,7 @@ import { logout as apiLogout } from "@/lib/api/auth"
 import type { PublicUser } from "@/lib/api/types"
 import { onSessionRenewed, renewSession } from "@/lib/auth/token-refresh"
 import { applyTheme } from "@/lib/design/apply-theme"
+import { clearAllDrafts } from "@/lib/drafts"
 
 type SessionStatus = "loading" | "authenticated" | "unauthenticated"
 
@@ -71,6 +72,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const clearSession = useCallback(async () => {
     await apiLogout().catch(() => {})
+    clearAllDrafts()
     setAccessToken(null)
     setUser(null)
     setStatus("unauthenticated")

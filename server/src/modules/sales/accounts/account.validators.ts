@@ -54,6 +54,8 @@ export const createSalesContactSchema = z
     // address, or an email off a tender document with no direct line — so
     // neither can be mandatory on its own.
     phone: z.string().trim().max(32).optional(),
+    /** More numbers for the same person. The main one is `phone`. */
+    otherPhones: z.array(z.string().trim().min(1).max(32)).max(4, "Add at most 4 more numbers").optional(),
     email: z.string().trim().email("That is not an email address").toLowerCase().optional(),
     note: z.string().trim().max(500).optional(),
   })
@@ -87,6 +89,7 @@ export const updateSalesContactSchema = z
     name: z.string().trim().min(2, "A contact needs a name").max(160).optional(),
     designation: z.string().trim().max(120).nullable().optional(),
     phone: z.string().trim().max(32).nullable().optional(),
+    otherPhones: z.array(z.string().trim().min(1).max(32)).max(4, "Add at most 4 more numbers").optional(),
     email: z.string().trim().email("That is not an email address").toLowerCase().nullable().optional(),
     note: z.string().trim().max(500).nullable().optional(),
   })

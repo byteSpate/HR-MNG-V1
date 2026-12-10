@@ -16,7 +16,7 @@ import { listContactsQuerySchema } from "./contacts.validators"
 const USER = { sub: "user-1", role: "EMPLOYEE", salesRole: "SALES_USER" } as any
 const ADMIN = { sub: "user-9", role: "EMPLOYEE", salesRole: "SALES_ADMIN" } as any
 const ROW = {
-  id: "c-1", name: "Karim Ahmed", designation: "IT Manager", phone: "01700000000", email: "karim@alpha.com",
+  id: "c-1", name: "Karim Ahmed", designation: "IT Manager", phone: "01700000000", otherPhones: [], email: "karim@alpha.com",
   status: "VERIFIED", isPrimary: true, salesAccount: { id: "acc-1", name: "Alpha Ltd", industry: "Banking" },
 }
 const findManyArgs = () => vi.mocked(prisma.salesContact.findMany).mock.calls[0][0] as any
@@ -48,7 +48,7 @@ describe("the Contacts page (owner, 2026-10-18)", () => {
     const text = { contains: "50%_Ltd", mode: "insensitive" }
     expect(findManyArgs().where.AND[1]).toEqual({
       OR: [
-        { name: text }, { designation: text }, { phone: text }, { email: text },
+        { name: text }, { designation: text }, { phone: text }, { otherPhones: { has: "50%_Ltd" } }, { email: text },
         { salesAccount: { name: text } }, { salesAccount: { industry: text } },
       ],
     })
@@ -86,7 +86,7 @@ describe("the Contacts page (owner, 2026-10-18)", () => {
     const page = await listAllContacts(q(), ADMIN)
     expect(page).toEqual({
       rows: [{
-        id: "c-1", name: "Karim Ahmed", designation: "IT Manager", phone: "01700000000", email: "karim@alpha.com",
+        id: "c-1", name: "Karim Ahmed", designation: "IT Manager", phone: "01700000000", otherPhones: [], email: "karim@alpha.com",
         status: "VERIFIED", isPrimary: true, accountId: "acc-1", accountName: "Alpha Ltd", accountIndustry: "Banking",
       }],
       total: 73, page: 1, pageSize: 50, industries: [],
@@ -101,7 +101,7 @@ describe("the Contacts page (owner, 2026-10-18)", () => {
   it("downloads the same rows, with no paging, under the title Contacts", async () => {
     const spec = await buildContactsExportSpec(q({ q: "alpha", page: "3" }), USER)
     expect(findManyArgs().skip).toBeUndefined()
-    expect(findManyArgs().where.AND[1].OR).toHaveLength(6)
+    expect(findManyArgs().where.AND[1].OR).toHaveLength(7)
     expect(spec.title).toBe("Contacts")
     expect(spec.rows).toEqual([["Karim Ahmed", "IT Manager", "01700000000", "karim@alpha.com", "Alpha Ltd", "Banking", "Verified"]])
   })

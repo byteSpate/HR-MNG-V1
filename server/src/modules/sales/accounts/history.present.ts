@@ -31,6 +31,7 @@ const FIELD_LABEL: Record<string, string> = {
   verifiedBy: "Verified by",
   designation: "Designation",
   phone: "Phone",
+  otherPhones: "Other phone numbers",
   email: "Email",
   note: "Note",
   salesRole: "Techno Sales Hub access",
@@ -168,6 +169,7 @@ function present(field: string, value: unknown, names: Map<string, string>): str
     return "—"
   }
   if (typeof value === "boolean") return value ? "Yes" : "No"
+  if (Array.isArray(value)) return value.length > 0 ? value.join(", ") : "None"
   if (isIdField(field) && typeof value === "string") {
     return names.get(value) ?? "Someone no longer on file"
   }

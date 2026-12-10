@@ -39,7 +39,7 @@ export async function buildContactsExportSpec(query: ListContactsQuery, actor: A
       { header: "Industry", type: "text", inPdf: true },
       { header: "Status", type: "text", inPdf: true },
     ],
-    rows: rows.map((r) => [r.name, r.designation, r.phone, r.email, r.salesAccount.name, r.salesAccount.industry, STATUS_WORD[r.status] ?? r.status]),
+    rows: rows.map((r) => [r.name, r.designation, [r.phone, ...r.otherPhones].filter(Boolean).join(", ") || null, r.email, r.salesAccount.name, r.salesAccount.industry, STATUS_WORD[r.status] ?? r.status]),
   }
 }
 

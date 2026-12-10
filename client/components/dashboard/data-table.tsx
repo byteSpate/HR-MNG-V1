@@ -75,7 +75,11 @@ function RowLink({ href, row }: { href: string; row: TableCell[] }) {
     <Link
       href={href}
       aria-label={`Open ${row[0]?.text ?? "this row"}`}
-      className="absolute inset-0 rounded-md focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+      // z-1 (owner, 2026-12-10): a cell with an entrance animation (rise-in,
+      // fill-mode both) paints in its own layer above a z-auto link, so a
+      // click right on an account name or an Opportunity number did nothing.
+      // Buttons and links inside a row sit higher still, at z-10.
+      className="absolute inset-0 z-1 rounded-md focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
     />
   )
 }

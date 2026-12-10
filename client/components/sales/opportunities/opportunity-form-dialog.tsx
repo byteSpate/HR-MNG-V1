@@ -15,6 +15,8 @@ import {
 import { opportunityWriteKeys, salesKeys } from "@/lib/api/sales/keys"
 import { TRACK_LABEL, TRACKS } from "@/lib/api/sales/stages"
 import { useSession } from "@/lib/auth/session-context"
+import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
+import { DraftNotice } from "@/components/dashboard/draft-notice"
 import type {
   CreateOpportunityBody,
   OpportunitySummary,
@@ -84,17 +86,23 @@ export function OpportunityFormDialog({
       own unsaved work is not left behind. */
   onCreated?: (deal: OpportunitySummary) => void
 }) {
+  // Only a new Opportunity keeps a draft. An edit starts from what is saved.
+  const draftKey = deal ? null : `opportunity-new:${accountId}:${fromMeeting?.id ?? ""}:${suggestedName ?? ""}`
+  const draft = useDraftRound(draftKey ?? "")
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{deal ? `Edit ${deal.serial}` : "New opportunity"}</DialogTitle>
         </DialogHeader>
-        {/* Mounted only while open and keyed by what it edits, so every field
-            starts from what is stored and a cancelled draft never comes back. */}
+        {/* Mounted only while open and keyed by what it edits, so an edit
+            starts from what is stored. A new one keeps its draft (lib/drafts.ts)
+            until Cancel or Create. */}
         {open ? (
           <OpportunityForm
-            key={deal?.id ?? accountId}
+            key={`${deal?.id ?? accountId}:${draft.round}`}
+            draftKey={draftKey}
+            onStartAgain={draft.startAgain}
             accountId={accountId}
             deal={deal}
             fromMeeting={fromMeeting}
@@ -110,6 +118,8 @@ export function OpportunityFormDialog({
 
 /** Loads what the fields start from, so the fields never start from nothing. */
 function OpportunityForm({
+  draftKey,
+  onStartAgain,
   accountId,
   deal,
   fromMeeting,
@@ -117,6 +127,8 @@ function OpportunityForm({
   onCreated,
   onDone,
 }: {
+  draftKey: string | null
+  onStartAgain: () => void
   accountId: string
   deal?: OpportunitySummary
   fromMeeting?: { id: string; title: string }
@@ -175,6 +187,8 @@ function OpportunityForm({
 
   return (
     <OpportunityFields
+      draftKey={draftKey}
+      onStartAgain={onStartAgain}
       account={accountQuery.data}
       deal={deal}
       canAddPeople={isSalesAdmin}
@@ -206,6 +220,8 @@ function peopleOnAccount(account: SalesAccountSummary): SalesEligibleEmployee[] 
 }
 
 function OpportunityFields({
+  draftKey,
+  onStartAgain,
   account,
   deal,
   canAddPeople,
@@ -217,6 +233,8 @@ function OpportunityFields({
   onCreated,
   onDone,
 }: {
+  draftKey: string | null
+  onStartAgain: () => void
   account: SalesAccountSummary
   deal?: OpportunitySummary
   /** A Sales Admin, who may add somebody to the account along the way. */
@@ -239,16 +257,17 @@ function OpportunityFields({
   // are still in the list.
   const accountOwnerCanRun = employees.some((e) => e.id === account.ownerEmployeeId)
 
-  const [name, setName] = useState(deal?.name ?? fromMeeting?.title ?? suggestedName ?? "")
-  const [amount, setAmount] = useState(deal?.amount ?? "")
+  const restored = useRestoredDraft(draftKey)
+  const [name, setName] = useDraftState(draftKey, "name", deal?.name ?? fromMeeting?.title ?? suggestedName ?? "")
+  const [amount, setAmount] = useDraftState(draftKey, "amount", deal?.amount ?? "")
   const quoted = (deal?.quotes.length ?? 0) > 0
-  const [closeDate, setCloseDate] = useState(deal?.expectedCloseDate?.slice(0, 10) ?? "")
-  const [oemContact, setOemContact] = useState(deal?.oemAccountManager ?? "")
-  const [ownerId, setOwnerId] = useState(
+  const [closeDate, setCloseDate] = useDraftState(draftKey, "closeDate", deal?.expectedCloseDate?.slice(0, 10) ?? "")
+  const [oemContact, setOemContact] = useDraftState(draftKey, "oemContact", deal?.oemAccountManager ?? "")
+  const [ownerId, setOwnerId] = useDraftState(draftKey, "ownerId", 
     deal ? deal.ownerEmployeeId : accountOwnerCanRun ? account.ownerEmployeeId : ""
   )
   const [addAssignment, setAddAssignment] = useState(false)
-  const [track, setTrack] = useState<SalesTrack>(deal?.track ?? "NETWORKING")
+  const [track, setTrack] = useDraftState<SalesTrack>(draftKey, "track", deal?.track ?? "NETWORKING")
   const [error, setError] = useState<string | null>(null)
 
   const chosen = employees.find((e) => e.id === ownerId)
@@ -287,6 +306,7 @@ function OpportunityFields({
   const create = useMutation({
     mutationFn: (body: CreateOpportunityBody) => createOpportunity(accessToken!, body),
     onSuccess: (created) => {
+      if (draftKey) clearDraft(draftKey)
       invalidate()
       onDone()
       // Straight to the deal: its lines, stage and next step are what anybody
@@ -390,6 +410,7 @@ function OpportunityFields({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
       {!deal ? (
         <p className={`text-caption leading-relaxed ${TONE.muted}`}>
           An Opportunity on {account.name}. It starts at Requirement received and Ongoing. You set the
@@ -539,7 +560,11 @@ function OpportunityFields({
           pending={pending}
           submitLabel={deal ? "Save changes" : "Create opportunity"}
           disabled={false}
-          onCancel={onDone}
+          onCancel={() => {
+            // Cancel throws the draft away. A click outside keeps it.
+            if (draftKey) clearDraft(draftKey)
+            onDone()
+          }}
           onSubmit={() => handleSubmit()}
         />
       </DialogFooter>

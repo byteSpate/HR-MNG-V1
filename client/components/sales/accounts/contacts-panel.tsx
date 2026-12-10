@@ -2,10 +2,12 @@
 
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { RiErrorWarningLine, RiMailLine, RiPhoneLine, RiStarFill, RiStarLine } from "@remixicon/react"
+import { RiAddLine, RiCloseLine, RiErrorWarningLine, RiMailLine, RiPhoneLine, RiStarFill, RiStarLine } from "@remixicon/react"
 
 import { addContact, listContacts, setContactStatus, setPrimaryContact, updateContact } from "@/lib/api/sales/accounts"
 import { useSession } from "@/lib/auth/session-context"
+import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
+import { DraftNotice } from "@/components/dashboard/draft-notice"
 import type {
   CreateSalesContactBody, SalesContactSummary, UpdateSalesContactBody,
 } from "@/lib/api/types"
@@ -60,12 +62,12 @@ function ContactRow({
             <div className="truncate text-caption text-ink-muted">{contact.designation}</div>
           ) : null}
           <div className="mt-1 space-y-0.5">
-            {contact.phone ? (
-              <div className="flex items-center gap-1.5 text-caption text-ink-soft">
+            {[contact.phone, ...contact.otherPhones].filter(Boolean).map((number, i) => (
+              <div key={`${number}-${i}`} className="flex items-center gap-1.5 text-caption text-ink-soft">
                 <RiPhoneLine className="size-3 shrink-0 text-ink-muted" aria-hidden />
-                {contact.phone}
+                {number}
               </div>
-            ) : null}
+            ))}
             {contact.email ? (
               <div className="flex items-center gap-1.5 text-caption text-ink-soft">
                 <RiMailLine className="size-3 shrink-0 text-ink-muted" aria-hidden />
@@ -91,12 +93,10 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
   const [addOpen, setAddOpen] = useState(false)
   const [editingContact, setEditingContact] = useState<SalesContactSummary | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
+  const addDraftKey = `contact-add:${accountId}`
+  const addDraft = useDraftRound(addDraftKey)
   const [pendingContactId, setPendingContactId] = useState<string | null>(null)
   const [rowError, setRowError] = useState<string | null>(null)
-  const [name, setName] = useState("")
-  const [designation, setDesignation] = useState("")
-  const [phone, setPhone] = useState("")
-  const [email, setEmail] = useState("")
 
   const contactsQuery = useQuery({
     queryKey: ["sales", "accounts", accountId, "contacts"],
@@ -113,6 +113,7 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
   const addMutation = useMutation({
     mutationFn: (body: CreateSalesContactBody) => addContact(accessToken!, accountId, body),
     onSuccess: () => {
+      clearDraft(addDraftKey)
       setAddOpen(false)
       invalidate()
     },
@@ -155,63 +156,9 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
     ...rowMutationOptions,
   })
 
-  function resetForm() {
-    setName("")
-    setDesignation("")
-    setPhone("")
-    setEmail("")
-    setFormError(null)
-  }
-
   function openEdit(contact: SalesContactSummary) {
     setFormError(null)
-    setName(contact.name)
-    setDesignation(contact.designation ?? "")
-    setPhone(contact.phone ?? "")
-    setEmail(contact.email ?? "")
     setEditingContact(contact)
-  }
-
-  // Shared by Add and Edit: a contact nobody can contact is just a name in a
-  // list. Mirrors createSalesContactSchema's own rule server-side.
-  function validateFields(): string | null {
-    if (!name.trim()) return "A contact needs a name."
-    if (!phone.trim() && !email.trim()) {
-      return "Add a phone number or an email. A contact needs at least one way to reach them."
-    }
-    return null
-  }
-
-  function handleSubmit(e?: React.FormEvent) {
-    e?.preventDefault()
-    setFormError(null)
-    const error = validateFields()
-    if (error) {
-      setFormError(error)
-      return
-    }
-    addMutation.mutate({
-      name: name.trim(),
-      designation: designation.trim() || undefined,
-      phone: phone.trim() || undefined,
-      email: email.trim() || undefined,
-    })
-  }
-
-  function handleEditSubmit(e?: React.FormEvent) {
-    e?.preventDefault()
-    setFormError(null)
-    const error = validateFields()
-    if (error) {
-      setFormError(error)
-      return
-    }
-    editMutation.mutate({
-      name: name.trim(),
-      designation: designation.trim() || null,
-      phone: phone.trim() || null,
-      email: email.trim() || null,
-    })
   }
 
   if (contactsQuery.isPending) return <PanelSkeleton />
@@ -228,7 +175,7 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
           canManage ? (
             <Button
               onClick={() => {
-                resetForm()
+                setFormError(null)
                 setAddOpen(true)
               }}
               className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
@@ -283,39 +230,32 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
           <DialogHeader>
             <DialogTitle>Add a contact</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Field label="Name" htmlFor="contact-name">
-              <Input id="contact-name" value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-            <Field label="Designation" htmlFor="contact-designation" hint="Optional." help="Their job title, like Procurement Manager.">
-              <Input id="contact-designation" value={designation} onChange={(e) => setDesignation(e.target.value)} />
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Phone" htmlFor="contact-phone">
-                <Input id="contact-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </Field>
-              <Field label="Email" htmlFor="contact-email">
-                <Input id="contact-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </Field>
-            </div>
-            {/* One hint under the pair rather than "Optional." under each:
-                either will do, but one of them is required, and that is a
-                fact about the pair. */}
-            <p className="-mt-2 text-caption leading-relaxed text-ink-muted">
-              Give at least one: a phone number or an email. Without one there is no way to
-              reach this person.
-            </p>
-            {formError ? <FormError>{formError}</FormError> : null}
-            <DialogFooter>
-              <DialogActions
-                pending={addMutation.isPending}
-                submitLabel="Add contact"
-                disabled={false}
-                onCancel={() => setAddOpen(false)}
-                onSubmit={() => handleSubmit()}
-              />
-            </DialogFooter>
-          </form>
+          {addOpen ? (
+            <ContactForm
+              key={addDraft.round}
+              idPrefix="contact"
+              draftKey={addDraftKey}
+              onStartAgain={addDraft.startAgain}
+              submitLabel="Add contact"
+              pending={addMutation.isPending}
+              error={formError}
+              onError={setFormError}
+              onSubmit={(v) =>
+                addMutation.mutate({
+                  name: v.name,
+                  designation: v.designation || undefined,
+                  phone: v.phone ?? undefined,
+                  otherPhones: v.otherPhones,
+                  email: v.email || undefined,
+                })
+              }
+              onCancel={() => {
+                // Cancel throws the draft away. A click outside keeps it.
+                clearDraft(addDraftKey)
+                setAddOpen(false)
+              }}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
 
@@ -324,38 +264,149 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
           <DialogHeader>
             <DialogTitle>Edit {editingContact?.name ?? "contact"}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleEditSubmit} className="space-y-4">
-            <Field label="Name" htmlFor="contact-edit-name">
-              <Input id="contact-edit-name" value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-            <Field label="Designation" htmlFor="contact-edit-designation" hint="Optional." help="Their job title, like Procurement Manager.">
-              <Input id="contact-edit-designation" value={designation} onChange={(e) => setDesignation(e.target.value)} />
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Phone" htmlFor="contact-edit-phone">
-                <Input id="contact-edit-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </Field>
-              <Field label="Email" htmlFor="contact-edit-email">
-                <Input id="contact-edit-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </Field>
-            </div>
-            <p className="-mt-2 text-caption leading-relaxed text-ink-muted">
-              Give at least one: a phone number or an email. Without one there is no way to
-              reach this person.
-            </p>
-            {formError ? <FormError>{formError}</FormError> : null}
-            <DialogFooter>
-              <DialogActions
-                pending={editMutation.isPending}
-                submitLabel="Save changes"
-                disabled={false}
-                onCancel={() => setEditingContact(null)}
-                onSubmit={() => handleEditSubmit()}
-              />
-            </DialogFooter>
-          </form>
+          {editingContact ? (
+            <ContactForm
+              key={editingContact.id}
+              idPrefix="contact-edit"
+              draftKey={null}
+              initial={editingContact}
+              submitLabel="Save changes"
+              pending={editMutation.isPending}
+              error={formError}
+              onError={setFormError}
+              onSubmit={(v) =>
+                editMutation.mutate({
+                  name: v.name,
+                  designation: v.designation || null,
+                  phone: v.phone,
+                  otherPhones: v.otherPhones,
+                  email: v.email || null,
+                })
+              }
+              onCancel={() => setEditingContact(null)}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </Panel>
+  )
+}
+
+/** A person can have more than one number (owner, 2026-12-10): the main one and up to 4 more. */
+const MAX_PHONES = 5
+
+type ContactValues = { name: string; designation: string; phone: string | null; otherPhones: string[]; email: string }
+
+/** One form for Add and Edit. Add keeps a draft when it is closed by a click outside. */
+function ContactForm({
+  idPrefix,
+  draftKey,
+  onStartAgain,
+  initial,
+  submitLabel,
+  pending,
+  error,
+  onError,
+  onSubmit,
+  onCancel,
+}: {
+  idPrefix: string
+  draftKey: string | null
+  onStartAgain?: () => void
+  initial?: SalesContactSummary
+  submitLabel: string
+  pending: boolean
+  error: string | null
+  onError: (message: string | null) => void
+  onSubmit: (values: ContactValues) => void
+  onCancel: () => void
+}) {
+  const restored = useRestoredDraft(draftKey)
+  const [name, setName] = useDraftState(draftKey, "name", initial?.name ?? "")
+  const [designation, setDesignation] = useDraftState(draftKey, "designation", initial?.designation ?? "")
+  const [phones, setPhones] = useDraftState<string[]>(draftKey, "phones", [initial?.phone ?? "", ...(initial?.otherPhones ?? [])])
+  const [email, setEmail] = useDraftState(draftKey, "email", initial?.email ?? "")
+  // The box just added gets the cursor, so the person can type at once.
+  const [focusIndex, setFocusIndex] = useState<number | null>(null)
+
+  function submit(e?: React.FormEvent) {
+    e?.preventDefault()
+    onError(null)
+    const numbers = phones.map((p) => p.trim()).filter(Boolean)
+    if (!name.trim()) return onError("A contact needs a name.")
+    if (numbers.length === 0 && !email.trim()) {
+      return onError("Add a phone number or an email. A contact needs at least one way to reach them.")
+    }
+    onSubmit({
+      name: name.trim(),
+      designation: designation.trim(),
+      phone: numbers[0] ?? null,
+      otherPhones: numbers.slice(1),
+      email: email.trim(),
+    })
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {restored && onStartAgain ? <DraftNotice onStartAgain={onStartAgain} /> : null}
+      <Field label="Name" htmlFor={`${idPrefix}-name`}>
+        <Input id={`${idPrefix}-name`} value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="Designation" htmlFor={`${idPrefix}-designation`} hint="Optional." help="Their job title, like Procurement Manager.">
+        <Input id={`${idPrefix}-designation`} value={designation} onChange={(e) => setDesignation(e.target.value)} />
+      </Field>
+      <Field label="Phone" htmlFor={`${idPrefix}-phone-0`}>
+        <div className="space-y-2">
+          {phones.map((number, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Input
+                id={`${idPrefix}-phone-${i}`}
+                aria-label={i === 0 ? undefined : `Phone number ${i + 1}`}
+                value={number}
+                inputMode="tel"
+                autoFocus={i === focusIndex}
+                onChange={(e) => setPhones((prev) => prev.map((p, j) => (j === i ? e.target.value : p)))}
+              />
+              {i > 0 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label={`Remove phone number ${i + 1}`}
+                  onClick={() => setPhones((prev) => prev.filter((_, j) => j !== i))}
+                  className="size-9 shrink-0 p-0"
+                >
+                  <RiCloseLine className="size-4" aria-hidden />
+                </Button>
+              ) : null}
+            </div>
+          ))}
+          {phones.length < MAX_PHONES ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFocusIndex(phones.length)
+                setPhones((prev) => [...prev, ""])
+              }}
+              className="inline-flex items-center gap-1 text-caption font-bold text-ink-body hover:underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:py-2"
+            >
+              <RiAddLine className="size-3.5" aria-hidden />
+              Add another number
+            </button>
+          ) : null}
+        </div>
+      </Field>
+      <Field label="Email" htmlFor={`${idPrefix}-email`}>
+        <Input id={`${idPrefix}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </Field>
+      {/* One hint under the pair rather than "Optional." under each: either
+          will do, but one of them is required. */}
+      <p className="-mt-2 text-caption leading-relaxed text-ink-muted">
+        Give at least one: a phone number or an email. Without one there is no way to reach this person.
+      </p>
+      {error ? <FormError>{error}</FormError> : null}
+      <DialogFooter>
+        <DialogActions pending={pending} submitLabel={submitLabel} disabled={false} onCancel={onCancel} onSubmit={() => submit()} />
+      </DialogFooter>
+    </form>
   )
 }
