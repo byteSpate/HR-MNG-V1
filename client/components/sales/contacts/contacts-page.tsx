@@ -26,7 +26,7 @@ function cellsOf(c: ContactDirectoryRow): TableCell[] {
   return [
     { text: c.name, weight: 600, sub: c.isPrimary ? "Main contact" : undefined },
     plain(c.designation),
-    plain(c.phone),
+    plain([c.phone, ...c.otherPhones].filter(Boolean).join(", ") || null),
     plain(c.email),
     { text: c.accountName },
     plain(c.accountIndustry),

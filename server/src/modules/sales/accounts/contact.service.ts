@@ -13,6 +13,7 @@ type ContactRow = {
   name: string
   designation: string | null
   phone: string | null
+  otherPhones: string[]
   email: string | null
   isPrimary: boolean
   status: SalesContactSummary["status"]
@@ -33,6 +34,7 @@ function toSummary(contact: ContactRow): SalesContactSummary {
     name: contact.name,
     designation: contact.designation,
     phone: contact.phone,
+    otherPhones: contact.otherPhones,
     email: contact.email,
     isPrimary: contact.isPrimary,
     status: contact.status,
@@ -92,6 +94,7 @@ export async function addContact(
         name: body.name,
         designation: body.designation ?? null,
         phone: body.phone ?? null,
+        otherPhones: body.otherPhones ?? [],
         email: body.email ?? null,
         note: body.note ?? null,
         createdBy: actor.sub,
@@ -108,6 +111,7 @@ export async function addContact(
         name: contact.name,
         designation: contact.designation,
         phone: contact.phone,
+        otherPhones: contact.otherPhones,
         email: contact.email,
       },
     })
@@ -133,6 +137,7 @@ export async function updateContact(
     name: body.name ?? contact.name,
     designation: body.designation !== undefined ? body.designation : contact.designation,
     phone: body.phone !== undefined ? body.phone : contact.phone,
+    otherPhones: body.otherPhones !== undefined ? body.otherPhones : contact.otherPhones,
     email: body.email !== undefined ? body.email : contact.email,
     note: body.note !== undefined ? body.note : contact.note,
   }
@@ -142,7 +147,7 @@ export async function updateContact(
   // because only the merged result (existing row plus what actually
   // changed) can answer whether this edit would leave the contact
   // unreachable.
-  if (!next.phone && !next.email) {
+  if (!next.phone && next.otherPhones.length === 0 && !next.email) {
     throw new AppError(400, "Add a phone number or an email. A contact needs at least one way to reach them.")
   }
 
@@ -161,12 +166,14 @@ export async function updateContact(
         name: contact.name,
         designation: contact.designation,
         phone: contact.phone,
+        otherPhones: contact.otherPhones,
         email: contact.email,
       },
       after: {
         name: updated.name,
         designation: updated.designation,
         phone: updated.phone,
+        otherPhones: updated.otherPhones,
         email: updated.email,
       },
     })

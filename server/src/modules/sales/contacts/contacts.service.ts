@@ -14,7 +14,7 @@ import type { ListContactsQuery } from "./contacts.validators"
 export const CONTACTS_PAGE_SIZE = 50
 
 export const CONTACT_SELECT = {
-  id: true, name: true, designation: true, phone: true, email: true, status: true, isPrimary: true,
+  id: true, name: true, designation: true, phone: true, otherPhones: true, email: true, status: true, isPrimary: true,
   salesAccount: { select: { id: true, name: true, industry: true } },
 } as const
 
@@ -31,7 +31,7 @@ export async function contactsWhere(
   const scope = accountScopeFor(actor, await employeeIdFor(actor))
   const text = { contains: q ?? "", mode: "insensitive" as const }
   const search: Prisma.SalesContactWhereInput = q
-    ? { OR: [{ name: text }, { designation: text }, { phone: text }, { email: text }, { salesAccount: { name: text } }, { salesAccount: { industry: text } }] }
+    ? { OR: [{ name: text }, { designation: text }, { phone: text }, { otherPhones: { has: q.trim() } }, { email: text }, { salesAccount: { name: text } }, { salesAccount: { industry: text } }] }
     : {}
   // The industry filter matches the whole word, ignoring case, so "Banking"
   // does not also pull in "Banking software".
@@ -54,7 +54,7 @@ type ContactRow = Prisma.SalesContactGetPayload<{ select: typeof CONTACT_SELECT 
 
 export function presentContact(r: ContactRow): ContactDirectoryRow {
   return {
-    id: r.id, name: r.name, designation: r.designation, phone: r.phone, email: r.email,
+    id: r.id, name: r.name, designation: r.designation, phone: r.phone, otherPhones: r.otherPhones, email: r.email,
     status: r.status, isPrimary: r.isPrimary, accountId: r.salesAccount.id, accountName: r.salesAccount.name,
     accountIndustry: r.salesAccount.industry,
   }

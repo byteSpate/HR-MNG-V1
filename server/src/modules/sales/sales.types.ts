@@ -183,6 +183,8 @@ export interface SalesContactSummary {
   name: string
   designation: string | null
   phone: string | null
+  /** More numbers for the same person. Empty when there are none. */
+  otherPhones: string[]
   email: string | null
   isPrimary: boolean
   status: SalesContactStatus
@@ -781,6 +783,7 @@ export interface ContactDirectoryRow {
   name: string
   designation: string | null
   phone: string | null
+  otherPhones: string[]
   email: string | null
   status: "UNVERIFIED" | "VERIFIED" | "UNREACHABLE" | "INVALID"
   isPrimary: boolean

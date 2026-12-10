@@ -2953,6 +2953,8 @@ model SalesContact {
   name        String
   designation String?
   phone       String?
+  /// More numbers for the same person (owner, 2026-12-10). `phone` stays the main one.
+  otherPhones String[] @default([])
   email       String?
   isPrimary   Boolean @default(false)
 

@@ -97,6 +97,8 @@ export interface CreateSalesAccountBody {
 export type SalesContactStatus = "UNVERIFIED" | "VERIFIED" | "UNREACHABLE" | "INVALID"
 
 export interface SalesContactSummary {
+  /** More numbers for the same person. Empty when there are none. */
+  otherPhones: string[]
   id: string
   salesAccountId: string
   name: string
@@ -112,6 +114,7 @@ export interface SalesContactSummary {
 }
 
 export interface CreateSalesContactBody {
+  otherPhones?: string[]
   name: string
   designation?: string
   phone?: string
@@ -126,6 +129,7 @@ export interface SetContactStatusBody {
 
 /** Every field optional; absent leaves it alone, null clears it. */
 export interface UpdateSalesContactBody {
+  otherPhones?: string[]
   name?: string
   designation?: string | null
   phone?: string | null
@@ -4013,6 +4017,7 @@ export interface PaymentsTable {
 
 /** One row of the Contacts page (owner, 2026-10-18). Mirrors server sales.types.ts. */
 export interface ContactDirectoryRow {
+  otherPhones: string[]
   id: string
   name: string
   designation: string | null
