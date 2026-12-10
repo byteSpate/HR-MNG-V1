@@ -1,4 +1,4 @@
-import type { SalesTaskSummary } from "@/lib/api/types"
+import type { SalesMeetingSummary, SalesTaskSummary } from "@/lib/api/types"
 
 /**
  * The days of one week on the Logs tab (owner, 2026-11-02). The team works
@@ -49,23 +49,49 @@ export interface LogDaySlot {
   date: string
   label: string
   tasks: SalesTaskSummary[]
+  /** Finished meetings (owner, 2026-12-10), so nobody logs a meeting twice with I did this. */
+  meetings: SalesMeetingSummary[]
+}
+
+/** The office's time zone, the server's APP_TIMEZONE. A meeting's day is its day in Dhaka. */
+const OFFICE_TZ = "Asia/Dhaka"
+
+/** The office's day of a meeting, as YYYY-MM-DD. */
+export function meetingDay(scheduledAt: string): string {
+  return new Date(scheduledAt).toLocaleDateString("en-CA", { timeZone: OFFICE_TZ })
+}
+
+/** The week as instants for the meetings list: Saturday 00:00 to Saturday 00:00, office time. */
+export function weekInstants(weekStart: string): { from: string; to: string } {
+  return { from: `${addDays(weekStart, -1)}T00:00:00+06:00`, to: `${addDays(weekStart, 6)}T00:00:00+06:00` }
 }
 
 /** A task counts for the day it was done, and any other for the day it is due. */
 const dayOf = (task: SalesTaskSummary) => (task.status === "DONE" && task.doneOn ? task.doneOn : task.dueOn)
 
-export function logDaySlots(weekStart: string, tasks: SalesTaskSummary[]): LogDaySlot[] {
+export function logDaySlots(weekStart: string, tasks: SalesTaskSummary[], meetings: SalesMeetingSummary[] = []): LogDaySlot[] {
   const byDay = new Map<string, SalesTaskSummary[]>()
   for (const task of tasks) byDay.set(dayOf(task), [...(byDay.get(dayOf(task)) ?? []), task])
+  const meetingsByDay = new Map<string, SalesMeetingSummary[]>()
+  for (const meeting of meetings) {
+    const day = meetingDay(meeting.scheduledAt)
+    meetingsByDay.set(day, [...(meetingsByDay.get(day) ?? []), meeting])
+  }
+  const used = (date: string) => byDay.has(date) || meetingsByDay.has(date)
 
   const saturday = addDays(weekStart, -1)
   const friday = addDays(weekStart, 5)
   const dates = [
-    ...(byDay.has(saturday) ? [saturday] : []),
+    ...(used(saturday) ? [saturday] : []),
     ...Array.from({ length: WORKING_DAYS }, (_, i) => addDays(weekStart, i)),
-    ...(byDay.has(friday) ? [friday] : []),
+    ...(used(friday) ? [friday] : []),
   ]
-  return dates.map((date) => ({ date, label: DAY_NAME[parse(date).getUTCDay()], tasks: byDay.get(date) ?? [] }))
+  return dates.map((date) => ({
+    date,
+    label: DAY_NAME[parse(date).getUTCDay()],
+    tasks: byDay.get(date) ?? [],
+    meetings: meetingsByDay.get(date) ?? [],
+  }))
 }
 
 /** "6 Sep to 10 Sep 2026", for the week picker. */

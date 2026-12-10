@@ -172,6 +172,8 @@ export interface SalesAccountSummary {
    * Owner, or a Sales Admin. A collaborator may edit it but not do this.
    */
   canChangeOwner: boolean
+  /** The person looking is the Owner. False for a collaborator and for an admin who is neither. */
+  viewerIsOwner: boolean
   createdAt: string
 }
 

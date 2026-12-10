@@ -71,6 +71,8 @@ export interface SalesAccountSummary {
   canLogActivity: boolean
   /** The Owner or a Sales Admin may give the Sales Account to someone else. A collaborator may not. */
   canChangeOwner: boolean
+  /** The person looking is the Owner. False for a collaborator and for an admin who is neither. */
+  viewerIsOwner: boolean
   createdAt: string
 }
 
@@ -3388,6 +3390,8 @@ export interface ListMeetingsQuery {
   opportunityId?: string
   status?: SalesMeetingStatus
   mine?: boolean
+  /** One person's meetings (the Logs tab, when a Sales Admin reads someone's log). */
+  attendeeEmployeeId?: string
   from?: string
   to?: string
 }

@@ -10,6 +10,7 @@ import { IDidThisButton } from "@/components/sales/tasks/i-did-this-dialog"
 import { ROLE_ROUTES } from "@/lib/auth/role-routes"
 import { loginPathFor } from "@/lib/auth/return-to"
 import { useSession } from "@/lib/auth/session-context"
+import { useTrackInAppMoves } from "@/lib/nav/in-app-back"
 import { getSalesDashboard } from "@/lib/api/sales/dashboard"
 import { salesKeys } from "@/lib/api/sales/keys"
 
@@ -39,6 +40,7 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
   const { accessToken, user, status } = useSession()
   const router = useRouter()
   const pathname = usePathname()
+  useTrackInAppMoves()
   const canEnter = !!user && (user.role === "SUPER_ADMIN" || !!user.salesRole)
 
   // Two ways to be in the wrong place, needing different destinations. The

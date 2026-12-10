@@ -316,6 +316,7 @@ export async function createSalesAccount(
         canLogActivity: actorEmployeeId !== null,
         // The creator is a Sales Admin or the Owner they just made themselves.
         canChangeOwner: true,
+        viewerIsOwner: actorEmployeeId !== null && actorEmployeeId === owner.id,
         createdAt: account.createdAt.toISOString(),
       }
     })
@@ -458,6 +459,8 @@ function toSummary(
     canLogActivity: canManage && viewerEmployeeId !== null,
     // The Owner, or a Sales Admin. A collaborator may edit but not give it away.
     canChangeOwner: isSalesAdmin(actor) || (viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId),
+    // Splits My Accounts into "I own" and "I am a collaborator" (owner, 2026-12-10).
+    viewerIsOwner: viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId,
     createdAt: account.createdAt.toISOString(),
   }
 }

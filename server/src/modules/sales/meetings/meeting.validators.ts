@@ -80,6 +80,8 @@ export const listMeetingSchema = z.object({
     .enum(["true", "false"])
     .optional()
     .transform((value) => (value === "true" ? true : undefined)),
+  /** One person's meetings, for the Logs tab when a Sales Admin reads someone's log. */
+  attendeeEmployeeId: z.string().uuid().optional(),
   from: instant.optional(),
   to: instant.optional(),
 })
