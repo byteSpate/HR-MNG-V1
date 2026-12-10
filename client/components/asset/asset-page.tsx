@@ -3,15 +3,6 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  RiArchiveLine,
-  RiInboxLine,
-  RiMoneyDollarCircleLine,
-  RiQuestionMark,
-  RiToolsLine,
-  RiUploadCloud2Line,
-} from "@remixicon/react"
-
-import {
   acknowledgeAssignment,
   approveAssetRequest,
   cancelAssetRequest,
@@ -42,7 +33,7 @@ import type { TableCell } from "@/components/dashboard/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { AssetDetail } from "@/components/asset/asset-detail"
 import { AssignDialog } from "@/components/asset/assign-dialog"
 import { CreateAssetDialog } from "@/components/asset/create-asset-dialog"
@@ -758,7 +749,31 @@ function RegisterFilters({
  * pattern leave, attendance and payroll already established — never five
  * separate page components.
  */
-export function AssetPage() {
+/**
+ * The parts of Assets, each its own page (owner, 2026-12-10). HR and admin
+ * have the six that used to be tabs. A Reporting Manager has three. Everyone
+ * else has one, so `section` does nothing for them.
+ */
+export type AssetSection =
+  | "register" | "recoveries" | "unacknowledged" | "repairs" | "requests" | "import"
+  | "mine" | "team" | "approvals"
+
+const HR_ASSET_SECTIONS = ["register", "recoveries", "unacknowledged", "repairs", "requests", "import"] as const
+const MANAGER_ASSET_SECTIONS = ["mine", "team", "approvals"] as const
+
+const ASSET_SECTION_TITLE: Record<AssetSection, string> = {
+  register: "Assets",
+  recoveries: "Recoveries",
+  unacknowledged: "Unacknowledged",
+  repairs: "Open repairs",
+  requests: "Requests",
+  import: "Import",
+  mine: "My assets",
+  team: "My team's assets",
+  approvals: "Approvals",
+}
+
+export function AssetPage({ section }: { section?: AssetSection }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const queryClient = useQueryClient()
 
@@ -769,6 +784,11 @@ export function AssetPage() {
   const staff = !!role && isStaff(role)
   const isManagerRole = role === "REPORTING_MANAGER"
   const ownEmployeeCode = user?.employeeCode
+  const hrTab: (typeof HR_ASSET_SECTIONS)[number] =
+    section && (HR_ASSET_SECTIONS as readonly string[]).includes(section) ? (section as (typeof HR_ASSET_SECTIONS)[number]) : "register"
+  const managerPart: (typeof MANAGER_ASSET_SECTIONS)[number] =
+    section && (MANAGER_ASSET_SECTIONS as readonly string[]).includes(section) ? (section as (typeof MANAGER_ASSET_SECTIONS)[number]) : "mine"
+  const pageTitle = manage ? ASSET_SECTION_TITLE[hrTab] : isManagerRole ? ASSET_SECTION_TITLE[managerPart] : "Assets"
 
   const [filters, setFilters] = useState<Filters>({})
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
@@ -800,7 +820,7 @@ export function AssetPage() {
   const registerQuery = useQuery({
     queryKey: ["assets", filters],
     queryFn: () => listAssets(accessToken!, filters),
-    enabled: isAuthed && (manage || role === "FINANCE_OFFICER" || isManagerRole),
+    enabled: isAuthed && ((manage && hrTab === "register") || role === "FINANCE_OFFICER" || (isManagerRole && managerPart === "team")),
   })
 
   /**
@@ -817,31 +837,31 @@ export function AssetPage() {
   const stockQuery = useQuery({
     queryKey: ["assets", {}],
     queryFn: () => listAssets(accessToken!, {}),
-    enabled: isAuthed && (manage || role === "FINANCE_OFFICER" || isManagerRole),
+    enabled: isAuthed && manage && hrTab === "requests",
   })
 
   const holdingsQuery = useQuery({
     queryKey: ["assets", "me"],
     queryFn: () => getMyHoldings(accessToken!),
-    enabled: isAuthed && staff,
+    enabled: isAuthed && staff && (!isManagerRole || managerPart === "mine"),
   })
 
   const unacknowledgedQuery = useQuery({
     queryKey: ["assets", "unacknowledged"],
     queryFn: () => listUnacknowledged(accessToken!),
-    enabled: isAuthed && manage,
+    enabled: isAuthed && manage && hrTab === "unacknowledged",
   })
 
   const repairsQuery = useQuery({
     queryKey: ["assets", "repairs", "open"],
     queryFn: () => listRepairs(accessToken!, { open: true }),
-    enabled: isAuthed && manage,
+    enabled: isAuthed && manage && hrTab === "repairs",
   })
 
   const requestsQuery = useQuery({
     queryKey: ["assets", "requests"],
     queryFn: () => listAssetRequests(accessToken!),
-    enabled: isAuthed && (manage || staff),
+    enabled: isAuthed && ((manage && hrTab === "requests") || (staff && (!isManagerRole || managerPart === "approvals"))),
   })
 
   // Status is derived, so one write can change what several lists say —
@@ -996,32 +1016,6 @@ export function AssetPage() {
   // Filtering happens on the server here, so an empty result means either a
   // narrow filter or an empty register, and only this tells the two apart.
   const filtersActive = !!filters.status || !!filters.categoryId || !!filters.q
-  const openRequestCount = (requestsQuery.data ?? []).filter((r) => isRequestOpen(r.stage)).length
-
-  /**
-   * Counts are what still needs somebody, never rows in the tab. Register and
-   * Import carry none: a register is not a queue, and an importer has nothing
-   * outstanding. Recoveries counts only PENDING — a waived or recovered one is
-   * closed and must not keep the badge lit.
-   */
-  const ASSET_TABS = [
-    { value: "register", label: "Register", icon: RiArchiveLine, count: 0 },
-    { value: "recoveries", label: "Recoveries", icon: RiMoneyDollarCircleLine, count: 0 },
-    {
-      value: "unacknowledged",
-      label: "Unacknowledged",
-      icon: RiQuestionMark,
-      count: unacknowledgedQuery.data?.length ?? 0,
-    },
-    {
-      value: "repairs",
-      label: "Open repairs",
-      icon: RiToolsLine,
-      count: repairsQuery.data?.length ?? 0,
-    },
-    { value: "requests", label: "Requests", icon: RiInboxLine, count: openRequestCount },
-    { value: "import", label: "Import", icon: RiUploadCloud2Line, count: 0 },
-  ]
 
   // The employee list shows every open request plus the three most recent
   // closed ones. `listRequests` returns their whole history, newest first, and
@@ -1045,7 +1039,7 @@ export function AssetPage() {
 
   return (
     <>
-      <PageHeader kicker="Workspace" title="Assets" sub="Company equipment, custody and repairs" />
+      <PageHeader kicker="Assets" title={pageTitle} sub="Company equipment, who holds it, and repairs" />
 
       {error ? (
         <div className="mb-4">
@@ -1062,44 +1056,23 @@ export function AssetPage() {
               and typing in that box silently re-queried a register nobody
               could see. "Add asset" stays: it is a global action, and the
               Requests tab is exactly where it gets reached for. */}
-          <div className="flex flex-wrap items-start justify-end gap-3">
-            <Button type="button" onClick={() => setCreateOpen(true)}>
-              Add asset
-            </Button>
-          </div>
+          {hrTab === "register" || hrTab === "requests" ? (
+            <div className="flex flex-wrap items-start justify-end gap-3">
+              <Button type="button" onClick={() => setCreateOpen(true)}>
+                Add asset
+              </Button>
+            </div>
+          ) : null}
 
-          <Tabs defaultValue="register">
+          {/* Each tab is its own page now (owner, 2026-12-10), chosen in the
+              side menu, so the tab strip is gone and only this page's part shows. */}
+          <Tabs value={hrTab}>
             {/* The same underline strip the Settings page uses, for the same
                 reason: the sidebar already owns a filled-pill nav, so a second
                 filled treatment inside the page reads as a competing
                 hierarchy. The default boxed TabsList also pins itself to h-8
                 and overflowed at six items, which is where the scroll arrows
                 came from. */}
-            <TabsList
-              variant="line"
-              /* `h-auto!` is load-bearing: the primitive pins a horizontal list
-                 to `h-8` via `group-data-horizontal/tabs:h-8`, which outranks a
-                 plain utility on specificity. */
-              className="h-auto! w-full justify-start gap-6 overflow-x-auto rounded-none border-b border-line bg-transparent p-0"
-            >
-              {ASSET_TABS.map(({ value, label, icon: Icon, count }) => (
-                <TabsTrigger
-                  key={value}
-                  value={value}
-                  className="h-auto flex-none gap-2 rounded-none border-b-2 border-transparent px-0 pt-0 pb-2.5 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
-                >
-                  <Icon className="size-4 shrink-0" aria-hidden />
-                  {label}
-                  {/* A count is a quantity, not part of the name, so it reads
-                      as a pill rather than "(3)" glued to the label. */}
-                  {count ? (
-                    <span className="rounded-full bg-surface-sunken px-1.5 py-px text-caption font-bold text-ink-muted tabular-nums">
-                      {count}
-                    </span>
-                  ) : null}
-                </TabsTrigger>
-              ))}
-            </TabsList>
 
             <TabsContent value="recoveries" className="pt-3">
               <RecoveriesTab />
@@ -1232,6 +1205,7 @@ export function AssetPage() {
 
       {isManagerRole ? (
         <div className="space-y-6">
+          {managerPart === "mine" ? (
           <section>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
               <div className="text-lead font-bold">What I&apos;m holding</div>
@@ -1248,7 +1222,9 @@ export function AssetPage() {
               acknowledgingId={acknowledgingId}
             />
           </section>
+          ) : null}
 
+          {managerPart === "team" ? (
           <section>
             <SectionTitle>My team&apos;s holdings</SectionTitle>
             <AssetTable
@@ -1263,7 +1239,9 @@ export function AssetPage() {
               onEmptyAction={() => registerQuery.refetch()}
             />
           </section>
+          ) : null}
 
+          {managerPart === "approvals" ? (
           <section>
             <SectionTitle>Approvals</SectionTitle>
             <RequestsTable
@@ -1287,6 +1265,7 @@ export function AssetPage() {
               emptyBody="Requests from your team appear here until you approve or reject them."
             />
           </section>
+          ) : null}
         </div>
       ) : null}
 

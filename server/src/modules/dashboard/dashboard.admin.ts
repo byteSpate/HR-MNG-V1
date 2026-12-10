@@ -101,7 +101,7 @@ async function attendanceBacklogCard(count: number): Promise<DashboardStat> {
     sub: count === 0 ? "Nothing pending" : `Oldest waiting ${days(age)}`,
     tag: count === 0 ? "Clear" : "Pending",
     tone: count === 0 ? "green" : toneFor.aging(age),
-    href: "/admin/attendance",
+    href: "/admin/attendance/approvals",
   }
 }
 
@@ -177,7 +177,7 @@ export async function buildAdminDashboard(actor: AccessTokenPayload): Promise<Da
   const assetQueueP = Promise.all([
     prisma.assetRequest.count({ where: { status: { in: ["PENDING", "APPROVED", "ORDERED"] } } }),
     prisma.assetAssignment.count({ where: { returnedAt: null, acknowledgedAt: null } }),
-  ]).then(([requests, unacknowledged]) => requests + unacknowledged)
+  ])
   const moneyWaitingP = countWaitingForApproval()
 
   const [queue, attendanceBacklog, assetQueue, moneyWaiting, stats, bars, waiting] = await Promise.all([
@@ -217,11 +217,14 @@ export async function buildAdminDashboard(actor: AccessTokenPayload): Promise<Da
     },
     badges: {
       "/admin/payroll": queue.total,
-      "/admin/attendance": attendanceBacklog,
+      // Keyed by the sub-page that holds the work (owner, 2026-12-10). The
+      // menu item above them shows their sum.
+      "/admin/attendance/approvals": attendanceBacklog,
       // Things needing a person, not the size of the register: a badge beside
       // a nav item reads as "you have N to do", and putting the asset count
       // there would teach people the number is decoration.
-      "/admin/assets": assetQueue,
+      "/admin/assets/requests": assetQueue[0],
+      "/admin/assets/unacknowledged": assetQueue[1],
       "/admin/accounting/approvals": moneyWaiting,
     },
   }
