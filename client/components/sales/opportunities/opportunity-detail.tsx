@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { BackLink } from "@/components/sales/shared/back-link"
 import { useQuery } from "@tanstack/react-query"
 import {
   RiBox3Line,
@@ -83,12 +84,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
   return (
     <>
       <div className="pt-7 pb-4">
-        <Link
-          href="/sales/opportunities"
-          className="text-caption font-semibold text-ink-muted hover:underline"
-        >
-          ← Opportunities
-        </Link>
+        <BackLink href="/sales/opportunities" label="Opportunities" />
       </div>
 
       {sessionStatus === "loading" || query.isPending ? (

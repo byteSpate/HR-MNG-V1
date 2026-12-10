@@ -9,6 +9,7 @@ import {
   RiTaskLine,
 } from "@remixicon/react"
 import Link from "next/link"
+import { BackLink } from "@/components/sales/shared/back-link"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { getProject } from "@/lib/api/sales/projects"
@@ -60,9 +61,7 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
   return (
     <>
       <div className="pt-7 pb-4">
-        <Link href="/sales/projects" className="text-caption font-semibold text-ink-muted hover:underline">
-          ← Won Projects
-        </Link>
+        <BackLink href="/sales/projects" label="Won Projects" />
       </div>
 
       {sessionStatus === "loading" || query.isPending ? (

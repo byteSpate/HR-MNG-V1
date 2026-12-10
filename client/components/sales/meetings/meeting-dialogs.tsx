@@ -45,6 +45,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SearchSelect } from "@/components/ui/search-select"
 import { Textarea } from "@/components/ui/textarea"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { cx } from "@/components/ds/classes"
@@ -96,7 +97,6 @@ export function useStartMinutes() {
  * same rule the server applies when the form is sent.
  */
 /** The picker's "no account" choice. A select cannot hold an empty value, so it has its own. */
-const NO_ACCOUNT = "__no-account__"
 
 /**
  * `noneLabel` adds a first choice that means no account (owner, 2026-11-02:
@@ -148,28 +148,18 @@ export function AccountPicker({
     )
   }
   return (
-    <Select
-      value={value || (noneLabel ? NO_ACCOUNT : "")}
-      onValueChange={(next) => onChange(!next || next === NO_ACCOUNT ? "" : next)}
+    <SearchSelect
+      id={id}
+      items={[
+        ...(noneLabel ? [{ value: "", label: noneLabel }] : []),
+        ...accounts.map((account) => ({ value: account.id, label: account.name })),
+      ]}
+      value={value}
+      onChange={onChange}
       disabled={query.isPending}
-    >
-      <SelectTrigger id={id} className="w-full">
-        <SelectValue>
-          {(v: string | null) =>
-            accounts.find((account) => account.id === v)?.name ??
-            (query.isPending ? "Loading your accounts…" : noneLabel ?? "Choose an account")
-          }
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {noneLabel ? <SelectItem value={NO_ACCOUNT}>{noneLabel}</SelectItem> : null}
-        {accounts.map((account) => (
-          <SelectItem key={account.id} value={account.id}>
-            {account.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      placeholder={query.isPending ? "Loading your accounts…" : "Type to search, or pick from the list"}
+      emptyText="No account has that name. Check the spelling."
+    />
   )
 }
 

@@ -8,7 +8,8 @@
  * (§27.17) — there is no combined grid of everybody's deals.
  */
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiArrowLeftLine, RiArrowRightLine, RiCheckLine } from "@remixicon/react"
@@ -77,7 +78,13 @@ export function FunnelPage() {
   const canTeam = isAdmin || can("team.funnel")
 
   /** Which person's grid is open. Null means the admin is on the team list. */
-  const [openEmployeeId, setOpenEmployeeId] = useState<string | null>(null)
+  // Kept in the address (?person=), not in memory (owner, 2026-12-10): opening an
+  // account from a person's funnel and pressing Back must land on that person's
+  // funnel again, not on the team list.
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const openEmployeeId = searchParams.get("person")
   const [filters, setFilters] = useState<FunnelQueryOptions>(DEFAULT_FILTERS)
   const [seen, setSeen] = useState<SeenAccounts>({ owner: null, names: {} })
   const search = useSearch()
@@ -267,13 +274,20 @@ export function FunnelPage() {
   // one person's funnel means nothing on another's, and a refusal from the
   // last screen is not news on this one.
   const goTo = (employeeId: string | null) => {
-    setOpenEmployeeId(employeeId)
+    router.push(employeeId ? `${pathname}?person=${encodeURIComponent(employeeId)}` : pathname, { scroll: false })
+  }
+  // Runs for Back and Forward too, which change the person without goTo.
+  const shownPerson = useRef(openEmployeeId)
+  useEffect(() => {
+    if (shownPerson.current === openEmployeeId) return
+    shownPerson.current = openEmployeeId
     setPanelId(null)
     setFilters(DEFAULT_FILTERS)
     search.clear()
     setSeen({ owner: null, names: {} })
     meetingAction.reset()
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the person changes
+  }, [openEmployeeId])
 
   if (!isAuthed) {
     return <Skeleton className="h-64 w-full bg-line" />

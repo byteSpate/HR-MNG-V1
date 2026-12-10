@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import { BackLink } from "@/components/sales/shared/back-link"
 import { useQuery } from "@tanstack/react-query"
 import {
   RiAlertLine,
@@ -80,14 +80,9 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
   return (
     <>
       <div className="pt-7 pb-4">
-        {/* All Accounts, not My Accounts: the latter can genuinely not list an
-            account this viewer only has read access to, so it is not a safe
-            "back" destination for every visitor of this page. */}
-        {/* #5F6B7C, not #7A8698: the latter is 3.7:1 on white and is recorded
-            in the UI standard as failing AA at this size. */}
-        <Link href="/sales/accounts" className="text-caption font-semibold text-ink-muted hover:underline">
-          ← All Accounts
-        </Link>
+        {/* With no page behind, All Accounts, not My Accounts: the latter can
+            not list an account this viewer only has read access to. */}
+        <BackLink href="/sales/accounts" label="All Accounts" />
       </div>
 
       {sessionStatus === "loading" || accountQuery.isPending ? (
