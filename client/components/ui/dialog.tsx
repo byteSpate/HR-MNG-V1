@@ -7,10 +7,11 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { RiCloseLine } from "@remixicon/react"
 
-// A click outside never closes a dialog (owner, 2026-12-10): it threw away
-// half-filled forms. Cancel, the X and Esc still close it.
-function Dialog({ disablePointerDismissal = true, ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" disablePointerDismissal={disablePointerDismissal} {...props} />
+// A click outside closes a dialog again (owner, 2026-12-10, second pass). The
+// main forms keep what was typed as a draft instead (lib/drafts.ts), so
+// closing is like putting the form down, not throwing it away.
+function Dialog({ ...props }: DialogPrimitive.Root.Props) {
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

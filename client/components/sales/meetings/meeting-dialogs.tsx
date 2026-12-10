@@ -31,6 +31,8 @@ import {
 } from "@/lib/api/sales/minutes"
 import { planWriteKeys, salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
+import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
+import { DraftNotice } from "@/components/dashboard/draft-notice"
 import type {
   ChangeMeetingStatusBody,
   MeetingAttendeeBody,
@@ -201,6 +203,9 @@ export function MeetingFormDialog({
   /** Present when editing. */
   meeting?: SalesMeetingSummary
 }) {
+  // Only a new meeting keeps a draft. An edit starts from what is saved.
+  const draftKey = meeting ? null : `meeting-new:${accountId ?? ""}:${opportunityId ?? ""}`
+  const draft = useDraftRound(draftKey ?? "")
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
@@ -209,6 +214,9 @@ export function MeetingFormDialog({
         </DialogHeader>
         {open ? (
           <MeetingForm
+            key={draft.round}
+            draftKey={draftKey}
+            onStartAgain={draft.startAgain}
             fixedAccountId={accountId}
             fixedDealId={opportunityId}
             meeting={meeting}
@@ -221,11 +229,15 @@ export function MeetingFormDialog({
 }
 
 function MeetingForm({
+  draftKey,
+  onStartAgain,
   fixedAccountId,
   fixedDealId,
   meeting,
   onDone,
 }: {
+  draftKey: string | null
+  onStartAgain: () => void
   fixedAccountId?: string
   fixedDealId?: string
   meeting?: SalesMeetingSummary
@@ -234,21 +246,22 @@ function MeetingForm({
   const { accessToken } = useSession()
   const refresh = usePlanRefresh()
 
-  const [accountId, setAccountId] = useState(meeting?.salesAccountId ?? fixedAccountId ?? "")
-  const [title, setTitle] = useState(meeting?.title ?? "")
-  const [mode, setMode] = useState<SalesMeetingMode>(meeting?.mode ?? "CUSTOMER_SITE")
-  const [startsAt, setStartsAt] = useState(meeting ? toDatetimeLocal(meeting.scheduledAt) : "")
-  const [endsAt, setEndsAt] = useState(meeting?.endsAt ? toDatetimeLocal(meeting.endsAt) : "")
-  const [location, setLocation] = useState(meeting?.location ?? "")
-  const [notes, setNotes] = useState(meeting?.notes ?? "")
-  const [dealId, setDealId] = useState(meeting?.opportunityId ?? fixedDealId ?? "")
-  const [ours, setOurs] = useState<string[]>(
+  const restored = useRestoredDraft(draftKey)
+  const [accountId, setAccountId] = useDraftState(draftKey, "accountId", meeting?.salesAccountId ?? fixedAccountId ?? "")
+  const [title, setTitle] = useDraftState(draftKey, "title", meeting?.title ?? "")
+  const [mode, setMode] = useDraftState<SalesMeetingMode>(draftKey, "mode", meeting?.mode ?? "CUSTOMER_SITE")
+  const [startsAt, setStartsAt] = useDraftState(draftKey, "startsAt", meeting ? toDatetimeLocal(meeting.scheduledAt) : "")
+  const [endsAt, setEndsAt] = useDraftState(draftKey, "endsAt", meeting?.endsAt ? toDatetimeLocal(meeting.endsAt) : "")
+  const [location, setLocation] = useDraftState(draftKey, "location", meeting?.location ?? "")
+  const [notes, setNotes] = useDraftState(draftKey, "notes", meeting?.notes ?? "")
+  const [dealId, setDealId] = useDraftState(draftKey, "dealId", meeting?.opportunityId ?? fixedDealId ?? "")
+  const [ours, setOurs] = useDraftState<string[]>(draftKey, "ours", 
     meeting?.attendees.flatMap((a) => (a.side === "OURS" && a.employeeId ? [a.employeeId] : [])) ?? []
   )
-  const [contactIds, setContactIds] = useState<string[]>(
+  const [contactIds, setContactIds] = useDraftState<string[]>(draftKey, "contactIds", 
     meeting?.attendees.flatMap((a) => (a.side === "THEIRS" && a.contactId ? [a.contactId] : [])) ?? []
   )
-  const [typed, setTyped] = useState(
+  const [typed, setTyped] = useDraftState(draftKey, "typed", 
     meeting?.attendees
       .filter((a) => a.side === "THEIRS" && !a.contactId)
       .map((a) => ({ name: a.name, designation: a.designation ?? "" })) ?? []
@@ -346,6 +359,7 @@ function MeetingForm({
       return updateMeeting(accessToken!, meeting.id, body)
     },
     onSuccess: () => {
+      if (draftKey) clearDraft(draftKey)
       refresh()
       onDone()
     },
@@ -366,6 +380,7 @@ function MeetingForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
       {!fixedAccountId && !meeting ? (
         <Field label="Account" htmlFor="meeting-account">
           <AccountPicker
@@ -564,7 +579,11 @@ function MeetingForm({
           pending={mutation.isPending}
           submitLabel={meeting ? "Save" : "Schedule"}
           disabled={false}
-          onCancel={onDone}
+          onCancel={() => {
+            // Cancel throws the draft away. A click outside keeps it.
+            if (draftKey) clearDraft(draftKey)
+            onDone()
+          }}
           onSubmit={() => submit()}
         />
       </DialogFooter>

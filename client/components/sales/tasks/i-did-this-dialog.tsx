@@ -18,6 +18,8 @@ import { listOpportunities } from "@/lib/api/sales/opportunities"
 import { logDoneTask } from "@/lib/api/sales/tasks"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
+import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
+import { DraftNotice } from "@/components/dashboard/draft-notice"
 import type { SalesTaskType } from "@/lib/api/types"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
 import { AccountPicker, usePlanRefresh } from "@/components/sales/meetings/meeting-dialogs"
@@ -51,6 +53,8 @@ export function IDidThisDialog({
   accountId?: string
   opportunityId?: string
 }) {
+  const draftKey = `i-did-this:${accountId ?? ""}:${opportunityId ?? ""}`
+  const draft = useDraftRound(draftKey)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
@@ -58,7 +62,14 @@ export function IDidThisDialog({
           <DialogTitle>I did this</DialogTitle>
         </DialogHeader>
         {open ? (
-          <IDidThisForm fixedAccountId={accountId} fixedOpportunityId={opportunityId} onDone={() => onOpenChange(false)} />
+          <IDidThisForm
+            key={draft.round}
+            draftKey={draftKey}
+            onStartAgain={draft.startAgain}
+            fixedAccountId={accountId}
+            fixedOpportunityId={opportunityId}
+            onDone={() => onOpenChange(false)}
+          />
         ) : null}
       </DialogContent>
     </Dialog>
@@ -66,10 +77,14 @@ export function IDidThisDialog({
 }
 
 function IDidThisForm({
+  draftKey,
+  onStartAgain,
   fixedAccountId,
   fixedOpportunityId,
   onDone,
 }: {
+  draftKey: string
+  onStartAgain: () => void
   fixedAccountId?: string
   fixedOpportunityId?: string
   onDone: () => void
@@ -77,12 +92,13 @@ function IDidThisForm({
   const { accessToken } = useSession()
   const refresh = usePlanRefresh()
 
-  const [title, setTitle] = useState("")
-  const [type, setType] = useState<SalesTaskType>("OTHER")
-  const [detail, setDetail] = useState("")
-  const [doneOn, setDoneOn] = useState(todayInput())
-  const [accountId, setAccountId] = useState(fixedAccountId ?? "")
-  const [dealId, setDealId] = useState(fixedOpportunityId ?? "")
+  const restored = useRestoredDraft(draftKey)
+  const [title, setTitle] = useDraftState(draftKey, "title", "")
+  const [type, setType] = useDraftState<SalesTaskType>(draftKey, "type", "OTHER")
+  const [detail, setDetail] = useDraftState(draftKey, "detail", "")
+  const [doneOn, setDoneOn] = useDraftState(draftKey, "doneOn", todayInput())
+  const [accountId, setAccountId] = useDraftState(draftKey, "accountId", fixedAccountId ?? "")
+  const [dealId, setDealId] = useDraftState(draftKey, "dealId", fixedOpportunityId ?? "")
   const [error, setError] = useState<string | null>(null)
   // After Save the form says so and offers another, so a person logging a few
   // things in a row never has to reopen it.
@@ -107,6 +123,7 @@ function IDidThisForm({
       }),
     onSuccess: () => {
       refresh()
+      clearDraft(draftKey)
       setSavedFor(doneOn)
     },
     onError: (err) => setError(toMessage(err)),
@@ -160,6 +177,7 @@ function IDidThisForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
       <Field label="What did you do?" htmlFor="did-title">
         <Input
           id="did-title"
@@ -245,7 +263,11 @@ function IDidThisForm({
           pending={mutation.isPending}
           submitLabel="Save"
           disabled={false}
-          onCancel={onDone}
+          onCancel={() => {
+            // Cancel throws the draft away. A click outside keeps it.
+            clearDraft(draftKey)
+            onDone()
+          }}
           onSubmit={() => submit()}
         />
       </DialogFooter>

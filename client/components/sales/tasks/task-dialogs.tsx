@@ -15,6 +15,8 @@ import { listMeetings } from "@/lib/api/sales/meetings"
 import { changeTaskStatus, createTask, updateTask } from "@/lib/api/sales/tasks"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
+import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
+import { DraftNotice } from "@/components/dashboard/draft-notice"
 import type { ChangeTaskStatusBody, SalesTaskPriority, SalesTaskSummary, SalesTaskType } from "@/lib/api/types"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
 import { RetryNote } from "@/components/sales/shared/panel"
@@ -69,6 +71,9 @@ export function TaskFormDialog({
   /** What a new task starts with, like the follow-up the minutes offer. */
   start?: { title?: string; dueOn?: string }
 }) {
+  // Only a new task keeps a draft. An edit starts from what is saved.
+  const draftKey = task ? null : `task-new:${[accountId, opportunityId, meetingId, start?.title, start?.dueOn].join("|")}`
+  const draft = useDraftRound(draftKey ?? "")
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
@@ -77,6 +82,9 @@ export function TaskFormDialog({
         </DialogHeader>
         {open ? (
           <TaskForm
+            key={draft.round}
+            draftKey={draftKey}
+            onStartAgain={draft.startAgain}
             fixedAccountId={task?.salesAccountId ?? accountId}
             task={task}
             start={{ opportunityId, meetingId, ...start }}
@@ -90,12 +98,16 @@ export function TaskFormDialog({
 }
 
 function TaskForm({
+  draftKey,
+  onStartAgain,
   fixedAccountId,
   task,
   start,
   submitLabel,
   onDone,
 }: {
+  draftKey: string | null
+  onStartAgain: () => void
   fixedAccountId?: string
   task?: SalesTaskSummary
   start?: TaskStart
@@ -105,14 +117,15 @@ function TaskForm({
   const { accessToken } = useSession()
   const refresh = usePlanRefresh()
 
-  const [accountId, setAccountId] = useState(fixedAccountId ?? "")
-  const [title, setTitle] = useState(task?.title ?? start?.title ?? "")
-  const [detail, setDetail] = useState(task?.detail ?? "")
-  const [dueOn, setDueOn] = useState(task?.dueOn ?? start?.dueOn ?? "")
-  const [priority, setPriority] = useState<SalesTaskPriority>(task?.priority ?? "NORMAL")
-  const [type, setType] = useState<SalesTaskType>(task?.type ?? "OTHER")
-  const [dealId, setDealId] = useState(task?.opportunityId ?? start?.opportunityId ?? "")
-  const [meetingId, setMeetingId] = useState(task?.meetingId ?? start?.meetingId ?? "")
+  const restored = useRestoredDraft(draftKey)
+  const [accountId, setAccountId] = useDraftState(draftKey, "accountId", fixedAccountId ?? "")
+  const [title, setTitle] = useDraftState(draftKey, "title", task?.title ?? start?.title ?? "")
+  const [detail, setDetail] = useDraftState(draftKey, "detail", task?.detail ?? "")
+  const [dueOn, setDueOn] = useDraftState(draftKey, "dueOn", task?.dueOn ?? start?.dueOn ?? "")
+  const [priority, setPriority] = useDraftState<SalesTaskPriority>(draftKey, "priority", task?.priority ?? "NORMAL")
+  const [type, setType] = useDraftState<SalesTaskType>(draftKey, "type", task?.type ?? "OTHER")
+  const [dealId, setDealId] = useDraftState(draftKey, "dealId", task?.opportunityId ?? start?.opportunityId ?? "")
+  const [meetingId, setMeetingId] = useDraftState(draftKey, "meetingId", task?.meetingId ?? start?.meetingId ?? "")
   const [error, setError] = useState<string | null>(null)
 
   const enabled = !!accessToken && !!accountId
@@ -153,6 +166,7 @@ function TaskForm({
             ...(meetingId ? { meetingId } : {}),
           }),
     onSuccess: () => {
+      if (draftKey) clearDraft(draftKey)
       refresh()
       onDone()
     },
@@ -172,6 +186,7 @@ function TaskForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
       {/* Only when making a task: saving an edit cannot move a task to another account. */}
       {!fixedAccountId && !task ? (
         <Field
@@ -294,7 +309,11 @@ function TaskForm({
           pending={mutation.isPending}
           submitLabel={submitLabel}
           disabled={false}
-          onCancel={onDone}
+          onCancel={() => {
+            // Cancel throws the draft away. A click outside keeps it.
+            if (draftKey) clearDraft(draftKey)
+            onDone()
+          }}
           onSubmit={() => submit()}
         />
       </DialogFooter>
@@ -337,6 +356,8 @@ export function TaskStatusDialog({
               Done. Here is the next follow-up, due in 15 days. Change anything, or cancel to skip it.
             </p>
             <TaskForm
+              draftKey={null}
+              onStartAgain={() => {}}
               fixedAccountId={task.salesAccountId ?? undefined}
               start={{ title: task.title, dueOn: followUpOn, opportunityId: task.opportunityId }}
               submitLabel="Make it"
