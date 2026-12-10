@@ -31,7 +31,7 @@ export const EXPENSE_STATUS_LABEL: Record<ExpenseStatus, string> = {
   PENDING: "Pending",
   APPROVED: "Approved",
   REJECTED: "Rejected",
-  REIMBURSED: "Reimbursed",
+  REIMBURSED: "Paid back",
 }
 
 export const SETTLEMENT_STATUS_TONE: Record<SettlementStatus, Tone> = {
@@ -61,7 +61,7 @@ export const BLOCKER_FIX: Record<PreflightBlockerCode, { title: string; fix: str
     },
     UNAPPROVED_ATTENDANCE: {
       title: "Attendance is still unapproved",
-      fix: "Approve the outstanding records in the attendance approvals queue.",
+      fix: "Some attendance days still wait for a decision. Approve them under Attendance, then Approvals.",
       href: "/attendance",
     },
     MISSING_SALARY_STRUCTURE: {

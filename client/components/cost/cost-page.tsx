@@ -727,9 +727,9 @@ export function CostPage({ section = "bills" }: { section?: CostSection }) {
                         sub="settled this month"
                       />
                       <MiniStat
-                        label="Outstanding"
+                        label="Not paid yet"
                         value={formatMoney(t.outstanding, t.currency)}
-                        sub="not yet paid"
+                        sub="still to pay"
                       />
                     </div>
                   ))}
