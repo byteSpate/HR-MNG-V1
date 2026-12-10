@@ -3390,6 +3390,8 @@ export interface ListMeetingsQuery {
   opportunityId?: string
   status?: SalesMeetingStatus
   mine?: boolean
+  /** One person's meetings (the Logs tab, when a Sales Admin reads someone's log). */
+  attendeeEmployeeId?: string
   from?: string
   to?: string
 }

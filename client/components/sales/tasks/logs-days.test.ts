@@ -76,3 +76,10 @@ test("Preview log offers the whole week first, then Sunday to Thursday", () => {
   assert.deepEqual(choices[0], { value: "week", label: "Whole week, 8 Nov to 12 Nov 2026", range: { from: "2026-11-07", to: "2026-11-13" } })
   assert.deepEqual(choices[3], { value: "2026-11-10", label: "Tuesday, 10 Nov", range: { from: "2026-11-10", to: "2026-11-10" } })
 })
+
+test("logDaySlots puts a finished meeting under its office day", () => {
+  const meeting = { id: "m1", scheduledAt: "2026-09-07T20:00:00.000Z" } as never
+  const slots = logDaySlots("2026-09-06", [], [meeting])
+  // 20:00 UTC on Monday is 02:00 on Tuesday in Dhaka.
+  assert.equal(slots.find((s) => s.date === "2026-09-08")?.meetings.length, 1)
+})

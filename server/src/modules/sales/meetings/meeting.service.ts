@@ -574,6 +574,9 @@ export async function listMeetings(
     ...(query.mine
       ? { attendees: { some: { side: "OURS" as const, employeeId: employeeId ?? "__none__" } } }
       : {}),
+    ...(query.attendeeEmployeeId && !query.mine
+      ? { attendees: { some: { side: "OURS" as const, employeeId: query.attendeeEmployeeId } } }
+      : {}),
     ...(query.q
       ? {
           OR: [

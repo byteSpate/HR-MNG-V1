@@ -11,18 +11,18 @@ import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { RiArrowLeftSLine, RiArrowRightSLine, RiImageLine } from "@remixicon/react"
 
-import { listMeetingAttendeeOptions } from "@/lib/api/sales/meetings"
+import { listMeetingAttendeeOptions, listMeetings } from "@/lib/api/sales/meetings"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { listTasks } from "@/lib/api/sales/tasks"
 import { useSession } from "@/lib/auth/session-context"
-import type { ListTasksQuery, SalesTaskSummary, SalesTaskType } from "@/lib/api/types"
+import type { ListMeetingsQuery, ListTasksQuery, SalesMeetingSummary, SalesTaskSummary, SalesTaskType } from "@/lib/api/types"
 import { Tag } from "@/components/dashboard/tag"
 import { PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { onDay, TASK_STATUS_LABEL, TASK_STATUS_TONE } from "@/components/sales/shared/sales-shared"
 import { TASK_TYPE_LABEL, TASK_TYPES } from "@/components/sales/shared/task-types"
 import { DayLogPreview } from "@/components/sales/tasks/day-log-preview"
 import { TaskFormDialog } from "@/components/sales/tasks/task-dialogs"
-import { logDaySlots, shiftWeek, weekLabel, weekRange, weekStartOf } from "@/components/sales/tasks/logs-days"
+import { logDaySlots, shiftWeek, weekInstants, weekLabel, weekRange, weekStartOf } from "@/components/sales/tasks/logs-days"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,6 +33,25 @@ const ANY = "any"
 const ME = "me"
 
 const todayInput = () => new Date().toLocaleDateString("en-CA")
+
+/** A finished meeting. Not editable here: it is changed on the Meetings page. */
+function MeetingLogRow({ meeting }: { meeting: SalesMeetingSummary }) {
+  const about = [meeting.salesAccountName, meeting.opportunitySerial].filter(Boolean).join(" · ")
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-surface-sunken px-4 py-2.5 first:border-t-0">
+      <span className="min-w-0 flex-1 basis-60">
+        <span className="block text-body-sm font-semibold [overflow-wrap:anywhere]">{meeting.title}</span>
+        {about || meeting.outcome ? (
+          <span className={`block text-caption ${TONE.muted} [overflow-wrap:anywhere]`}>
+            {[about, meeting.outcome].filter(Boolean).join(" · ")}
+          </span>
+        ) : null}
+      </span>
+      <Tag label="Meeting" tone="neutral" />
+      <Tag label={TASK_STATUS_LABEL.DONE} tone={TASK_STATUS_TONE.DONE} />
+    </li>
+  )
+}
 
 function LogRow({ task, onEdit }: { task: SalesTaskSummary; onEdit: () => void }) {
   const about = [task.salesAccountName, task.opportunitySerial].filter(Boolean).join(" · ")
@@ -90,10 +109,26 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
     enabled: isAuthed,
   })
 
+  // Finished meetings join the log (owner, 2026-12-10), the same ones the log
+  // picture shows. A meeting is not a type of task, so a type filter hides them.
+  const meetingFilters: ListMeetingsQuery = useMemo(
+    () => ({
+      status: "COMPLETED",
+      ...weekInstants(weekStart),
+      ...(person === ME ? { mine: true } : { attendeeEmployeeId: person }),
+    }),
+    [weekStart, person]
+  )
+  const meetingsQuery = useQuery({
+    queryKey: salesKeys.meetings({ ...meetingFilters, view: "logs" } as Record<string, unknown>),
+    queryFn: () => listMeetings(accessToken!, meetingFilters),
+    enabled: isAuthed && !type,
+  })
   const items = useMemo(() => query.data?.items ?? [], [query.data])
-  const slots = useMemo(() => logDaySlots(weekStart, items), [weekStart, items])
+  const meetings = useMemo(() => (type ? [] : (meetingsQuery.data?.items ?? [])), [type, meetingsQuery.data])
+  const slots = useMemo(() => logDaySlots(weekStart, items, meetings), [weekStart, items, meetings])
   const thisWeek = weekStartOf(todayInput())
-  const isLoading = sessionStatus === "loading" || query.isPending
+  const isLoading = sessionStatus === "loading" || query.isPending || (!type && meetingsQuery.isPending)
   const ownLog = person === ME
 
   return (
@@ -155,18 +190,18 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
 
       <DayLogPreview open={previewing} onOpenChange={setPreviewing} weekStart={weekStart} today={todayInput()} />
 
-      {query.isError ? (
+      {query.isError || meetingsQuery.isError ? (
         <div className="grid gap-2">
-          <PanelAlert>{toMessage(query.error)}</PanelAlert>
+          <PanelAlert>{toMessage(query.error ?? meetingsQuery.error)}</PanelAlert>
           <div>
-            <Button type="button" onClick={() => query.refetch()} className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover">
+            <Button type="button" onClick={() => (query.isError ? query.refetch() : meetingsQuery.refetch())} className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover">
               Try again
             </Button>
           </div>
         </div>
       ) : isLoading ? (
         <Skeleton className="h-64 w-full" />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && meetings.length === 0 ? (
         <p className={`rounded-md border border-line bg-surface px-4 py-4 text-caption ${TONE.muted}`}>
           {ownLog && !isSalesAdmin
             ? "Nothing logged this week yet. Press I did this to record work you have done."
@@ -180,10 +215,13 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
                 <span>{slot.label}</span>
                 <span className={`font-semibold tabular-nums ${TONE.muted}`}>{onDay(slot.date)}</span>
               </Heading>
-              {slot.tasks.length === 0 ? (
+              {slot.tasks.length === 0 && slot.meetings.length === 0 ? (
                 <p className={`px-4 py-2.5 text-caption ${TONE.muted}`}>Nothing logged.</p>
               ) : (
                 <ul>
+                  {slot.meetings.map((meeting) => (
+                    <MeetingLogRow key={meeting.id} meeting={meeting} />
+                  ))}
                   {slot.tasks.map((task) => (
                     <LogRow
                       key={task.id}
