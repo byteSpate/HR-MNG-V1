@@ -80,6 +80,7 @@ function matches(employee: AttendanceEmployeeRef, needle: string): boolean {
 }
 
 export function OrgSections({
+  only,
   accessToken,
   role,
   month,
@@ -91,6 +92,8 @@ export function OrgSections({
   onRetrySummary,
   onChanged,
 }: {
+  /** The one part this page shows (owner, 2026-12-10). */
+  only: "today" | "monthly" | "holidays" | "reports"
   accessToken: string
   role: string
   month: number
@@ -112,7 +115,7 @@ export function OrgSections({
       {/* Finance sees the payroll input and nothing else — no punch card, no
           queue, no corrections. A non-zero pending count is the condition
           that will stop a payroll run, so it reads as a block, not a note. */}
-      {isFinance && pendingTotal > 0 ? (
+      {only === "monthly" && isFinance && pendingTotal > 0 ? (
         <div className="mt-6">
           <PanelAlert>
             {pendingTotal} attendance record{pendingTotal === 1 ? "" : "s"} across the org are
@@ -122,8 +125,9 @@ export function OrgSections({
         </div>
       ) : null}
 
-      {!isFinance ? <DailyBoard accessToken={accessToken} /> : null}
+      {only === "today" && !isFinance ? <DailyBoard accessToken={accessToken} /> : null}
 
+      {only === "monthly" ? (
       <MonthlyTable
         accessToken={accessToken}
         month={month}
@@ -135,13 +139,14 @@ export function OrgSections({
         isHr={isHr}
         onChanged={onChanged}
       />
+      ) : null}
 
       {/* Every administrative role, Finance included: "what did attendance
           cost us last quarter" is a finance question, and the report is
           already scoped to the caller's roster on the server. */}
-      <AttendanceReports accessToken={accessToken} />
+      {only === "reports" ? <AttendanceReports accessToken={accessToken} /> : null}
 
-      {isHr ? (
+      {only === "holidays" && isHr ? (
         <HolidayPanel
           accessToken={accessToken}
           year={year}

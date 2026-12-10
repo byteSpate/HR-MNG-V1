@@ -121,7 +121,14 @@ function EmptyState({
   )
 }
 
-export function LeavePage() {
+/**
+ * A Reporting Manager has two parts, each its own page (owner, 2026-12-10):
+ * their own leave, and their team's. Every other role has one part, so
+ * `section` does nothing for them.
+ */
+export type LeaveSection = "mine" | "team"
+
+export function LeavePage({ section = "mine" }: { section?: LeaveSection }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const queryClient = useQueryClient()
 
@@ -129,7 +136,9 @@ export function LeavePage() {
   const [actionError, setActionError] = useState<string | null>(null)
 
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
-  const isStaff = !!user && STAFF_ROLES.includes(user.role)
+  const isManagerRole = user?.role === "REPORTING_MANAGER"
+  // A manager's team page shows the team only, not their own leave.
+  const isStaff = !!user && STAFF_ROLES.includes(user.role) && !(isManagerRole && section === "team")
   const isReviewer = !!user && REVIEWER_ROLES.includes(user.role)
   const canDecide = !!user && DECIDER_ROLES.includes(user.role)
 
@@ -157,7 +166,7 @@ export function LeavePage() {
     enabled: isAuthed && isStaff,
   })
 
-  const isManager = user?.role === "REPORTING_MANAGER"
+  const isManager = isManagerRole && section === "team"
 
   const teamStatusQuery = useQuery({
     queryKey: ["leave-team-status"],
@@ -456,11 +465,13 @@ export function LeavePage() {
     <>
       <PageHeader
         kicker="Time off"
-        title="Leave"
+        title={isManager ? "My team's leave" : "Leave"}
         sub={
-          isStaff
-            ? "Your balances, requests, and time off history"
-            : "Leave requests across the organisation"
+          isManager
+            ? "Who is away, and your team's requests"
+            : isStaff
+              ? "Your balances, requests and past leave"
+              : "Leave requests from everyone"
         }
         cta={isStaff ? "Request leave" : undefined}
         onCta={isStaff ? () => setApplyOpen(true) : undefined}

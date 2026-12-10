@@ -108,7 +108,7 @@ async function outlookCard(teamIds: string[]): Promise<DashboardStat> {
     sub: people === 0 ? "Full team available" : `${people} of ${teamIds.length} away at some point`,
     tag: "Next 14 days",
     tone: toneFor.queue(people),
-    href: "/manager/leave",
+    href: "/manager/leave/team",
   }
 }
 
@@ -126,7 +126,7 @@ async function teamAttendanceCard(actor: AccessTokenPayload): Promise<DashboardS
     sub: workingDays === 0 ? "No working days yet this month" : `${late} late arrival${late === 1 ? "" : "s"}`,
     tag: "This month",
     tone: rate === null ? "neutral" : toneFor.rate(rate, { good: 90, bad: 75 }),
-    href: "/manager/attendance",
+    href: "/manager/attendance/approvals",
   }
 }
 
@@ -258,6 +258,6 @@ export async function buildManagerDashboard(
       href: "/manager/approvals",
     },
     feed: toActivityItems(events.items),
-    badges: { "/manager/approvals": queues.total, "/manager/leave": queues.leave },
+    badges: { "/manager/approvals": queues.total, "/manager/leave/team": queues.leave },
   }
 }

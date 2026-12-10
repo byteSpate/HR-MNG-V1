@@ -188,7 +188,7 @@ describe("attendance backlog", () => {
   it("drives the attendance badge from the same count", async () => {
     vi.mocked(prisma.attendance.count).mockResolvedValue(12)
     const payload = await buildAdminDashboard(actor)
-    expect(payload.badges["/admin/attendance"]).toBe(12)
+    expect(payload.badges["/admin/attendance/approvals"]).toBe(12)
   })
 })
 

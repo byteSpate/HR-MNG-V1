@@ -24,7 +24,7 @@ import { ApiError } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session-context"
 import type { AttendanceDay } from "@/lib/api/types"
 import { MiniStat, PageHeader } from "@/components/dashboard/page-header"
-import { PanelTable, RowActions } from "@/components/dashboard/record-kit"
+import { PanelAlert, PanelTable, RowActions } from "@/components/dashboard/record-kit"
 import { SegmentedToggle } from "@/components/dashboard/segmented-toggle"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -56,6 +56,39 @@ const HR_ROLES = ["HR_ADMIN", "SUPER_ADMIN"]
 
 /** Days an employee may still fix themselves, mirroring MAX_REGULARISE_DAYS. */
 const REGULARISE_WINDOW_DAYS = 14
+
+/**
+ * The parts of Attendance, each its own page (owner, 2026-12-10). One page
+ * used to show all of them, which loaded every part's data even when the
+ * person wanted one.
+ */
+export type AttendanceSection = "mine" | "approvals" | "today" | "monthly" | "holidays" | "reports"
+
+const SECTION_TITLE: Record<AttendanceSection, { title: string; sub: string }> = {
+  mine: { title: "My attendance", sub: "Your check-ins, hours and days to fix" },
+  approvals: { title: "Approvals", sub: "Days waiting for a decision" },
+  today: { title: "Team today", sub: "Who is in today. It refreshes every minute." },
+  monthly: { title: "Monthly summary", sub: "Each person's month. Payroll uses these numbers." },
+  holidays: { title: "Holidays", sub: "The days the office is closed" },
+  reports: { title: "Reports", sub: "Download attendance for a range of dates" },
+}
+
+/** Which parts each role has. The first one is the Attendance page itself. */
+export function attendanceSectionsFor(role: string | undefined): AttendanceSection[] {
+  switch (role) {
+    case "EMPLOYEE":
+      return ["mine"]
+    case "REPORTING_MANAGER":
+      return ["mine", "approvals"]
+    case "HR_ADMIN":
+    case "SUPER_ADMIN":
+      return ["today", "approvals", "monthly", "holidays", "reports"]
+    case "FINANCE_OFFICER":
+      return ["monthly", "reports"]
+    default:
+      return []
+  }
+}
 
 const VIEW_MODES = [
   { value: "list", label: "List", Icon: RiListUnordered },
@@ -93,16 +126,22 @@ function CalendarLoading() {
   )
 }
 
-export function AttendancePage() {
+export function AttendancePage({ section: asked }: { section?: AttendanceSection }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const queryClient = useQueryClient()
 
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const role = user?.role
-  const isStaff = !!role && STAFF_ROLES.includes(role)
-  const isApprover = !!role && APPROVER_ROLES.includes(role)
-  const isOrg = !!role && ORG_ROLES.includes(role)
+  const allowed = attendanceSectionsFor(role)
+  // No part in the address means the role's first part.
+  const section: AttendanceSection | undefined = asked ?? allowed[0]
+  const open = !!section && allowed.includes(section)
+  const isStaff = open && section === "mine" && !!role && STAFF_ROLES.includes(role)
+  const isApprover = open && section === "approvals" && !!role && APPROVER_ROLES.includes(role)
+  const isOrg = open && section !== "mine" && section !== "approvals" && !!role && ORG_ROLES.includes(role)
   const isHr = !!role && HR_ROLES.includes(role)
+  // The month picker is only for the parts that show one month, or one year of holidays.
+  const showsMonth = open && (section === "mine" || section === "monthly" || section === "holidays")
 
   const [{ month, year }, setPeriod] = useState(currentMonth)
   const [view, setView] = useState<"list" | "calendar">("list")
@@ -131,13 +170,15 @@ export function AttendancePage() {
   const summaryQuery = useQuery({
     queryKey: ["attendance", "monthly", year, month],
     queryFn: () => getMonthlySummary(accessToken!, month, year),
-    enabled: isAuthed,
+    // My attendance reads its own line for the tiles. Monthly summary is the table.
+    enabled: isAuthed && (isStaff || (isOrg && section === "monthly")),
   })
 
   const holidaysQuery = useQuery({
     queryKey: ["holidays", year],
     queryFn: () => listHolidays(accessToken!, year),
-    enabled: isAuthed,
+    // The calendar view marks them, and the Holidays page lists them.
+    enabled: isAuthed && (isStaff || (isOrg && section === "holidays")),
   })
 
   const invalidateAll = useCallback(() => {
@@ -280,10 +321,11 @@ export function AttendancePage() {
   return (
     <>
       <PageHeader
-        kicker="Workspace"
-        title="Attendance"
-        sub="Daily check-ins, hours, and exceptions"
+        kicker="Attendance"
+        title={open && section ? SECTION_TITLE[section].title : "Attendance"}
+        sub={open && section ? SECTION_TITLE[section].sub : "Check-ins, hours and days off"}
         aside={
+          showsMonth ? (
           // A group, not two loose buttons: the label between them is the
           // control's value, so it is announced with them rather than read as
           // stray text sitting between two arrows.
@@ -314,8 +356,13 @@ export function AttendancePage() {
               <RiArrowRightSLine className="size-4" aria-hidden />
             </Button>
           </div>
+          ) : undefined
         }
       />
+
+      {sessionStatus === "authenticated" && !open ? (
+        <PanelAlert>This part of Attendance is not open to your role. Choose another part in the menu.</PanelAlert>
+      ) : null}
 
       {isStaff ? (
         <>
@@ -454,6 +501,7 @@ export function AttendancePage() {
 
       {isOrg ? (
         <OrgSections
+          only={section as "today" | "monthly" | "holidays" | "reports"}
           accessToken={accessToken!}
           role={role!}
           month={month}
