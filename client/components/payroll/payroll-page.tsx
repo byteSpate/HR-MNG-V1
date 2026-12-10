@@ -16,7 +16,6 @@ import { AdjustmentsPanel } from "@/components/payroll/adjustments-panel"
 import { MyPayslips } from "@/components/payroll/my-payslips"
 import {
   FINANCE_ROLES,
-  HR_ROLES,
   PAYROLL_ADMIN_ROLES,
   RUN_STATUS_LABEL,
   RUN_STATUS_TONE,
@@ -31,7 +30,14 @@ function previousMonth(): { month: number; year: number } {
   return { month: prev.getUTCMonth() + 1, year: prev.getUTCFullYear() }
 }
 
-export function PayrollPage() {
+/**
+ * The two parts of Payroll for HR, Finance and Admin, each its own page
+ * (owner, 2026-12-10): the monthly runs, and the adjustments. Staff have one
+ * page, so `section` does nothing for them.
+ */
+export type PayrollSection = "runs" | "adjustments"
+
+export function PayrollPage({ section = "runs" }: { section?: PayrollSection }) {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
@@ -40,7 +46,6 @@ export function PayrollPage() {
   const isAuthed = status === "authenticated" && !!accessToken
   const isAdmin = !!user && PAYROLL_ADMIN_ROLES.includes(user.role)
   const isFinance = !!user && FINANCE_ROLES.includes(user.role)
-  const isHr = !!user && HR_ROLES.includes(user.role)
   const isStaff = !!user && STAFF_ROLES.includes(user.role)
 
   const { month, year } = previousMonth()
@@ -48,7 +53,7 @@ export function PayrollPage() {
   const runsQuery = useQuery({
     queryKey: ["payroll-runs"],
     queryFn: () => listPayrollRuns(accessToken!),
-    enabled: isAuthed && isAdmin,
+    enabled: isAuthed && isAdmin && section === "runs",
   })
 
   const createMutation = useMutation({
@@ -90,6 +95,15 @@ export function PayrollPage() {
     )
   }
 
+  if (section === "adjustments") {
+    return (
+      <>
+        <PageHeader kicker="Payroll" title="Adjustments" sub="Extra pay and deductions for one month, added before the run" />
+        <AdjustmentsPanel month={month} year={year} />
+      </>
+    )
+  }
+
   if (selectedRunId) {
     return (
       <>
@@ -120,9 +134,9 @@ export function PayrollPage() {
   return (
     <>
       <PageHeader
-        kicker="Workspace"
-        title="Payroll"
-        sub="Monthly runs, payslips and adjustments"
+        kicker="Payroll"
+        title="Payroll runs"
+        sub="Each month's run and its payslips"
       />
 
       {error ? (
@@ -165,9 +179,6 @@ export function PayrollPage() {
           />
         )}
 
-        {/* HR's write surface. Finance and Super Admin see it read-only —
-            they pay adjustments but do not create them. */}
-        {isHr || isAdmin ? <AdjustmentsPanel month={month} year={year} /> : null}
       </div>
     </>
   )

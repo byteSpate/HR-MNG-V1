@@ -14,11 +14,11 @@ export const navGroups: NavGroup[] = [
   {
     label: "Payroll & finance",
     items: [
-      { label: "Payroll", href: "/admin/payroll", icon: "RiWallet3Line" },
+      { label: "Payroll", href: "/admin/payroll", icon: "RiWallet3Line", children: [{ label: "Payroll runs", href: "/admin/payroll" }, { label: "Adjustments", href: "/admin/payroll/adjustments" }] },
       { label: "Salary structures", href: "/admin/salary-structures", icon: "RiSettingsLine" },
-      { label: "Employee expenses", href: "/admin/expenses", icon: "RiReceiptLine" },
+      { label: "Employee expenses", href: "/admin/expenses", icon: "RiReceiptLine", children: [{ label: "All claims", href: "/admin/expenses" }, { label: "To pay back", href: "/admin/expenses/to-pay-back" }, { label: "Reports", href: "/admin/expenses/reports" }] },
       { label: "Settlements", href: "/admin/settlements", icon: "RiHandCoinLine" },
-      { label: "Expenses", href: "/admin/costs", icon: "RiBillLine" },
+      { label: "Expenses", href: "/admin/costs", icon: "RiBillLine", children: [{ label: "Bills", href: "/admin/costs" }, { label: "Fixed costs", href: "/admin/costs/fixed" }, { label: "Import", href: "/admin/costs/import" }] },
     ],
   },
   {

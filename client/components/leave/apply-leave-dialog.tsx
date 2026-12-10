@@ -1,6 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { clearDraft, hasDraft, useDraftState } from "@/lib/drafts"
+import { DraftNotice } from "@/components/dashboard/draft-notice"
+
+/** Where the typing is kept if the popup closes before Send. */
+const LEAVE_DRAFT = "leave-request:new"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { applyForLeave, getHalfDayWindow } from "@/lib/api/leave"
@@ -87,19 +92,27 @@ export function ApplyLeaveDialog({
   accessToken: string
   onApplied: () => void
 }) {
-  const [leaveTypeId, setLeaveTypeId] = useState("")
-  const [startDate, setStartDate] = useState("")
-  const [endDate, setEndDate] = useState("")
-  const [reason, setReason] = useState("")
+  const [leaveTypeId, setLeaveTypeId] = useDraftState(LEAVE_DRAFT, "leaveTypeId", "")
+  const [startDate, setStartDate] = useDraftState(LEAVE_DRAFT, "startDate", "")
+  const [endDate, setEndDate] = useDraftState(LEAVE_DRAFT, "endDate", "")
+  const [reason, setReason] = useDraftState(LEAVE_DRAFT, "reason", "")
   /**
    * Decides the shape of the rest of the form. Leading with this rather than
    * inferring "single day" from two dates that happen to match is what makes
    * the half-day option findable: it is on screen from the start instead of
    * appearing once you pick the same date twice.
    */
-  const [mode, setMode] = useState<"SINGLE" | "RANGE">("SINGLE")
-  const [duration, setDuration] = useState<"FULL" | "FIRST_HALF" | "SECOND_HALF">("FULL")
+  const [mode, setMode] = useDraftState<"SINGLE" | "RANGE">(LEAVE_DRAFT, "mode", "SINGLE")
+  const [duration, setDuration] = useDraftState<"FULL" | "FIRST_HALF" | "SECOND_HALF">(LEAVE_DRAFT, "duration", "FULL")
   const [formError, setFormError] = useState<string | null>(null)
+  // This dialog stays mounted while closed, so "was there a draft" is decided
+  // each time it opens, not once.
+  const [wasOpen, setWasOpen] = useState(open)
+  const [restored, setRestored] = useState(false)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setRestored(hasDraft(LEAVE_DRAFT))
+  }
 
   const selectedType = leaveTypes.find((t) => t.id === leaveTypeId) ?? null
   const selectedBalance = balances.find((b) => b.leaveTypeId === leaveTypeId) ?? null
@@ -223,6 +236,8 @@ export function ApplyLeaveDialog({
   })
 
   function resetForm() {
+    clearDraft(LEAVE_DRAFT)
+    setRestored(false)
     setLeaveTypeId("")
     setStartDate("")
     setEndDate("")
@@ -251,8 +266,10 @@ export function ApplyLeaveDialog({
     setEndDate(next)
   }
 
+  // Closing keeps what was typed (owner, 2026-12-10). Sending clears it, and
+  // so does Start again.
   function handleOpenChange(next: boolean) {
-    if (!next) resetForm()
+    if (!next) setFormError(null)
     onOpenChange(next)
   }
 
@@ -280,6 +297,7 @@ export function ApplyLeaveDialog({
           <DialogTitle>Request leave</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {restored ? <DraftNotice onStartAgain={resetForm} /> : null}
           <div>
             <Label className="mb-1.5 text-xs font-bold">Leave type</Label>
             <Select

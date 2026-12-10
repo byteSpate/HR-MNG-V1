@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 
 import type { AdjustmentInput, ComponentKind, Currency } from "@/lib/api/types"
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SearchSelect } from "@/components/ui/search-select"
 import { Textarea } from "@/components/ui/textarea"
 
 const COMMON_CODES = [
@@ -51,13 +52,6 @@ export function AdjustmentDialog({
   error: string | null
   onSubmit: (input: AdjustmentInput) => void
 }) {
-  const employeeItems = useMemo(
-    () => ({
-      "": "Select an employee",
-      ...Object.fromEntries(employees.map((e) => [e.id, `${e.fullName} (${e.employeeCode})`])),
-    }),
-    [employees]
-  )
 
   const [employeeId, setEmployeeId] = useState("")
   const [preset, setPreset] = useState(COMMON_CODES[0].code)
@@ -80,23 +74,14 @@ export function AdjustmentDialog({
             <Label htmlFor="adj-employee" className="mb-1.5 text-xs font-bold">
               Employee
             </Label>
-            <Select
-              items={employeeItems}
+            <SearchSelect
+              id="adj-employee"
+              items={employees.map((e) => ({ value: e.id, label: `${e.fullName} (${e.employeeCode})` }))}
               value={employeeId}
-              onValueChange={(v) => setEmployeeId(v as string)}
-            >
-              <SelectTrigger id="adj-employee" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">Select an employee</SelectItem>
-                {employees.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.fullName} ({e.employeeCode})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={setEmployeeId}
+              placeholder="Type a name or ID"
+              emptyText="No one has that name or ID."
+            />
           </div>
 
           <div>

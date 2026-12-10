@@ -11,6 +11,7 @@ import { Header } from "@/components/dashboard/header"
 import { Sidebar } from "@/components/dashboard/sidebar"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import type { NavGroup } from "@/components/dashboard/types"
+import { useTrackInAppMoves } from "@/lib/nav/in-app-back"
 
 export function DashboardShell({
   navGroups,
@@ -48,6 +49,8 @@ export function DashboardShell({
   badges?: Record<string, number>
   children: React.ReactNode
 }) {
+  // Lets a detail page's Back return to the list as it was left.
+  useTrackInAppMoves()
   // Every role group has a `/profile` route under its own root, so this is
   // derivable rather than another prop each layout has to remember to pass —
   // true for all five role dashboards, not for the Sales Hub above.

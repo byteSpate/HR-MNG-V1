@@ -5,13 +5,13 @@ export const navGroups: NavGroup[] = [
     label: "Finance",
     items: [
       { label: "Dashboard", href: "/finance", icon: "RiDashboardLine" },
-      { label: "Payroll", href: "/finance/payroll", icon: "RiWallet3Line" },
+      { label: "Payroll", href: "/finance/payroll", icon: "RiWallet3Line", children: [{ label: "Payroll runs", href: "/finance/payroll" }, { label: "Adjustments", href: "/finance/payroll/adjustments" }] },
       // Finance authors the pay bands; HR assigns people to them. Sits above
       // Expenses because no run can process until one exists.
       { label: "Salary structures", href: "/finance/salary-structures", icon: "RiSettingsLine" },
-      { label: "Employee expenses", href: "/finance/expenses", icon: "RiReceiptLine" },
+      { label: "Employee expenses", href: "/finance/expenses", icon: "RiReceiptLine", children: [{ label: "All claims", href: "/finance/expenses" }, { label: "To pay back", href: "/finance/expenses/to-pay-back" }, { label: "Reports", href: "/finance/expenses/reports" }] },
       { label: "Settlements", href: "/finance/settlements", icon: "RiHandCoinLine" },
-      { label: "Expenses", href: "/finance/costs", icon: "RiBillLine" },
+      { label: "Expenses", href: "/finance/costs", icon: "RiBillLine", children: [{ label: "Bills", href: "/finance/costs" }, { label: "Fixed costs", href: "/finance/costs/fixed" }, { label: "Import", href: "/finance/costs/import" }] },
       { label: "Assets", href: "/finance/assets", icon: "RiComputerLine" },
       { label: "Depreciation", href: "/finance/depreciation", icon: "RiCalculatorLine" },
       { label: "Asset value", href: "/finance/assets/value", icon: "RiPieChartLine" },

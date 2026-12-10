@@ -19,6 +19,7 @@ import {
 import { AVATAR_ACCEPT, AVATAR_MAX_BYTES, FileUpload } from "@/components/ui/file-upload"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SearchSelect } from "@/components/ui/search-select"
 import { Textarea } from "@/components/ui/textarea"
 import { CONDITION_LABEL } from "@/components/asset/asset-shared"
 
@@ -116,22 +117,14 @@ export function AssignDialog({
         <div className="space-y-4">
           <div>
             <Label className="mb-1.5 text-xs font-bold">Employee</Label>
-            <Select value={employeeId} onValueChange={(v) => setEmployeeId(v ?? "")}>
-              <SelectTrigger className="w-full">
-                <SelectValue>
-                  {(v: string | null) =>
-                    employeesQuery.data?.find((e) => e.id === v)?.work.fullName ?? "Select an employee"
-                  }
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {(employeesQuery.data ?? []).map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.work.fullName} · {e.work.designation}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchSelect
+              items={(employeesQuery.data ?? []).map((e) => ({ value: e.id, label: `${e.work.fullName} · ${e.work.designation}` }))}
+              value={employeeId}
+              onChange={setEmployeeId}
+              placeholder="Type a name"
+              emptyText="No one has that name."
+              disabled={employeesQuery.isPending}
+            />
           </div>
 
           <div>
