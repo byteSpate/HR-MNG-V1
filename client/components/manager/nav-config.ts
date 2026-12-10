@@ -27,7 +27,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { label: "My Profile", href: "/manager/profile", icon: "RiUser3Line" },
       { label: "Payroll", href: "/manager/payroll", icon: "RiWallet3Line" },
-      { label: "Employee expenses", href: "/manager/expenses", icon: "RiReceiptLine" },
+      { label: "Employee expenses", href: "/manager/expenses", icon: "RiReceiptLine", children: [{ label: "My claims", href: "/manager/expenses" }, { label: "Download", href: "/manager/expenses/download" }] },
     ],
   },
 ]

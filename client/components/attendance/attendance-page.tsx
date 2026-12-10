@@ -281,7 +281,7 @@ export function AttendancePage({ section: asked }: { section?: AttendanceSection
         sub: day.corrected
           ? "Edited by HR"
           : day.regularised
-            ? "You amended this"
+            ? "You changed this"
             : day.autoCheckOut
               ? "Closed at shift end"
               : undefined,

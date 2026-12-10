@@ -147,17 +147,17 @@ export function SettlementDetail({
             working={breakdown.notice.reason}
           />
           <Head
-            label="Expense reimbursement"
+            label="Claims paid back"
             amount={settlement.expenseReimbursement}
             currency={currency}
             working={
               breakdown.claims.length > 0
-                ? `${breakdown.claims.length} outstanding claim(s) swept onto this settlement`
-                : "No outstanding claims"
+                ? `${breakdown.claims.length} unpaid claim(s) added to this settlement`
+                : "No unpaid claims"
             }
           />
           <Head
-            label="Leave encashment"
+            label="Pay for unused leave"
             amount={settlement.leaveEncashment}
             currency={currency}
             working="Not computed this phase"

@@ -270,14 +270,16 @@ export function EmployeesPage() {
   const structuresQuery = useQuery({
     queryKey: ["salary-structures"],
     queryFn: () => listSalaryStructures(accessToken!),
-    enabled: sessionStatus === "authenticated" && !!accessToken,
+    // Only the salary popup uses these, so they load when it opens.
+    enabled: sessionStatus === "authenticated" && !!accessToken && !!assigning,
   })
 
   const shiftsQuery = useQuery({
     queryKey: ["shifts"],
     staleTime: REFERENCE_STALE_MS,
     queryFn: () => listShifts(accessToken!),
-    enabled: sessionStatus === "authenticated" && !!accessToken && canManage,
+    // Only the Add employee form uses these, so they load when it opens.
+    enabled: sessionStatus === "authenticated" && !!accessToken && canManage && createOpen,
   })
 
   // Reporting managers come from the employee list already loaded — no second

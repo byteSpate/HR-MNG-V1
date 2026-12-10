@@ -100,10 +100,11 @@ describe("pending approvals", () => {
     expect(listApprovals).toHaveBeenCalledWith(actor)
   })
 
-  it("drives the approvals badge from the same total", async () => {
+  it("puts each badge on the page that holds that work", async () => {
     vi.mocked(prisma.leaveRequest.count).mockResolvedValue(3)
     const payload = await buildManagerDashboard(actor)
-    expect(payload.badges["/manager/approvals"]).toBe(3)
+    expect(payload.badges["/manager/leave/team"]).toBe(3)
+    expect(payload.badges["/manager/approvals"]).toBeUndefined()
   })
 })
 

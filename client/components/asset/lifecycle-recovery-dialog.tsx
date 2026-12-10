@@ -45,7 +45,7 @@ export function LifecycleRecoveryDialog({
         <div className="space-y-4">
           <p className="text-caption leading-relaxed text-ink-muted">
             {isLost
-              ? "Marking it lost stops it being handed out and closes its custody. If the loss is somebody's to answer for, you can price a recovery in the same step."
+              ? "After you mark it lost, nobody can be given it, and its current handover ends. If someone must pay for the loss, you can set the amount here too."
               : "A retired asset leaves the register and is never handed out again."}
           </p>
 

@@ -82,7 +82,7 @@ async function payslipCard(actor: AccessTokenPayload): Promise<DashboardStat> {
       sub: "No payslip has been published to you",
       tag: "Payroll",
       tone: "neutral",
-      href: "/employee/payslips",
+      href: "/employee/payroll",
     }
   }
 
@@ -97,7 +97,7 @@ async function payslipCard(actor: AccessTokenPayload): Promise<DashboardStat> {
         : `${label} · ${bdt(latest.netPayableBdt)} equivalent`,
     tag: latest.payrollRun.status === "DISBURSED" ? "Paid" : "Approved",
     tone: latest.payrollRun.status === "DISBURSED" ? "green" : "yellow",
-    href: "/employee/payslips",
+    href: "/employee/payroll",
   }
 }
 

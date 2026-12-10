@@ -98,7 +98,7 @@ export function PayslipDetail({ payslip, onClose }: { payslip: Payslip; onClose:
           money already spent, and showing it as an earning misrepresents it
           as wages. */}
       {breakdown.reimbursements.length > 0 ? (
-        <Section title="Reimbursements">
+        <Section title="Claims paid back">
           {breakdown.reimbursements.map((claim) => (
             <div
               key={claim.claimId}

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, type ReactNode } from "react"
+import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { listExpenseClaims } from "@/lib/api/expenses"
@@ -11,7 +11,6 @@ import { TONE } from "@/components/dashboard/record-kit"
 import { AttendanceReports } from "@/components/attendance/report-panel"
 import { ExpenseReports } from "@/components/expense/expense-report-panel"
 import { EmployeeReports, LeaveReports, PayrollReports } from "@/components/reports/hr-reports"
-import { Heading } from "@/components/ds/heading"
 
 /**
  * One place for every report.
@@ -31,50 +30,68 @@ import { Heading } from "@/components/ds/heading"
  * gap in this one — see the 2026-09-02 decision in the open-work spec.
  */
 
-const ORG_ROLES = ["HR_ADMIN", "SUPER_ADMIN", "FINANCE_OFFICER"]
-const PAYROLL_ADMIN_ROLES = ["HR_ADMIN", "FINANCE_OFFICER", "SUPER_ADMIN"]
-/** The Employee and Leave reports hold private details: HR Admin and Super Admin. */
-const HR_ROLES = ["HR_ADMIN", "SUPER_ADMIN"]
-
 function Muted({ children }: { children: string }) {
   return <p className={`max-w-[64ch] text-caption leading-relaxed ${TONE.muted}`}>{children}</p>
 }
 
-function Section({
-  title,
-  sub,
-  children,
-}: {
-  title: string
-  sub: string
-  children: ReactNode
-}) {
-  return (
-    <section className="space-y-3 border-t border-surface-sunken pt-6 first:border-t-0 first:pt-0">
-      <div>
-        <Heading level="section">{title}</Heading>
-        <Muted>{sub}</Muted>
-      </div>
-      {children}
-    </section>
-  )
+/**
+ * One report per page (owner, 2026-12-10). The page used to open every report
+ * at once, which loaded the full claims list and a company attendance report
+ * on each visit. A role sees only the reports it can download: the old page
+ * showed "Not available for your role" in most sections for a manager.
+ */
+export type ReportSection = "employee" | "attendance" | "leave" | "payroll" | "expense"
+
+export function reportSectionsFor(role: string | undefined): ReportSection[] {
+  switch (role) {
+    case "HR_ADMIN":
+    case "SUPER_ADMIN":
+      return ["employee", "attendance", "leave", "payroll", "expense"]
+    case "FINANCE_OFFICER":
+      return ["attendance", "payroll", "expense"]
+    case "REPORTING_MANAGER":
+      // The server limits a manager's attendance report to their own team.
+      return ["attendance"]
+    default:
+      return []
+  }
 }
 
-export function ReportsPage() {
+const REPORT_TEXT: Record<ReportSection, { title: string; sub: string }> = {
+  employee: {
+    title: "Employee report",
+    sub: "Everyone on the staff list, by status and department. The files also hold private details.",
+  },
+  attendance: {
+    title: "Attendance report",
+    sub: "Daily, weekly, monthly or a custom range. One row for each employee, or one for each employee for each day.",
+  },
+  leave: {
+    title: "Leave report",
+    sub: "Every leave request that touches a date range, with the days inside that range.",
+  },
+  payroll: {
+    title: "Payroll report",
+    sub: "One row for each payslip in a range of months. Totals stay apart by currency.",
+  },
+  expense: {
+    title: "Expense report",
+    sub: "Claims for any date range, by person or for everyone, as a PDF or a spreadsheet.",
+  },
+}
+
+export function ReportsPage({ section: asked }: { section?: ReportSection }) {
   const { accessToken, user, status } = useSession()
   const isAuthed = status === "authenticated" && !!accessToken
-  const role = user?.role
-  const canSeeAttendance = !!role && ORG_ROLES.includes(role)
-  const canSeeExpense = !!role && PAYROLL_ADMIN_ROLES.includes(role)
-  const canSeeHr = !!role && HR_ROLES.includes(role)
+  const allowed = reportSectionsFor(user?.role)
+  const section = asked ?? allowed[0]
+  const open = !!section && allowed.includes(section)
 
-  // Same query key the Expenses page itself uses for its admin claims list,
-  // so a person who has visited both pages this session pays for one claim
-  // fetch, not two.
+  // Only for the person list on the Expense report.
   const claimsQuery = useQuery({
     queryKey: ["expenses", "all"],
     queryFn: () => listExpenseClaims(accessToken!),
-    enabled: isAuthed && canSeeExpense,
+    enabled: isAuthed && open && section === "expense",
   })
 
   const reviewPeople = useMemo(() => {
@@ -88,54 +105,20 @@ export function ReportsPage() {
   return (
     <div>
       <PageHeader
-        kicker="Analysis"
-        title="Reports"
-        sub="Pick a report, set its range, and export it as a PDF or a spreadsheet."
+        kicker="Reports"
+        title={open ? REPORT_TEXT[section].title : "Reports"}
+        sub={open ? REPORT_TEXT[section].sub : "Set the dates, then download the report as a PDF or a spreadsheet."}
       />
 
-      <div className="space-y-8 pb-10">
-        <Section
-          title="Employee"
-          sub="Everyone on the staff list, by status and department. The files also hold private details."
-        >
-          {canSeeHr ? <EmployeeReports accessToken={accessToken!} /> : <Muted>Not available for your role.</Muted>}
-        </Section>
-
-        <Section
-          title="Attendance"
-          sub="Daily, weekly, monthly or a custom range. One row for each employee, or one for each employee for each day."
-        >
-          {canSeeAttendance ? (
-            <AttendanceReports accessToken={accessToken!} />
-          ) : (
-            <Muted>Not available for your role.</Muted>
-          )}
-        </Section>
-
-        <Section
-          title="Leave"
-          sub="Every leave request that touches a date range, with the days inside that range."
-        >
-          {canSeeHr ? <LeaveReports accessToken={accessToken!} /> : <Muted>Not available for your role.</Muted>}
-        </Section>
-
-        <Section
-          title="Payroll"
-          sub="One row for each payslip in a range of months. Totals stay apart by currency."
-        >
-          {canSeeExpense ? <PayrollReports accessToken={accessToken!} /> : <Muted>Not available for your role.</Muted>}
-        </Section>
-
-        <Section
-          title="Expense"
-          sub="Claims for any date range, by person or across everybody, as a PDF or a spreadsheet."
-        >
-          {canSeeExpense ? (
-            <ExpenseReports accessToken={accessToken!} people={reviewPeople} />
-          ) : (
-            <Muted>Not available for your role.</Muted>
-          )}
-        </Section>
+      <div className="pb-10">
+        {status === "authenticated" && !open ? (
+          <Muted>This report is not open to your role. Choose another report in the menu.</Muted>
+        ) : null}
+        {open && section === "employee" ? <EmployeeReports accessToken={accessToken!} /> : null}
+        {open && section === "attendance" ? <AttendanceReports accessToken={accessToken!} /> : null}
+        {open && section === "leave" ? <LeaveReports accessToken={accessToken!} /> : null}
+        {open && section === "payroll" ? <PayrollReports accessToken={accessToken!} /> : null}
+        {open && section === "expense" ? <ExpenseReports accessToken={accessToken!} people={reviewPeople} /> : null}
       </div>
     </div>
   )

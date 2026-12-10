@@ -525,7 +525,7 @@ function EmployeeDaysDialog({
       { tag: STATUS_LABEL[day.status], tone: STATUS_TONE[day.status] },
       {
         text: day.approval ? APPROVAL_LABEL[day.approval] : "Not raised",
-        sub: day.corrected ? "Corrected by HR" : day.regularised ? "Employee amended" : undefined,
+        sub: day.corrected ? "Corrected by HR" : day.regularised ? "Changed by the employee" : undefined,
       },
       // Only a day with a stored record can be corrected. A derived absence
       // has nothing to edit, which is why the action is absent rather than
@@ -796,7 +796,7 @@ function HolidayPanel({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionHeading
           title={`Holiday calendar, ${year}`}
-          sub="Lunar dates move and the gazette gets amended, so this is yours to keep current."
+          sub="Some holidays follow the moon, and the government can change the list. Check it each year."
         />
         <div className="mb-3.5 flex flex-wrap items-start gap-2">
           <ImportExportTools

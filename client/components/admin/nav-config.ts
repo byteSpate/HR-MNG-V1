@@ -78,7 +78,7 @@ export const navGroups: NavGroup[] = [
     label: "Administration",
     items: [
       { label: "Users", href: "/admin/users", icon: "RiTeamLine" },
-      { label: "Reports", href: "/admin/reports", icon: "RiBarChartLine" },
+      { label: "Reports", href: "/admin/reports", icon: "RiBarChartLine", children: [{ label: "Employee", href: "/admin/reports" }, { label: "Attendance", href: "/admin/reports/attendance" }, { label: "Leave", href: "/admin/reports/leave" }, { label: "Payroll", href: "/admin/reports/payroll" }, { label: "Expense", href: "/admin/reports/expense" }] },
       { label: "Activity", href: "/admin/activity", icon: "RiPulseLine" },
       { label: "Announcements", href: "/admin/announcements", icon: "RiMegaphoneLine" },
       { label: "Emails", href: "/admin/emails", icon: "RiMailLine" },

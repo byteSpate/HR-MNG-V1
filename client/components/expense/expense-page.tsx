@@ -153,8 +153,9 @@ function claimRow(claim: ExpenseClaim, extra: TableCell[]): TableCell[] {
 }
 
 /**
- * The parts of Employee expenses for HR, Finance and Admin, each its own page
- * (owner, 2026-12-10). Staff have one page, so `section` does nothing for them.
+ * The parts of Employee expenses, each its own page (owner, 2026-12-10).
+ * HR, Finance and Admin have all three. Staff have their claims, and Reports,
+ * which for them is the download of their own claims.
  */
 export type ExpenseSection = "claims" | "owed" | "reports"
 
@@ -199,7 +200,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
   const mineQuery = useQuery({
     queryKey: ["expenses", "me"],
     queryFn: () => getMyExpenseClaims(accessToken!),
-    enabled: isAuthed && isStaff,
+    enabled: isAuthed && isStaff && part === "claims",
   })
 
   const allQuery = useQuery({
@@ -243,7 +244,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
   const monthQuery = useQuery({
     queryKey: ["expenses", "report", monthRange.from, monthRange.to, isAdmin ? "all" : "self"],
     queryFn: () => getExpenseReport(accessToken!, { from: monthRange.from, to: monthRange.to }),
-    enabled: isAuthed && (isStaff || (isAdmin && part === "claims")),
+    enabled: isAuthed && (isStaff || isAdmin) && part === "claims",
   })
 
   function invalidate() {
@@ -514,14 +515,16 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
           company's own costs, so theirs has to say whose these are. */}
       <PageHeader
         kicker={isAdmin ? "Employee expenses" : "Workspace"}
-        title={isAdmin ? EXPENSE_TITLE[part] : "Expenses"}
+        title={isAdmin ? EXPENSE_TITLE[part] : part === "reports" ? "Download my expenses" : "Expenses"}
         sub={
           !isAdmin
-            ? "Your claims, and money paid back to you"
+            ? part === "reports"
+              ? "Pick the dates. Then download your claims as a PDF or a spreadsheet. The PDF shows every detail of each claim."
+              : "Your claims, and money paid back to you"
             : part === "owed"
               ? "Approved claims that are not paid back yet"
               : part === "reports"
-                ? "Download claims for any dates, as a PDF or a spreadsheet"
+                ? "Claims for any dates, for one person or for everyone, as a PDF or a spreadsheet"
                 : "Claims sent by staff, waiting for a decision or already decided"
         }
       />
@@ -533,7 +536,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
       ) : null}
 
       <div className="space-y-6">
-        {isStaff || (isAdmin && part === "claims") ? (
+        {(isStaff || isAdmin) && part === "claims" ? (
           <MonthStats
             query={monthQuery}
             label={monthRange.label}
@@ -541,7 +544,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
           />
         ) : null}
 
-        {isStaff ? (
+        {isStaff && part === "claims" ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-lead font-bold">My claims</div>
@@ -680,16 +683,8 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
           own whatever they ask for, and only Finance and HR can pick a person.
           Staff asked for a PDF of their own claims, with every field.
         */}
-        {isStaff || (isAdmin && part === "reports") ? (
+        {(isStaff || isAdmin) && part === "reports" ? (
           <div className="space-y-4">
-            <div>
-              <div className="text-lead font-bold">{isAdmin ? "Reports" : "Download my expenses"}</div>
-              <p className="mt-1 text-caption text-ink-muted">
-                {isAdmin
-                  ? "Claims for any date range, by person or across everybody, as a PDF or a spreadsheet."
-                  : "Pick the dates. Then download your claims as a PDF or a spreadsheet. The PDF shows every detail of each claim."}
-              </p>
-            </div>
             <ExpenseReports accessToken={accessToken!} people={isAdmin ? reviewPeople : undefined} />
           </div>
         ) : null}
@@ -891,11 +886,11 @@ function MonthStats({
         ? company
           ? `${plural(approved.claims, "claim")} on the next payroll run`
           : `${approved.claims} on the next run`
-        : "Nothing outstanding",
+        : "Nothing waiting",
       icon: RiCheckboxCircleLine,
     },
     {
-      label: "Reimbursed",
+      label: "Paid back",
       value: money(reimbursed?.byCurrency ?? []),
       sub: reimbursed ? `${reimbursed.claims} paid back` : "Nothing paid yet",
       icon: RiMoneyDollarCircleLine,
