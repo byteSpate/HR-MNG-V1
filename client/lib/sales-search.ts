@@ -5,10 +5,15 @@
  * industry and the owner. Case does not matter, the same as on the server.
  */
 export function matchesAccount(
-  account: { name: string; industry: string | null; ownerName: string },
+  account: { name: string; industry: string | null; ownerName: string; assignees?: { fullName: string }[] },
   q: string
 ): boolean {
   const needle = q.trim().toLowerCase()
   if (!needle) return true
-  return [account.name, account.industry ?? "", account.ownerName].some((field) => field.toLowerCase().includes(needle))
+  // Collaborators too (owner, 2026-12-10): typing a person's name finds every
+  // account they work on, not only the ones they own.
+  const collaborators = (account.assignees ?? []).map((a) => a.fullName)
+  return [account.name, account.industry ?? "", account.ownerName, ...collaborators].some((field) =>
+    field.toLowerCase().includes(needle)
+  )
 }

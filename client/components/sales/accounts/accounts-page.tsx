@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
@@ -119,12 +119,36 @@ function toRows(accounts: SalesAccountSummary[], animate: boolean): TableCell[][
   ])
 }
 
-export function AccountsPage({ scope, filters = {} }: { scope: "mine" | "all"; filters?: { unverified?: boolean; ownerEmployeeId?: string } }) {
+/** My Accounts only: whose accounts to show (owner, 2026-12-10). In the address as ?role=. */
+export type AccountRoleFilter = "all" | "owner" | "collaborator"
+
+const ROLE_CHOICES: { value: AccountRoleFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "owner", label: "I own" },
+  { value: "collaborator", label: "I am a collaborator" },
+]
+
+export function AccountsPage({
+  scope,
+  filters = {},
+}: {
+  scope: "mine" | "all"
+  filters?: { unverified?: boolean; ownerEmployeeId?: string; role?: AccountRoleFilter }
+}) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const queryClient = useQueryClient()
   const router = useRouter()
   const unverified = filters.unverified ?? false
   const ownerEmployeeIdFilter = filters.ownerEmployeeId
+  const pathname = usePathname()
+  const role: AccountRoleFilter = scope === "mine" ? (filters.role ?? "all") : "all"
+  // Kept in the address, so Back from an account lands on the same choice.
+  const pickRole = (next: AccountRoleFilter) => {
+    const params = new URLSearchParams(unverified ? { unverified: "true" } : {})
+    if (next !== "all") params.set("role", next)
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
 
   const [createOpen, setCreateOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -285,8 +309,13 @@ export function AccountsPage({ scope, filters = {} }: { scope: "mine" | "all"; f
 
   // The whole list is loaded, so the search runs here (lib/sales-search.ts).
   const accounts = useMemo(
-    () => (accountsQuery.data ?? []).filter((account) => matchesAccount(account, search.q)),
-    [accountsQuery.data, search.q]
+    () =>
+      (accountsQuery.data ?? []).filter(
+        (account) =>
+          matchesAccount(account, search.q) &&
+          (role === "all" || (role === "owner" ? account.viewerIsOwner : !account.viewerIsOwner))
+      ),
+    [accountsQuery.data, search.q, role]
   )
   const rows = useMemo(() => toRows(accounts, true), [accounts])
   // Counted from the rows on this list, so a tile always agrees with the table.
@@ -308,14 +337,19 @@ export function AccountsPage({ scope, filters = {} }: { scope: "mine" | "all"; f
       ? "Every company the team sells to, with an owner answerable for each one. Open one to look, even if it is not yours to work."
       : "The companies you own or are assigned to. These are the ones you can work on."
 
-  const searching = search.q !== ""
-  const emptyTitle = searching ? "No accounts match the search" : scope === "all" ? "No Sales Accounts yet" : "Nothing here yet"
+  const roleFiltered = role !== "all"
+  const searching = search.q !== "" || roleFiltered
+  const emptyTitle = searching ? "No accounts match" : scope === "all" ? "No Sales Accounts yet" : "Nothing here yet"
 
   // A Sales Admin can create an account but never own one, so "create one"
   // is the wrong prompt for them on this page — the account they made would
   // still belong to somebody else.
   const emptyBody = searching
-    ? `No account name, industry or owner matches "${search.q}". Change the search, or clear it to see every account.`
+    ? search.q !== ""
+      ? `No account name, industry, owner or collaborator matches "${search.q}". Change the search, or clear it to see every account.`
+      : role === "owner"
+        ? "You do not own any of your accounts. You are a collaborator on all of them. Choose All to see them."
+        : "You are not a collaborator on any account. You own all of yours. Choose All to see them."
     : scope === "all"
       ? canCreate
         ? "Create the first one. Once an account exists, its owner and anyone assigned to it can record calls, meetings and Opportunities against it."
@@ -333,11 +367,16 @@ export function AccountsPage({ scope, filters = {} }: { scope: "mine" | "all"; f
   // copy above already tells them who can create the first account, so the
   // empty state carries no action rather than an inert one.
   const emptyAction = searching
-    ? "Clear the search"
+    ? roleFiltered ? "Show all my accounts" : "Clear the search"
     : canCreate ? "New Sales Account" : scope === "all" ? undefined : "View All Accounts"
 
   const goToAll = () => router.push("/sales/accounts")
-  const onEmptyAction = searching ? search.clear : canCreate ? handleOpenCreate : goToAll
+  const onEmptyAction = searching
+    ? () => {
+        search.clear()
+        if (roleFiltered) pickRole("all")
+      }
+    : canCreate ? handleOpenCreate : goToAll
 
   // Nothing to paint while the redirect above is in flight — rendering the
   // page first would flash an empty table on the way out.
@@ -359,7 +398,27 @@ export function AccountsPage({ scope, filters = {} }: { scope: "mine" | "all"; f
       {/* Hidden while the list loads: a search box beside a skeleton reads as an answer. */}
       {!isLoading && !accountsQuery.isError && (accountsQuery.data?.length ?? 0) > 0 ? (
         <div className="mb-3">
-          <SearchBox value={search.typed} onChange={search.setTyped} label="Search accounts" placeholder="Name, industry or owner" />
+          <SearchBox value={search.typed} onChange={search.setTyped} label="Search accounts" placeholder="Name, industry, owner or collaborator" />
+          {scope === "mine" ? (
+            <div role="tablist" aria-label="Whose accounts" className="mt-2 flex flex-wrap gap-2">
+              {ROLE_CHOICES.map((choice) => (
+                <Button
+                  key={choice.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={role === choice.value}
+                  onClick={() => pickRole(choice.value)}
+                  className={
+                    role === choice.value
+                      ? "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
+                      : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
+                  }
+                >
+                  {choice.label}
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -380,7 +439,7 @@ export function AccountsPage({ scope, filters = {} }: { scope: "mine" | "all"; f
         // The default glyph is a plus, which promises a create. This action
         // navigates, so it gets an arrow instead.
         emptyActionIcon={
-          emptyAction === "View All Accounts" || emptyAction === "Clear the search" ? (
+          emptyAction === "View All Accounts" || emptyAction === "Clear the search" || emptyAction === "Show all my accounts" ? (
             <RiArrowRightLine className="size-4" aria-hidden />
           ) : undefined
         }

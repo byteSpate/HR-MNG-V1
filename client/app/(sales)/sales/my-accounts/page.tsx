@@ -1,6 +1,7 @@
-import { AccountsPage } from "@/components/sales/accounts/accounts-page"
+import { AccountsPage, type AccountRoleFilter } from "@/components/sales/accounts/accounts-page"
 
 export default async function Page({ searchParams }: PageProps<"/sales/my-accounts">) {
   const query = await searchParams
-  return <AccountsPage scope="mine" filters={{ unverified: query.unverified === "true" }} />
+  const role: AccountRoleFilter = query.role === "owner" || query.role === "collaborator" ? query.role : "all"
+  return <AccountsPage scope="mine" filters={{ unverified: query.unverified === "true", role }} />
 }

@@ -22,3 +22,9 @@ test("keeps every account when the search is blank", () => {
 test("does not trip on an account with no industry", () => {
   assert.equal(matchesAccount({ ...bank, industry: null }, "banking"), false)
 })
+
+test("finds an account by a collaborator's name", () => {
+  const withHelper = { ...bank, assignees: [{ fullName: "Karim Hasan" }] }
+  assert.equal(matchesAccount(withHelper, "karim"), true)
+  assert.equal(matchesAccount(bank, "karim"), false)
+})
