@@ -23,7 +23,7 @@ export const navGroups: NavGroup[] = [
   {
     label: "Communication",
     items: [
-      { label: "Reports", href: "/hr/reports", icon: "RiBarChartLine" },
+      { label: "Reports", href: "/hr/reports", icon: "RiBarChartLine", children: [{ label: "Employee", href: "/hr/reports" }, { label: "Attendance", href: "/hr/reports/attendance" }, { label: "Leave", href: "/hr/reports/leave" }, { label: "Payroll", href: "/hr/reports/payroll" }, { label: "Expense", href: "/hr/reports/expense" }] },
       { label: "Activity", href: "/hr/activity", icon: "RiPulseLine" },
       { label: "Announcements", href: "/hr/announcements", icon: "RiMegaphoneLine" },
       { label: "Settings", href: "/hr/settings", icon: "RiSettingsLine" },

@@ -44,6 +44,15 @@ async function pendingQueues(actor: AccessTokenPayload, teamIds: string[]): Prom
   return { leave, expense, attendance, total: leave + expense + attendance }
 }
 
+/**
+ * There is no single approvals page for a manager. Leave and attendance each
+ * have their own (owner, 2026-12-10), so a link goes to the one with more
+ * waiting. `/manager/approvals` never existed and every link to it was broken.
+ */
+function approvalsHref(queues: Queues): string {
+  return queues.attendance > queues.leave ? "/manager/attendance/approvals" : "/manager/leave/team"
+}
+
 function pendingCard(queues: Queues): DashboardStat {
   return {
     label: "Pending approvals",
@@ -53,7 +62,7 @@ function pendingCard(queues: Queues): DashboardStat {
     sub: `${queues.leave} leave · ${queues.attendance} attendance · ${queues.expense} expense`,
     tag: queues.total === 0 ? "Clear" : "Action needed",
     tone: toneFor.queue(queues.total),
-    href: "/manager/approvals",
+    href: approvalsHref(queues),
   }
 }
 
@@ -71,7 +80,7 @@ async function presentTodayCard(actor: AccessTokenPayload): Promise<DashboardSta
     sub: roster.length === 0 ? "No direct reports" : `${roster.length - present} on leave`,
     tag: "Today",
     tone: "neutral",
-    href: "/manager/employees",
+    href: "/manager/team",
   }
 }
 
@@ -247,7 +256,7 @@ export async function buildManagerDashboard(
         queues.total === 0
           ? "Nothing waiting on your decision."
           : `${queues.total} item${queues.total === 1 ? "" : "s"} waiting on your decision.`,
-      cta: { label: "Review approvals", href: "/manager/approvals" },
+      cta: { label: "Review approvals", href: approvalsHref(queues) },
     },
     stats,
     chart: { title: "Present this week", sub: `Out of ${teamIds.length + 1}`, bars },
@@ -255,9 +264,12 @@ export async function buildManagerDashboard(
       title: "Waiting on you",
       headers: ["Employee", "Queue", "Detail", "Waiting"],
       rows,
-      href: "/manager/approvals",
+      href: approvalsHref(queues),
     },
     feed: toActivityItems(events.items),
-    badges: { "/manager/approvals": queues.total, "/manager/leave/team": queues.leave },
+    badges: {
+      "/manager/leave/team": queues.leave,
+      "/manager/attendance/approvals": queues.attendance,
+    },
   }
 }

@@ -79,7 +79,7 @@ export const navGroups: NavGroup[] = [
       { label: "Employees", href: "/finance/employees", icon: "RiTeamLine" },
       { label: "Attendance", href: "/finance/attendance", icon: "RiTimeLine", children: [{ label: "Monthly summary", href: "/finance/attendance" }, { label: "Reports", href: "/finance/attendance/reports" }] },
       { label: "Leave", href: "/finance/leave", icon: "RiCalendarEventLine" },
-      { label: "Reports", href: "/finance/reports", icon: "RiBarChartLine" },
+      { label: "Reports", href: "/finance/reports", icon: "RiBarChartLine", children: [{ label: "Attendance", href: "/finance/reports" }, { label: "Payroll", href: "/finance/reports/payroll" }, { label: "Expense", href: "/finance/reports/expense" }] },
       { label: "Activity", href: "/finance/activity", icon: "RiPulseLine" },
     ],
   },

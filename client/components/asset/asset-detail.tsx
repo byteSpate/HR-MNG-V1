@@ -125,7 +125,7 @@ export function AssetDetail({
                 {heldBy ? (
                   <span className="text-xs text-muted-foreground">
                     Held by {heldBy.fullName} ({heldBy.employeeCode})
-                    {heldBy.acknowledgedAt === null ? " · unacknowledged" : ""}
+                    {heldBy.acknowledgedAt === null ? " · not confirmed yet" : ""}
                   </span>
                 ) : null}
               </div>
@@ -211,7 +211,7 @@ export function AssetDetail({
               <div>
                 <div className="mb-2 text-xs font-bold text-muted-foreground uppercase">History</div>
                 {timeline.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No custody or repair history yet.</p>
+                  <p className="text-sm text-muted-foreground">No handover or repair history yet.</p>
                 ) : (
                   <ol className="space-y-3">
                     {timeline.map((entry) =>

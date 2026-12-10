@@ -346,7 +346,7 @@ export function AttendanceReports({ accessToken }: { accessToken: string }) {
           active
             ? "No row in this report matches that search."
             : report && report.headcount === 0
-              ? "There is nobody on your roster to report on."
+              ? "There is nobody in your team to show."
               : "No attendance was recorded between these dates. Check the range, or whether the go-live date is later than it."
         }
         emptyAction={active ? "Clear search" : "This month"}
