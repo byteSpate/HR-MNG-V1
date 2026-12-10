@@ -47,7 +47,7 @@ const STATUSES: { value: ExpenseStatus | "ALL"; label: string }[] = [
   { value: "PENDING", label: "Pending" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
-  { value: "REIMBURSED", label: "Reimbursed" },
+  { value: "REIMBURSED", label: "Paid back" },
 ]
 
 type Preset = "month" | "quarter" | "year" | "custom"

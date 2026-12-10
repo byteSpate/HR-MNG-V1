@@ -160,10 +160,10 @@ export function SettlementDetail({
             label="Pay for unused leave"
             amount={settlement.leaveEncashment}
             currency={currency}
-            working="Not computed this phase"
+            working="The app does not work this out yet."
           />
           <Head
-            label="Outstanding deductions"
+            label="Other money the employee owes"
             amount={settlement.outstandingDeductions}
             currency={currency}
           />

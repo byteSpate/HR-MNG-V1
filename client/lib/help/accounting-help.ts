@@ -1366,8 +1366,8 @@ export const HELP: Record<string, HelpEntry> = {
         body: "The cost is in the books from the day of approval, and the company is recorded as owing the employee. The money has not moved.",
       },
       {
-        name: "Reimbursed",
-        body: "Paid, through a payroll run or a settlement. The claim records which one cleared it, so this status is checkable against a bank file rather than being a label somebody set.",
+        name: "Paid back",
+        body: "The money went back to the employee, in a payroll run or a settlement. The claim shows which one paid it, so you can check it against the bank file.",
       },
       {
         name: "Rejected",
