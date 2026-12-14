@@ -36,9 +36,16 @@ coverage/
 .superpowers/
 .worktrees/
 
-# Docs (code-only main branch)
-*.md
-docs/
+# Docs kept on this computer only. The repo is public, so client files,
+# the owner's messages and server runbooks never go to GitHub.
+PR_BODY.md
+docs/client/
+docs/*.docx
+docs/*.pdf
+docs/performance/runbook-*.md
+docs/features/user-manual-*.md
+docs/superpowers/*
+!docs/superpowers/ROADMAP.md
 
 # Agent scaffolding — accumulated tool permissions with machine-local absolute
 # paths, and design scratch. Same class as .superpowers/ above.
