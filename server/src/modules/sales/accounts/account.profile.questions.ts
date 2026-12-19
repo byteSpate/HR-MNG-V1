@@ -25,6 +25,7 @@ export type ProfileQuestionType = "YES_NO" | "TEXT" | "NUMBER" | "CHOICE"
 
 export const PROFILE_GROUPS = [
   { key: "common", title: "Common Question" },
+  { key: "apps", title: "Software and applications" },
   { key: "offices", title: "Offices and sites" },
   { key: "buying", title: "How they buy" },
   { key: "vendors", title: "Current vendors" },
@@ -67,6 +68,9 @@ export const PROFILE_QUESTIONS: readonly ProfileQuestion[] = [
   { key: "endpoints", group: "common", type: "TEXT", text: "No. of end point devices", example: "600 Desktop and 300 Laptop" },
   { key: "publishedApis", group: "common", type: "TEXT", text: "No. of published APIs", example: "10" },
   { key: "appServers", group: "common", type: "TEXT", text: "No. of servers or VMs for applications/services", example: "30 VM" },
+  // Software and applications: for the application team (owner, 2026-12-19)
+  { key: "softwareInUse", group: "apps", type: "TEXT", text: "Main software in use, who made it, and what is still done by hand or in Excel", example: "ERP by a local vendor. Stock count is in Excel" },
+  { key: "softwareWanted", group: "apps", type: "TEXT", text: "New software or changes they want, and when", example: "Mobile app for the sales team, before June" },
   // Old questions from here down
   // Offices and sites
   { old: true, key: "branches", group: "offices", type: "YES_NO", text: "Does the company have branches?", detailLabel: "Where are they, and how many?" },

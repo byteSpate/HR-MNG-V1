@@ -28,16 +28,17 @@ describe("the ready-made questions", () => {
   })
 
   // Owner, 2026-11-28: the "Common Question" sheet replaced the first list.
-  it("asks the Common Question list first, in order, as text with an example each", () => {
+  it("asks the Common Question list, then the software questions, as text with an example each", () => {
     const asked = PROFILE_QUESTIONS.filter((x) => !x.old)
     expect(PROFILE_GROUPS[0].title).toBe("Common Question")
     expect(PROFILE_QUESTIONS.slice(0, asked.length)).toEqual(asked)
     expect(asked.map((x) => x.key)).toEqual([
       "siteCount", "branchCount", "branchLink", "publicApps", "internalApps", "totalUsers",
       "peakUsers", "ispCount", "bandwidth", "endpoints", "publishedApis", "appServers",
+      "softwareInUse", "softwareWanted",
     ])
     for (const question of asked) {
-      expect(question.group).toBe("common")
+      expect(question.group).toBe(question.key.startsWith("software") ? "apps" : "common")
       expect(question.type).toBe("TEXT")
       expect(question.example).toBeTruthy()
     }
@@ -52,7 +53,7 @@ describe("the ready-made questions", () => {
 
   // The IT setup questions moved to the Heatmap tab (owner, 2026-10-07).
   it("no longer ask about the IT setup", () => {
-    expect(PROFILE_GROUPS.map((g) => g.title)).toEqual(["Common Question", "Offices and sites", "How they buy", "Current vendors", "Plans"])
+    expect(PROFILE_GROUPS.map((g) => g.title)).toEqual(["Common Question", "Software and applications", "Offices and sites", "How they buy", "Current vendors", "Plans"])
     for (const key of ["servers", "switches", "firewall", "wifi", "cctv", "cabling", "internet", "backupLine", "dataBackup", "software"]) {
       expect(QUESTION_BY_KEY.has(key)).toBe(false)
     }
