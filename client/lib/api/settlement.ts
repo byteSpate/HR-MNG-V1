@@ -24,22 +24,29 @@ export function overrideSettlement(
   })
 }
 
-export function approveSettlement(accessToken: string, id: string): Promise<Settlement> {
+/** `version` is the one on the settlement the approver was looking at. */
+export function approveSettlement(
+  accessToken: string,
+  id: string,
+  version: string
+): Promise<Settlement> {
   return apiFetch<Settlement>(`/api/settlements/id/${id}/approve`, {
     method: "POST",
     accessToken,
+    body: JSON.stringify({ version }),
   })
 }
 
 export function rejectSettlement(
   accessToken: string,
   id: string,
+  version: string,
   note: string
 ): Promise<Settlement> {
   return apiFetch<Settlement>(`/api/settlements/id/${id}/reject`, {
     method: "POST",
     accessToken,
-    body: JSON.stringify({ note }),
+    body: JSON.stringify({ note, version }),
   })
 }
 

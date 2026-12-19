@@ -8,7 +8,10 @@ vi.mock("../../config/prisma", () => ({
     auditLog: { create: vi.fn() },
   },
 }))
-vi.mock("../../utils/month-lock", () => ({ assertMonthNotLocked: vi.fn() }))
+vi.mock("../../utils/month-lock", () => ({
+  assertMonthNotLocked: vi.fn(),
+  holdOpenMonths: vi.fn(),
+}))
 
 import app from "../../app"
 import prisma from "../../config/prisma"

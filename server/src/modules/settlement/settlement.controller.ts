@@ -8,15 +8,16 @@ import {
   overrideSettlement,
   paySettlement,
   rejectSettlement,
+  withVersion,
 } from "./settlement.service"
-import { overrideSettlementBody, settlementRejectBody } from "./settlement.validators"
+import { overrideSettlementBody, settlementApproveBody, settlementRejectBody } from "./settlement.validators"
 
 type RequestWithId = Request<{ id: string }>
 type RequestWithEmployeeId = Request<{ employeeId: string }>
 
 export async function listSettlementsHandler(_req: Request, res: Response, next: NextFunction) {
   try {
-    return res.status(200).json(await listSettlements())
+    return res.status(200).json((await listSettlements()).map(withVersion))
   } catch (err) {
     return next(err)
   }
@@ -30,7 +31,7 @@ export async function calculateHandler(
   try {
     return res
       .status(200)
-      .json(await calculateSettlement(req.params.employeeId, req.user!.sub))
+      .json(withVersion(await calculateSettlement(req.params.employeeId, req.user!.sub)))
   } catch (err) {
     return next(err)
   }
@@ -42,7 +43,7 @@ export async function getSettlementHandler(
   next: NextFunction
 ) {
   try {
-    return res.status(200).json(await getSettlement(req.params.employeeId))
+    return res.status(200).json(withVersion(await getSettlement(req.params.employeeId)))
   } catch (err) {
     return next(err)
   }
@@ -51,7 +52,7 @@ export async function getSettlementHandler(
 export async function overrideHandler(req: RequestWithId, res: Response, next: NextFunction) {
   try {
     const body = overrideSettlementBody.parse(req.body)
-    return res.status(200).json(await overrideSettlement(req.params.id, req.user!.sub, body))
+    return res.status(200).json(withVersion(await overrideSettlement(req.params.id, req.user!.sub, body)))
   } catch (err) {
     return next(err)
   }
@@ -59,7 +60,8 @@ export async function overrideHandler(req: RequestWithId, res: Response, next: N
 
 export async function approveSettlementHandler(req: RequestWithId, res: Response, next: NextFunction) {
   try {
-    return res.status(200).json(await approveSettlement(req.params.id, req.user!.sub))
+    const body = settlementApproveBody.parse(req.body)
+    return res.status(200).json(withVersion(await approveSettlement(req.params.id, req.user!.sub, body)))
   } catch (err) {
     return next(err)
   }
@@ -68,7 +70,7 @@ export async function approveSettlementHandler(req: RequestWithId, res: Response
 export async function rejectSettlementHandler(req: RequestWithId, res: Response, next: NextFunction) {
   try {
     const body = settlementRejectBody.parse(req.body)
-    return res.status(200).json(await rejectSettlement(req.params.id, req.user!.sub, body))
+    return res.status(200).json(withVersion(await rejectSettlement(req.params.id, req.user!.sub, body)))
   } catch (err) {
     return next(err)
   }
@@ -76,7 +78,7 @@ export async function rejectSettlementHandler(req: RequestWithId, res: Response,
 
 export async function payHandler(req: RequestWithId, res: Response, next: NextFunction) {
   try {
-    return res.status(200).json(await paySettlement(req.params.id, req.user!.sub))
+    return res.status(200).json(withVersion(await paySettlement(req.params.id, req.user!.sub)))
   } catch (err) {
     return next(err)
   }

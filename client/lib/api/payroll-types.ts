@@ -272,6 +272,11 @@ export interface EmailStatus {
 
 export interface ExpenseClaim {
   id: string
+  /**
+   * What the claim said when it was read. Sent back with a decision, so the
+   * server can refuse it if the claim changed since. Only in the review list.
+   */
+  version?: string
   employeeId: string
   /** What it is — "Water jar". Null on claims filed before the field existed. */
   name: string | null
@@ -431,6 +436,8 @@ export interface SettlementBreakdown {
 
 export interface Settlement {
   id: string
+  /** What the settlement said when it was read. Sent back with a decision. */
+  version: string
   settlementNo: string
   employeeId: string
   status: SettlementStatus

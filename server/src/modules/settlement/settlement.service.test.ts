@@ -1,8 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => {
+  // One read, shared by `prisma` and `tx`: the service reads the row again
+  // inside the transaction, after locking it.
+  const readSettlement = vi.fn()
+  const findSettlement = vi.fn()
   const tx = {
-    settlement: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    settlement: {
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      findUnique: readSettlement,
+      findFirst: findSettlement,
+    },
     expenseClaim: { updateMany: vi.fn(), findMany: vi.fn(async () => []) },
     assetRecovery: { findMany: vi.fn(async () => []), updateMany: vi.fn() },
     idCounter: { upsert: vi.fn() },
@@ -14,7 +24,7 @@ vi.mock("../../config/prisma", () => {
   }
   return {
     default: {
-      settlement: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
+      settlement: { findFirst: findSettlement, findUnique: readSettlement, findMany: vi.fn() },
       employee: { findUnique: vi.fn() },
       expenseClaim: { findMany: vi.fn() },
       exchangeRate: { findMany: vi.fn() },
@@ -41,6 +51,7 @@ vi.mock("../notification/notification.mailer", () => ({
 
 import { sendSettlementStatementEmail } from "../notification/notification.mailer"
 import prisma from "../../config/prisma"
+import type { Settlement } from "../../generated/prisma/client"
 import { getMonthlySummary } from "../attendance/attendance.summary"
 import type { MonthlyAttendanceSummary } from "../attendance/attendance.types"
 import { dec } from "../payroll/payroll.money"
@@ -50,6 +61,7 @@ import {
   calculateSettlement,
   overrideSettlement,
   paySettlement,
+  withVersion,
 } from "./settlement.service"
 
 const tx = (prisma as unknown as { __tx: any }).__tx
@@ -185,12 +197,21 @@ describe("calculateSettlement", () => {
     vi.mocked(prisma.expenseClaim.findMany).mockResolvedValue([
       { id: "claim-1", amount: dec("1200.00"), currency: "BDT", fxRateToBdt: dec(1), category: "Travel" },
     ] as never)
+    tx.expenseClaim.updateMany.mockResolvedValueOnce({ count: 1 })
     await calculateSettlement("emp-1", "fin-1")
     expect(tx.settlement.create.mock.calls[0][0].data.expenseReimbursement.toFixed(2)).toBe("1200.00")
     expect(tx.expenseClaim.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ["claim-1"] } },
+      where: { id: { in: ["claim-1"] }, status: "APPROVED", payslipId: null, settlementId: null },
       data: { settlementId: "stl-1" },
     })
+  })
+
+  it("409s when a payroll run took the claim first, so it is not paid twice", async () => {
+    vi.mocked(prisma.expenseClaim.findMany).mockResolvedValue([
+      { id: "claim-1", amount: dec("1200.00"), currency: "BDT", fxRateToBdt: dec(1), category: "Travel" },
+    ] as never)
+    tx.expenseClaim.updateMany.mockResolvedValueOnce({ count: 0 })
+    await expect(calculateSettlement("emp-1", "fin-1")).rejects.toMatchObject({ statusCode: 409 })
   })
 
   it("is an idempotent rebuild — an existing draft is deleted and its claims released", async () => {
@@ -216,32 +237,67 @@ describe("calculateSettlement", () => {
   })
 })
 
+/** A stored settlement with every figure an approver reads. */
+const stored = (over: Record<string, unknown> = {}) => ({
+  id: "stl-1",
+  status: "DRAFT",
+  currency: "BDT",
+  fxRateToBdt: dec(1),
+  pendingSalary: dec(30000),
+  gratuity: dec(0),
+  noticePay: dec(0),
+  expenseReimbursement: dec(0),
+  leaveEncashment: dec(0),
+  outstandingDeductions: dec(0),
+  assetRecoveries: dec(0),
+  finalAmount: dec(30000),
+  rejectionNote: null,
+  ...over,
+})
+const versionOf = (over: Record<string, unknown> = {}) => withVersion(stored(over) as unknown as Settlement).version
+
 describe("approveSettlement", () => {
   it("lets a Super Admin approve a settlement they calculated themselves", async () => {
-    vi.mocked(prisma.settlement.findUnique).mockResolvedValue({
-      id: "stl-1",
+    vi.mocked(prisma.settlement.findUnique).mockResolvedValue(stored({
       status: "DRAFT",
       calculatedBy: "admin-1",
-    } as never)
-    await expect(approveSettlement("stl-1", "admin-1")).resolves.toMatchObject({ status: "APPROVED" })
+    }) as never)
+    await expect(approveSettlement("stl-1", "admin-1", { version: versionOf() })).resolves.toMatchObject({ status: "APPROVED" })
   })
 
   it("succeeds for a different approver", async () => {
-    vi.mocked(prisma.settlement.findUnique).mockResolvedValue({
-      id: "stl-1",
+    vi.mocked(prisma.settlement.findUnique).mockResolvedValue(stored({
       status: "DRAFT",
       calculatedBy: "fin-1",
-    } as never)
-    await expect(approveSettlement("stl-1", "admin-1")).resolves.toMatchObject({ status: "APPROVED" })
+    }) as never)
+    await expect(approveSettlement("stl-1", "admin-1", { version: versionOf() })).resolves.toMatchObject({ status: "APPROVED" })
+  })
+
+  it.each([
+    ["a figure was changed", { pendingSalary: dec(45000), finalAmount: dec(45000) }],
+    ["it was sent back", { rejectionNote: "Check the notice pay" }],
+  ])("409s an old page when %s", async (_why, change) => {
+    vi.mocked(prisma.settlement.findUnique).mockResolvedValue(stored(change) as never)
+    await expect(approveSettlement("stl-1", "admin-1", { version: versionOf() })).rejects.toMatchObject({
+      statusCode: 409,
+    })
+    expect(tx.settlement.update).not.toHaveBeenCalled()
+    await expect(
+      approveSettlement("stl-1", "admin-1", { version: versionOf(change) })
+    ).resolves.toMatchObject({ status: "APPROVED" })
+  })
+
+  it("409s a page that sends no version", async () => {
+    vi.mocked(prisma.settlement.findUnique).mockResolvedValue(stored() as never)
+    await expect(approveSettlement("stl-1", "admin-1", {})).rejects.toThrow(/Refresh the page/)
   })
 
   it("409s a settlement already approved", async () => {
-    vi.mocked(prisma.settlement.findUnique).mockResolvedValue({
-      id: "stl-1",
+    vi.mocked(prisma.settlement.findUnique).mockResolvedValue(stored({
       status: "APPROVED",
       calculatedBy: "fin-1",
-    } as never)
-    await expect(approveSettlement("stl-1", "admin-1")).rejects.toMatchObject({ statusCode: 409 })
+    }) as never)
+    await expect(approveSettlement("stl-1", "admin-1", { version: versionOf() })).rejects.toMatchObject({ statusCode: 409 })
   })
 })
 
@@ -386,12 +442,11 @@ describe("settlement events", () => {
   })
 
   it("emits settlement.approved as WARNING — somebody now has to pay it", async () => {
-    vi.mocked(prisma.settlement.findUnique).mockResolvedValue({
-      id: "stl-1",
+    vi.mocked(prisma.settlement.findUnique).mockResolvedValue(stored({
       status: "DRAFT",
       calculatedBy: "fin-1",
-    } as never)
-    await approveSettlement("stl-1", "admin-1")
+    }) as never)
+    await approveSettlement("stl-1", "admin-1", { version: versionOf() })
     expect(emitted()[0]).toMatchObject({ type: "settlement.approved", severity: "WARNING" })
   })
 

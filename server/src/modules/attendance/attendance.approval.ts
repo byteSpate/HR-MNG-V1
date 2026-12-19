@@ -23,6 +23,8 @@
 import prisma from "../../config/prisma"
 import type { Attendance, AttendanceApproval, Shift } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
+import { holdOpenMonths } from "../../utils/month-lock"
+import { lockRow } from "../../utils/row-lock"
 import { formatDateOnly } from "../../utils/dates"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { emitEvent } from "../event/event.emit"
@@ -326,6 +328,16 @@ async function decideOne(
   }
 
   await prisma.$transaction(async (tx) => {
+    // A rejected day counts as absent, so it would change a month that is
+    // already paid. Approving changes no figure, because a waiting day is
+    // already counted as present, so old waiting days can still be cleared.
+    // The month is taken before the record: see `holdForChange`.
+    if (decision === "REJECT") await holdOpenMonths(tx, [{ from: record.date, to: record.date }])
+    await lockRow(tx, "Attendance", id)
+    const current = await tx.attendance.findUnique({ where: { id }, select: { approval: true } })
+    if (current?.approval !== "PENDING") {
+      throw new AppError(409, "This record has already been decided")
+    }
     await tx.attendance.update({
       where: { id },
       data: {

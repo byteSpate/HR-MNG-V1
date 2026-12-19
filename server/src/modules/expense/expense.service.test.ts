@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => {
+  // One read, shared by `prisma` and `tx`: the service reads the row again
+  // inside the transaction, after locking it.
+  const readClaim = vi.fn()
   const tx = {
-    expenseClaim: { create: vi.fn(), update: vi.fn() },
+    expenseClaim: { create: vi.fn(), update: vi.fn(), findUnique: readClaim },
     expenseCategory: { findUnique: vi.fn() },
     auditLog: { create: vi.fn() },
     // The event log, written in the same transaction. Distinct from
@@ -12,7 +15,7 @@ vi.mock("../../config/prisma", () => {
   }
   return {
     default: {
-      expenseClaim: { findMany: vi.fn(), findUnique: vi.fn() },
+      expenseClaim: { findMany: vi.fn(), findUnique: readClaim },
       exchangeRate: { findMany: vi.fn() },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       __tx: tx,
@@ -37,9 +40,21 @@ import {
   sendExpensesApprovedEmail,
 } from "../notification/notification.mailer"
 import { dec } from "../payroll/payroll.money"
-import { approveClaim, approveClaims, createClaim, rejectClaim } from "./expense.service"
+import { approveClaim, approveClaims, claimVersion, createClaim, rejectClaim } from "./expense.service"
 
 const tx = (prisma as unknown as { __tx: any }).__tx
+
+/** The version a page would have got with the claim that is stored now. */
+async function versionOnScreen(id: string): Promise<string> {
+  const claim = await prisma.expenseClaim.findUnique({ where: { id } })
+  return claim?.amount ? claimVersion(claim) : "not-found"
+}
+const approveSeen = async (id: string, by: string, body: { note?: string }) =>
+  approveClaim(id, by, { ...body, version: await versionOnScreen(id) })
+const rejectSeen = async (id: string, by: string, body: { note: string }) =>
+  rejectClaim(id, by, { ...body, version: await versionOnScreen(id) })
+const sweepSeen = async (ids: string[], by: string) =>
+  approveClaims(ids, by, Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await versionOnScreen(id)]))))
 
 const NOW = new Date("2026-08-15T06:00:00.000Z")
 const actor = (role = "EMPLOYEE") =>
@@ -129,7 +144,7 @@ describe("createClaim", () => {
 describe("approveClaim", () => {
   it("404s an unknown claim", async () => {
     vi.mocked(prisma.expenseClaim.findUnique).mockResolvedValue(null)
-    await expect(approveClaim("nope", "fin-1", {})).rejects.toMatchObject({ statusCode: 404 })
+    await expect(approveSeen("nope", "fin-1", {})).rejects.toMatchObject({ statusCode: 404 })
   })
 
   it("409s a claim that is not PENDING", async () => {
@@ -139,7 +154,7 @@ describe("approveClaim", () => {
       currency: "BDT",
       expenseDate: new Date("2026-08-03T00:00:00.000Z"),
     } as never)
-    await expect(approveClaim("claim-1", "fin-1", {})).rejects.toMatchObject({ statusCode: 409 })
+    await expect(approveSeen("claim-1", "fin-1", {})).rejects.toMatchObject({ statusCode: 409 })
   })
 
   it("freezes the spend-date rate, not the current one", async () => {
@@ -158,7 +173,7 @@ describe("approveClaim", () => {
     } as never)
     vi.mocked(prisma.exchangeRate.findMany).mockResolvedValue([julyRate, augustRate] as never)
 
-    await approveClaim("claim-1", "fin-1", {})
+    await approveSeen("claim-1", "fin-1", {})
     const data = tx.expenseClaim.update.mock.calls[0][0].data
     expect(data.fxRateToBdt.toFixed(1)).toBe("122.0")
     expect(data.fxRateToBdt.toFixed(1)).not.toBe("122.5")
@@ -172,7 +187,7 @@ describe("approveClaim", () => {
       expenseDate: new Date("2026-06-03T00:00:00.000Z"),
     } as never)
     vi.mocked(prisma.exchangeRate.findMany).mockResolvedValue([])
-    await expect(approveClaim("claim-1", "fin-1", {})).rejects.toMatchObject({ statusCode: 409 })
+    await expect(approveSeen("claim-1", "fin-1", {})).rejects.toMatchObject({ statusCode: 409 })
   })
 
   it("uses a rate of exactly 1 for a BDT claim, with no rate lookup", async () => {
@@ -185,7 +200,7 @@ describe("approveClaim", () => {
       category: "Travel",
       amount: dec(1200),
     } as never)
-    await approveClaim("claim-1", "fin-1", {})
+    await approveSeen("claim-1", "fin-1", {})
     expect(prisma.exchangeRate.findMany).not.toHaveBeenCalled()
     expect(tx.expenseClaim.update.mock.calls[0][0].data.fxRateToBdt.toFixed(6)).toBe("1.000000")
   })
@@ -202,7 +217,7 @@ describe("approveClaim", () => {
       category: { name: "Travel" },
     } as never)
 
-    await approveClaim("claim-1", "fin-1", {})
+    await approveSeen("claim-1", "fin-1", {})
 
     // A single approval is a batch of one — same function, list of one.
     expect(sendExpensesApprovedEmail).toHaveBeenCalledWith(
@@ -227,18 +242,26 @@ describe("approveClaims", () => {
     ...over,
   })
 
+  /** Answers by id, because each claim is read twice: before and after it is locked. */
+  const storedClaims = (...claims: ReturnType<typeof pending>[]) =>
+    vi
+      .mocked(prisma.expenseClaim.findUnique)
+      .mockImplementation((async ({ where }: { where: { id: string } }) =>
+        claims.find((c) => c.id === where.id) ?? null) as never)
+
   /**
    * The whole point of the feature. Twelve approvals used to be twelve
    * emails; the complaint that started this was an employee receiving one per
    * claim while an administrator worked through their backlog.
    */
   it("sends one email for a sweep, not one per claim", async () => {
-    vi.mocked(prisma.expenseClaim.findUnique)
-      .mockResolvedValueOnce(pending() as never)
-      .mockResolvedValueOnce(pending({ id: "claim-2" }) as never)
-      .mockResolvedValueOnce(pending({ id: "claim-3" }) as never)
+    storedClaims(
+      pending(),
+      pending({ id: "claim-2" }),
+      pending({ id: "claim-3" }),
+    )
 
-    const result = await approveClaims(["claim-1", "claim-2", "claim-3"], "fin-1")
+    const result = await sweepSeen(["claim-1", "claim-2", "claim-3"], "fin-1")
 
     expect(result.approved).toEqual(["claim-1", "claim-2", "claim-3"])
     expect(sendExpensesApprovedEmail).toHaveBeenCalledTimes(1)
@@ -248,13 +271,12 @@ describe("approveClaims", () => {
   // Two people in one sweep are two emails, and neither may see the other's
   // claims — the grouping key is the recipient, not the batch.
   it("sends one email each when a sweep covers two people", async () => {
-    vi.mocked(prisma.expenseClaim.findUnique)
-      .mockResolvedValueOnce(pending() as never)
-      .mockResolvedValueOnce(
-        pending({ id: "claim-2", employee: { user: { email: "karim@b.com" } } }) as never
-      )
+    storedClaims(
+      pending(),
+      pending({ id: "claim-2", employee: { user: { email: "karim@b.com" } } }),
+    )
 
-    await approveClaims(["claim-1", "claim-2"], "fin-1")
+    await sweepSeen(["claim-1", "claim-2"], "fin-1")
 
     expect(sendExpensesApprovedEmail).toHaveBeenCalledTimes(2)
     const recipients = vi.mocked(sendExpensesApprovedEmail).mock.calls.map((c) => c[0].to)
@@ -270,19 +292,18 @@ describe("approveClaims", () => {
    * block the correct approvals beside it.
    */
   it("approves the rest when one claim has no covering exchange rate", async () => {
-    vi.mocked(prisma.expenseClaim.findUnique)
-      .mockResolvedValueOnce(pending() as never)
-      .mockResolvedValueOnce(
-        pending({
+    storedClaims(
+      pending(),
+      pending({
           id: "claim-2",
           currency: "USD",
           expenseDate: new Date("2026-06-03T00:00:00.000Z"),
-        }) as never
-      )
-      .mockResolvedValueOnce(pending({ id: "claim-3" }) as never)
+        }),
+      pending({ id: "claim-3" }),
+    )
     vi.mocked(prisma.exchangeRate.findMany).mockResolvedValue([])
 
-    const result = await approveClaims(["claim-1", "claim-2", "claim-3"], "fin-1")
+    const result = await sweepSeen(["claim-1", "claim-2", "claim-3"], "fin-1")
 
     expect(result.approved).toEqual(["claim-1", "claim-3"])
     expect(result.failed).toHaveLength(1)
@@ -292,23 +313,38 @@ describe("approveClaims", () => {
   // A claim that threw is not a claim that was approved, and an email saying
   // otherwise would be the worst possible lie on a page about money.
   it("never emails about a claim that failed", async () => {
-    vi.mocked(prisma.expenseClaim.findUnique)
-      .mockResolvedValueOnce(pending() as never)
-      .mockResolvedValueOnce(pending({ id: "claim-2", status: "APPROVED" }) as never)
+    storedClaims(
+      pending(),
+      pending({ id: "claim-2", status: "APPROVED" }),
+    )
 
-    await approveClaims(["claim-1", "claim-2"], "fin-1")
+    await sweepSeen(["claim-1", "claim-2"], "fin-1")
 
     const sent = vi.mocked(sendExpensesApprovedEmail).mock.calls[0][0].claims
     expect(sent).toHaveLength(1)
     expect(sent[0].claimId).toBe("claim-1")
   })
 
-  it("names why a claim was refused, rather than dropping it silently", async () => {
-    vi.mocked(prisma.expenseClaim.findUnique).mockResolvedValueOnce(
-      pending({ status: "REJECTED" }) as never
-    )
+  it("refuses only the claim that changed after the page was opened", async () => {
+    storedClaims(pending(), pending({ id: "claim-2" }))
+    const seen = { "claim-1": await versionOnScreen("claim-1"), "claim-2": await versionOnScreen("claim-2") }
+    storedClaims(pending(), pending({ id: "claim-2", amount: dec(5000) }))
 
-    const result = await approveClaims(["claim-1"], "fin-1")
+    const result = await approveClaims(["claim-1", "claim-2"], "fin-1", seen)
+
+    expect(result.approved).toEqual(["claim-1"])
+    expect(result.failed).toEqual([{ id: "claim-2", reason: expect.stringMatching(/Refresh the page/) }])
+  })
+
+  it("refuses a claim when the page sends no version", async () => {
+    storedClaims(pending())
+    expect((await approveClaims(["claim-1"], "fin-1", {})).approved).toEqual([])
+  })
+
+  it("names why a claim was refused, rather than dropping it silently", async () => {
+    storedClaims(pending({ status: "REJECTED" }))
+
+    const result = await sweepSeen(["claim-1"], "fin-1")
 
     expect(result.approved).toEqual([])
     expect(result.failed[0].reason).toContain("already rejected")
@@ -317,7 +353,7 @@ describe("approveClaims", () => {
   it("sends nothing at all when every claim in the sweep failed", async () => {
     vi.mocked(prisma.expenseClaim.findUnique).mockResolvedValue(null as never)
 
-    const result = await approveClaims(["claim-1", "claim-2"], "fin-1")
+    const result = await sweepSeen(["claim-1", "claim-2"], "fin-1")
 
     expect(result.approved).toEqual([])
     expect(sendExpensesApprovedEmail).not.toHaveBeenCalled()
@@ -325,17 +361,16 @@ describe("approveClaims", () => {
 
   // The rule the report and the stats tiles already follow.
   it("totals a mixed-currency sweep per currency, never across them", async () => {
-    vi.mocked(prisma.expenseClaim.findUnique)
-      .mockResolvedValueOnce(pending() as never)
-      .mockResolvedValueOnce(pending({ id: "claim-2", amount: dec(800) }) as never)
-      .mockResolvedValueOnce(
-        pending({ id: "claim-3", currency: "USD", amount: dec(80) }) as never
-      )
+    storedClaims(
+      pending(),
+      pending({ id: "claim-2", amount: dec(800) }),
+      pending({ id: "claim-3", currency: "USD", amount: dec(80) }),
+    )
     vi.mocked(prisma.exchangeRate.findMany).mockResolvedValue([
       { base: "USD", quote: "BDT", rate: dec(122), effectiveFrom: new Date("2026-01-01") },
     ] as never)
 
-    await approveClaims(["claim-1", "claim-2", "claim-3"], "fin-1")
+    await sweepSeen(["claim-1", "claim-2", "claim-3"], "fin-1")
 
     expect(vi.mocked(sendExpensesApprovedEmail).mock.calls[0][0].totals).toEqual([
       { currency: "BDT", amount: "2000.00" },
@@ -346,11 +381,9 @@ describe("approveClaims", () => {
   // A claimant with no login has nobody to tell; that must not throw and take
   // the rest of the sweep down with it.
   it("still approves a claim whose owner has no login", async () => {
-    vi.mocked(prisma.expenseClaim.findUnique).mockResolvedValueOnce(
-      pending({ employee: { user: null } }) as never
-    )
+    storedClaims(pending({ employee: { user: null } }))
 
-    const result = await approveClaims(["claim-1"], "fin-1")
+    const result = await sweepSeen(["claim-1"], "fin-1")
 
     expect(result.approved).toEqual(["claim-1"])
     expect(sendExpensesApprovedEmail).not.toHaveBeenCalled()
@@ -363,7 +396,7 @@ describe("rejectClaim", () => {
       id: "claim-1",
       status: "REJECTED",
     } as never)
-    await expect(rejectClaim("claim-1", "fin-1", { note: "Not reimbursable" })).rejects.toMatchObject({
+    await expect(rejectSeen("claim-1", "fin-1", { note: "Not reimbursable" })).rejects.toMatchObject({
       statusCode: 409,
     })
   })
@@ -376,8 +409,9 @@ describe("rejectClaim", () => {
       employeeId: "emp-1",
       category: "Travel",
       amount: dec(1200),
+      expenseDate: new Date("2026-08-03T00:00:00.000Z"),
     } as never)
-    await rejectClaim("claim-1", "fin-1", { note: "No receipt attached" })
+    await rejectSeen("claim-1", "fin-1", { note: "No receipt attached" })
     expect(tx.event.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ type: "expense.rejected", severity: "WARNING" }),
@@ -402,7 +436,7 @@ describe("rejectClaim", () => {
       category: { name: "Travel" },
     } as never)
 
-    await rejectClaim("claim-1", "fin-1", { note: "No receipt attached" })
+    await rejectSeen("claim-1", "fin-1", { note: "No receipt attached" })
 
     expect(sendExpenseRejectedEmail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -457,7 +491,7 @@ describe("claim events", () => {
       expenseDate: new Date("2026-08-03T00:00:00.000Z"),
     } as never)
 
-    await approveClaim("claim-1", "fin-1", {})
+    await approveSeen("claim-1", "fin-1", {})
     expect(emitted().meta).toContain("BDT 1200.00")
     expect(emitted().severity).toBe("SUCCESS")
   })
@@ -474,7 +508,7 @@ describe("claim events", () => {
     } as never)
     tx.expenseClaim.update.mockRejectedValueOnce(new Error("db down"))
 
-    await expect(approveClaim("claim-1", "fin-1", {})).rejects.toThrow("db down")
+    await expect(approveSeen("claim-1", "fin-1", {})).rejects.toThrow("db down")
     expect(tx.event.create).not.toHaveBeenCalled()
   })
 })

@@ -1,7 +1,7 @@
 import prisma from "../../config/prisma"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
-import { assertMonthNotLocked } from "../../utils/month-lock"
+import { holdOpenMonths } from "../../utils/month-lock"
 import { projectAvatar } from "../auth/auth.me"
 import { generateTemporaryPassword, hashPassword } from "../auth/auth.utils"
 import { sendCredentialsEmail } from "../auth/mailer"
@@ -368,10 +368,6 @@ export async function setExitDetails(
     throw new AppError(400, "The last working day cannot precede the joining date")
   }
 
-  // Otherwise a settlement would pay days a run already paid — the exact
-  // overlap the run's roster rule exists to prevent.
-  await assertMonthNotLocked(lastWorkingDay)
-
   // Those fields *are* the money once a settlement has been agreed.
   const settled = await prisma.settlement.findFirst({
     where: { employeeId, status: { in: ["APPROVED", "PAID"] } },
@@ -393,6 +389,9 @@ export async function setExitDetails(
       : "RESIGNED"
 
   return prisma.$transaction(async (tx) => {
+    // Otherwise a settlement would pay days a run already paid — the exact
+    // overlap the run's roster rule exists to prevent.
+    await holdOpenMonths(tx, [{ from: lastWorkingDay, to: lastWorkingDay }])
     const updated = await tx.employee.update({
       where: { id: employeeId },
       data: {

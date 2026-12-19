@@ -11,7 +11,8 @@ import prisma from "../../config/prisma"
 import type { Currency, PayrollStatus, Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
-import { assertMonthNotLocked } from "../../utils/month-lock"
+import { holdOpenMonths } from "../../utils/month-lock"
+import { lockPayrollMonths, lockRow } from "../../utils/row-lock"
 import { emitEvent } from "../event/event.emit"
 import { sendPayrollSubmittedEmail } from "../notification/notification.mailer"
 import { activeSuperAdminEmails } from "../notification/notification.recipients"
@@ -32,6 +33,7 @@ import {
   toComponentInputs,
 } from "./payroll.preflight"
 import type {
+  ApproveRunBody,
   AdjustmentBody,
   AdjustmentQuery,
   CreateRunBody,
@@ -484,6 +486,36 @@ function requireStatus(run: { status: string }, status: string, action: string):
 }
 
 /**
+ * Holds the run and reads it as it is now. Every action below decides from
+ * this copy. A run read before the transaction may already be approved,
+ * rejected or deleted by somebody else.
+ */
+async function lockRun(tx: Prisma.TransactionClient, id: string) {
+  await lockRow(tx, "PayrollRun", id)
+  const run = await tx.payrollRun.findUnique({ where: { id } })
+  if (!run || run.deletedAt) throw new AppError(404, "Payroll run not found")
+  return run
+}
+
+/**
+ * The run must still be the one the approver was looking at. `submittedAt` is
+ * the version: it is set each time a run is sent for approval. Without it, a
+ * tab left open since before a rejection could approve the new figures
+ * nobody in that tab has seen.
+ */
+function requireReviewed(run: { submittedAt: Date | null }, reviewed: string | undefined): void {
+  if (!reviewed) {
+    throw new AppError(409, "This page is out of date. Refresh it, check the run, then decide again.")
+  }
+  if (run.submittedAt?.getTime() !== new Date(reviewed).getTime()) {
+    throw new AppError(
+      409,
+      "This run was sent for approval again after you opened it. Refresh the page, check the new figures, then decide."
+    )
+  }
+}
+
+/**
  * BDT per one unit of `currency`, converting an adjustment between two
  * currencies. Both are BDT or USD — the only pair this system has.
  */
@@ -495,6 +527,16 @@ function convertBetween(amount: Money, from: Currency, to: Currency, usdToBdt: M
     )
   }
   return from === REPORTING_CURRENCY ? amount.dividedBy(usdToBdt) : amount.times(usdToBdt)
+}
+
+/** The payslip is already worked out from these rows, so all of them must still be free. */
+function requireAllTaken(taken: number, expected: number): void {
+  if (taken !== expected) {
+    throw new AppError(
+      409,
+      "An expense claim or adjustment changed while this run was being processed. Process the run again."
+    )
+  }
 }
 
 /**
@@ -553,6 +595,10 @@ export async function processRun(id: string, actorUserId: string, excludedEmploy
   const summaryByEmployee = new Map(summaries.map((s) => [s.employee.id, s]))
 
   return prisma.$transaction(async (tx) => {
+    // Hold the run and check it again. The reads above take time, and the run
+    // may have been sent for approval or deleted while they ran.
+    requireStatus(await lockRun(tx, id), "DRAFT", "process")
+
     // Deleting the payslip rows is enough to release every PayrollAdjustment
     // and ExpenseClaim that pointed at them — both foreign keys are
     // ON DELETE SET NULL precisely so a reprocess does not have to remember
@@ -697,16 +743,25 @@ export async function processRun(id: string, actorUserId: string, excludedEmploy
 
       const consumedIds = (adjustmentsByEmployee.get(employee.id) ?? []).map((a) => a.id)
       if (consumedIds.length > 0) {
-        await tx.payrollAdjustment.updateMany({
-          where: { id: { in: consumedIds } },
+        const { count } = await tx.payrollAdjustment.updateMany({
+          where: { id: { in: consumedIds }, payslipId: null },
           data: { payslipId: payslip.id },
         })
+        requireAllTaken(count, consumedIds.length)
       }
       if (employeeClaims.length > 0) {
-        await tx.expenseClaim.updateMany({
-          where: { id: { in: employeeClaims.map((c) => c.id) } },
+        // The filter is the guard against paying a claim twice: a settlement
+        // may have taken it since the read above.
+        const { count } = await tx.expenseClaim.updateMany({
+          where: {
+            id: { in: employeeClaims.map((c) => c.id) },
+            status: "APPROVED",
+            payslipId: null,
+            settlementId: null,
+          },
           data: { payslipId: payslip.id },
         })
+        requireAllTaken(count, employeeClaims.length)
       }
     }
 
@@ -756,16 +811,15 @@ export async function processRun(id: string, actorUserId: string, excludedEmploy
  * written to the audit log first.
  */
 export async function deleteRun(id: string, actorUserId: string) {
-  const run = await prisma.payrollRun.findUnique({ where: { id } })
-  if (!run || run.deletedAt) throw new AppError(404, "Payroll run not found")
-  if (run.status !== "DRAFT") {
-    throw new AppError(
-      409,
-      `Only a draft run can be deleted. This run is ${run.status.toLowerCase()}.`
-    )
-  }
-
   return prisma.$transaction(async (tx) => {
+    const run = await lockRun(tx, id)
+    if (run.status !== "DRAFT") {
+      throw new AppError(
+        409,
+        `Only a draft run can be deleted. This run is ${run.status.toLowerCase()}.`
+      )
+    }
+
     const totals = await tx.payslip.aggregate({
       where: { payrollRunId: id },
       _count: { _all: true },
@@ -795,14 +849,13 @@ export async function deleteRun(id: string, actorUserId: string) {
 }
 
 export async function submitRun(id: string, actorUserId: string) {
-  const run = await prisma.payrollRun.findUnique({ where: { id } })
-  if (!run || run.deletedAt) throw new AppError(404, "Payroll run not found")
-  requireStatus(run, "DRAFT", "submit")
-  if (!run.processedAt) {
-    throw new AppError(409, "This run is not processed yet. Process it, then submit it.")
-  }
-
   const updated = await prisma.$transaction(async (tx) => {
+    const run = await lockRun(tx, id)
+    requireStatus(run, "DRAFT", "submit")
+    if (!run.processedAt) {
+      throw new AppError(409, "This run is not processed yet. Process it, then submit it.")
+    }
+
     const row = await tx.payrollRun.update({
       where: { id },
       data: { status: "SUBMITTED", submittedBy: actorUserId, submittedAt: new Date() },
@@ -843,8 +896,8 @@ export async function submitRun(id: string, actorUserId: string) {
       sendPayrollSubmittedEmail({
         to,
         runId: id,
-        month: run.month,
-        year: run.year,
+        month: updated.month,
+        year: updated.year,
         employeeCount: totals._count._all,
         totalNet: toMoneyString(totals._sum.netPayableBdt ?? dec(0)),
         currency: "BDT",
@@ -859,13 +912,25 @@ export async function submitRun(id: string, actorUserId: string) {
  * Super Admin only (the route gates it). A Super Admin may approve a run they
  * submitted themselves: nobody sits above that role, and a one-person
  * deployment could not pay anyone otherwise.
+ *
+ * Approval closes the month. It waits for any leave approval, holiday or
+ * adjustment that is being saved for that month, and later ones are refused.
  */
-export async function approveRun(id: string, actorUserId: string) {
-  const run = await prisma.payrollRun.findUnique({ where: { id } })
-  if (!run || run.deletedAt) throw new AppError(404, "Payroll run not found")
-  requireStatus(run, "SUBMITTED", "approve")
+export async function approveRun(id: string, actorUserId: string, body: ApproveRunBody) {
+  // Only for the month to lock; a run never changes its month. The decision
+  // is made from the locked copy below.
+  const target = await prisma.payrollRun.findUnique({
+    where: { id },
+    select: { month: true, year: true },
+  })
+  if (!target) throw new AppError(404, "Payroll run not found")
 
   return prisma.$transaction(async (tx) => {
+    await lockPayrollMonths(tx, [target], "close")
+    const run = await lockRun(tx, id)
+    requireStatus(run, "SUBMITTED", "approve")
+    requireReviewed(run, body.submittedAt)
+
     const updated = await tx.payrollRun.update({
       where: { id },
       data: { status: "APPROVED", approvedBy: actorUserId, approvedAt: new Date() },
@@ -917,11 +982,11 @@ export async function approveRun(id: string, actorUserId: string) {
  * fixed and the run resubmitted.
  */
 export async function rejectRun(id: string, actorUserId: string, body: RejectRunBody) {
-  const run = await prisma.payrollRun.findUnique({ where: { id } })
-  if (!run || run.deletedAt) throw new AppError(404, "Payroll run not found")
-  requireStatus(run, "SUBMITTED", "reject")
-
   return prisma.$transaction(async (tx) => {
+    const run = await lockRun(tx, id)
+    requireStatus(run, "SUBMITTED", "reject")
+    requireReviewed(run, body.submittedAt)
+
     const updated = await tx.payrollRun.update({
       where: { id },
       data: { status: "DRAFT", rejectionNote: body.note },
@@ -961,6 +1026,7 @@ export async function disburseRun(id: string, actorUserId: string) {
     : null
 
   return prisma.$transaction(async (tx) => {
+    requireStatus(await lockRun(tx, id), "APPROVED", "disburse")
     const updated = await tx.payrollRun.update({
       where: { id },
       data: {
@@ -1093,11 +1159,11 @@ export async function createAdjustment(actorUserId: string, body: AdjustmentBody
   const employee = await prisma.employee.findUnique({ where: { id: body.employeeId } })
   if (!employee) throw new AppError(404, "Employee not found")
 
-  // An adjustment changes what a month should pay, so it is illegal once
-  // that month's payroll is approved or disbursed.
-  await assertMonthNotLocked(new Date(Date.UTC(body.year, body.month - 1, 1)))
-
+  const month = new Date(Date.UTC(body.year, body.month - 1, 1))
   return prisma.$transaction(async (tx) => {
+    // An adjustment changes what a month should pay, so it is illegal once
+    // that month's payroll is approved or disbursed.
+    await holdOpenMonths(tx, [{ from: month, to: month }])
     const adjustment = await tx.payrollAdjustment.create({
       data: {
         employeeId: body.employeeId,
@@ -1133,21 +1199,22 @@ export async function createAdjustment(actorUserId: string, body: AdjustmentBody
 }
 
 export async function deleteAdjustment(id: string, actorUserId: string) {
-  const existing = await prisma.payrollAdjustment.findUnique({ where: { id } })
-  if (!existing) throw new AppError(404, "Adjustment not found")
-
-  // Reprocess the run to release it first, rather than silently orphaning a
-  // line that has already been paid.
-  if (existing.payslipId) {
-    throw new AppError(
-      409,
-      "This adjustment has already been paid on a payslip. Reprocess the run to release it before deleting."
-    )
-  }
-
-  await assertMonthNotLocked(new Date(Date.UTC(existing.year, existing.month - 1, 1)))
-
   return prisma.$transaction(async (tx) => {
+    await lockRow(tx, "PayrollAdjustment", id)
+    const existing = await tx.payrollAdjustment.findUnique({ where: { id } })
+    if (!existing) throw new AppError(404, "Adjustment not found")
+
+    // Reprocess the run to release it first, rather than silently orphaning a
+    // line that has already been paid.
+    if (existing.payslipId) {
+      throw new AppError(
+        409,
+        "This adjustment has already been paid on a payslip. Reprocess the run to release it before deleting."
+      )
+    }
+
+    const month = new Date(Date.UTC(existing.year, existing.month - 1, 1))
+    await holdOpenMonths(tx, [{ from: month, to: month }])
     await tx.payrollAdjustment.delete({ where: { id } })
     await writeAudit(tx, {
       entity: "ADJUSTMENT",

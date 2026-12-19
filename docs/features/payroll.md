@@ -181,7 +181,9 @@ Four architectural facts matter more than the rest:
 | FR-42 | `disburse` is terminal — there is no un-disburse | `disburseRun` doc |
 | FR-43 | `disburse` records the rate at disbursement if the run used a foreign one — reported, not posted | `disburseRun:791` |
 | FR-44 | `disburse` sweeps the run's claims to `REIMBURSED` | `sweepClaimsReimbursed` |
-| FR-45 | An `APPROVED` or `DISBURSED` month is locked against holiday edits, leave approvals, adjustments and exit-detail changes | `assertMonthNotLocked` |
+| FR-45 | An `APPROVED` or `DISBURSED` month is locked against holiday edits, leave approvals, attendance corrections and rejections, adjustments and exit-detail changes. Leave or attendance found wrong later is settled by hand with an adjustment in the next payroll. Each of those holds its month open until it is saved, and approval waits for them | `holdOpenMonths`, `lockPayrollMonths` |
+| FR-45a | Every run action locks the run and reads it again inside its transaction. When two people act at once, one succeeds and the other gets `409` with no effects | `lockRun` |
+| FR-45b | `approve` and `reject` must send the `submittedAt` the approver saw. A missing or older one gets `409`, so an old tab cannot decide a run that was sent again | `requireReviewed` |
 
 ### Payslip computation
 

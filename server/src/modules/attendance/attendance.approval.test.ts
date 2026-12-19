@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => {
+  // One read, shared by `prisma` and `tx`: the service reads the row again
+  // inside the transaction, after locking it.
+  const readRecord = vi.fn()
   const tx = {
-    attendance: { update: vi.fn() },
+    attendance: { update: vi.fn(), findUnique: readRecord },
+    payrollRun: { findUnique: vi.fn() },
     attendanceAudit: { create: vi.fn() },
     // The event log, written in the same transaction as the change. Distinct
     // from `attendanceAudit`: one row per user action rather than per record.
@@ -12,7 +16,7 @@ vi.mock("../../config/prisma", () => {
   return {
     default: {
       employee: { findUnique: vi.fn() },
-      attendance: { findUnique: vi.fn(), findMany: vi.fn() },
+      attendance: { findUnique: readRecord, findMany: vi.fn() },
       holiday: { findMany: vi.fn() },
       leaveRequest: { findFirst: vi.fn(), findMany: vi.fn() },
       shift: { findMany: vi.fn() },
@@ -272,9 +276,9 @@ describe("bulkDecide", () => {
     // already handled — that is how bulk approval gets abandoned.
     vi.mocked(prisma.employee.findUnique).mockResolvedValue({ id: "emp-mgr" } as never)
     vi.mocked(prisma.attendance.findUnique)
-      .mockResolvedValueOnce({ ...row(), employee: { reportingManagerId: "emp-mgr" } } as never)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ ...row(), employee: { reportingManagerId: "emp-mgr" } } as never)
+      .mockImplementation((async ({ where }: { where: { id: string } }) =>
+        // The middle one does not exist. Read by id: each record is read twice.
+        where.id === "b" ? null : { ...row(), employee: { reportingManagerId: "emp-mgr" } }) as never)
 
     const results = await bulkDecide(actor("REPORTING_MANAGER"), ["a", "b", "c"], "APPROVE")
     expect(results).toEqual([
@@ -332,9 +336,9 @@ describe("one event per action, N audit rows per record", () => {
     // is what happened.
     vi.mocked(prisma.attendance.findUnique)
       .mockReset()
-      .mockResolvedValueOnce({ ...row(), employee } as never)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ ...row(), employee } as never)
+      .mockImplementation((async ({ where }: { where: { id: string } }) =>
+        // The middle one does not exist. Read by id: each record is read twice.
+        where.id === "b" ? null : { ...row(), employee }) as never)
 
     await bulkDecide(actor("REPORTING_MANAGER"), ["a", "b", "c"], "APPROVE")
 

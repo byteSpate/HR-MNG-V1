@@ -15,6 +15,7 @@ import prisma from "../../config/prisma"
 import type { AssetRequest, Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
+import { lockRow } from "../../utils/row-lock"
 import { assignAsset } from "./asset.assignments"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { emitEvent } from "../event/event.emit"
@@ -245,6 +246,7 @@ export async function approveRequest(
   actor: AccessTokenPayload
 ): Promise<AssetRequest> {
   const decided = await prisma.$transaction(async (tx) => {
+    await lockRow(tx, "AssetRequest", requestId)
     const request = await tx.assetRequest.findUnique({
       where: { id: requestId },
       include: DECISION_INCLUDE,
@@ -328,6 +330,7 @@ export async function rejectRequest(
   }
 
   const decided = await prisma.$transaction(async (tx) => {
+    await lockRow(tx, "AssetRequest", requestId)
     const request = await tx.assetRequest.findUnique({
       where: { id: requestId },
       include: DECISION_INCLUDE,
@@ -385,6 +388,7 @@ export async function cancelRequest(
   actor: AccessTokenPayload
 ): Promise<AssetRequest> {
   return prisma.$transaction(async (tx) => {
+    await lockRow(tx, "AssetRequest", requestId)
     const request = await tx.assetRequest.findUnique({ where: { id: requestId } })
     if (!request) throw new AppError(404, "Asset request not found")
 
@@ -450,6 +454,7 @@ export async function markOrdered(
   actor: AccessTokenPayload
 ): Promise<AssetRequest> {
   return prisma.$transaction(async (tx) => {
+    await lockRow(tx, "AssetRequest", requestId)
     const request = await tx.assetRequest.findUnique({ where: { id: requestId } })
     if (!request) throw new AppError(404, "Asset request not found")
     if (request.kind !== "NEW_ITEM") {
@@ -489,6 +494,7 @@ export async function fulfilRequest(
   actor: AccessTokenPayload
 ) {
   return prisma.$transaction(async (tx) => {
+    await lockRow(tx, "AssetRequest", requestId)
     const request = await tx.assetRequest.findUnique({
       where: { id: requestId },
       include: { category: { select: { name: true, tracksIndividually: true } } },

@@ -2,15 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import request from "supertest"
 
 vi.mock("../../config/prisma", () => {
+  // One read, shared by `prisma` and `tx`: the service reads the row again
+  // inside the transaction, after locking it.
+  const readAdjustment = vi.fn()
+  const readRun = vi.fn()
   const tx = {
-    payrollAdjustment: { create: vi.fn(), delete: vi.fn() },
+    payrollRun: { findUnique: readRun },
+    payrollAdjustment: { create: vi.fn(), delete: vi.fn(), findUnique: readAdjustment },
     auditLog: { create: vi.fn() },
   }
   return {
     default: {
-      payrollAdjustment: { findMany: vi.fn(), findUnique: vi.fn() },
+      payrollAdjustment: { findMany: vi.fn(), findUnique: readAdjustment },
       employee: { findUnique: vi.fn() },
-      payrollRun: { findUnique: vi.fn() },
+      payrollRun: { findUnique: readRun },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       __tx: tx,
     },

@@ -131,7 +131,9 @@ Three architectural facts matter more than the rest:
 | --- | --- | --- |
 | FR-49 | Only `HR_ADMIN` and `SUPER_ADMIN` approve, reject or revert — reporting managers are **read-only** | `REVIEWER_ROLES` |
 | FR-50 | Only a `PENDING` request can be approved or rejected | `approveLeaveRequest`, `rejectLeaveRequest` |
-| FR-51 | Approval refuses when either the start or end **month** is payroll-locked | `assertMonthNotLocked` ×2 |
+| FR-50a | Approve, reject, cancel and revert lock the request and read it again inside the transaction. When two people act at once, one succeeds and the other gets `409`, with no event and no email | `lockRequestOr404` |
+| FR-50b | Applying and approving lock the employee, so two requests cannot both use the same days | `lockRow(tx, "Employee", …)` |
+| FR-51 | Approval refuses when **any month** the leave touches is payroll-locked, and payroll cannot close a month until the approval is saved | `holdOpenMonths` |
 | FR-52 | Approval re-checks for a newly overlapping `APPROVED` request | `approveLeaveRequest:672` |
 | FR-53 | Approval re-checks the balance against approved days only | `approveLeaveRequest:685` |
 | FR-54 | Approval recomputes attendance punch flags in the same transaction | `recomputePunchFlags` |
@@ -267,19 +269,20 @@ POST /api/leave/requests
 PATCH /api/leave/requests/:id/approve
   → requireRole(HR_ADMIN, SUPER_ADMIN)
   → load or 404
-  → status must be PENDING                                  else 409
-  → assertMonthNotLocked(startDate)                          else 409
-    assertMonthNotLocked(endDate)  when the months differ    else 409
+  → TRANSACTION starts here; every check below is inside it
+  → lock the request, read it again, status must be PENDING  else 409
+  → holdOpenMonths(startDate … endDate), every month         else 409
         ── why: attendance status is derived, so approving a backdated sick
            day retroactively flips it ABSENT → ON_LEAVE and moves that
            month's payable days. Sick leave backdates 30 days, so this is
            reachable in normal use.
+  → lock the employee
   → recompute charged days against the live calendar
   → re-check overlap against APPROVED requests only          else 409
         ── why: two 5-day requests against a 5-day balance both pass at
            apply time; approving both would grant 10
   → re-check balance: alreadyApproved + days ≤ entitlement   else 409
-  → TRANSACTION
+  → WRITE
         LeaveRequest.update { APPROVED, approvedBy, decidedAt, decisionNote: null }
         recomputePunchFlags(tx, employeeId, startDate, endDate)   ← attendance
         emitEvent(leave.approved, severity SUCCESS)
@@ -630,7 +633,8 @@ Every policy field: `id`, `code`, `name`, `isPaid`, `annualQuota`, `carryForward
 | **Employee** | `visibilityTierFor` + `employeeIdForUser` for balance access; `joiningDate`, `employmentType`, `reportingManagerId`, `employmentStatus` |
 | **Auth** | `requireAuth`, `requireRole`, `AccessTokenPayload` |
 | **Event** | `emitEvent` for four event types |
-| `utils/month-lock` | `assertMonthNotLocked` at approval |
+| `utils/month-lock` | `holdOpenMonths` at approval |
+| `utils/row-lock` | `lockRow` for every decision |
 | `utils/dates` | `parseDateOnly`, `formatDateOnly`, `addDays`, `MS_PER_DAY`, `formatShortDate` |
 
 ### Modules that depend on this one

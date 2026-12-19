@@ -44,6 +44,9 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
   const [actionError, setActionError] = useState<string | null>(null)
   const [blockers, setBlockers] = useState<PreflightBlocker[] | null>(null)
   const [rejectOpen, setRejectOpen] = useState(false)
+  // The version on screen when the reject window opened. The run can refresh
+  // behind that window, and the note was written about the old figures.
+  const [rejectVersion, setRejectVersion] = useState<string | null>(null)
   const [emailStarted, setEmailStarted] = useState(false)
   // The people unticked on this screen and not yet applied. Null means the run's
   // saved choice, so nothing changes until Finance presses Reprocess.
@@ -90,6 +93,17 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
     setBlockers(null)
   }
 
+  // Somebody else decided first, or the run was sent again. Show what the run
+  // is now and let the person choose again; never send the old choice again.
+  function handleDecisionError(err: unknown) {
+    handleError(err)
+    if (err instanceof ApiError && err.status === 409) {
+      setRejectOpen(false)
+      queryClient.invalidateQueries({ queryKey: ["payroll-run", runId] })
+      queryClient.invalidateQueries({ queryKey: ["payroll-runs"] })
+    }
+  }
+
   function onSuccess() {
     setActionError(null)
     setBlockers(null)
@@ -129,17 +143,17 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
     onError: handleError,
   })
   const approveMutation = useMutation({
-    mutationFn: () => approvePayrollRun(accessToken!, runId),
+    mutationFn: (submittedAt: string | null) => approvePayrollRun(accessToken!, runId, submittedAt),
     onSuccess,
-    onError: handleError,
+    onError: handleDecisionError,
   })
   const rejectMutation = useMutation({
-    mutationFn: (note: string) => rejectPayrollRun(accessToken!, runId, note),
+    mutationFn: (note: string) => rejectPayrollRun(accessToken!, runId, note, rejectVersion),
     onSuccess: () => {
       setRejectOpen(false)
       onSuccess()
     },
-    onError: handleError,
+    onError: handleDecisionError,
   })
   const disburseMutation = useMutation({
     mutationFn: () => disbursePayrollRun(accessToken!, runId),
@@ -296,7 +310,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
           {canApprove ? (
             <>
               <Button
-                onClick={() => approveMutation.mutate()}
+                onClick={() => approveMutation.mutate(run.submittedAt)}
                 disabled={anyPending}
               >
                 {approveMutation.isPending ? (
@@ -308,7 +322,14 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
                   "Approve"
                 )}
               </Button>
-              <Button variant="outline" onClick={() => setRejectOpen(true)} disabled={anyPending}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setRejectVersion(run.submittedAt)
+                  setRejectOpen(true)
+                }}
+                disabled={anyPending}
+              >
                 Reject
               </Button>
             </>

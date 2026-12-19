@@ -11,7 +11,7 @@
  * for a day that was granted.
  */
 
-import type { Attendance, Holiday, LeaveSession, Shift } from "../../generated/prisma/client"
+import type { Attendance, Holiday, LeaveSession, Prisma, Shift } from "../../generated/prisma/client"
 import prisma from "../../config/prisma"
 import { env } from "../../config/env"
 import { addDays, formatDateOnly, parseDateOnly } from "../../utils/dates"
@@ -166,13 +166,14 @@ interface GridSources {
 export async function loadGridSources(
   employeeIds: string[],
   from: Date,
-  to: Date
+  to: Date,
+  db: Prisma.TransactionClient = prisma
 ): Promise<GridSources> {
   const [attendances, leaves, holidays, shifts] = await Promise.all([
-    prisma.attendance.findMany({
+    db.attendance.findMany({
       where: { employeeId: { in: employeeIds }, date: { gte: from, lte: to } },
     }),
-    prisma.leaveRequest.findMany({
+    db.leaveRequest.findMany({
       where: {
         employeeId: { in: employeeIds },
         status: "APPROVED",
@@ -188,8 +189,8 @@ export async function loadGridSources(
         leaveType: { select: { name: true, isPaid: true } },
       },
     }),
-    prisma.holiday.findMany({ where: { date: { gte: from, lte: to } } }),
-    prisma.shift.findMany(),
+    db.holiday.findMany({ where: { date: { gte: from, lte: to } } }),
+    db.shift.findMany(),
   ])
 
   return { attendances, leaves, holidays, shifts }
@@ -407,13 +408,15 @@ export function resolveGrid(
 export async function buildDayGrid(
   employees: GridEmployee[],
   from: Date,
-  to: Date
+  to: Date,
+  db: Prisma.TransactionClient = prisma
 ): Promise<Map<string, AttendanceDay[]>> {
   if (employees.length === 0) return new Map()
   const sources = await loadGridSources(
     employees.map((e) => e.id),
     from,
-    to
+    to,
+    db
   )
   return resolveGrid(employees, from, to, sources)
 }

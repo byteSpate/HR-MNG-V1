@@ -1,8 +1,12 @@
 ﻿import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => {
+  // One read, shared by `prisma` and `tx`: the service reads the row again
+  // inside the transaction, after locking it.
+  const readRecord = vi.fn()
   const tx = {
-    attendance: { update: vi.fn(), create: vi.fn() },
+    attendance: { update: vi.fn(), create: vi.fn(), findUnique: readRecord },
+    payrollRun: { findUnique: vi.fn() },
     attendanceAudit: { create: vi.fn() },
     // The event log, written in the same transaction as the change. Distinct
     // from `attendanceAudit`: one row per user action rather than per record.
@@ -12,7 +16,7 @@ vi.mock("../../config/prisma", () => {
   return {
     default: {
       employee: { findUnique: vi.fn() },
-      attendance: { findUnique: vi.fn() },
+      attendance: { findUnique: readRecord },
       attendanceAudit: { findMany: vi.fn() },
       shift: { findMany: vi.fn() },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),

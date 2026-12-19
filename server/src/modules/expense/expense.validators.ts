@@ -28,14 +28,22 @@ export const createClaimBody = z.object({
 })
 export type CreateClaimBody = z.infer<typeof createClaimBody>
 
+/**
+ * The `version` the approver's page got with the claim. Optional here and
+ * checked in the service, so an old page gets a 409 that says to refresh.
+ */
+const claimVersion = z.string().max(64).optional()
+
 /** A note is required on reject, matching leave and attendance. */
 export const rejectClaimBody = z.object({
   note: z.string().min(1, "A note is required").max(1000),
+  version: claimVersion,
 })
 export type RejectClaimBody = z.infer<typeof rejectClaimBody>
 
 export const approveClaimBody = z.object({
   note: z.string().max(1000).optional(),
+  version: claimVersion,
 })
 export type ApproveClaimBody = z.infer<typeof approveClaimBody>
 
@@ -52,6 +60,8 @@ export type ApproveClaimBody = z.infer<typeof approveClaimBody>
  */
 export const approveClaimsBody = z.object({
   claimIds: z.array(z.string().uuid()).min(1, "Select at least one claim").max(200),
+  /** Claim id to the `version` the approver saw. A claim with none is refused. */
+  versions: z.record(z.string(), z.string().max(64)).default({}),
 })
 export type ApproveClaimsBody = z.infer<typeof approveClaimsBody>
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-vi.mock("../../config/prisma", () => ({
-  default: {
+vi.mock("../../config/prisma", () => {
+  const client = {
     holiday: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
@@ -13,8 +13,12 @@ vi.mock("../../config/prisma", () => ({
     // The month lock reads this. Defaulted to null in beforeEach — without
     // that, every holiday write test below hits an unmocked table.
     payrollRun: { findUnique: vi.fn() },
-  },
-}))
+    // The same mocked client inside a transaction.
+    $transaction: vi.fn(),
+  }
+  client.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(client))
+  return { default: client }
+})
 
 import prisma from "../../config/prisma"
 import type { Holiday } from "../../generated/prisma/client"

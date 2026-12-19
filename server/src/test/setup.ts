@@ -9,3 +9,10 @@ vi.mock("../modules/inbox/inbox.fanout", () => ({
   closeRequest: vi.fn(async () => {}),
   resolveUserIds: vi.fn(async () => []),
 }))
+
+// A mocked database has no locks to take. `*.db.test.ts` runs the real ones
+// against PostgreSQL, without this file (see vitest.db.config.ts).
+vi.mock("../utils/row-lock", () => ({
+  lockRow: vi.fn(async () => {}),
+  lockPayrollMonths: vi.fn(async () => {}),
+}))

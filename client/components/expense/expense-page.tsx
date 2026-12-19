@@ -169,7 +169,9 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
-  const [rejecting, setRejecting] = useState<string | null>(null)
+  // The claim as it was when the window opened, so the note goes with the
+  // figures it was written about.
+  const [rejecting, setRejecting] = useState<ExpenseClaim | null>(null)
   const [editing, setEditing] = useState<ExpenseClaim | null>(null)
   const [deleting, setDeleting] = useState<ExpenseClaim | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -291,15 +293,25 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
     onError: handleError,
   })
 
+  // Somebody decided first, or the owner changed the claim. Load the list
+  // again and let the reviewer choose from what it says now.
+  function handleDecisionError(err: unknown) {
+    handleError(err)
+    if (err instanceof ApiError && err.status === 409) {
+      setRejecting(null)
+      invalidate()
+    }
+  }
+
   const approveMutation = useMutation({
-    mutationFn: (id: string) => approveExpenseClaim(accessToken!, id),
+    mutationFn: (claim: ExpenseClaim) => approveExpenseClaim(accessToken!, claim.id, claim.version),
     onSuccess: () => {
       setError(null)
       invalidate()
     },
     // A missing rate for the spend date 409s here; the server's message says
     // which currency and date, which a generic fallback would hide.
-    onError: handleError,
+    onError: handleDecisionError,
   })
 
   /**
@@ -313,7 +325,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
    * can report both halves.
    */
   const sweepMutation = useMutation({
-    mutationFn: (ids: string[]) => batchApproveExpenseClaims(accessToken!, ids),
+    mutationFn: (claims: ExpenseClaim[]) => batchApproveExpenseClaims(accessToken!, claims),
     onSuccess: (result) => {
       setError(null)
       setSweepResult(result)
@@ -356,14 +368,14 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
   })
 
   const rejectMutation = useMutation({
-    mutationFn: ({ id, note }: { id: string; note: string }) =>
-      rejectExpenseClaim(accessToken!, id, note),
+    mutationFn: ({ claim, note }: { claim: ExpenseClaim; note: string }) =>
+      rejectExpenseClaim(accessToken!, claim.id, claim.version, note),
     onSuccess: () => {
       setError(null)
       setRejecting(null)
       invalidate()
     },
-    onError: handleError,
+    onError: handleDecisionError,
   })
 
   /**
@@ -489,14 +501,14 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
                 <Button
                   variant="link" className="h-auto gap-1 p-0 text-caption font-semibold underline disabled:opacity-50"
                   disabled={approveMutation.isPending}
-                  onClick={() => approveMutation.mutate(claim.id)}
+                  onClick={() => approveMutation.mutate(claim)}
                 >
                   <RiCheckLine className="size-3.5" aria-hidden />
                   Approve
                 </Button>
                 <Button
                   variant="link" className="h-auto gap-1 p-0 text-caption font-semibold text-danger underline"
-                  onClick={() => setRejecting(claim.id)}
+                  onClick={() => setRejecting(claim)}
                 >
                   <RiCloseLine className="size-3.5" aria-hidden />
                   Reject
@@ -758,20 +770,20 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
           confirmLabel={`Approve ${ticked.length}`}
           pending={sweepMutation.isPending}
           onCancel={() => setConfirmingSweep(false)}
-          onConfirm={() => sweepMutation.mutate(ticked.map((c) => c.id))}
+          onConfirm={() => sweepMutation.mutate(ticked)}
         />
       ) : null}
 
       {rejecting ? (
         <DecisionDialog
-          key={`reject-${rejecting}`}
+          key={`reject-${rejecting.id}`}
           open={!!rejecting}
           onOpenChange={(next) => !next && setRejecting(null)}
           title="Reject this claim"
           confirmLabel="Reject"
           pending={rejectMutation.isPending}
           error={error}
-          onConfirm={(note) => rejectMutation.mutate({ id: rejecting, note })}
+          onConfirm={(note) => rejectMutation.mutate({ claim: rejecting, note })}
         />
       ) : null}
     </>

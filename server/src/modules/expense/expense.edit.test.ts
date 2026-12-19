@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => {
+  // One read, shared by `prisma` and `tx`: the service reads the row again
+  // inside the transaction, after locking it.
+  const readClaim = vi.fn()
   const tx = {
-    expenseClaim: { update: vi.fn(), delete: vi.fn() },
+    expenseClaim: { update: vi.fn(), delete: vi.fn(), findUnique: readClaim },
     expenseCategory: { findUnique: vi.fn() },
     auditLog: { create: vi.fn() },
   }
   return {
     default: {
-      expenseClaim: { findUnique: vi.fn() },
+      expenseClaim: { findUnique: readClaim },
       expenseAttachment: { findMany: vi.fn() },
       $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       __tx: tx,

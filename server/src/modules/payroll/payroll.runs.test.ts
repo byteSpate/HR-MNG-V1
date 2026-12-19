@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => {
+  // One read, shared by `prisma` and `tx`: the service reads the row again
+  // inside the transaction, after locking it.
+  const readRun = vi.fn()
   const tx = {
-    payrollRun: { create: vi.fn(), update: vi.fn() },
+    payrollRun: { create: vi.fn(), update: vi.fn(), findUnique: readRun },
     // `findMany` because approving a run emits one payslip.published per
     // employee, read from inside the same transaction.
     payslip: {
@@ -11,8 +14,17 @@ vi.mock("../../config/prisma", () => {
       findMany: vi.fn(async () => []),
       aggregate: vi.fn(async () => ({ _count: { _all: 0 }, _sum: { netPayableBdt: null } })),
     },
-    payrollAdjustment: { findMany: vi.fn(), updateMany: vi.fn() },
-    expenseClaim: { findMany: vi.fn(), updateMany: vi.fn() },
+    // Every row asked for is still free, unless a test says otherwise.
+    payrollAdjustment: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => ({ count: where.id.in.length })),
+    },
+    expenseClaim: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(async ({ where }: { where: { id?: { in: string[] } } }) => ({
+        count: where.id?.in.length ?? 0,
+      })),
+    },
     assetRecovery: { findMany: vi.fn(async () => []), updateMany: vi.fn() },
     idCounter: { upsert: vi.fn() },
     auditLog: { create: vi.fn() },
@@ -25,7 +37,7 @@ vi.mock("../../config/prisma", () => {
   return {
     default: {
       payrollSetting: { findUnique: vi.fn(async () => null) },
-      payrollRun: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn() },
+      payrollRun: { findUnique: readRun, findMany: vi.fn(), create: vi.fn() },
       // `aggregate` because submitting a run emails every Super Admin the
       // headcount and the BDT total, read after the transaction commits.
       payslip: {
@@ -74,6 +86,9 @@ import {
   submitRun,
 } from "./payroll.service"
 import { dec } from "./payroll.money"
+
+/** When the run was sent for approval: the version an approver decides on. */
+const SENT_AT = "2026-08-01T04:00:00.000Z"
 
 const tx = (prisma as unknown as { __tx: any }).__tx
 
@@ -426,7 +441,7 @@ describe("processRun", () => {
       await processRun("run-1", "user-finance")
 
       expect(tx.payrollAdjustment.updateMany).toHaveBeenCalledWith({
-        where: { id: { in: ["adj-1"] } },
+        where: { id: { in: ["adj-1"] }, payslipId: null },
         data: { payslipId: "payslip-emp-bdt" },
       })
     })
@@ -522,7 +537,7 @@ describe("processRun", () => {
       tx.expenseClaim.findMany.mockResolvedValue([approvedClaim])
       await processRun("run-1", "user-finance")
       expect(tx.expenseClaim.updateMany).toHaveBeenCalledWith({
-        where: { id: { in: ["claim-1"] } },
+        where: { id: { in: ["claim-1"] }, status: "APPROVED", payslipId: null, settlementId: null },
         data: { payslipId: "payslip-emp-bdt" },
       })
     })
@@ -602,7 +617,7 @@ describe("submitRun", () => {
       year: 2026,
       processedAt: new Date(),
     } as never)
-    tx.payrollRun.update.mockResolvedValue({ id: "run-1", status: "SUBMITTED" })
+    tx.payrollRun.update.mockResolvedValue({ id: "run-1", status: "SUBMITTED", month: 9, year: 2026 })
 
     await submitRun("run-1", "finance-1")
 
@@ -618,10 +633,11 @@ describe("approveRun", () => {
     vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue({
       id: "run-1",
       status: "SUBMITTED",
+      submittedAt: new Date(SENT_AT),
       submittedBy: "admin-1",
     } as never)
     tx.payrollRun.update.mockResolvedValue({ id: "run-1", status: "APPROVED" })
-    await expect(approveRun("run-1", "admin-1")).resolves.toMatchObject({ status: "APPROVED" })
+    await expect(approveRun("run-1", "admin-1", { submittedAt: SENT_AT })).resolves.toMatchObject({ status: "APPROVED" })
   })
 
   it("409s a run that is not SUBMITTED", async () => {
@@ -630,17 +646,44 @@ describe("approveRun", () => {
       status: "DRAFT",
       submittedBy: null,
     } as never)
-    await expect(approveRun("run-1", "admin-1")).rejects.toMatchObject({ statusCode: 409 })
+    await expect(approveRun("run-1", "admin-1", { submittedAt: SENT_AT })).rejects.toMatchObject({ statusCode: 409 })
   })
 
   it("succeeds for a different Super Admin", async () => {
     vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue({
       id: "run-1",
       status: "SUBMITTED",
+      submittedAt: new Date(SENT_AT),
       submittedBy: "finance-1",
     } as never)
     tx.payrollRun.update.mockResolvedValue({ id: "run-1", status: "APPROVED" })
-    await expect(approveRun("run-1", "admin-1")).resolves.toMatchObject({ status: "APPROVED" })
+    await expect(approveRun("run-1", "admin-1", { submittedAt: SENT_AT })).resolves.toMatchObject({ status: "APPROVED" })
+  })
+})
+
+describe("deciding on the run that was reviewed", () => {
+  const waiting = { id: "run-1", status: "SUBMITTED", submittedAt: new Date(SENT_AT) }
+  const OLDER = "2026-07-31T04:00:00.000Z"
+
+  it.each([
+    ["approve", OLDER],
+    ["reject", OLDER],
+    ["approve", undefined],
+    ["reject", undefined],
+  ] as const)("409s %s when the page showed version %s", async (action, submittedAt) => {
+    vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue(waiting as never)
+    const attempt =
+      action === "approve"
+        ? approveRun("run-1", "admin-1", { submittedAt })
+        : rejectRun("run-1", "admin-1", { note: "No", submittedAt })
+
+    await expect(attempt).rejects.toMatchObject({
+      statusCode: 409,
+      message: expect.stringMatching(/refresh/i),
+    })
+    expect(tx.payrollRun.update).not.toHaveBeenCalled()
+    expect(postPayrollAccrual).not.toHaveBeenCalled()
+    expect(tx.event.create).not.toHaveBeenCalled()
   })
 })
 
@@ -652,6 +695,7 @@ describe("run lifecycle events", () => {
     month: 7,
     year: 2026,
     status: "SUBMITTED",
+      submittedAt: new Date(SENT_AT),
     submittedBy: "finance-1",
     processedAt: new Date(),
     fxRateToBdt: null,
@@ -681,7 +725,7 @@ describe("run lifecycle events", () => {
     vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue(submitted() as never)
     tx.payrollRun.update.mockResolvedValue({ id: "run-1" })
 
-    await approveRun("run-1", "admin-1")
+    await approveRun("run-1", "admin-1", { submittedAt: SENT_AT })
     for (const event of emitted()) {
       expect(JSON.stringify(event)).not.toMatch(/grossPay|netPayable|totalCost/)
     }
@@ -697,7 +741,7 @@ describe("run lifecycle events", () => {
       { id: "slip-2", employeeId: "emp-2" },
     ])
 
-    await approveRun("run-1", "admin-1")
+    await approveRun("run-1", "admin-1", { submittedAt: SENT_AT })
     const events = emitted()
     // One run event plus one per employee. N events for N recipients is not
     // a bulk-rule violation: each employee is told exactly once about their
@@ -717,7 +761,7 @@ describe("run lifecycle events", () => {
     tx.payrollRun.update.mockResolvedValue({ id: "run-1" })
     tx.payslip.findMany.mockResolvedValue([{ id: "slip-1", employeeId: "emp-1" }])
 
-    await approveRun("run-1", "admin-1")
+    await approveRun("run-1", "admin-1", { submittedAt: SENT_AT })
     const slip = emitted()[1]
     expect(slip.title).toBe("Your July 2026 payslip is ready")
     expect(slip.subjectEmployeeId).toBe("emp-1")
@@ -762,15 +806,19 @@ describe("run lifecycle events", () => {
 describe("rejectRun", () => {
   it("409s a run that is not SUBMITTED", async () => {
     vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue({ id: "run-1", status: "DRAFT" } as never)
-    await expect(rejectRun("run-1", "admin-1", { note: "Needs a fix" })).rejects.toMatchObject({
+    await expect(rejectRun("run-1", "admin-1", { note: "Needs a fix", submittedAt: SENT_AT })).rejects.toMatchObject({
       statusCode: 409,
     })
   })
 
   it("returns to DRAFT with the note recorded", async () => {
-    vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue({ id: "run-1", status: "SUBMITTED" } as never)
+    vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue({
+      id: "run-1",
+      status: "SUBMITTED",
+      submittedAt: new Date(SENT_AT),
+    } as never)
     tx.payrollRun.update.mockResolvedValue({ id: "run-1", status: "DRAFT", rejectionNote: "Needs a fix" })
-    const result = await rejectRun("run-1", "admin-1", { note: "Needs a fix" })
+    const result = await rejectRun("run-1", "admin-1", { note: "Needs a fix", submittedAt: SENT_AT })
     expect(result).toMatchObject({ status: "DRAFT", rejectionNote: "Needs a fix" })
     expect(tx.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ action: "REJECT", note: "Needs a fix" }) })
@@ -858,11 +906,11 @@ describe("the accounting seam", () => {
 
   it("posts the accrual inside the same transaction that approves the run", async () => {
     vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue({
-      id: "run-1", status: "SUBMITTED", submittedBy: "hr-1",
+      id: "run-1", status: "SUBMITTED", submittedAt: new Date(SENT_AT), submittedBy: "hr-1",
     } as never)
     tx.payrollRun.update.mockResolvedValue({ id: "run-1", status: "APPROVED" })
 
-    await approveRun("run-1", "admin-1")
+    await approveRun("run-1", "admin-1", { submittedAt: SENT_AT })
 
     expect(postPayrollAccrual).toHaveBeenCalledWith(tx, "run-1", "admin-1")
   })
@@ -891,14 +939,14 @@ describe("the accounting seam", () => {
 
   it("refuses the approval when the run's own month is closed", async () => {
     vi.mocked(prisma.payrollRun.findUnique).mockResolvedValue({
-      id: "run-1", status: "SUBMITTED", submittedBy: "hr-1",
+      id: "run-1", status: "SUBMITTED", submittedAt: new Date(SENT_AT), submittedBy: "hr-1",
     } as never)
     tx.payrollRun.update.mockResolvedValue({ id: "run-1", status: "APPROVED" })
     vi.mocked(postPayrollAccrual).mockRejectedValueOnce(
       new AppError(409, "July 2026 is closed. Reopen it to post into it.")
     )
 
-    await expect(approveRun("run-1", "admin-1")).rejects.toMatchObject({ statusCode: 409 })
+    await expect(approveRun("run-1", "admin-1", { submittedAt: SENT_AT })).rejects.toMatchObject({ statusCode: 409 })
   })
 
   /**
@@ -913,7 +961,7 @@ describe("the accounting seam", () => {
   it("cannot re-approve an approved run, which is what makes the idempotency safe", async () => {
     approved()
 
-    await expect(approveRun("run-1", "admin-1")).rejects.toMatchObject({ statusCode: 409 })
+    await expect(approveRun("run-1", "admin-1", { submittedAt: SENT_AT })).rejects.toMatchObject({ statusCode: 409 })
     expect(postPayrollAccrual).not.toHaveBeenCalled()
   })
 
@@ -954,9 +1002,9 @@ describe("every illegal transition 409s", () => {
           : action === "submit"
             ? submitRun("run-1", "u")
             : action === "approve"
-              ? approveRun("run-1", "u")
+              ? approveRun("run-1", "u", { submittedAt: SENT_AT })
               : action === "reject"
-                ? rejectRun("run-1", "u", { note: "x" })
+                ? rejectRun("run-1", "u", { note: "x", submittedAt: SENT_AT })
                 : disburseRun("run-1", "u")
       await expect(attempt).rejects.toMatchObject({ statusCode: 409 })
     }
