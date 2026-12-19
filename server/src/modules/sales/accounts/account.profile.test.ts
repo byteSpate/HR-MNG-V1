@@ -50,8 +50,8 @@ beforeEach(() => {
 describe("reading the profile", () => {
   it("shows only the current questions on an account with no old answers", async () => {
     const profile = await getAccountProfile(ID, OWNER)
-    expect(profile.groups.map((g) => g.title)).toEqual(["Common Question"])
-    expect(profile.total).toBe(12)
+    expect(profile.groups.map((g) => g.title)).toEqual(["Common Question", "Software and applications"])
+    expect(profile.total).toBe(14)
     expect(profile.answered).toBe(0)
     expect(profile.groups[0].questions[0]).toMatchObject({
       key: "siteCount", type: "TEXT", example: "2 sites: 1 DC and 1 DR", answer: null, answeredByName: null,
@@ -63,14 +63,14 @@ describe("reading the profile", () => {
       row(), row({ id: "row-2", questionKey: "siteCount", answer: "2", detail: null }),
     ] as any)
     const profile = await getAccountProfile(ID, OWNER)
-    expect(profile.groups.map((g) => g.title)).toEqual(["Common Question", "Offices and sites"])
-    expect(profile.groups[1].questions).toHaveLength(1)
-    expect(profile.groups[1].questions[0]).toMatchObject({
+    expect(profile.groups.map((g) => g.title)).toEqual(["Common Question", "Software and applications", "Offices and sites"])
+    expect(profile.groups[2].questions).toHaveLength(1)
+    expect(profile.groups[2].questions[0]).toMatchObject({
       key: "branches", type: "YES_NO", answer: "YES", detail: "Chattogram", example: null,
       detailLabel: "Where are they, and how many?", answeredByName: "Rahim", answeredAt: "2026-09-21T00:00:00.000Z",
     })
     expect(profile.answered).toBe(1)
-    expect(profile.total).toBe(12)
+    expect(profile.total).toBe(14)
   })
 
   it("keeps the account's own questions in their own list", async () => {
