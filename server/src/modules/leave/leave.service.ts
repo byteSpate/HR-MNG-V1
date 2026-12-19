@@ -1,7 +1,8 @@
 import prisma from "../../config/prisma"
-import type { Employee, LeaveType } from "../../generated/prisma/client"
+import type { Employee, LeaveType, Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
-import { assertMonthNotLocked } from "../../utils/month-lock"
+import { holdOpenMonths } from "../../utils/month-lock"
+import { lockRow } from "../../utils/row-lock"
 import { resolveShift } from "../attendance/attendance.grid"
 import { recomputePunchFlags } from "../attendance/attendance.recompute"
 import { shiftMidpoint } from "../attendance/attendance.time"
@@ -129,13 +130,19 @@ const toAccrualDetail = (accrual: EarnedAccrual, minServiceMonths: number): Accr
   minServiceMonths,
 })
 
+/**
+ * `db` is the caller's transaction when the answer decides a write. Reading
+ * through it also keeps the decision on one database connection; a second
+ * one per decision could use up the pool of five.
+ */
 export async function getBalancesForEmployee(
   employee: BalanceEmployee,
-  year: number
+  year: number,
+  db: Prisma.TransactionClient = prisma
 ): Promise<LeaveBalanceItem[]> {
   const [leaveTypes, requests, calendar] = await Promise.all([
-    prisma.leaveType.findMany({ orderBy: { name: "asc" } }),
-    prisma.leaveRequest.findMany({
+    db.leaveType.findMany({ orderBy: { name: "asc" } }),
+    db.leaveRequest.findMany({
       where: {
         employeeId: employee.id,
         status: { in: ["PENDING", "APPROVED"] },
@@ -153,7 +160,7 @@ export async function getBalancesForEmployee(
         endSession: true,
       },
     }),
-    loadCalendarForYear(year),
+    loadCalendarForYear(year, db),
   ])
 
   const eligible = leaveTypes.filter((lt) => lt.eligibleFor.includes(employee.employmentType))
@@ -162,10 +169,12 @@ export async function getBalancesForEmployee(
   // offer — every other type answers from the quota alone.
   const earnedType = eligible.find((lt) => lt.accrualBasis === "EARNED")
   const accrual = earnedType
-    ? await computeEarnedAccrual(employee, accrualAsOf(year), {
-        minServiceMonths: earnedType.minServiceMonths,
-        maxAccrual: earnedType.maxAccrual,
-      })
+    ? await computeEarnedAccrual(
+        employee,
+        accrualAsOf(year),
+        { minServiceMonths: earnedType.minServiceMonths, maxAccrual: earnedType.maxAccrual },
+        db
+      )
     : null
 
   return eligible.map((lt) => {
@@ -513,52 +522,56 @@ export async function applyForLeave(
     )
   }
 
-  // 6. Overlap with anything already live
-  const clash = await prisma.leaveRequest.findFirst({
-    where: {
-      employeeId: employee.id,
-      status: { in: ["PENDING", "APPROVED"] },
-      startDate: { lte: end },
-      endDate: { gte: start },
-    },
-  })
-  if (clash) {
-    throw new AppError(400, "You already have a pending or approved request overlapping those dates")
-  }
-
-  // 7. Eligibility
-  if (!leaveType.eligibleFor.includes(employee.employmentType)) {
-    throw new AppError(
-      400,
-      `${employee.employmentType} employees are not eligible for ${leaveType.name} leave`
-    )
-  }
-
-  // 8. Max consecutive absence — measured in calendar days, because the policy
-  // caps how long someone is away, not how much balance they burn.
-  if (leaveType.maxConsecutive !== null && calendarSpan(start, end) > leaveType.maxConsecutive) {
-    throw new AppError(
-      400,
-      `${leaveType.name} leave is limited to ${leaveType.maxConsecutive} consecutive days`
-    )
-  }
-
-  // 9. Balance — pending counts here so requests can't be stacked past quota
-  if (!isUnpaidType(leaveType)) {
-    const balances = await getBalancesForEmployee(employee, start.getUTCFullYear())
-    const balance = balances.find((b) => b.leaveTypeId === leaveType.id)
-    if (!balance || balance.balance < days) {
-      throw new AppError(
-        400,
-        `That request needs ${days} day(s) but only ${balance?.balance ?? 0} remain. Consider applying for Leave Without Pay instead.`
-      )
-    }
-  }
-
   // The request and its event commit together. An event that survives a
   // rolled-back create would tell a manager to review something that does
   // not exist.
   const created = await prisma.$transaction(async (tx) => {
+    // One leave write at a time per employee. Pending days count against the
+    // balance, so two requests sent together must not both see it as free.
+    await lockRow(tx, "Employee", employee.id)
+
+    // 6. Overlap with anything already live
+    const clash = await tx.leaveRequest.findFirst({
+      where: {
+        employeeId: employee.id,
+        status: { in: ["PENDING", "APPROVED"] },
+        startDate: { lte: end },
+        endDate: { gte: start },
+      },
+    })
+    if (clash) {
+      throw new AppError(400, "You already have a pending or approved request overlapping those dates")
+    }
+
+    // 7. Eligibility
+    if (!leaveType.eligibleFor.includes(employee.employmentType)) {
+      throw new AppError(
+        400,
+        `${employee.employmentType} employees are not eligible for ${leaveType.name} leave`
+      )
+    }
+
+    // 8. Max consecutive absence — measured in calendar days, because the policy
+    // caps how long someone is away, not how much balance they burn.
+    if (leaveType.maxConsecutive !== null && calendarSpan(start, end) > leaveType.maxConsecutive) {
+      throw new AppError(
+        400,
+        `${leaveType.name} leave is limited to ${leaveType.maxConsecutive} consecutive days`
+      )
+    }
+
+    // 9. Balance — pending counts here so requests can't be stacked past quota
+    if (!isUnpaidType(leaveType)) {
+      const balances = await getBalancesForEmployee(employee, start.getUTCFullYear(), tx)
+      const balance = balances.find((b) => b.leaveTypeId === leaveType.id)
+      if (!balance || balance.balance < days) {
+        throw new AppError(
+          400,
+          `That request needs ${days} day(s) but only ${balance?.balance ?? 0} remain. Consider applying for Leave Without Pay instead.`
+        )
+      }
+    }
+
     const row = await tx.leaveRequest.create({
       data: {
         employeeId: employee.id,
@@ -624,8 +637,14 @@ export async function applyForLeave(
   }
 }
 
-async function loadRequestOr404(id: string) {
-  const found = await prisma.leaveRequest.findUnique({
+/**
+ * Holds the request and reads it as it is now. Every decision below starts
+ * here, so two people deciding together are served one after the other, and
+ * the second one sees the first one's answer.
+ */
+async function lockRequestOr404(tx: Prisma.TransactionClient, id: string) {
+  await lockRow(tx, "LeaveRequest", id)
+  const found = await tx.leaveRequest.findUnique({
     where: { id },
     // The employee's login is pulled in for the decision notification. A
     // second query for one address would run on every decision path, and the
@@ -644,7 +663,7 @@ async function loadRequestOr404(id: string) {
  * employee with no login has nobody to tell, which is not an error.
  */
 async function notifyLeaveDecision(
-  found: Awaited<ReturnType<typeof loadRequestOr404>>,
+  found: Awaited<ReturnType<typeof lockRequestOr404>>,
   approved: boolean,
   reason: string | null
 ): Promise<void> {
@@ -692,59 +711,59 @@ export async function approveLeaveRequest(
   id: string,
   actorUserId: string
 ): Promise<LeaveRequestItem> {
-  const found = await loadRequestOr404(id)
-  if (found.status !== "PENDING") {
-    throw new AppError(409, `This request is already ${found.status.toLowerCase()}`)
-  }
-
-  // Attendance status is derived, so approving a backdated sick day
-  // retroactively flips it from ABSENT to ON_LEAVE — moving that month's
-  // payable days after the fact. If the month was already paid, the money is
-  // already wrong and nothing else notices. Sick leave may be backdated 30
-  // days, so this is reachable in normal use, not a corner case.
-  //
-  // Both months, not just the start: a request cannot span two years (an
-  // existing rule) but it can span two months, and `endDate`'s month may be
-  // closed while `startDate`'s is still open.
-  await assertMonthNotLocked(found.startDate)
-  if (found.endDate.getUTCMonth() !== found.startDate.getUTCMonth()) {
-    await assertMonthNotLocked(found.endDate)
-  }
-
-  const calendar = await loadLeaveCalendar(found.startDate, found.endDate)
-  const days = countChargedDays(found.startDate, found.endDate, found, {
-    countsHolidays: found.leaveType.countsHolidays,
-    calendar,
-  })
-
-  // Re-check against APPROVED requests only. State moves between filing and
-  // approval — without this, two 5-day requests against a 5-day balance both
-  // pass at apply time and approving both grants 10.
-  const clash = await prisma.leaveRequest.findFirst({
-    where: {
-      id: { not: id },
-      employeeId: found.employeeId,
-      status: "APPROVED",
-      startDate: { lte: found.endDate },
-      endDate: { gte: found.startDate },
-    },
-  })
-  if (clash) {
-    throw new AppError(409, "Another approved request now overlaps these dates")
-  }
-
-  if (!isUnpaidType(found.leaveType)) {
-    const year = found.startDate.getUTCFullYear()
-    const balances = await getBalancesForEmployee(found.employee, year)
-    const balance = balances.find((b) => b.leaveTypeId === found.leaveTypeId)
-    const entitlement = balance?.entitlement ?? 0
-    const alreadyApproved = balance?.used ?? 0
-    if (alreadyApproved + days > entitlement) {
-      throw new AppError(409, "The balance is not enough now. Another request was approved first.")
+  const decided = await prisma.$transaction(async (tx) => {
+    const found = await lockRequestOr404(tx, id)
+    if (found.status !== "PENDING") {
+      throw new AppError(409, `This request is already ${found.status.toLowerCase()}`)
     }
-  }
 
-  await prisma.$transaction(async (tx) => {
+    // Attendance status is derived, so approving a backdated sick day
+    // retroactively flips it from ABSENT to ON_LEAVE — moving that month's
+    // payable days after the fact. If the month was already paid, the money is
+    // already wrong and nothing else notices. Sick leave may be backdated 30
+    // days, so this is reachable in normal use, not a corner case.
+    //
+    // Every month the leave touches, held open until this commits, so payroll
+    // cannot close one of them in between.
+    await holdOpenMonths(tx, [{ from: found.startDate, to: found.endDate }])
+
+    // One leave decision at a time per employee. Two different requests can
+    // ask for the same last days, and each one's own lock does not stop that.
+    await lockRow(tx, "Employee", found.employeeId)
+
+    const calendar = await loadLeaveCalendar(found.startDate, found.endDate, tx)
+    const days = countChargedDays(found.startDate, found.endDate, found, {
+      countsHolidays: found.leaveType.countsHolidays,
+      calendar,
+    })
+
+    // Re-check against APPROVED requests only. State moves between filing and
+    // approval — without this, two 5-day requests against a 5-day balance both
+    // pass at apply time and approving both grants 10.
+    const clash = await tx.leaveRequest.findFirst({
+      where: {
+        id: { not: id },
+        employeeId: found.employeeId,
+        status: "APPROVED",
+        startDate: { lte: found.endDate },
+        endDate: { gte: found.startDate },
+      },
+    })
+    if (clash) {
+      throw new AppError(409, "Another approved request now overlaps these dates")
+    }
+
+    if (!isUnpaidType(found.leaveType)) {
+      const year = found.startDate.getUTCFullYear()
+      const balances = await getBalancesForEmployee(found.employee, year, tx)
+      const balance = balances.find((b) => b.leaveTypeId === found.leaveTypeId)
+      const entitlement = balance?.entitlement ?? 0
+      const alreadyApproved = balance?.used ?? 0
+      if (alreadyApproved + days > entitlement) {
+        throw new AppError(409, "The balance is not enough now. Another request was approved first.")
+      }
+    }
+
     await tx.leaveRequest.update({
       where: { id },
       data: {
@@ -771,8 +790,9 @@ export async function approveLeaveRequest(
         days,
       }),
     })
+    return found
   })
-  await notifyLeaveDecision(found, true, null)
+  await notifyLeaveDecision(decided, true, null)
   return finishDecision(id)
 }
 
@@ -781,13 +801,13 @@ export async function rejectLeaveRequest(
   actorUserId: string,
   note: string
 ): Promise<LeaveRequestItem> {
-  const found = await loadRequestOr404(id)
-  if (found.status !== "PENDING") {
-    throw new AppError(409, `This request is already ${found.status.toLowerCase()}`)
-  }
-  const days = chargedDays(found, await loadLeaveCalendar(found.startDate, found.endDate))
+  const decided = await prisma.$transaction(async (tx) => {
+    const found = await lockRequestOr404(tx, id)
+    if (found.status !== "PENDING") {
+      throw new AppError(409, `This request is already ${found.status.toLowerCase()}`)
+    }
+    const days = chargedDays(found, await loadLeaveCalendar(found.startDate, found.endDate, tx))
 
-  await prisma.$transaction(async (tx) => {
     await tx.leaveRequest.update({
       where: { id },
       data: {
@@ -811,8 +831,9 @@ export async function rejectLeaveRequest(
         days,
       }),
     })
+    return found
   })
-  await notifyLeaveDecision(found, false, note)
+  await notifyLeaveDecision(decided, false, note)
   return finishDecision(id)
 }
 
@@ -820,26 +841,26 @@ export async function cancelLeaveRequest(
   id: string,
   actorUserId: string
 ): Promise<LeaveRequestItem> {
-  const found = await loadRequestOr404(id)
   const self = await requireEmployeeForUser(actorUserId)
-  if (found.employeeId !== self.id) {
-    throw new AppError(403, "You can only cancel your own leave requests")
-  }
-
-  const notStarted = found.startDate.getTime() > todayUtc().getTime()
-  const cancellable = found.status === "PENDING" || (found.status === "APPROVED" && notStarted)
-  if (!cancellable) {
-    throw new AppError(
-      409,
-      found.status === "APPROVED"
-        ? "Leave that has already started cannot be cancelled"
-        : `This request is already ${found.status.toLowerCase()}`
-    )
-  }
-
-  const days = chargedDays(found, await loadLeaveCalendar(found.startDate, found.endDate))
-
   await prisma.$transaction(async (tx) => {
+    const found = await lockRequestOr404(tx, id)
+    if (found.employeeId !== self.id) {
+      throw new AppError(403, "You can only cancel your own leave requests")
+    }
+
+    const notStarted = found.startDate.getTime() > todayUtc().getTime()
+    const cancellable = found.status === "PENDING" || (found.status === "APPROVED" && notStarted)
+    if (!cancellable) {
+      throw new AppError(
+        409,
+        found.status === "APPROVED"
+          ? "Leave that has already started cannot be cancelled"
+          : `This request is already ${found.status.toLowerCase()}`
+      )
+    }
+
+    const days = chargedDays(found, await loadLeaveCalendar(found.startDate, found.endDate, tx))
+
     await tx.leaveRequest.update({
       where: { id },
       data: { status: "CANCELLED", decidedAt: new Date() },
@@ -870,14 +891,15 @@ export async function revertLeaveRequest(
   actorUserId: string,
   note: string
 ): Promise<LeaveRequestItem> {
-  const found = await loadRequestOr404(id)
-  if (found.status !== "APPROVED") {
-    throw new AppError(409, "Only an approved request can be reverted")
-  }
-  if (found.startDate.getTime() <= todayUtc().getTime()) {
-    throw new AppError(409, "Leave that has already started cannot be reverted")
-  }
   await prisma.$transaction(async (tx) => {
+    const found = await lockRequestOr404(tx, id)
+    if (found.status !== "APPROVED") {
+      throw new AppError(409, "Only an approved request can be reverted")
+    }
+    if (found.startDate.getTime() <= todayUtc().getTime()) {
+      throw new AppError(409, "Leave that has already started cannot be reverted")
+    }
+
     await tx.leaveRequest.update({
       where: { id },
       data: {

@@ -190,7 +190,7 @@ export async function approveClaimHandler(req: RequestWithId, res: Response, nex
 export async function approveClaimsHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const body = approveClaimsBody.parse(req.body)
-    return res.status(200).json(await approveClaims(body.claimIds, req.user!.sub))
+    return res.status(200).json(await approveClaims(body.claimIds, req.user!.sub, body.versions))
   } catch (err) {
     return next(err)
   }

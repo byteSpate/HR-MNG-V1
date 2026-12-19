@@ -167,9 +167,9 @@ describe("POST /api/expenses/batch-approve", () => {
     const res = await request(app)
       .post("/api/expenses/batch-approve")
       .set("Authorization", auth("FINANCE_OFFICER"))
-      .send({ claimIds: [ID] })
+      .send({ claimIds: [ID], versions: { [ID]: "seen-1" } })
     expect(res.status).toBe(200)
-    expect(service.approveClaims).toHaveBeenCalledWith([ID], "user-1")
+    expect(service.approveClaims).toHaveBeenCalledWith([ID], "user-1", { [ID]: "seen-1" })
   })
 
   /**

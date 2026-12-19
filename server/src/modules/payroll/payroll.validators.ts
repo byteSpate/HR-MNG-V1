@@ -89,9 +89,20 @@ export const processRunBody = z
   .default({})
 export type ProcessRunBody = z.infer<typeof processRunBody>
 
+/**
+ * The `submittedAt` of the run the approver was looking at. Optional here so
+ * that a page opened before this existed gets the service's "refresh the
+ * page" answer (409), not a validation error.
+ */
+const reviewedVersion = z.iso.datetime().optional()
+
+export const approveRunBody = z.object({ submittedAt: reviewedVersion }).default({})
+export type ApproveRunBody = z.infer<typeof approveRunBody>
+
 /** Reused for a run rejection. A note is required — "why did this come back?" must always have an answer. */
 export const rejectRunBody = z.object({
   note: z.string().min(1, "A note is required").max(1000),
+  submittedAt: reviewedVersion,
 })
 export type RejectRunBody = z.infer<typeof rejectRunBody>
 

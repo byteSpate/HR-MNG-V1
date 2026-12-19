@@ -18,6 +18,8 @@
     "perf:db-latency": "node scripts/perf/db-latency.mjs",
     "perf:db-baseline": "node scripts/perf/db-baseline.mjs",
     "typecheck:seed": "tsc --noEmit --ignoreConfig --strict --noUnusedLocals --target ES2022 --module commonjs --moduleResolution bundler --esModuleInterop --skipLibCheck --resolveJsonModule prisma/seed.ts",
+    "test:db": "bash scripts/test-db.sh",
+    "drill:restore": "bash scripts/restore-drill.sh",
     "test": "tsc --noEmit && npm run typecheck:seed && vitest run"
   },
   "prisma": {

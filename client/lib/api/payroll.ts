@@ -153,18 +153,34 @@ export function deletePayrollRun(accessToken: string, id: string): Promise<unkno
   return apiFetch<unknown>(`/api/payroll/runs/${id}`, { method: "DELETE", accessToken })
 }
 export const submitPayrollRun = runAction("submit")
-export const approvePayrollRun = runAction("approve")
 export const disbursePayrollRun = runAction("disburse")
+
+/**
+ * `submittedAt` is the one on the run the approver was looking at. The server
+ * refuses the decision (409) when the run was sent again since then.
+ */
+export function approvePayrollRun(
+  accessToken: string,
+  id: string,
+  submittedAt: string | null
+): Promise<PayrollRun> {
+  return apiFetch<PayrollRun>(`/api/payroll/runs/${id}/approve`, {
+    method: "POST",
+    accessToken,
+    body: JSON.stringify(submittedAt ? { submittedAt } : {}),
+  })
+}
 
 export function rejectPayrollRun(
   accessToken: string,
   id: string,
-  note: string
+  note: string,
+  submittedAt: string | null
 ): Promise<PayrollRun> {
   return apiFetch<PayrollRun>(`/api/payroll/runs/${id}/reject`, {
     method: "POST",
     accessToken,
-    body: JSON.stringify({ note }),
+    body: JSON.stringify(submittedAt ? { note, submittedAt } : { note }),
   })
 }
 

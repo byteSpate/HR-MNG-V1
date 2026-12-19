@@ -19,6 +19,7 @@
 import prisma from "../../config/prisma"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
+import { lockRow } from "../../utils/row-lock"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { emitEvent } from "../event/event.emit"
 import { closeRequest } from "../inbox/inbox.fanout"
@@ -89,6 +90,7 @@ export async function cancelNationalIdChangeRequest(
   requestId: string
 ): Promise<EmployeeChangeRequest> {
   return prisma.$transaction(async (tx) => {
+    await lockRow(tx, "EmployeeChangeRequest", requestId)
     const request = await tx.employeeChangeRequest.findUnique({ where: { id: requestId } })
     if (!request) throw new AppError(404, "Request not found")
 
@@ -133,6 +135,7 @@ export async function decideNationalIdChangeRequest(
   }
 
   const decided = await prisma.$transaction(async (tx) => {
+    await lockRow(tx, "EmployeeChangeRequest", requestId)
     const request = await tx.employeeChangeRequest.findUnique({
       where: { id: requestId },
       include: { employee: { include: { user: { select: { email: true } } } } },

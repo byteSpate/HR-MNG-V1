@@ -9,7 +9,8 @@ vi.mock("../config/prisma", () => ({
 import prisma from "../config/prisma"
 import { AppError } from "../middleware/errorHandler"
 import { parseDateOnly } from "./dates"
-import { assertMonthNotLocked, monthName } from "./month-lock"
+import { assertMonthNotLocked, holdOpenMonths, monthName } from "./month-lock"
+import { lockPayrollMonths } from "./row-lock"
 
 type Status = "DRAFT" | "SUBMITTED" | "APPROVED" | "DISBURSED"
 
@@ -84,6 +85,39 @@ describe("assertMonthNotLocked", () => {
     expect(prisma.payrollRun.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { activeKey: "2026-12" } })
     )
+  })
+})
+
+describe("holdOpenMonths", () => {
+  const closed = (key: string | null) => ({
+    payrollRun: {
+      findUnique: vi.fn(async ({ where }: { where: { activeKey: string } }) =>
+        where.activeKey === key ? { status: "APPROVED" } : null
+      ),
+    },
+  })
+  const range = { from: parseDateOnly("2026-11-20"), to: parseDateOnly("2027-02-10") }
+
+  it("locks every month in the range once, across a year end, before it checks", async () => {
+    const tx = closed(null)
+    await holdOpenMonths(tx as never, [range, { from: range.to, to: range.to }])
+    expect(lockPayrollMonths).toHaveBeenCalledExactlyOnceWith(
+      tx,
+      [
+        { year: 2026, month: 11 },
+        { year: 2026, month: 12 },
+        { year: 2027, month: 1 },
+        { year: 2027, month: 2 },
+      ],
+      "change"
+    )
+    expect(vi.mocked(lockPayrollMonths).mock.invocationCallOrder[0]).toBeLessThan(
+      tx.payrollRun.findUnique.mock.invocationCallOrder[0]
+    )
+  })
+
+  it("409s when only a month in the middle is closed", async () => {
+    await expect(holdOpenMonths(closed("2026-12") as never, [range])).rejects.toThrow(/December 2026/)
   })
 })
 

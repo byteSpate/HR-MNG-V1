@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["**/*.test.ts", "**/*.testkit.ts", "node_modules", "dist"]
+  "exclude": ["**/*.test.ts", "**/*.testkit.ts", "src/test/drill.fixture.ts", "node_modules", "dist"]
 }

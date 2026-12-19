@@ -38,6 +38,7 @@ import {
   exchangeRateUpdateBody,
   processRunBody,
   rejectRunBody,
+  approveRunBody,
   salaryStructureBody,
   salaryStructureUpdateBody,
   payrollSettingsBody,
@@ -177,7 +178,8 @@ export async function submitRunHandler(req: RequestWithId, res: Response, next: 
 
 export async function approveRunHandler(req: RequestWithId, res: Response, next: NextFunction) {
   try {
-    return res.status(200).json(await approveRun(req.params.id, req.user!.sub))
+    const body = approveRunBody.parse(req.body)
+    return res.status(200).json(await approveRun(req.params.id, req.user!.sub, body))
   } catch (err) {
     return next(err)
   }

@@ -10,9 +10,11 @@ import { getMonthlySummary } from "../attendance/attendance.summary"
 import { monthRange } from "../attendance/attendance.service"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import prisma from "../../config/prisma"
-import type { Prisma } from "../../generated/prisma/client"
+import type { Prisma, Settlement } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
+import { requireRevision, revisionOf } from "../../utils/revision"
+import { lockRow } from "../../utils/row-lock"
 import { emitEvent } from "../event/event.emit"
 import { closeRequest } from "../inbox/inbox.fanout"
 import { sendSettlementStatementEmail } from "../notification/notification.mailer"
@@ -34,7 +36,7 @@ import {
 import { settlementEvent } from "./settlement.events"
 import { EXIT_POLICIES } from "./settlement.policy"
 import { loadPayrollSettings } from "../payroll/payroll.settings"
-import type { OverrideSettlementBody, SettlementRejectBody } from "./settlement.validators"
+import type { OverrideSettlementBody, SettlementApproveBody, SettlementRejectBody } from "./settlement.validators"
 
 const SYSTEM_ACTOR: AccessTokenPayload = {
   sub: "system",
@@ -52,6 +54,30 @@ const SETTLEMENT_INCLUDE = {
 } as const
 
 /**
+ * What the approver reads: every head, the total, and the note of the last
+ * "sent back". Sending back leaves the status at DRAFT on purpose, so the
+ * note is what stops a second approver who has not seen it.
+ */
+function settlementVersion(s: Settlement): string {
+  return revisionOf([
+    s.id,
+    s.currency,
+    s.fxRateToBdt.toString(),
+    s.pendingSalary.toFixed(2),
+    s.gratuity.toFixed(2),
+    s.noticePay.toFixed(2),
+    s.expenseReimbursement.toFixed(2),
+    s.leaveEncashment.toFixed(2),
+    s.outstandingDeductions.toFixed(2),
+    s.assetRecoveries.toFixed(2),
+    s.finalAmount.toFixed(2),
+    s.rejectionNote,
+  ])
+}
+
+export const withVersion = <T extends Settlement>(s: T) => ({ ...s, version: settlementVersion(s) })
+
+/**
  * Finance may replace a computed head with a reason while the settlement is
  * DRAFT. A payroll system that silently arbitrated a §23 dispute would be
  * worse than one that shows its working and lets a human overrule it.
@@ -61,33 +87,32 @@ export async function overrideSettlement(
   actorUserId: string,
   body: OverrideSettlementBody
 ) {
-  const existing = await prisma.settlement.findUnique({ where: { id } })
-  if (!existing) throw new AppError(404, "Settlement not found")
-  if (existing.status !== "DRAFT") {
-    throw new AppError(409, `This settlement is already ${existing.status.toLowerCase()}`)
-  }
-
-  const next = {
-    pendingSalary: body.pendingSalary !== undefined ? dec(body.pendingSalary) : existing.pendingSalary,
-    gratuity: body.gratuity !== undefined ? dec(body.gratuity) : existing.gratuity,
-    noticePay: body.noticePay !== undefined ? dec(body.noticePay) : existing.noticePay,
-    expenseReimbursement:
-      body.expenseReimbursement !== undefined
-        ? dec(body.expenseReimbursement)
-        : existing.expenseReimbursement,
-    leaveEncashment: existing.leaveEncashment,
-    outstandingDeductions:
-      body.outstandingDeductions !== undefined
-        ? dec(body.outstandingDeductions)
-        : existing.outstandingDeductions,
-    assetRecoveries:
-      body.assetRecoveries !== undefined
-        ? dec(body.assetRecoveries)
-        : existing.assetRecoveries,
-  }
-  const total = finalAmount(next)
-
   return prisma.$transaction(async (tx) => {
+    const existing = await lockSettlement(tx, id)
+    if (existing.status !== "DRAFT") {
+      throw new AppError(409, `This settlement is already ${existing.status.toLowerCase()}`)
+    }
+
+    const next = {
+      pendingSalary: body.pendingSalary !== undefined ? dec(body.pendingSalary) : existing.pendingSalary,
+      gratuity: body.gratuity !== undefined ? dec(body.gratuity) : existing.gratuity,
+      noticePay: body.noticePay !== undefined ? dec(body.noticePay) : existing.noticePay,
+      expenseReimbursement:
+        body.expenseReimbursement !== undefined
+          ? dec(body.expenseReimbursement)
+          : existing.expenseReimbursement,
+      leaveEncashment: existing.leaveEncashment,
+      outstandingDeductions:
+        body.outstandingDeductions !== undefined
+          ? dec(body.outstandingDeductions)
+          : existing.outstandingDeductions,
+      assetRecoveries:
+        body.assetRecoveries !== undefined
+          ? dec(body.assetRecoveries)
+          : existing.assetRecoveries,
+    }
+    const total = finalAmount(next)
+
     const updated = await tx.settlement.update({
       where: { id },
       data: {
@@ -257,6 +282,21 @@ export async function calculateSettlement(employeeId: string, actorUserId: strin
   }
 
   return prisma.$transaction(async (tx) => {
+    // One calculation at a time per employee, and only over a draft. The
+    // settlement found above may have been approved while the figures were
+    // worked out; deleting it then would leave its ledger entry behind.
+    await lockRow(tx, "Employee", employeeId)
+    if (existing) await lockRow(tx, "Settlement", existing.id)
+    const current = await tx.settlement.findFirst({
+      where: { employeeId, status: { in: ["DRAFT", "APPROVED"] } },
+    })
+    if ((current?.id ?? null) !== (existing?.id ?? null) || (current && current.status !== "DRAFT")) {
+      throw new AppError(
+        409,
+        "This settlement changed while it was being calculated. Refresh the page and check it."
+      )
+    }
+
     // Idempotent rebuild: drop the previous draft and release its claims,
     // exactly as processRun does for a run.
     if (existing) {
@@ -294,10 +334,23 @@ export async function calculateSettlement(employeeId: string, actorUserId: strin
     })
 
     if (claims.length > 0) {
-      await tx.expenseClaim.updateMany({
-        where: { id: { in: claims.map((c) => c.id) } },
+      // The filter is the guard against paying a claim twice: a payroll run
+      // may have taken it since it was read.
+      const { count } = await tx.expenseClaim.updateMany({
+        where: {
+          id: { in: claims.map((c) => c.id) },
+          status: "APPROVED",
+          payslipId: null,
+          settlementId: null,
+        },
         data: { settlementId: settlement.id },
       })
+      if (count !== claims.length) {
+        throw new AppError(
+          409,
+          "An expense claim changed while this settlement was being calculated. Calculate it again."
+        )
+      }
     }
 
     await writeAudit(tx, {
@@ -340,15 +393,23 @@ export async function listSettlements() {
   })
 }
 
-/** Super Admin only. A Super Admin may approve a settlement they calculated. */
-export async function approveSettlement(id: string, actorUserId: string) {
-  const settlement = await prisma.settlement.findUnique({ where: { id } })
+/** Holds the settlement and reads it as it is now, so every decision starts from its real status. */
+async function lockSettlement(tx: Prisma.TransactionClient, id: string) {
+  await lockRow(tx, "Settlement", id)
+  const settlement = await tx.settlement.findUnique({ where: { id } })
   if (!settlement) throw new AppError(404, "Settlement not found")
-  if (settlement.status !== "DRAFT") {
-    throw new AppError(409, `This settlement is already ${settlement.status.toLowerCase()}`)
-  }
+  return settlement
+}
 
+/** Super Admin only. A Super Admin may approve a settlement they calculated. */
+export async function approveSettlement(id: string, actorUserId: string, body: SettlementApproveBody) {
   return prisma.$transaction(async (tx) => {
+    const settlement = await lockSettlement(tx, id)
+    if (settlement.status !== "DRAFT") {
+      throw new AppError(409, `This settlement is already ${settlement.status.toLowerCase()}`)
+    }
+    requireRevision(settlementVersion(settlement), body.version, "settlement")
+
     const updated = await tx.settlement.update({
       where: { id },
       data: { status: "APPROVED", approvedBy: actorUserId, approvedAt: new Date() },
@@ -377,13 +438,13 @@ export async function approveSettlement(id: string, actorUserId: string) {
 }
 
 export async function rejectSettlement(id: string, actorUserId: string, body: SettlementRejectBody) {
-  const settlement = await prisma.settlement.findUnique({ where: { id } })
-  if (!settlement) throw new AppError(404, "Settlement not found")
-  if (settlement.status !== "DRAFT") {
-    throw new AppError(409, `This settlement is already ${settlement.status.toLowerCase()}`)
-  }
-
   return prisma.$transaction(async (tx) => {
+    const settlement = await lockSettlement(tx, id)
+    if (settlement.status !== "DRAFT") {
+      throw new AppError(409, `This settlement is already ${settlement.status.toLowerCase()}`)
+    }
+    requireRevision(settlementVersion(settlement), body.version, "settlement")
+
     const updated = await tx.settlement.update({
       where: { id },
       data: { rejectionNote: body.note },
@@ -468,16 +529,15 @@ async function notifySettlementPaid(settlementId: string): Promise<void> {
 }
 
 export async function paySettlement(id: string, actorUserId: string) {
-  const settlement = await prisma.settlement.findUnique({ where: { id } })
-  if (!settlement) throw new AppError(404, "Settlement not found")
-  if (settlement.status !== "APPROVED") {
-    throw new AppError(
-      409,
-      `Cannot pay a settlement that is ${settlement.status.toLowerCase()} — it must be approved first`
-    )
-  }
-
   const updated = await prisma.$transaction(async (tx) => {
+    const settlement = await lockSettlement(tx, id)
+    if (settlement.status !== "APPROVED") {
+      throw new AppError(
+        409,
+        `Cannot pay a settlement that is ${settlement.status.toLowerCase()} — it must be approved first`
+      )
+    }
+
     const updated = await tx.settlement.update({
       where: { id },
       data: { status: "PAID", paidBy: actorUserId, paidAt: new Date() },

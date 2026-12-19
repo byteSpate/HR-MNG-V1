@@ -43,12 +43,13 @@ export function listExpenseClaims(
 export function approveExpenseClaim(
   accessToken: string,
   id: string,
+  version: string | undefined,
   note?: string
 ): Promise<ExpenseClaim> {
   return apiFetch<ExpenseClaim>(`/api/expenses/${id}/approve`, {
     method: "PATCH",
     accessToken,
-    body: JSON.stringify({ note }),
+    body: JSON.stringify({ note, version }),
   })
 }
 
@@ -74,24 +75,28 @@ export interface BatchApproveResult {
  */
 export function batchApproveExpenseClaims(
   accessToken: string,
-  claimIds: string[]
+  claims: Array<Pick<ExpenseClaim, "id" | "version">>
 ): Promise<BatchApproveResult> {
   return apiFetch<BatchApproveResult>("/api/expenses/batch-approve", {
     method: "POST",
     accessToken,
-    body: JSON.stringify({ claimIds }),
+    body: JSON.stringify({
+      claimIds: claims.map((c) => c.id),
+      versions: Object.fromEntries(claims.map((c) => [c.id, c.version])),
+    }),
   })
 }
 
 export function rejectExpenseClaim(
   accessToken: string,
   id: string,
+  version: string | undefined,
   note: string
 ): Promise<ExpenseClaim> {
   return apiFetch<ExpenseClaim>(`/api/expenses/${id}/reject`, {
     method: "PATCH",
     accessToken,
-    body: JSON.stringify({ note }),
+    body: JSON.stringify({ note, version }),
   })
 }
 

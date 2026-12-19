@@ -104,6 +104,7 @@ Discovered from the implementation. Each requirement names the file that carries
 | # | Requirement | Source |
 | --- | --- | --- |
 | FR-37 | Any authenticated user can read the holiday calendar; only HR/Super Admin can write it | `attendance.routes.ts:90-93` |
+| FR-37a | Correcting a day, adding a day, amending your own day and **rejecting** a day are refused (`409`) when that month's payroll is `APPROVED` or `DISBURSED`. A mistake found later is settled with an adjustment in the next payroll. **Approving** an old waiting day is still allowed, because a waiting day already counts as present and no pay changes | `holdForChange`, `decideOne` |
 | FR-38 | Holiday writes are refused when the affected month's payroll is `APPROVED` or `DISBURSED` | `assertMonthNotLocked` |
 | FR-39 | Moving a holiday checks the month lock on **both** the old and new date | `updateHoliday:116-117` |
 | FR-40 | Any write touching a date ≤ today returns an **impact block** naming affected employee count, dates and months | `impactOf` |
@@ -849,7 +850,7 @@ Errors are normalised by `middleware/errorHandler.ts` into `{ error: string }`.
 | Amending a day whose shift has since changed | Judged against the shift in force **on that date** |
 | HR manual entry on a day that already has a record | `409 "<date> already has a record for this employee — edit it instead"` |
 | Second correction to the same record | The row's `correctedBy/At/Note` are overwritten, but the first correction's audit row survives untouched |
-| HR correcting a record in an already-paid month | **Not blocked.** `assertMonthNotLocked` guards holiday writes, leave approval, payroll adjustments and exit-detail edits — attendance corrections are not among its call sites |
+| HR correcting a record in an already-paid month | **Refused with `409`** since December 2026. HR adds an adjustment to the next payroll instead |
 
 ### Summaries and downstream
 

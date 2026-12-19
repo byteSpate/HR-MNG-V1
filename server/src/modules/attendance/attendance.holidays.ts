@@ -15,7 +15,7 @@ import { formatDateOnly, parseDateOnly } from "../../utils/dates"
 // denominator, for every employee in that month. Once the month is paid, the
 // guard below is the only thing standing between a calendar edit and a set of
 // payslips that no longer add up.
-import { assertMonthNotLocked } from "../../utils/month-lock"
+import { holdOpenMonths } from "../../utils/month-lock"
 import { officeToday } from "./attendance.time"
 import type { HolidayItem } from "./attendance.types"
 import type { HolidayBody, HolidayUpdateBody } from "./attendance.validators"
@@ -90,11 +90,11 @@ function isUniqueViolation(err: unknown): boolean {
 
 export async function createHoliday(body: HolidayBody): Promise<HolidayWriteResult> {
   const date = parseDateOnly(body.date)
-  await assertMonthNotLocked(date)
 
   try {
-    const holiday = await prisma.holiday.create({
-      data: { name: body.name, date, type: body.type },
+    const holiday = await prisma.$transaction(async (tx) => {
+      await holdOpenMonths(tx, [{ from: date, to: date }])
+      return tx.holiday.create({ data: { name: body.name, date, type: body.type } })
     })
     return { holiday: toItem(holiday), impact: await impactOf([date]) }
   } catch (err) {
@@ -111,19 +111,23 @@ export async function updateHoliday(
   if (!existing) throw new AppError(404, "Holiday not found")
 
   const nextDate = body.date ? parseDateOnly(body.date) : existing.date
-  // Both months: moving a holiday out of a paid month is as damaging as
-  // moving one into it.
-  await assertMonthNotLocked(existing.date)
-  await assertMonthNotLocked(nextDate)
 
   try {
-    const holiday = await prisma.holiday.update({
-      where: { id },
-      data: {
-        ...(body.name !== undefined ? { name: body.name } : {}),
-        ...(body.date !== undefined ? { date: nextDate } : {}),
-        ...(body.type !== undefined ? { type: body.type } : {}),
-      },
+    const holiday = await prisma.$transaction(async (tx) => {
+      // Both months: moving a holiday out of a paid month is as damaging as
+      // moving one into it.
+      await holdOpenMonths(tx, [
+        { from: existing.date, to: existing.date },
+        { from: nextDate, to: nextDate },
+      ])
+      return tx.holiday.update({
+        where: { id },
+        data: {
+          ...(body.name !== undefined ? { name: body.name } : {}),
+          ...(body.date !== undefined ? { date: nextDate } : {}),
+          ...(body.type !== undefined ? { type: body.type } : {}),
+        },
+      })
     })
     // Moving a holiday is a two-date impact: the old date stops being one
     // and the new date starts. Both are reported.
@@ -140,8 +144,10 @@ export async function deleteHoliday(id: string): Promise<{ impact?: ImpactBlock 
   const existing = await prisma.holiday.findUnique({ where: { id } })
   if (!existing) throw new AppError(404, "Holiday not found")
 
-  await assertMonthNotLocked(existing.date)
-  await prisma.holiday.delete({ where: { id } })
+  await prisma.$transaction(async (tx) => {
+    await holdOpenMonths(tx, [{ from: existing.date, to: existing.date }])
+    await tx.holiday.delete({ where: { id } })
+  })
 
   // Deleting a WORKING_DAY row is the one delete whose effect is the
   // opposite of every other: it takes a working day *away* by restoring the

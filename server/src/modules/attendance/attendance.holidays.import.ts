@@ -18,7 +18,7 @@ import { cellText, isValidIsoDate, zodIssues } from "../../utils/import/import.c
 import { runCommit, runPreview, type ImportSpec } from "../../utils/import/import.run"
 import type { SampleRow } from "../../utils/import/import.template"
 import type { ColumnSpec, ImportPreview, ParsedRow, RowIssue } from "../../utils/import/import.types"
-import { assertMonthNotLocked } from "../../utils/month-lock"
+import { assertMonthNotLocked, holdOpenMonths } from "../../utils/month-lock"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { officeDateOf } from "./attendance.time"
 import { holidaySchema } from "./attendance.validators"
@@ -179,6 +179,11 @@ export function previewHolidayImport(
 
 async function writeImport(rows: HolidayImportRow[], actor: AccessTokenPayload): Promise<{ created: number }> {
   return prisma.$transaction(async (tx) => {
+    // The preview checked the months too, but that was before this write.
+    await holdOpenMonths(
+      tx,
+      rows.map((row) => ({ from: parseDateOnly(row.date), to: parseDateOnly(row.date) }))
+    )
     for (const row of rows) {
       const holiday = await tx.holiday.create({
         data: { name: row.name, date: parseDateOnly(row.date), type: row.type },

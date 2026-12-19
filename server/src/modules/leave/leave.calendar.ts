@@ -7,6 +7,7 @@
  */
 
 import prisma from "../../config/prisma"
+import type { Prisma } from "../../generated/prisma/client"
 import { formatDateOnly } from "../../utils/dates"
 import { EMPTY_LEAVE_CALENDAR, type LeaveCalendar } from "./leave.dates"
 
@@ -19,8 +20,12 @@ export { EMPTY_LEAVE_CALENDAR }
  * for every row it returns, and a per-row lookup would be a query per leave
  * request on a page that exists to show hundreds of them.
  */
-export async function loadLeaveCalendar(from: Date, to: Date): Promise<LeaveCalendar> {
-  const holidays = await prisma.holiday.findMany({
+export async function loadLeaveCalendar(
+  from: Date,
+  to: Date,
+  db: Pick<Prisma.TransactionClient, "holiday"> = prisma
+): Promise<LeaveCalendar> {
+  const holidays = await db.holiday.findMany({
     where: { date: { gte: from, lte: to } },
     select: { date: true, type: true },
   })
@@ -45,6 +50,9 @@ export async function loadCalendarSpanning(
 }
 
 /** The calendar for a whole leave year. */
-export function loadCalendarForYear(year: number): Promise<LeaveCalendar> {
-  return loadLeaveCalendar(new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 11, 31)))
+export function loadCalendarForYear(
+  year: number,
+  db?: Pick<Prisma.TransactionClient, "holiday">
+): Promise<LeaveCalendar> {
+  return loadLeaveCalendar(new Date(Date.UTC(year, 0, 1)), new Date(Date.UTC(year, 11, 31)), db)
 }

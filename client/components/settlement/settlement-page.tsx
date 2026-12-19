@@ -34,7 +34,7 @@ export function SettlementPage() {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
   const [selected, setSelected] = useState<Settlement | null>(null)
-  const [rejecting, setRejecting] = useState<string | null>(null)
+  const [rejecting, setRejecting] = useState<Settlement | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const isAuthed = status === "authenticated" && !!accessToken
@@ -64,6 +64,17 @@ export function SettlementPage() {
     setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.")
   }
 
+  // The figures changed or somebody decided first. Close the old copy, load the
+  // list again, and let the approver open it and choose again.
+  function handleDecisionError(err: unknown) {
+    handleError(err)
+    if (err instanceof ApiError && err.status === 409) {
+      setRejecting(null)
+      setSelected(null)
+      invalidate()
+    }
+  }
+
   const calculateMutation = useMutation({
     mutationFn: (employeeId: string) => calculateSettlement(accessToken!, employeeId),
     onSuccess: (settlement) => {
@@ -75,25 +86,25 @@ export function SettlementPage() {
   })
 
   const approveMutation = useMutation({
-    mutationFn: (id: string) => approveSettlement(accessToken!, id),
+    mutationFn: (s: Settlement) => approveSettlement(accessToken!, s.id, s.version),
     onSuccess: (settlement) => {
       setError(null)
       setSelected(settlement)
       invalidate()
     },
-    onError: handleError,
+    onError: handleDecisionError,
   })
 
   const rejectMutation = useMutation({
-    mutationFn: ({ id, note }: { id: string; note: string }) =>
-      rejectSettlement(accessToken!, id, note),
+    mutationFn: ({ settlement, note }: { settlement: Settlement; note: string }) =>
+      rejectSettlement(accessToken!, settlement.id, settlement.version, note),
     onSuccess: (settlement) => {
       setError(null)
       setRejecting(null)
       setSelected(settlement)
       invalidate()
     },
-    onError: handleError,
+    onError: handleDecisionError,
   })
 
   const payMutation = useMutation({
@@ -163,8 +174,8 @@ export function SettlementPage() {
           canPay={isFinance && selected.status === "APPROVED"}
           canOverride={isFinance && selected.status === "DRAFT"}
           pending={approveMutation.isPending || payMutation.isPending || rejectMutation.isPending}
-          onApprove={() => approveMutation.mutate(selected.id)}
-          onReject={() => setRejecting(selected.id)}
+          onApprove={() => approveMutation.mutate(selected)}
+          onReject={() => setRejecting(selected)}
           onPay={() => payMutation.mutate(selected.id)}
           onChanged={(next) => {
             setSelected(next)
@@ -222,14 +233,14 @@ export function SettlementPage() {
 
       {rejecting ? (
         <DecisionDialog
-          key={`stl-reject-${rejecting}`}
+          key={`stl-reject-${rejecting.id}`}
           open={!!rejecting}
           onOpenChange={(next) => !next && setRejecting(null)}
           title="Send this settlement back"
           confirmLabel="Reject"
           pending={rejectMutation.isPending}
           error={error}
-          onConfirm={(note) => rejectMutation.mutate({ id: rejecting, note })}
+          onConfirm={(note) => rejectMutation.mutate({ settlement: rejecting, note })}
         />
       ) : null}
     </>

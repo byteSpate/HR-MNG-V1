@@ -44,7 +44,17 @@ export const overrideSettlementBody = z
   )
 export type OverrideSettlementBody = z.infer<typeof overrideSettlementBody>
 
+/**
+ * The `version` the approver's page got with the settlement. Optional here
+ * and checked in the service, so an old page gets a 409 that says to refresh.
+ */
+const version = z.string().max(64).optional()
+
+export const settlementApproveBody = z.object({ version }).default({})
+export type SettlementApproveBody = z.infer<typeof settlementApproveBody>
+
 export const settlementRejectBody = z.object({
   note: z.string().min(1, "A note is required").max(1000),
+  version,
 })
 export type SettlementRejectBody = z.infer<typeof settlementRejectBody>

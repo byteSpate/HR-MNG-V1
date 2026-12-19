@@ -12,6 +12,8 @@ import prisma from "../../config/prisma"
 import type { Attendance, Prisma, Shift } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { formatDateOnly, parseDateOnly } from "../../utils/dates"
+import { holdOpenMonths } from "../../utils/month-lock"
+import { lockRow } from "../../utils/row-lock"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { emitEvent } from "../event/event.emit"
 import { auditAttendance } from "./attendance.audit"
@@ -84,6 +86,33 @@ const timeSnapshot = (r: Pick<Attendance, "checkIn" | "checkOut" | "workedHours"
 })
 
 /**
+ * Holds the month open, then the record, and reads it again, so the change
+ * starts from what is stored now. Refuses when payroll for that month is
+ * already approved: the days were paid, so a mistake found later is settled
+ * with an adjustment in the next payroll.
+ *
+ * The month comes before the record, unlike a leave decision. A leave
+ * approval holds the month and then updates attendance rows, so the other
+ * order could leave the two waiting for each other.
+ */
+async function holdForChange(
+  tx: Prisma.TransactionClient,
+  record: Pick<Attendance, "id" | "date">
+): Promise<Attendance> {
+  await holdOpenMonths(tx, [{ from: record.date, to: record.date }])
+  await lockRow(tx, "Attendance", record.id)
+  const current = await tx.attendance.findUnique({ where: { id: record.id } })
+  if (!current) throw new AppError(404, "Attendance record not found")
+  return current
+}
+
+function assertNotApproved(record: Pick<Attendance, "approval">): void {
+  if (record.approval === "APPROVED") {
+    throw new AppError(409, "This record is already approved. Ask HR to correct it.")
+  }
+}
+
+/**
  * The employee fixing their own day — overwhelmingly a forgotten check-out,
  * which is the single most common failure of any web attendance system.
  *
@@ -105,9 +134,7 @@ export async function regulariseAttendance(
   if (record.employeeId !== employee.id) {
     throw new AppError(403, "You can only amend your own attendance")
   }
-  if (record.approval === "APPROVED") {
-    throw new AppError(409, "This record is already approved. Ask HR to correct it.")
-  }
+  assertNotApproved(record)
 
   const ageDays = Math.round((officeToday().getTime() - record.date.getTime()) / 86_400_000)
   if (ageDays > MAX_REGULARISE_DAYS) {
@@ -118,9 +145,11 @@ export async function regulariseAttendance(
   }
 
   const shift = await shiftForDate(employee, record.date)
-  const applied = applyTimes(record, shift, body)
 
   await prisma.$transaction(async (tx) => {
+    const current = await holdForChange(tx, record)
+    assertNotApproved(current)
+    const applied = applyTimes(current, shift, body)
     await tx.attendance.update({
       where: { id },
       data: {
@@ -138,7 +167,7 @@ export async function regulariseAttendance(
       attendanceId: id,
       action: "REGULARISE",
       changedBy: userId,
-      before: timeSnapshot(record),
+      before: timeSnapshot(current),
       after: timeSnapshot(applied),
       note: body.note,
     })
@@ -169,9 +198,10 @@ export async function correctAttendance(
   if (!record) throw new AppError(404, "Attendance record not found")
 
   const shift = await shiftForDate(record.employee, record.date)
-  const applied = applyTimes(record, shift, body)
 
   await prisma.$transaction(async (tx) => {
+    const current = await holdForChange(tx, record)
+    const applied = applyTimes(current, shift, body)
     await tx.attendance.update({
       where: { id },
       data: {
@@ -191,7 +221,7 @@ export async function correctAttendance(
       attendanceId: id,
       action: "CORRECT",
       changedBy: actor.sub,
-      before: timeSnapshot(record),
+      before: timeSnapshot(current),
       after: timeSnapshot(applied),
       note: body.note,
     })
@@ -230,6 +260,7 @@ export async function createManualAttendance(
 
   try {
     const created = await prisma.$transaction(async (tx) => {
+      await holdOpenMonths(tx, [{ from: date, to: date }])
       const row = await tx.attendance.create({
         data: {
           employeeId: employee.id,

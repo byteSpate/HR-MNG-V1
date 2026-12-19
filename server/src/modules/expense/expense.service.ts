@@ -6,8 +6,11 @@ import { requireEmployeeForUser } from "../attendance/attendance.service"
 import { officeToday } from "../attendance/attendance.time"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import prisma from "../../config/prisma"
+import type { ExpenseClaim, Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
+import { requireRevision, revisionOf } from "../../utils/revision"
+import { lockRow } from "../../utils/row-lock"
 import { formatDateOnly, parseDateOnly } from "../../utils/dates"
 import { emitEvent } from "../event/event.emit"
 import { closeRequest } from "../inbox/inbox.fanout"
@@ -39,7 +42,28 @@ const CLAIM_INCLUDE = {
   employee: { select: { id: true, fullName: true, employeeCode: true } },
   category: { select: { id: true, code: true, name: true } },
   payslip: { select: { id: true, payslipNo: true, payrollRunId: true } },
+  attachments: { select: { id: true } },
 } as const
+
+type VersionedClaim = Pick<
+  ExpenseClaim,
+  "amount" | "currency" | "categoryId" | "expenseDate" | "name" | "description" | "travelFrom" | "travelTo"
+> & { attachments?: Array<{ id: string }> }
+
+/** Changes when its owner changes anything the approver reads, receipts included. */
+export function claimVersion(claim: VersionedClaim): string {
+  return revisionOf([
+    toMoneyString(claim.amount),
+    claim.currency,
+    claim.categoryId,
+    claim.expenseDate.toISOString(),
+    claim.name,
+    claim.description,
+    claim.travelFrom,
+    claim.travelTo,
+    ...(claim.attachments ?? []).map((a) => a.id).sort(),
+  ])
+}
 
 /** Who may see and decide anybody's claim. Exported for `expense.media.ts`,
  *  which has to answer the same question about receipts. */
@@ -137,11 +161,12 @@ export async function getMyClaims(actor: AccessTokenPayload) {
 }
 
 export async function listClaims(query: ClaimQuery) {
-  return prisma.expenseClaim.findMany({
+  const claims = await prisma.expenseClaim.findMany({
     where: { status: query.status, employeeId: query.employeeId },
     include: CLAIM_INCLUDE,
     orderBy: { createdAt: "desc" },
   })
+  return claims.map((claim) => ({ ...claim, version: claimVersion(claim) }))
 }
 
 /**
@@ -162,6 +187,7 @@ export async function listClaims(query: ClaimQuery) {
 const DECISION_INCLUDE = {
   employee: { select: { user: { select: { email: true } } } },
   category: { select: { name: true } },
+  attachments: { select: { id: true } },
 } as const
 
 type DecidedClaim = {
@@ -237,6 +263,20 @@ async function notifyApprovals(claims: DecidedClaim[]): Promise<void> {
 }
 
 /**
+ * Holds the claim and checks it is still waiting. Called first in every
+ * transaction that decides or changes a claim.
+ */
+async function lockPendingClaim(tx: Prisma.TransactionClient, id: string) {
+  await lockRow(tx, "ExpenseClaim", id)
+  const claim = await tx.expenseClaim.findUnique({ where: { id }, include: DECISION_INCLUDE })
+  if (!claim) throw new AppError(404, "Expense claim not found")
+  if (claim.status !== "PENDING") {
+    throw new AppError(409, `This claim is already ${claim.status.toLowerCase()}`)
+  }
+  return claim
+}
+
+/**
  * Everything an approval does to one claim, minus the email.
  *
  * Split out so the single and batch paths cannot drift: the batch loops this,
@@ -244,7 +284,7 @@ async function notifyApprovals(claims: DecidedClaim[]): Promise<void> {
  * single claim with no covering exchange rate rolling back every correct
  * approval beside it — see `docs/adr/0004`.
  */
-async function approveOne(id: string, actorUserId: string, note?: string) {
+async function approveOne(id: string, actorUserId: string, version: string | undefined, note?: string) {
   const claim = await prisma.expenseClaim.findUnique({ where: { id }, include: DECISION_INCLUDE })
   if (!claim) throw new AppError(404, "Expense claim not found")
   if (claim.status !== "PENDING") {
@@ -255,12 +295,12 @@ async function approveOne(id: string, actorUserId: string, note?: string) {
   // date — never defaults, for the same reason payroll never does.
   const fxRateToBdt = await resolveRateOrThrow(claim.currency, claim.expenseDate)
 
-  const updated = await runApproval(id, actorUserId, claim, fxRateToBdt, note)
+  const updated = await runApproval(id, actorUserId, claim, fxRateToBdt, version, note)
   return { claim, updated }
 }
 
 export async function approveClaim(id: string, actorUserId: string, body: ApproveClaimBody) {
-  const { claim, updated } = await approveOne(id, actorUserId, body.note)
+  const { claim, updated } = await approveOne(id, actorUserId, body.version, body.note)
   await notifyApprovals([claim])
   return updated
 }
@@ -279,7 +319,8 @@ export async function approveClaim(id: string, actorUserId: string, body: Approv
  */
 export async function approveClaims(
   ids: string[],
-  actorUserId: string
+  actorUserId: string,
+  versions: Record<string, string>
 ): Promise<{
   approved: string[]
   failed: Array<{ id: string; reason: string }>
@@ -292,7 +333,7 @@ export async function approveClaims(
   // same rows for no gain on a batch this size.
   for (const id of ids) {
     try {
-      const { claim } = await approveOne(id, actorUserId)
+      const { claim } = await approveOne(id, actorUserId, versions[id])
       approved.push(claim)
     } catch (err) {
       failed.push({
@@ -310,12 +351,18 @@ export async function approveClaims(
 async function runApproval(
   id: string,
   actorUserId: string,
-  claim: { employeeId: string; categoryId: string; currency: string; amount: Parameters<typeof toMoneyString>[0] },
+  claim: VersionedClaim & { employeeId: string },
   fxRateToBdt: Awaited<ReturnType<typeof resolveRateOrThrow>>,
+  version: string | undefined,
   note: string | undefined
 ) {
   const body = { note }
   const updated = await prisma.$transaction(async (tx) => {
+    const current = await lockPendingClaim(tx, id)
+    requireRevision(claimVersion(current), version, "claim")
+    // The exchange rate was found for `claim`, read a moment ago. Its owner
+    // may have edited it since, while it was still waiting.
+    requireRevision(claimVersion(current), claimVersion(claim), "claim")
     const updated = await tx.expenseClaim.update({
       where: { id },
       data: {
@@ -358,13 +405,9 @@ async function runApproval(
 }
 
 export async function rejectClaim(id: string, actorUserId: string, body: RejectClaimBody) {
-  const claim = await prisma.expenseClaim.findUnique({ where: { id }, include: DECISION_INCLUDE })
-  if (!claim) throw new AppError(404, "Expense claim not found")
-  if (claim.status !== "PENDING") {
-    throw new AppError(409, `This claim is already ${claim.status.toLowerCase()}`)
-  }
-
-  const updated = await prisma.$transaction(async (tx) => {
+  const { claim, updated } = await prisma.$transaction(async (tx) => {
+    const claim = await lockPendingClaim(tx, id)
+    requireRevision(claimVersion(claim), body.version, "claim")
     const updated = await tx.expenseClaim.update({
       where: { id },
       data: {
@@ -395,7 +438,7 @@ export async function rejectClaim(id: string, actorUserId: string, body: RejectC
         note: body.note,
       })
     )
-    return updated
+    return { claim, updated }
   })
 
   await notifyExpenseRejected(claim, body.note)
@@ -470,6 +513,7 @@ export async function updateClaim(
   }
 
   return prisma.$transaction(async (tx) => {
+    await lockPendingClaim(tx, claim.id)
     // Resolved even when the category is unchanged: the route rule below has
     // to know whether the *effective* category carries one.
     const categoryId = body.categoryId ?? claim.categoryId
@@ -550,6 +594,7 @@ export async function deleteClaim(actor: AccessTokenPayload, claimId: string): P
   }
 
   await prisma.$transaction(async (tx) => {
+    await lockPendingClaim(tx, claim.id)
     await writeAudit(tx, {
       entity: "EXPENSE_CLAIM",
       entityId: claim.id,

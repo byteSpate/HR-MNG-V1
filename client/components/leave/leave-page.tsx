@@ -204,13 +204,22 @@ export function LeavePage({ section = "mine" }: { section?: LeaveSection }) {
     return err instanceof ApiError ? err.message : "Something went wrong. Please try again."
   }
 
+  // A 409 means the request is not what this screen shows any more, so the
+  // list is loaded again and the person chooses from its real state.
+  function refreshOnConflict(err: unknown) {
+    if (err instanceof ApiError && err.status === 409) invalidateReviewed()
+  }
+
   const approveMutation = useMutation({
     mutationFn: (id: string) => approveLeaveRequest(accessToken!, id),
     onSuccess: () => {
       setActionError(null)
       invalidateReviewed()
     },
-    onError: (err) => setActionError(decisionErrorMessage(err)),
+    onError: (err) => {
+      setActionError(decisionErrorMessage(err))
+      refreshOnConflict(err)
+    },
   })
 
   const rejectMutation = useMutation({
@@ -221,7 +230,10 @@ export function LeavePage({ section = "mine" }: { section?: LeaveSection }) {
       setDecisionError(null)
       invalidateReviewed()
     },
-    onError: (err) => setDecisionError(decisionErrorMessage(err)),
+    onError: (err) => {
+      setDecisionError(decisionErrorMessage(err))
+      refreshOnConflict(err)
+    },
   })
 
   const revertMutation = useMutation({
@@ -232,7 +244,10 @@ export function LeavePage({ section = "mine" }: { section?: LeaveSection }) {
       setDecisionError(null)
       invalidateReviewed()
     },
-    onError: (err) => setDecisionError(decisionErrorMessage(err)),
+    onError: (err) => {
+      setDecisionError(decisionErrorMessage(err))
+      refreshOnConflict(err)
+    },
   })
 
   const requests = useMemo(() => requestsQuery.data ?? [], [requestsQuery.data])

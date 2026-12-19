@@ -13,7 +13,7 @@
  * raw rows would miss every one of those corrections.
  */
 
-import type { Employee } from "../../generated/prisma/client"
+import type { Employee, Prisma } from "../../generated/prisma/client"
 import { buildDayGrid, goLiveDate } from "../attendance/attendance.grid"
 import { addDays, formatDateOnly } from "../../utils/dates"
 import { EARNED_LEAVE_DAYS_PER_DAY } from "./leave.policy"
@@ -93,9 +93,10 @@ export function accruedDays(daysWorked: number, maxAccrual: number | null): numb
 export async function countDaysWorked(
   employee: AccrualEmployee,
   from: Date,
-  to: Date
+  to: Date,
+  db?: Prisma.TransactionClient
 ): Promise<{ daysWorked: number; untrackedDays: number }> {
-  const grid = await buildDayGrid([employee], from, to)
+  const grid = await buildDayGrid([employee], from, to, db)
   const days = grid.get(employee.id) ?? []
 
   const goLive = formatDateOnly(goLiveDate())
@@ -128,7 +129,8 @@ export async function countDaysWorked(
 export async function computeEarnedAccrual(
   employee: AccrualEmployee,
   asOf: Date,
-  policy: { minServiceMonths: number; maxAccrual: number | null }
+  policy: { minServiceMonths: number; maxAccrual: number | null },
+  db?: Prisma.TransactionClient
 ): Promise<EarnedAccrual> {
   const { from, to } = accrualWindow(asOf)
   const windowStart = formatDateOnly(from)
@@ -145,7 +147,7 @@ export async function computeEarnedAccrual(
     }
   }
 
-  const { daysWorked, untrackedDays } = await countDaysWorked(employee, from, to)
+  const { daysWorked, untrackedDays } = await countDaysWorked(employee, from, to, db)
   return {
     days: accruedDays(daysWorked, policy.maxAccrual),
     daysWorked,
