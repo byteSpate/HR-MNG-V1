@@ -3,6 +3,7 @@ import { containsText } from "../sales.primitives"
 import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
+import { formatDateOnly } from "../../../utils/dates"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
 import { officeDateOf } from "../../attendance/attendance.time"
@@ -22,14 +23,15 @@ import { MEETING_MODE_LABEL, MEETING_STATUS_LABEL } from "../meetings/meeting.pr
 import { presentChanges, resolveNames } from "../accounts/history.present"
 import { createTaskIn } from "../tasks/task.service"
 import {
-  BEFORE_QUOTE_STAGES, firstStageFor, lastSalesStageFor, PAIR_REFUSAL, quoteAskFor, salesStageFitsTrack,
-  salesStageFitsWork, STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
+  BEFORE_QUOTE_STAGES, firstStageFor, lastSalesStageFor, quoteAskFor, salesStageFitsTrack,
+  STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
 } from "../sales.stages"
 import { QUIET_DAYS, QUOTE_DUE_DAYS, STUCK_DAYS } from "../sales.thresholds"
 import { closingWhere } from "../funnel/funnel.summary"
 import { forecastTotals, withForecast, type ForecastTotals } from "../sales.forecast"
 import { canDo } from "../sales.permissions"
-import { createQuoteIn } from "./quote.write"
+import { createQuoteIn, lockOpportunity } from "./quote.write"
+import { clearCurrent, momentOf, recordStage, stageDay } from "./stage.entries"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
 import type {
   BeforeQuotationSummaryQuery, ChangeOpportunityNextStepBody, ChangeOpportunityStageBody, ChangeOpportunityStatusBody,
@@ -190,6 +192,9 @@ export async function createOpportunity(body: CreateOpportunityBody, actor: Acce
         ...(body.meetingId ? { meetingId: body.meetingId } : {}),
       },
       include: INCLUDE,
+    })
+    await recordStage(tx, {
+      opportunityId: created.id, kind: "TECHNICAL", stage: created.stage, day: officeDateOf(now), createdBy: actor.sub,
     })
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: created.id, action: "CREATE", changedBy: actor.sub,
@@ -406,6 +411,7 @@ async function auditFields(
 
 export async function updateOpportunity(id: string, body: UpdateOpportunityBody, actor: AccessTokenPayload) {
   return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)
     const data: Record<string, unknown> = {}
     const before: Record<string, unknown> = {}
@@ -453,6 +459,13 @@ export async function updateOpportunity(id: string, body: UpdateOpportunityBody,
     if (Object.keys(data).length === 0) return presentOpportunity(current)
     data.lastActivityAt = new Date()
     const updated = await tx.opportunity.update({ where: { id }, data, include: INCLUDE })
+    if (after.track !== undefined) {
+      // The old track's stages stay on the path. The new one starts again.
+      await recordStage(tx, {
+        opportunityId: id, kind: "TECHNICAL", stage: firstStageFor(body.track!), day: officeDateOf(new Date()), createdBy: actor.sub,
+      })
+      if ("salesStage" in after) await clearCurrent(tx, id, "SALES")
+    }
     await auditFields(tx, id, actor, before, after)
     return presentOpportunity(updated)
   })
@@ -460,6 +473,7 @@ export async function updateOpportunity(id: string, body: UpdateOpportunityBody,
 
 export async function changeOpportunityStage(id: string, body: ChangeOpportunityStageBody, actor: AccessTokenPayload) {
   return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)
     if (current.status !== "ONGOING") {
       throw new AppError(409, "This Opportunity is closed, so you cannot move its stage.")
@@ -478,10 +492,6 @@ export async function changeOpportunityStage(id: string, body: ChangeOpportunity
     const workChanged = nextStage !== current.stage
     const salesChanged = nextSales !== (current.salesStage ?? null)
     if (!workChanged && !salesChanged) return presentOpportunity(current)
-    // The two stages must fit (spec 2026-11-05). An Opportunity with no sales
-    // stage has nothing to check. A real exception goes through with a reason.
-    const fits = nextSales === null || salesStageFitsWork(current.track, nextStage, nextSales)
-    if (!fits && !body.pairReason) throw new AppError(400, PAIR_REFUSAL)
     // Moving into a quote stage for the first time needs Quote 1, or a
     // reason to move without one (owner, 2026-10-13). The quote's date is the
     // Funnel date, so the Opportunity joins the Funnel here either way. Every
@@ -495,34 +505,48 @@ export async function changeOpportunityStage(id: string, body: ChangeOpportunity
     if (body.skipQuoteReason && !(await canDo(actor, "opportunity.skip_quote"))) throw new AppError(403, SKIP_OFF)
 
     const now = new Date()
+    // Each stage has the day it really happened (owner, 2026-12-20). The two are
+    // separate: one moves, and the other stays where it is.
+    const workDay = stageDay(body.stageOn, now)
+    const salesDay = stageDay(body.salesStageOn, now)
+    if (workChanged) {
+      await recordStage(tx, { opportunityId: id, kind: "TECHNICAL", stage: nextStage, day: workDay.day, createdBy: actor.sub })
+    }
+    if (salesChanged && nextSales !== null) {
+      await recordStage(tx, { opportunityId: id, kind: "SALES", stage: nextSales, day: salesDay.day, createdBy: actor.sub })
+    } else if (salesChanged) {
+      await clearCurrent(tx, id, "SALES")
+    }
+
     const data: Prisma.OpportunityUpdateInput = { lastActivityAt: now }
     const before: Record<string, unknown> = {}
     const after: Record<string, unknown> = {}
     // The Technical Stage clock only runs when that stage moves.
     if (workChanged) {
       data.stage = nextStage
-      data.stageChangedAt = now
+      data.stageChangedAt = momentOf(workDay, now)
       before.stage = current.stage
       after.stage = nextStage
+      if (workDay.isPast) after.stageOn = formatDateOnly(workDay.day)
     }
     if (salesChanged) {
       data.salesStage = nextSales
       before.salesStage = current.salesStage ?? null
       after.salesStage = nextSales
+      if (salesDay.isPast && nextSales !== null) after.salesStageOn = formatDateOnly(salesDay.day)
     }
     await tx.opportunity.update({ where: { id }, data })
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
       before: before as Prisma.InputJsonObject, after: after as Prisma.InputJsonObject,
-      ...(fits ? {} : { note: `Pair saved with a reason: ${body.pairReason}` }),
     })
     if (body.quote) await createQuoteIn(tx, { ...current, stage: nextStage }, body.quote, actor)
     if (body.skipQuoteReason) {
-      const today = officeDateOf(now)
-      await tx.opportunity.update({ where: { id }, data: { offeredOn: today } })
+      const offeredOn = workDay.day
+      await tx.opportunity.update({ where: { id }, data: { offeredOn } })
       await writeAudit(tx, {
         entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
-        before: { offeredOn: null }, after: { offeredOn: today.toISOString() },
+        before: { offeredOn: null }, after: { offeredOn: offeredOn.toISOString() },
         note: `Moved without a quote: ${body.skipQuoteReason}`,
       })
     }

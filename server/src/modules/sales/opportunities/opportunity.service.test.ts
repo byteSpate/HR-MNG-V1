@@ -13,6 +13,7 @@ vi.mock("../../../config/prisma", () => ({
       create: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(),
       update: vi.fn(), count: vi.fn(), groupBy: vi.fn(),
     },
+    opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn(), findMany: vi.fn() },
     salesComment: { findMany: vi.fn() },
@@ -87,6 +88,7 @@ const opportunity = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(prisma.opportunityStageEntry.findMany).mockResolvedValue([])
   vi.useRealTimers()
   vi.mocked(prisma.$transaction).mockImplementation(async (fn: any) => fn(prisma))
   // No PO or supplier bill on the deal unless a test says so (final review Fix 5).

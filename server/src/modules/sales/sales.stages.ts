@@ -120,32 +120,3 @@ export const WRONG_TRACK_SALES_STAGE: Record<SalesTrack, string> = {
   NETWORKING: "That sales stage is for Software Development Opportunities. Pick a Networking sales stage.",
   SOFTWARE_DEVELOPMENT: "That sales stage is for Networking Opportunities. Pick a Software Development sales stage.",
 }
-
-export const PAIR_REFUSAL =
-  "These two stages do not fit together. Pick a sales stage that fits this Technical Stage, or save with a reason."
-
-/**
- * Which sales stages each Technical Stage allows, as the first and last
- * position (1 to 10) in the track's sales list. A stage both tracks use has one
- * range for both. A guess made for management to check (spec 2026-11-05). The
- * client keeps a hand copy in `client/lib/api/sales/sales-stages.ts`.
- */
-const SALES_RANGE: Record<OpportunityStage, readonly [number, number]> = {
-  ON_DECK: [1, 4],
-  DISCOVERY_QUALIFICATION: [2, 5],
-  REQUIREMENT_GATHERING: [2, 4],
-  SOLUTIONING: [2, 7],
-  BRD_SRS: [2, 7],
-  DEMO_POC: [2, 7],
-  BID_SUBMISSION: [5, 9],
-  PROPOSAL_SUBMISSION: [2, 9],
-  TECHNICAL_WIN: [5, 10],
-  TECHNICAL_LOSS: [1, 9],
-}
-
-export function salesStageFitsWork(track: SalesTrack, work: OpportunityStage, sales: SalesStage): boolean {
-  const position = salesStagesFor(track).indexOf(sales) + 1
-  if (position === 0) return false
-  const [min, max] = SALES_RANGE[work]
-  return position >= min && position <= max
-}

@@ -95,8 +95,9 @@ export const changeOpportunityStageSchema = z
     /** Where the customer is in buying (spec 2026-11-05). Moves with or without `stage`. */
     /** `null` clears it back to Not set. Missing leaves it as it is. */
     salesStage: salesStage.nullable().optional(),
-    /** Saves a Technical Stage and sales stage that do not fit. The reason goes to History. */
-    pairReason: z.string().trim().min(3, "Write a short reason.").max(300).optional(),
+    /** The day each one really happened (owner, 2026-12-20). Missing means today. */
+    stageOn: dateOnly.optional(),
+    salesStageOn: dateOnly.optional(),
     quote: quoteSchema.optional(),
     skipQuoteReason: skipReasonSchema.optional(),
   })

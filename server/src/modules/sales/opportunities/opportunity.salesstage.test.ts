@@ -9,6 +9,7 @@ vi.mock("../../../config/prisma", () => ({
     salesAccount: { findFirst: vi.fn(), findUnique: vi.fn() },
     salesAccountAssignment: { findUnique: vi.fn(), create: vi.fn() },
     opportunity: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), count: vi.fn() },
+    opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn() },
     customerPo: { count: vi.fn() },
@@ -27,7 +28,7 @@ vi.mock("../../customer/customer.link", () => ({ ensureCustomerForAccount: vi.fn
 
 import prisma from "../../../config/prisma"
 import { dec } from "../../payroll/payroll.money"
-import { PAIR_REFUSAL, WRONG_TRACK_SALES_STAGE } from "../sales.stages"
+import { WRONG_TRACK_SALES_STAGE } from "../sales.stages"
 import { changeOpportunityStage, changeOpportunityStatus, getOpportunity, updateOpportunity } from "./opportunity.service"
 import { correctOpportunityStatus } from "./opportunity.status"
 import { changeOpportunityStageSchema } from "./opportunity.validators"
@@ -65,6 +66,7 @@ const auditRows = () => vi.mocked(prisma.auditLog.create).mock.calls.map((c) => 
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(prisma.opportunityStageEntry.findMany).mockResolvedValue([])
   vi.useFakeTimers()
   vi.setSystemTime(NOW)
   vi.mocked(prisma.$transaction).mockImplementation(async (fn: any) => fn(prisma))
@@ -88,14 +90,13 @@ describe("the stage change request", () => {
     if (!result.success) expect(result.error.issues[0].message).toMatch(/stage/i)
   })
 
-  it("accepts a sales stage on its own, with or without a reason", () => {
+  it("accepts a sales stage on its own, and drops the old reason an open browser tab may still send", () => {
     expect(changeOpportunityStageSchema.safeParse({ salesStage: "AWARENESS" }).success).toBe(true)
-    expect(changeOpportunityStageSchema.safeParse({ salesStage: "AWARENESS", pairReason: "Paid in advance" }).success).toBe(true)
+    expect(changeOpportunityStageSchema.parse({ salesStage: "AWARENESS", pairReason: "Paid in advance" })).toEqual({ salesStage: "AWARENESS" })
   })
 
-  it("refuses a sales stage name that does not exist, and a reason over 300 characters", () => {
+  it("refuses a sales stage name that does not exist", () => {
     expect(changeOpportunityStageSchema.safeParse({ salesStage: "HAPPY" }).success).toBe(false)
-    expect(changeOpportunityStageSchema.safeParse({ salesStage: "AWARENESS", pairReason: "x".repeat(301) }).success).toBe(false)
   })
 })
 
@@ -125,29 +126,7 @@ describe("moving the sales stage", () => {
   })
 })
 
-describe("a pair that does not fit", () => {
-  it("is refused with plain words, and nothing is written", async () => {
-    found({ stage: "SOLUTIONING" })
-    await expect(changeOpportunityStage("opp-1", { salesStage: "PURCHASE_ORDER_RECEIVED" }, USER))
-      .rejects.toMatchObject({ statusCode: 400, message: PAIR_REFUSAL })
-    expect(prisma.opportunity.update).not.toHaveBeenCalled()
-    expect(prisma.auditLog.create).not.toHaveBeenCalled()
-  })
-
-  it("is saved when a reason is given, and the reason goes to History", async () => {
-    found({ stage: "SOLUTIONING" })
-    await changeOpportunityStage("opp-1", { salesStage: "PURCHASE_ORDER_RECEIVED", pairReason: "Customer paid in advance" }, USER)
-    expect(updateData().salesStage).toBe("PURCHASE_ORDER_RECEIVED")
-    expect(auditRows()[0].note).toContain("Customer paid in advance")
-  })
-
-  it("is refused when a Technical Stage move leaves the old sales stage behind", async () => {
-    found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
-    await expect(changeOpportunityStage("opp-1", { stage: "BID_SUBMISSION", skipQuoteReason: "later" }, USER))
-      .rejects.toMatchObject({ statusCode: 400, message: PAIR_REFUSAL })
-    expect(prisma.opportunity.update).not.toHaveBeenCalled()
-  })
-
+describe("the sales stage beside the Technical Stage", () => {
   it("never blocks an old Opportunity that has no sales stage", async () => {
     found({ stage: "ON_DECK", salesStage: null })
     await changeOpportunityStage("opp-1", { stage: "SOLUTIONING" }, USER)
@@ -270,13 +249,6 @@ describe("clearing the sales stage", () => {
     found({ salesStage: null })
     await changeOpportunityStage("opp-1", { salesStage: null }, USER)
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
-  })
-})
-
-describe("the reason for a pair that does not fit", () => {
-  it("needs at least three characters", () => {
-    expect(changeOpportunityStageSchema.safeParse({ salesStage: "AWARENESS", pairReason: "x" }).success).toBe(false)
-    expect(changeOpportunityStageSchema.safeParse({ salesStage: "AWARENESS", pairReason: "Paid early" }).success).toBe(true)
   })
 })
 

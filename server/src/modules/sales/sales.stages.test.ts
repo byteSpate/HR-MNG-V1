@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
   BEFORE_QUOTE_STAGES, firstStageFor, NETWORKING_STAGES, QUOTED_STAGES, SOFTWARE_STAGES, stageFitsTrack, stagesFor, quoteAskFor,
   NETWORKING_SALES_STAGES, SOFTWARE_SALES_STAGES, salesStagesFor, salesStageFitsTrack, lastSalesStageFor,
-  salesStageFitsWork, PAIR_REFUSAL, WRONG_TRACK_SALES_STAGE,
+  WRONG_TRACK_SALES_STAGE,
 } from "./sales.stages"
-import type { OpportunityStage, SalesTrack } from "../../generated/prisma/client"
 
 describe("stages per track", () => {
   it("gives Networking its seven Technical Stages in order", () => {
@@ -98,44 +97,7 @@ describe("sales stages (the customer side)", () => {
   })
 
   it("refuses with plain words and no em-dash", () => {
-    expect(PAIR_REFUSAL).not.toContain("—")
-    expect(PAIR_REFUSAL).toMatch(/do not fit/)
     expect(WRONG_TRACK_SALES_STAGE.NETWORKING).not.toContain("—")
     expect(WRONG_TRACK_SALES_STAGE.SOFTWARE_DEVELOPMENT).not.toContain("—")
-  })
-})
-
-// The spec's rule table, written out again here on purpose: a typo in the
-// source table fails against this copy.
-const RULES: Record<SalesTrack, [OpportunityStage, number, number][]> = {
-  NETWORKING: [
-    ["ON_DECK", 1, 4], ["DISCOVERY_QUALIFICATION", 2, 5], ["SOLUTIONING", 2, 7], ["DEMO_POC", 2, 7],
-    ["BID_SUBMISSION", 5, 9], ["TECHNICAL_WIN", 5, 10], ["TECHNICAL_LOSS", 1, 9],
-  ],
-  SOFTWARE_DEVELOPMENT: [
-    ["ON_DECK", 1, 4], ["REQUIREMENT_GATHERING", 2, 4], ["BRD_SRS", 2, 7], ["DEMO_POC", 2, 7],
-    ["PROPOSAL_SUBMISSION", 2, 9], ["TECHNICAL_WIN", 5, 10], ["TECHNICAL_LOSS", 1, 9],
-  ],
-}
-
-describe("which sales stages a Technical Stage allows", () => {
-  for (const track of ["NETWORKING", "SOFTWARE_DEVELOPMENT"] as const) {
-    for (const [work, min, max] of RULES[track]) {
-      it(`${track} ${work} allows sales stages ${min} to ${max} only`, () => {
-        salesStagesFor(track).forEach((sales, index) => {
-          const number = index + 1
-          expect(salesStageFitsWork(track, work, sales), `${work} with sales stage ${number}`).toBe(number >= min && number <= max)
-        })
-      })
-    }
-  }
-
-  it("refuses a sales stage of the other track", () => {
-    expect(salesStageFitsWork("NETWORKING", "SOLUTIONING", "NEED_UNDERSTOOD")).toBe(false)
-  })
-
-  it("covers every Technical Stage of both tracks", () => {
-    expect(RULES.NETWORKING.map((r) => r[0])).toEqual([...NETWORKING_STAGES])
-    expect(RULES.SOFTWARE_DEVELOPMENT.map((r) => r[0])).toEqual([...SOFTWARE_STAGES])
   })
 })
