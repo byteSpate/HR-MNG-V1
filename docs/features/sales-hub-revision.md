@@ -2647,3 +2647,11 @@ What changed, and which earlier section it replaces.
   the whole filtered view, not the loaded rows.
 - **The Edit Sales Account box has one Save.** The account's fields and its collaborators are
   saved together or not at all (`account.save.ts`).
+- **The two stages are separate.** The table of which sales stage fits which Technical Stage
+  is gone (it replaced the spec of 2026-11-05).
+- **Stages and closings have real dates.** `OpportunityStageEntry` holds the day each stage was
+  reached (`stage.entries.ts`). Anyone who works the account can backdate a stage, add a missed
+  one or correct a date. Only a Sales Admin can backdate Won, Lost or Cancelled
+  (`closed-date.ts`), because the Won day decides the quarter. A past day is stored as noon in
+  the office. A Won date cannot move before `SALES_GO_LIVE` once there is a customer PO or a
+  supplier bill.

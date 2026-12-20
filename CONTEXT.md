@@ -169,6 +169,15 @@ Status by themselves.
 _Avoid_: work stage (the old name); using Status and Stage for each other; phase, step,
 state; **Closing** (that is Status Won, not a Technical Stage)
 
+**Sales stage**:
+Where the customer is in buying, in ten steps, beside the Technical Stage. The two are
+separate: two different people may look after them, and moving one never moves the other.
+
+**Stage date**:
+The day an Opportunity really reached a stage, which is often earlier than the day somebody
+saved it. Each Technical Stage and sales stage has its own. A day nobody knows says so.
+_Avoid_: using the day a stage was saved as the day it happened
+
 **Forecast**:
 How sure an Ongoing Opportunity is, read from its sales stage (where the customer is in
 buying) and never typed in. **Pipeline** is sales stages 1 to 4, **Best Case** is 5 to 7,

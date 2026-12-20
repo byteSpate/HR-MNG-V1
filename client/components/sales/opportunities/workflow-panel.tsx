@@ -9,12 +9,12 @@ import {
 import { opportunityWriteKeys, planWriteKeys } from "@/lib/api/sales/keys"
 import { funnelKeys } from "@/lib/api/sales/funnel-keys"
 import { useSession } from "@/lib/auth/session-context"
-import type { OpportunityStage, OpportunitySummary, SalesStage } from "@/lib/api/types"
+import type { OpportunityStage, OpportunitySummary } from "@/lib/api/types"
 import { CheckboxField, Field, PanelAlert, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { OPPORTUNITY_STATUS_LABEL, STAGE_LABEL, STAGE_WAITING_ON, daysSince } from "@/components/sales/shared/sales-shared"
 import { quoteAskFor, STAGE_LINK_FIELDS } from "@/lib/api/sales/stages"
-import { fitsPair, nextWorkStage, pickPair } from "@/lib/api/sales/sales-stages"
-import { moveNote, SALES_STAGE_HELP, SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
+import { nextWorkStage } from "@/lib/api/sales/sales-stages"
+import { SALES_STAGE_HELP, SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -23,6 +23,7 @@ import { StageBar } from "@/components/sales/opportunities/stage-bar"
 import { StageLinks } from "@/components/sales/opportunities/stage-links"
 import { onDate } from "@/components/sales/opportunities/lines-panel"
 import { StageChangeDialog } from "@/components/sales/opportunities/stage-change-dialog"
+import { StageDatesPanel } from "@/components/sales/opportunities/stage-dates-panel"
 import { StageUpdateDialog } from "@/components/sales/opportunities/stage-update-dialog"
 
 const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
@@ -58,11 +59,9 @@ export function WorkflowPanel({
   // the question is asked once per move, not once per render.
   const [stageChanged, setStageChanged] = useState(false)
   // A quote stage asks for the quote first (owner, 2026-10-13), in a box.
-  const [asking, setAsking] = useState<{ stage: OpportunityStage; salesStage?: SalesStage } | null>(null)
+  const [asking, setAsking] = useState<OpportunityStage | null>(null)
   // The Update stage box, with both stages in it.
   const [updating, setUpdating] = useState(false)
-  // Said once after "Move to the next Technical Stage" when the sales stage had to move too.
-  const [movedNote, setMovedNote] = useState<string | null>(null)
 
   const isOpen = deal.status === "ONGOING"
   const invalidate = () => {
@@ -72,25 +71,19 @@ export function WorkflowPanel({
     queryClient.invalidateQueries({ queryKey: funnelKeys.all })
   }
   const nextWork = nextWorkStage(deal.track, deal.stage)
-  // Only on an open deal: a closed one cannot be changed, so the notice would have no action.
-  const stagesDisagree = isOpen && deal.salesStage !== null && !fitsPair(deal.track, deal.stage, deal.salesStage)
 
-  // One tap: the Technical Stage goes on by one, and the sales stage follows only if it must.
+  // One tap: the Technical Stage goes on by one, today. The sales stage stays where it is.
   const moveToNextWorkStage = () => {
     if (!nextWork) return
     setError(null)
-    setMovedNote(null)
-    const pair = pickPair(deal.track, { work: deal.stage, sales: deal.salesStage }, { work: nextWork })
-    const salesStage = pair.moved === "sales" ? pair.sales! : undefined
-    if (quoteAskFor(nextWork, deal)) setAsking({ stage: nextWork, salesStage })
-    else stageMutation.mutate({ stage: nextWork, salesStage })
+    if (quoteAskFor(nextWork, deal)) setAsking(nextWork)
+    else stageMutation.mutate({ stage: nextWork })
   }
 
   const stageMutation = useMutation({
     mutationFn: (body: Parameters<typeof changeOpportunityStage>[2]) => changeOpportunityStage(accessToken!, deal.id, body),
-    onSuccess: (_saved, body) => {
+    onSuccess: () => {
       setStageChanged(true)
-      setMovedNote(body.salesStage ? moveNote("sales", SALES_STAGE_LABEL[body.salesStage]) : null)
       invalidate()
     },
     onError: (err) => setError(toMessage(err)),
@@ -135,9 +128,6 @@ export function WorkflowPanel({
           </div>
         </div>
       </div>
-      {stagesDisagree ? (
-        <p className="mt-2 text-caption font-semibold text-warning">Check stages: these two do not fit together.</p>
-      ) : null}
       {canManage && isOpen ? (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="button" disabled={!canChangeStage || stageMutation.isPending} onClick={() => setUpdating(true)} className={PRIMARY}>
@@ -150,7 +140,6 @@ export function WorkflowPanel({
           ) : null}
         </div>
       ) : null}
-      {movedNote ? <div className="mt-2"><PanelNotice>{movedNote}</PanelNotice></div> : null}
 
       {stageChanged && !STAGE_LINK_FIELDS[deal.stage] ? (
         <div className="mt-3">
@@ -164,14 +153,12 @@ export function WorkflowPanel({
       {asking ? (
         <StageChangeDialog
           deal={deal}
-          stage={asking.stage}
+          stage={asking}
           canSkipQuote={canSkipQuote}
-          salesStage={asking.salesStage}
           onClose={() => setAsking(null)}
           onMoved={() => {
             setAsking(null)
             setStageChanged(true)
-            setMovedNote(asking.salesStage ? moveNote("sales", SALES_STAGE_LABEL[asking.salesStage]) : null)
             invalidate()
           }}
         />
@@ -182,7 +169,7 @@ export function WorkflowPanel({
           deal={deal}
           canSkipQuote={canSkipQuote}
           onClose={() => setUpdating(false)}
-          onMoved={() => { setUpdating(false); setStageChanged(true); setMovedNote(null); invalidate() }}
+          onMoved={() => { setUpdating(false); setStageChanged(true); invalidate() }}
         />
       ) : null}
 
@@ -193,6 +180,8 @@ export function WorkflowPanel({
           {daysSince(deal.stageChangedAt)} days in this stage
         </div>
       ) : null}
+
+      <StageDatesPanel deal={deal} canSkipQuote={canSkipQuote} />
 
       <StageLinks deal={deal} canManage={canManage && isOpen} />
 

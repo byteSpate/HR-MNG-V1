@@ -71,6 +71,8 @@ export const salesKeys = {
   opportunityForecast: (filters: Record<string, unknown> = {}) =>
     ["sales", "opportunities", "forecast", filters] as const,
   opportunity: (id: string) => ["sales", "opportunities", id] as const,
+  /** Under the Opportunity, so every Opportunity write refreshes it too. */
+  stageDates: (id: string) => ["sales", "opportunities", id, "stage-dates"] as const,
   opportunityTimeline: (id: string) => ["sales", "opportunities", id, "timeline"] as const,
   opportunityHistory: (id: string) => ["sales", "opportunities", id, "history"] as const,
   /** Product, brand and model values already used on deals the viewer can see. */

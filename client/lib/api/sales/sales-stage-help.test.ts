@@ -39,11 +39,3 @@ test("no help text uses an em-dash, and every example starts with Example", () =
     assert.ok(example.startsWith("Example: "), `${stage}: example should start with "Example: "`)
   }
 })
-
-import { moveNote } from "./sales-stage-help"
-
-test("moveNote tells the user which stage moved, in one sentence", () => {
-  assert.equal(moveNote("sales", "Recommendation to Fund Purchase"), 'Sales stage moved to "Recommendation to Fund Purchase".')
-  assert.equal(moveNote("work", "Bid & Submission"), 'Technical Stage moved to "Bid & Submission".')
-  assert.equal(moveNote(null, "x"), null)
-})

@@ -3014,6 +3014,25 @@ export interface UpdateOpportunityBody {
   addAssignment?: boolean
 }
 
+/** One stage an Opportunity reached. A day nobody knows is null. Mirrors server sales.types.ts. */
+export interface StageDateRow {
+  id: string | null
+  stage: string
+  reachedOn: string | null
+  isCurrent: boolean
+}
+export interface StageDates {
+  technical: StageDateRow[]
+  sales: StageDateRow[]
+  canEdit: boolean
+}
+
+/** One Opportunity read on its own page. */
+export interface OpportunityDetail extends OpportunitySummary {
+  /** The day money starts being recorded, YYYY-MM-DD. */
+  salesGoLive: string
+}
+
 /** The counters above the Before Quotation grid. Mirrors server sales.types.ts. */
 export interface BeforeQuotationSummary {
   total: number

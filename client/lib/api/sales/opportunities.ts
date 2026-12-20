@@ -11,7 +11,9 @@ import type {
   OpportunityPage,
   OpportunityStage,
   OpportunityStatus,
+  OpportunityDetail,
   OpportunitySummary,
+  StageDates,
   SalesStage,
   QuoteBody,
   UpdateOpportunityBody,
@@ -78,8 +80,8 @@ export function getBeforeQuotationSummary(
   return apiFetch<BeforeQuotationSummary>(`/api/sales/opportunities/before-quotation/summary${qs ? `?${qs}` : ""}`, { accessToken })
 }
 
-export function getOpportunity(accessToken: string, id: string): Promise<OpportunitySummary> {
-  return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}`, { accessToken })
+export function getOpportunity(accessToken: string, id: string): Promise<OpportunityDetail> {
+  return apiFetch<OpportunityDetail>(`/api/sales/opportunities/${id}`, { accessToken })
 }
 
 export function createOpportunity(
@@ -117,8 +119,9 @@ export function changeOpportunityStage(
     /** Where the customer is in buying. Moves with or without `stage` (spec 2026-11-05). */
     /** `null` clears it back to Not set. */
     salesStage?: SalesStage | null
-    /** Saves a pair that does not fit. The reason goes to History. */
-    pairReason?: string
+    /** The day each one really happened, YYYY-MM-DD. Missing means today (owner, 2026-12-20). */
+    stageOn?: string
+    salesStageOn?: string
     quote?: QuoteBody
     skipQuoteReason?: string
   }
@@ -134,12 +137,52 @@ export function changeOpportunityStatus(
   accessToken: string,
   id: string,
   // Ongoing is not here: Won, Lost and Cancelled are final (spec §1.4).
-  body: { status: Exclude<OpportunityStatus, "ONGOING">; statusReason?: string }
+  body: { status: Exclude<OpportunityStatus, "ONGOING">; statusReason?: string; closedOn?: string }
 ): Promise<OpportunitySummary> {
   return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}/status`, {
     method: "PATCH",
     accessToken,
     body: JSON.stringify(body),
+  })
+}
+
+/** A Sales Admin corrects the day a closed Opportunity really closed. */
+export function changeClosedDate(
+  accessToken: string,
+  id: string,
+  body: { closedOn: string; reason: string }
+): Promise<OpportunitySummary> {
+  return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}/closed-date`, {
+    method: "PATCH",
+    accessToken,
+    body: JSON.stringify(body),
+  })
+}
+
+// ── stage dates (owner, 2026-12-20) ──
+
+export function getStageDates(accessToken: string, id: string): Promise<StageDates> {
+  return apiFetch<StageDates>(`/api/sales/opportunities/${id}/stage-dates`, { accessToken })
+}
+
+export type AddMissedStageBody = { reachedOn: string; quote?: QuoteBody; skipQuoteReason?: string } & (
+  | { kind: "TECHNICAL"; stage: OpportunityStage }
+  | { kind: "SALES"; stage: SalesStage }
+)
+
+export function addMissedStage(accessToken: string, id: string, body: AddMissedStageBody): Promise<StageDates> {
+  return apiFetch<StageDates>(`/api/sales/opportunities/${id}/stage-dates`, {
+    method: "POST",
+    accessToken,
+    body: JSON.stringify(body),
+  })
+}
+
+export function changeStageDate(accessToken: string, id: string, entryId: string, reachedOn: string): Promise<StageDates> {
+  return apiFetch<StageDates>(`/api/sales/opportunities/${id}/stage-dates/${entryId}`, {
+    method: "PATCH",
+    accessToken,
+    body: JSON.stringify({ reachedOn }),
   })
 }
 

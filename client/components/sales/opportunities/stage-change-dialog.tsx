@@ -27,7 +27,8 @@ export function StageChangeDialog({
   stage,
   canSkipQuote,
   salesStage,
-  pairReason,
+  stageOn,
+  salesStageOn,
   onClose,
   onMoved,
 }: {
@@ -36,20 +37,21 @@ export function StageChangeDialog({
   canSkipQuote: boolean
   /** The sales stage to save with this move, when it changes too (spec 2026-11-05). */
   salesStage?: SalesStage | null
-  /** The reason for keeping a Technical Stage and sales stage that do not fit. */
-  pairReason?: string
+  /** The day each stage really happened. Missing means today (owner, 2026-12-20). */
+  stageOn?: string
+  salesStageOn?: string
   onClose: () => void
   onMoved: () => void
 }) {
   const { accessToken } = useSession()
-  const [draft, setDraft] = useState(emptyQuoteDraft)
+  const [draft, setDraft] = useState(() => ({ ...emptyQuoteDraft(), ...(stageOn ? { quotedOn: stageOn } : {}) }))
   const [skipping, setSkipping] = useState(false)
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
 
   const move = useMutation({
     mutationFn: (extra: Omit<Parameters<typeof changeOpportunityStage>[2], "stage">) =>
-      changeOpportunityStage(accessToken!, deal.id, { stage, salesStage, pairReason, ...extra }),
+      changeOpportunityStage(accessToken!, deal.id, { stage, salesStage, stageOn, salesStageOn, ...extra }),
     onSuccess: onMoved,
     onError: (err) => setError(toMessage(err)),
   })
