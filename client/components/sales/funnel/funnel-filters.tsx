@@ -1,17 +1,16 @@
 "use client"
 
 /**
- * The grid's four filters, and the two totals (revision §27.9, §27.10).
+ * The grid's filters, and the two totals (revision §27.9, §27.10).
  *
  * Given to employees as well as admins. A control only one role gets is a
  * control the other role asks for within a week.
  *
- * Every filter here does something the server acts on. There is no search box,
- * because no endpoint behind this page does text search, and a box that
- * silently ignores what you type is a defect rather than a feature.
+ * Every filter here does something the server acts on.
  */
 
 import { TONE } from "@/components/dashboard/record-kit"
+import { ForecastSelect } from "@/components/sales/shared/forecast"
 import { taka } from "@/components/sales/shared/sales-shared"
 import {
   Select,
@@ -28,6 +27,8 @@ interface FunnelFiltersProps {
   value: FunnelQueryOptions
   onChange: (next: FunnelQueryOptions) => void
   accounts: { id: string; name: string }[]
+  /** Whose funnel it is, or null for the viewer's own. */
+  ownerName: string | null
   /**
    * Absent while a new view is loading or the last request failed. The totals
    * belong to one view; showing the previous view's beside the next one's
@@ -65,11 +66,11 @@ function Figure({ amount, className }: { amount: string | null; className: strin
   return <span className={className}>{taka(amount)}</span>
 }
 
-export function FunnelFilters({ value, onChange, accounts, totals }: FunnelFiltersProps) {
+export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: FunnelFiltersProps) {
   const set = (patch: Partial<FunnelQueryOptions>) => onChange({ ...value, ...patch })
 
   const statusText = STATUS_OPTIONS.find((o) => o.value === value.status)?.label ?? ANY_STATUS
-  const trackText = TRACKS.map((t) => TRACK_LABEL[t]).find((l) => l === value.track) ?? ANY_TRACK
+  const trackText = value.track ? TRACK_LABEL[value.track] : ANY_TRACK
   const accountText = accounts.find((a) => a.id === value.salesAccountId)?.name ?? EVERY_ACCOUNT
 
   return (
@@ -80,7 +81,10 @@ export function FunnelFilters({ value, onChange, accounts, totals }: FunnelFilte
           <Select
             value={value.status ?? ALL}
             onValueChange={(next) =>
-              set({ status: next && next !== ALL ? (next as OpportunityStatus) : undefined })
+              set({
+                status: next && next !== ALL ? (next as OpportunityStatus) : undefined,
+                ...(next && next !== ALL && next !== "ONGOING" ? { forecast: undefined } : {}),
+              })
             }
           >
             <SelectTrigger className="h-8 w-40 text-sm">
@@ -135,6 +139,26 @@ export function FunnelFilters({ value, onChange, accounts, totals }: FunnelFilte
               ))}
             </SelectContent>
           </Select>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-ink-muted">Forecast</span>
+          <ForecastSelect
+            value={value.forecast}
+            // A forecast group holds ongoing Opportunities only.
+            onChange={(forecast) => set({ forecast, ...(forecast && value.status !== "ONGOING" ? { status: undefined } : {}) })}
+            className="h-8 w-40 text-sm"
+          />
+        </label>
+
+        <label className="flex items-center gap-2 pb-1.5 text-sm">
+          <input
+            type="checkbox"
+            checked={Boolean(value.owned)}
+            onChange={(e) => set({ owned: e.target.checked || undefined })}
+            className="size-4 rounded border-line-strong pointer-coarse:size-7"
+          />
+          {ownerName ? `Only the ones ${ownerName} owns` : "Only the ones I own"}
         </label>
 
         <label className="flex items-center gap-2 pb-1.5 text-sm">

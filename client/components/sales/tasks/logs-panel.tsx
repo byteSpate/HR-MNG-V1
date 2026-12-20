@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * The Logs tab on the Tasks page (owner, 2026-11-02): all the work the person
+ * The Logs tab on the Tasks and Logs page (owner, 2026-11-02): all the work the person
  * has done, with or without an account, day by day for one week. An account or
  * Opportunity shows as a small line under the title. A done task counts for the
  * day it was done, not the day it was planned.

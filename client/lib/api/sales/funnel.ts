@@ -31,13 +31,15 @@ function toQuery(options: FunnelQueryOptions): string {
   if (options.employeeId) params.set("employeeId", options.employeeId)
   if (options.q) params.set("q", options.q)
   if (options.status) params.set("status", options.status)
+  if (options.track) params.set("track", options.track)
   if (options.salesAccountId) params.set("salesAccountId", options.salesAccountId)
   if (options.hideClosed) params.set("hideClosed", "true")
   if (options.changedLastWeek) params.set("changedLastWeek", "true")
   if (options.sort) params.set("sort", options.sort)
   if (options.direction) params.set("direction", options.direction)
   if (options.quarter) params.set("quarter", options.quarter)
-  if (options.inQuarter) params.set("inQuarter", "true")
+  if (options.forecast) params.set("forecast", options.forecast)
+  if (options.owned) params.set("owned", "true")
   const query = params.toString()
   return query ? `?${query}` : ""
 }

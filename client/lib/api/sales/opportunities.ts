@@ -3,6 +3,8 @@ import type {
   BeforeQuotationSummary,
   CreateOpportunityBody,
   DocumentLinkSummary,
+  ForecastKey,
+  ForecastTotals,
   OpportunityLineBody,
   OpportunityLineSummary,
   OpportunityHistory,
@@ -30,20 +32,32 @@ export interface ListOpportunitiesQuery {
   stuck?: number
   /** BEFORE_QUOTATION: ongoing Opportunities before the first quote stage (owner, 2026-11-02). */
   view?: "BEFORE_QUOTATION"
+  /** Closing in "2027-Q2", or "NONE" for no closing date (owner, 2026-12-20). */
+  quarter?: string
+  forecast?: ForecastKey
   cursor?: string
   limit?: number
+}
+
+function listQuery(query: ListOpportunitiesQuery): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== "") search.set(key, String(value))
+  }
+  const qs = search.toString()
+  return qs ? `?${qs}` : ""
 }
 
 export function listOpportunities(
   accessToken: string,
   query: ListOpportunitiesQuery = {}
 ): Promise<OpportunityPage> {
-  const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== "") search.set(key, String(value))
-  }
-  const qs = search.toString()
-  return apiFetch<OpportunityPage>(`/api/sales/opportunities${qs ? `?${qs}` : ""}`, { accessToken })
+  return apiFetch<OpportunityPage>(`/api/sales/opportunities${listQuery(query)}`, { accessToken })
+}
+
+/** Every forecast group's totals over the whole list, not only the loaded page. */
+export function getOpportunityForecast(accessToken: string, query: ListOpportunitiesQuery = {}): Promise<ForecastTotals> {
+  return apiFetch<ForecastTotals>(`/api/sales/opportunities/forecast${listQuery(query)}`, { accessToken })
 }
 
 export function listOpportunityOwners(

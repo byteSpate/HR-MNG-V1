@@ -15,6 +15,7 @@ import {
 } from "@remixicon/react"
 
 import {
+  getOpportunityForecast,
   listOpportunities,
   listOpportunityOwners,
   type ListOpportunitiesQuery,
@@ -23,9 +24,9 @@ import { salesKeys } from "@/lib/api/sales/keys"
 import { TRACK_LABEL } from "@/lib/api/sales/stages"
 import { SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
 import { useSession } from "@/lib/auth/session-context"
-import type { OpportunityStage, OpportunityStatus, OpportunitySummary } from "@/lib/api/types"
+import type { ForecastKey, OpportunityStage, OpportunityStatus, OpportunitySummary } from "@/lib/api/types"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { PanelTable, TONE } from "@/components/dashboard/record-kit"
+import { PanelTable, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { opportunityStats } from "@/components/sales/shared/sales-stats"
 import { sized } from "@/components/sales/shared/sized-cell"
 import { SalesStatRow, type SalesStat } from "@/components/sales/shared/stat-row"
@@ -39,6 +40,8 @@ import {
   stageSentence,
   taka,
 } from "@/components/sales/shared/sales-shared"
+import { ForecastSelect, ForecastTag, ForecastTotalsRow } from "@/components/sales/shared/forecast"
+import { ALL_QUARTERS, quarterFilterChoices } from "@/components/sales/shared/quarters"
 import { BeforeQuotationView } from "@/components/sales/opportunities/before-quotation-view"
 import { StageBar } from "@/components/sales/opportunities/stage-bar"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
@@ -90,7 +93,7 @@ const STAGGER_MAX_STEPS = 6
 /**
  * The column picker exists on this list and nowhere else (R11).
  *
- * Seven columns by default and six more available: this list is wide enough
+ * Eight columns by default and seven more available: this list is wide enough
  * that somebody tracking the offer wants different columns from somebody
  * chasing close dates. A picker over a five-column table would be furniture,
  * which is why no other table here has one.
@@ -101,6 +104,7 @@ type ColumnKey =
   | "name"
   | "stage"
   | "salesStage"
+  | "forecast"
   | "status"
   | "value"
   | "close"
@@ -117,6 +121,7 @@ const COLUMN_LABEL: Record<ColumnKey, string> = {
   name: "Opportunity",
   stage: "Technical Stage",
   salesStage: "Sales stage",
+  forecast: "Forecast",
   status: "Status",
   value: "Value",
   close: "Expected close",
@@ -135,6 +140,7 @@ const COLUMN_WIDTH: Record<ColumnKey, string> = {
   name: "minmax(0,1.4fr)",
   stage: "minmax(0,1fr)",
   salesStage: "minmax(0,1fr)",
+  forecast: "auto",
   status: "auto",
   value: "auto",
   close: "auto",
@@ -152,6 +158,7 @@ const DEFAULT_COLUMNS: ColumnKey[] = [
   "account",
   "name",
   "stage",
+  "forecast",
   "status",
   "value",
   "close",
@@ -223,6 +230,8 @@ function cellFor(column: ColumnKey, deal: OpportunitySummary, index: number): Ta
       return {
         node: <span className={deal.amount === null ? TONE.muted : undefined}>{taka(deal.amount)}</span>,
       }
+    case "forecast":
+      return { node: <ForecastTag forecast={deal.forecast} /> }
     case "close":
       return { node: <span>{onDate(deal.expectedCloseDate)}</span> }
     case "owner":
@@ -260,6 +269,9 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
 
   const [status, setStatus] = useState<OpportunityStatus | "">("")
   const [stage, setStage] = useState<OpportunityStage | "">("")
+  const [quarter, setQuarter] = useState<string>(ALL_QUARTERS)
+  const [forecast, setForecast] = useState<ForecastKey | undefined>(undefined)
+  const quarters = useMemo(() => quarterFilterChoices(new Date()), [])
   const [mine, setMine] = useState(actionFilters.mine ?? false)
   const [ownerEmployeeId, setOwnerEmployeeId] = useState(actionFilters.ownerEmployeeId ?? "")
   const [columns, setColumns] = useState<ColumnKey[]>(DEFAULT_COLUMNS)
@@ -273,7 +285,9 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const { closing, quiet, stuck } = actionFilters
 
-  const filters: ListOpportunitiesQuery = useMemo(
+  // Everything but the forecast, so the totals of every group stay visible
+  // while one is picked.
+  const viewFilters: ListOpportunitiesQuery = useMemo(
     () => ({
       ...(status ? { status } : {}),
       ...(stage ? { stage } : {}),
@@ -283,9 +297,16 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
       ...(quiet ? { quiet } : {}),
       ...(stuck ? { stuck } : {}),
       ...(search.q ? { q: search.q } : {}),
+      ...(quarter !== ALL_QUARTERS ? { quarter } : {}),
     }),
-    [status, stage, mine, ownerEmployeeId, closing, quiet, stuck, search.q]
+    [status, stage, mine, ownerEmployeeId, closing, quiet, stuck, search.q, quarter]
   )
+  const filters: ListOpportunitiesQuery = useMemo(
+    () => ({ ...viewFilters, ...(forecast ? { forecast } : {}) }),
+    [viewFilters, forecast]
+  )
+  // A closed Opportunity has no forecast, so a closed status has no totals to show.
+  const showsForecast = status === "" || status === "ONGOING"
 
   const query = useQuery({
     queryKey: salesKeys.opportunities(filters as Record<string, unknown>),
@@ -293,6 +314,11 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
     enabled: isAuthed && view === "ALL",
     // Keeps the rows, and the search box, on screen while a new search loads.
     placeholderData: (previous) => previous,
+  })
+  const forecastQuery = useQuery({
+    queryKey: salesKeys.opportunityForecast(viewFilters as Record<string, unknown>),
+    queryFn: () => getOpportunityForecast(accessToken!, viewFilters),
+    enabled: isAuthed && view === "ALL" && showsForecast,
   })
   const ownersQuery = useQuery({
     queryKey: ["sales", "opportunity-owners"],
@@ -303,7 +329,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
   const deals = useMemo(() => query.data?.items ?? [], [query.data])
   const owners = ownersQuery.data ?? []
   const isLoading = sessionStatus === "loading" || (view === "ALL" && query.isPending)
-  const isFiltered = Boolean(status || stage || mine || ownerEmployeeId || closing || quiet || stuck || search.q)
+  const isFiltered = Boolean(status || stage || mine || ownerEmployeeId || closing || quiet || stuck || search.q || quarter !== ALL_QUARTERS || forecast)
   const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
   const viewDescription = mine
     ? "Only opportunities you own"
@@ -342,6 +368,8 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
   const clearFilters = () => {
     setStatus("")
     setStage("")
+    setQuarter(ALL_QUARTERS)
+    setForecast(undefined)
     setMine(false)
     setOwnerEmployeeId("")
     search.clear()
@@ -417,7 +445,14 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
             label="Search Opportunities"
             placeholder="Number, name, account or owner"
           />
-          <Select value={status} onValueChange={(v) => setStatus((v ?? "") as OpportunityStatus | "")}>
+          <Select
+            value={status}
+            onValueChange={(v) => {
+              setStatus((v ?? "") as OpportunityStatus | "")
+              // Forecast groups hold ongoing Opportunities only.
+              if (v && v !== "ONGOING") setForecast(undefined)
+            }}
+          >
             <SelectTrigger aria-label="Opportunity status" className="h-9 w-auto min-w-[9rem]">
               <SelectValue>
                 {(v: string | null) =>
@@ -448,6 +483,28 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
               ))}
             </SelectContent>
           </Select>
+
+          <Select value={quarter} onValueChange={(v) => setQuarter(v ?? ALL_QUARTERS)}>
+            <SelectTrigger aria-label="Closing in" className="h-9 w-auto min-w-[10rem]">
+              <SelectValue>{() => quarters.find((q) => q.value === quarter)?.label ?? quarter}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {quarters.map((q) => (
+                <SelectItem key={q.value} value={q.value}>
+                  {q.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <ForecastSelect
+            value={forecast}
+            onChange={(next) => {
+              setForecast(next)
+              if (next && status !== "" && status !== "ONGOING") setStatus("ONGOING")
+            }}
+            className="h-9 w-auto min-w-[9rem]"
+          />
 
           <Button
             type="button"
@@ -539,8 +596,17 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
         </section>
       ) : null}
 
+      {showsForecast && !isLoading && !query.isError ? (
+        <div className="mb-3">
+          <ForecastTotalsRow
+            totals={forecastQuery.data}
+            error={forecastQuery.isError ? toMessage(forecastQuery.error) : null}
+          />
+        </div>
+      ) : null}
+
       <PanelTable
-        title="Pipeline"
+        title="All Opportunities"
         emptyIcon={RiBriefcaseLine}
         cols={columns.map((c) => COLUMN_WIDTH[c]).join(" ")}
         headers={columns.map((c) => COLUMN_LABEL[c])}

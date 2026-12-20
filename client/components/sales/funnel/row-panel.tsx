@@ -33,7 +33,6 @@ export function RowPanel({
   employeeId,
   employeeName,
   isAdmin,
-  showQuotes,
   onClose,
 }: {
   /** Null keeps the panel closed. */
@@ -42,8 +41,6 @@ export function RowPanel({
   employeeId: string
   employeeName: string
   isAdmin: boolean
-  /** Quotes show in the Quoted view only. Before Quotation has none. */
-  showQuotes: boolean
   onClose: () => void
 }) {
   const { accessToken } = useSession()
@@ -94,23 +91,21 @@ export function RowPanel({
                 <dd>{data.expectedQuoteOn ? onDay(data.expectedQuoteOn) : <span className={TONE.muted}>Not set</span>}</dd>
               </dl>
 
-              {showQuotes ? (
-                <div>
-                  <h4 className="mb-1 text-caption font-bold">Quotes</h4>
-                  {data.quotes.length === 0 ? (
-                    <p className={cn("text-caption", TONE.muted)}>No quote yet.</p>
-                  ) : (
-                    <ul className="grid gap-1 text-caption">
-                      {data.quotes.map((quote, index) => (
-                        <li key={quote.id} className="flex flex-wrap justify-between gap-2">
-                          <span>{`Quote ${data.quotes.length - index}`}</span>
-                          <span className="tabular-nums">{`${taka(quote.amount)} on ${onDay(quote.quotedOn)}`}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ) : null}
+              <div>
+                <h4 className="mb-1 text-caption font-bold">Quotes</h4>
+                {data.quotes.length === 0 ? (
+                  <p className={cn("text-caption", TONE.muted)}>No quote yet.</p>
+                ) : (
+                  <ul className="grid gap-1 text-caption">
+                    {data.quotes.map((quote, index) => (
+                      <li key={quote.id} className="flex flex-wrap justify-between gap-2">
+                        <span>{`Quote ${data.quotes.length - index}`}</span>
+                        <span className="tabular-nums">{`${taka(quote.amount)} on ${onDay(quote.quotedOn)}`}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
               <StageLinks deal={data} canManage={isAdmin} />
 

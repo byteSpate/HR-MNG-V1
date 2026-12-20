@@ -23,19 +23,3 @@ export function coverageText(s: { coverage: string | null; targetMet: boolean; t
   if (s.coverage === null) return "No open quotes"
   return `${s.coverage}×`
 }
-
-/** The quarter picker: this quarter, the next, then the rest of this year's. */
-export function quarterOptions(now: Date): { value: string; label: string }[] {
-  const year = now.getFullYear()
-  const quarter = Math.floor(now.getMonth() / 3) + 1
-  const next = quarter === 4 ? { year: year + 1, quarter: 1 } : { year, quarter: quarter + 1 }
-  const value = (y: number, q: number) => `${y}-Q${q}`
-  const rest = [1, 2, 3, 4]
-    .filter((q) => q !== quarter && !(next.year === year && next.quarter === q))
-    .map((q) => ({ value: value(year, q), label: `Q${q} ${year}` }))
-  return [
-    { value: value(year, quarter), label: `This quarter (Q${quarter} ${year})` },
-    { value: value(next.year, next.quarter), label: `Next quarter (Q${next.quarter} ${next.year})` },
-    ...rest,
-  ]
-}
