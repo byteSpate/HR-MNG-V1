@@ -11,6 +11,7 @@
 
 import { formatDateOnly } from "../../../utils/dates"
 import { dec, sum, toMoneyString, type Money } from "../../payroll/payroll.money"
+import { forecastOf, type ForecastTotals } from "../sales.forecast"
 import { monthYearOf } from "./funnel.dates"
 import { daysBetween, quarterLabel, quarterOfDay } from "./funnel.summary"
 import type {
@@ -223,6 +224,7 @@ export interface ComposeFunnelInput {
   /** The office's today, date-only. Days since quoted and days left count from it. */
   today: Date
   summary: FunnelSummary
+  forecastTotals: ForecastTotals
 }
 
 /**
@@ -263,6 +265,7 @@ export function composeFunnel(input: ComposeFunnelInput): FunnelGrid {
       status: deal.status,
       stage: deal.stage,
       salesStage: deal.salesStage,
+      forecast: forecastOf(deal.salesStage ?? null, deal.status),
       closingDate: iso(deal.expectedCloseDate),
       closingDateLabel: monthYearOf(deal.expectedCloseDate),
       closingDateSlipped: slip.slipped,
@@ -286,6 +289,7 @@ export function composeFunnel(input: ComposeFunnelInput): FunnelGrid {
     truncated: input.truncated ?? false,
     totals: input.totals ?? totalsFor(input.deals),
     summary: input.summary,
+    forecastTotals: input.forecastTotals,
   }
 }
 

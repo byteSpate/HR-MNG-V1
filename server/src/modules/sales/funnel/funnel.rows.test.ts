@@ -44,6 +44,9 @@ const SUMMARY = {
   coverage: null, targetMet: false, quoteMissingCount: 0,
 }
 
+const GROUP = { count: 0, value: null, unpricedCount: 0 }
+const FORECAST = { PIPELINE: GROUP, BEST_CASE: GROUP, COMMIT: GROUP, NOT_SET: GROUP }
+
 const grid = (
   over: {
     deals?: FunnelDealInput[]
@@ -59,6 +62,7 @@ const grid = (
     closeChanges: over.closeChanges ?? [],
     today: day("2026-10-13"),
     summary: SUMMARY,
+    forecastTotals: FORECAST,
   })
 
 describe("summariseLines", () => {
@@ -345,6 +349,7 @@ describe("composeFunnel: two totals, both labelled", () => {
       closeChanges: [],
       today: day("2026-10-13"),
       summary: SUMMARY,
+      forecastTotals: FORECAST,
       totals,
       truncated: true,
     })

@@ -12,6 +12,7 @@ import {
   getOpportunityTimeline,
   listOpportunities,
   listOpportunityOwners,
+  opportunityForecast,
   updateOpportunity,
 } from "./opportunity.service"
 import {
@@ -49,6 +50,11 @@ export async function createOpportunityHandler(req: Request, res: Response, next
 
 export async function listOpportunitiesHandler(req: Request, res: Response, next: NextFunction) {
   try { return res.status(200).json(await listOpportunities(listOpportunitySchema.parse(req.query), req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function opportunityForecastHandler(req: Request, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await opportunityForecast(listOpportunitySchema.parse(req.query), req.user!)) }
   catch (err) { return next(err) }
 }
 

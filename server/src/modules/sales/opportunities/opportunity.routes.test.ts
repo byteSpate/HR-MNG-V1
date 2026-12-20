@@ -12,7 +12,7 @@ vi.mock("./opportunity.service", () => ({
   createOpportunity: vi.fn(), listOpportunities: vi.fn(), listOpportunityOwners: vi.fn(), getOpportunity: vi.fn(),
   updateOpportunity: vi.fn(), changeOpportunityStage: vi.fn(),
   changeOpportunityStatus: vi.fn(), changeOpportunityNextStep: vi.fn(),
-  getOpportunityTimeline: vi.fn(), getOpportunityHistory: vi.fn(), beforeQuotationSummary: vi.fn(),
+  getOpportunityTimeline: vi.fn(), getOpportunityHistory: vi.fn(), beforeQuotationSummary: vi.fn(), opportunityForecast: vi.fn(),
 }))
 vi.mock("./opportunity.status", () => ({ correctOpportunityStatus: vi.fn() }))
 vi.mock("./opportunity.line.service", () => ({
@@ -44,6 +44,21 @@ beforeEach(() => {
   vi.mocked(lines.addOpportunityLine).mockResolvedValue({ id: "line-1" } as any)
   vi.mocked(lines.updateOpportunityLine).mockResolvedValue({ id: "line-1" } as any)
   vi.mocked(lines.suggestOpportunityLineValues).mockResolvedValue([])
+})
+
+describe("the forecast totals (owner, 2026-12-20)", () => {
+  it("are served on their own path, never as an Opportunity id, with the list's filters", async () => {
+    vi.mocked(opportunities.opportunityForecast).mockResolvedValue({ COMMIT: { count: 1, value: "5.00", unpricedCount: 0 } } as any)
+    const res = await request(app).get("/api/sales/opportunities/forecast?quarter=2027-Q2&track=NETWORKING")
+      .set("Authorization", auth("SALES_USER")).expect(200)
+    expect(res.body.COMMIT.count).toBe(1)
+    expect(opportunities.getOpportunity).not.toHaveBeenCalled()
+    expect(vi.mocked(opportunities.opportunityForecast).mock.calls[0][0]).toMatchObject({ quarter: "2027-Q2", track: "NETWORKING" })
+  })
+
+  it("refuse a quarter that does not exist", async () => {
+    await request(app).get("/api/sales/opportunities/forecast?quarter=2027-Q9").set("Authorization", auth("SALES_USER")).expect(400)
+  })
 })
 
 describe("Before Quotation routes (owner, 2026-11-02)", () => {

@@ -12,7 +12,6 @@ import {
   canManageAccount,
   commentKindScopeFor,
   employeeIdFor,
-  isSalesAdmin,
   OPPORTUNITY_NOT_VISIBLE,
   requireAccountAccess,
 } from "../sales.access"
@@ -27,6 +26,8 @@ import {
   salesStageFitsWork, STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
 } from "../sales.stages"
 import { QUIET_DAYS, QUOTE_DUE_DAYS, STUCK_DAYS } from "../sales.thresholds"
+import { closingWhere } from "../funnel/funnel.summary"
+import { forecastTotals, withForecast, type ForecastTotals } from "../sales.forecast"
 import { canDo } from "../sales.permissions"
 import { createQuoteIn } from "./quote.write"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
@@ -207,12 +208,28 @@ export async function createOpportunity(body: CreateOpportunityBody, actor: Acce
   })
 }
 
-export async function listOpportunities(query: ListOpportunityQuery, actor: AccessTokenPayload) {
-  const employeeId = await employeeIdFor(actor)
-  const limit = query.limit ?? 50
+/**
+ * The list's filters but the forecast, as a `where`. The list and the forecast
+ * totals both start from it, so the two cannot disagree.
+ */
+function opportunityView(query: ListOpportunityQuery, actor: AccessTokenPayload, employeeId: string | null): Prisma.OpportunityWhereInput {
   const now = new Date()
   const today = officeDateOf(now)
-  const where: Prisma.OpportunityWhereInput = {
+  // In AND, so neither can replace the Before Quotation OR or the closing range.
+  const and: Prisma.OpportunityWhereInput[] = [
+    ...(query.quarter ? [closingWhere(query.quarter)] : []),
+    ...(query.q
+      ? [{
+          OR: [
+            { serial: containsText(query.q) },
+            { name: containsText(query.q) },
+            { salesAccount: { name: containsText(query.q) } },
+            { owner: { fullName: containsText(query.q) } },
+          ],
+        }]
+      : []),
+  ]
+  return {
     salesAccount: accountScopeFor(actor, employeeId),
     ...(query.status ? { status: query.status } : {}),
     ...(query.stage ? { stage: query.stage } : {}),
@@ -228,20 +245,20 @@ export async function listOpportunities(query: ListOpportunityQuery, actor: Acce
       : {}),
     // Last, so it wins: Before Quotation is only ever ongoing Opportunities.
     ...(query.view === "BEFORE_QUOTATION" ? { status: "ONGOING" as const, OR: beforeQuoteStages() } : {}),
-    // In AND, so it cannot replace the OR above.
-    ...(query.q
-      ? {
-          AND: [{
-            OR: [
-              { serial: containsText(query.q) },
-              { name: containsText(query.q) },
-              { salesAccount: { name: containsText(query.q) } },
-              { owner: { fullName: containsText(query.q) } },
-            ],
-          }],
-        }
-      : {}),
+    ...(and.length > 0 ? { AND: and } : {}),
   }
+}
+
+/** Every forecast group's totals over the whole list, not only the loaded page (owner, 2026-12-20). */
+export async function opportunityForecast(query: ListOpportunityQuery, actor: AccessTokenPayload): Promise<ForecastTotals> {
+  return forecastTotals(opportunityView(query, actor, await employeeIdFor(actor)))
+}
+
+export async function listOpportunities(query: ListOpportunityQuery, actor: AccessTokenPayload) {
+  const employeeId = await employeeIdFor(actor)
+  const limit = query.limit ?? 50
+  const view = opportunityView(query, actor, employeeId)
+  const where = query.forecast ? withForecast(view, query.forecast) : view
   const rows = await prisma.opportunity.findMany({
     where, include: INCLUDE, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1, ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
@@ -361,8 +378,7 @@ export async function getOpportunity(id: string, actor: AccessTokenPayload) {
     include: INCLUDE,
   })
   if (!row) throw new AppError(404, OPPORTUNITY_NOT_VISIBLE)
-  const canManage = canManageDeal(row, actor, employeeId)
-  return presentOpportunity(row, canManage, canManage && (isSalesAdmin(actor) || employeeId === row.ownerEmployeeId))
+  return presentOpportunity(row, canManageDeal(row, actor, employeeId))
 }
 
 export async function loadForWrite(tx: Prisma.TransactionClient, id: string, actor: AccessTokenPayload) {

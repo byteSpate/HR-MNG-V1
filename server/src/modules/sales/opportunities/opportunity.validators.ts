@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { quarterFilterSchema } from "../funnel/funnel.summary"
+import { FORECAST_KEYS } from "../sales.forecast"
 import { dateOnly, money, searchText } from "../sales.primitives"
 import { quoteSchema, skipReasonSchema } from "./quote.validators"
 
@@ -51,6 +53,10 @@ export const listOpportunitySchema = z.object({
   stuck: z.coerce.number().int().min(1).max(365).optional(),
   /** BEFORE_QUOTATION: ongoing Opportunities before the first quote stage (owner, 2026-11-02). */
   view: z.enum(["BEFORE_QUOTATION"]).optional(),
+  /** Closing in this quarter, like 2027-Q2, or NONE for no closing date (owner, 2026-12-20). */
+  quarter: quarterFilterSchema.optional(),
+  /** One forecast group. Ongoing Opportunities only. */
+  forecast: z.enum(FORECAST_KEYS).optional(),
   /** Number, name, account or owner. */
   q: searchText,
   cursor: z.string().uuid().optional(),

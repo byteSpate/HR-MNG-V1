@@ -7,7 +7,9 @@
 
 import { z } from "zod"
 
+import { FORECAST_KEYS } from "../sales.forecast"
 import { searchText } from "../sales.primitives"
+import { quarterFilterSchema } from "./funnel.summary"
 
 import { parseDateOnly } from "../../../utils/dates"
 
@@ -68,12 +70,15 @@ export const funnelQuerySchema = z.object({
     .optional()
     .transform((v) => v === "true"),
   /**
-   * The quarter the strip measures, like "2026-Q4" (owner, 2026-10-13).
-   * Absent means the office's current quarter.
+   * Only rows closing in this quarter, like "2027-Q2", or NONE for rows with no
+   * closing date (owner, 2026-12-20). Absent means every row. The strip measures
+   * the same quarter, or the office's current one when none is named.
    */
-  quarter: z.string().regex(/^\d{4}-Q[1-4]$/, "Pick a quarter.").optional(),
-  /** Only rows whose closing date falls in that quarter. */
-  inQuarter: z
+  quarter: quarterFilterSchema.optional(),
+  /** One forecast group. Ongoing Opportunities only. */
+  forecast: z.enum(FORECAST_KEYS).optional(),
+  /** Only the ones this person is the Opportunity Owner of. */
+  owned: z
     .enum(["true", "false"])
     .optional()
     .transform((v) => v === "true"),

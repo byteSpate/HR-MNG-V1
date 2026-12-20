@@ -21,6 +21,7 @@ import {
   listDocumentLinksHandler,
   listOpportunitiesHandler,
   listOpportunityOwnersHandler,
+  opportunityForecastHandler,
   removeDocumentLinkHandler,
   reorderOpportunityLinesHandler,
   setSoftwareNeededHandler,
@@ -35,6 +36,8 @@ router.get("/opportunities", requireAuth, requireSales(), listOpportunitiesHandl
 router.post("/opportunities", requireAuth, requireSales(), requireSalesPermission("opportunity.create"), createOpportunityHandler)
 router.get("/opportunities/owners", requireAuth, requireSales(), listOpportunityOwnersHandler)
 // Literal paths, so they are never read as an id (owner, 2026-11-02).
+// Literal paths before "/opportunities/:id".
+router.get("/opportunities/forecast", requireAuth, requireSales(), opportunityForecastHandler)
 router.get("/opportunities/before-quotation/summary", requireAuth, requireSales(), beforeQuotationSummaryHandler)
 router.get("/opportunities/:id", requireAuth, requireSales(), getOpportunityHandler)
 router.patch("/opportunities/:id", requireAuth, requireSales(), updateOpportunityHandler)

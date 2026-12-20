@@ -42,6 +42,16 @@ export function forecastWhere(key: ForecastKey): Prisma.OpportunityWhereInput {
   return { status: "ONGOING", salesStage: key === "NOT_SET" ? null : { in: stagesIn(key) } }
 }
 
+/**
+ * A view narrowed to one group. A group holds ongoing Opportunities only, so it
+ * takes the place of any status the view asks for: "Won" and "Commit" together
+ * would otherwise answer with nothing.
+ */
+export function withForecast(view: Prisma.OpportunityWhereInput, key: ForecastKey): Prisma.OpportunityWhereInput {
+  const and = view.AND === undefined ? [] : Array.isArray(view.AND) ? view.AND : [view.AND]
+  return { ...view, status: "ONGOING", AND: [...and, forecastWhere(key)] }
+}
+
 export interface ForecastGroup {
   count: number
   /** Null when nothing in the group has a price. Zero would be a claim. */
