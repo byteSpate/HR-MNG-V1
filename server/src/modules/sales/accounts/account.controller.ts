@@ -4,7 +4,6 @@ import { AppError } from "../../../middleware/errorHandler"
 
 import {
   createSalesAccount,
-  updateSalesAccount,
   getAccountHistory,
   getAccountMargin,
   getSalesAccount,
@@ -12,6 +11,7 @@ import {
   listSalesAccounts,
   listSalesEligibleEmployees,
 } from "./account.service"
+import { saveSalesAccount } from "./account.save"
 import { removeVisitingCard, setVisitingCard } from "./account.card"
 import { getAccountProfile, updateAccountProfile } from "./account.profile"
 import { updateAccountProfileSchema } from "./account.profile.validators"
@@ -235,7 +235,7 @@ export async function updateSalesAccountHandler(
 ) {
   try {
     const body = updateSalesAccountSchema.parse(req.body)
-    return res.status(200).json(await updateSalesAccount(req.params.id, body, req.user!))
+    return res.status(200).json(await saveSalesAccount(req.params.id, body, req.user!))
   } catch (err) {
     return next(err)
   }

@@ -13,6 +13,12 @@ export const createSalesAccountSchema = z.object({
 
 export type CreateSalesAccountBody = z.infer<typeof createSalesAccountSchema>
 
+const personList = z
+  .array(z.string().uuid("Choose a person"))
+  .max(50, "Change at most 50 people at once.")
+  .refine((ids) => new Set(ids).size === ids.length, "The same person is listed twice.")
+  .default([])
+
 /**
  * Editing an account. Every field optional, because the form sends only what
  * changed — but not *all* optional: a body with nothing in it is a mistake
@@ -38,10 +44,18 @@ export const updateSalesAccountSchema = z
     address: z.string().trim().max(400).nullable().optional(),
     status: z.enum(["ACTIVE", "INACTIVE", "DO_NOT_CONTACT"]).optional(),
     statusReason: z.string().trim().max(400).nullable().optional(),
+    /** People to add, and people to take off. Saved with the fields, all or nothing. */
+    collaborators: z
+      .object({ add: personList, remove: personList })
+      .refine((c) => !c.add.some((id) => c.remove.includes(id)), "The same person cannot be added and removed.")
+      .optional(),
   })
-  .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: "Nothing was changed",
-  })
+  .refine(
+    ({ collaborators, ...fields }) =>
+      Object.values(fields).some((value) => value !== undefined) ||
+      (collaborators !== undefined && collaborators.add.length + collaborators.remove.length > 0),
+    { message: "Nothing was changed" }
+  )
 
 export type UpdateSalesAccountBody = z.infer<typeof updateSalesAccountSchema>
 

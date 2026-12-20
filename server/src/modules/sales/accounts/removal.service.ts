@@ -3,10 +3,8 @@ import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { ACCOUNT_NOT_VISIBLE, employeeIdFor, isSalesAdmin } from "../sales.access"
-import { assertOwnerOrAdmin } from "./account.owner-rules"
-import { lockAccountRow } from "./account.service"
-import { assertNoOngoingOpportunities } from "./removal.shared"
+import { employeeIdFor, isSalesAdmin, ownedScopeFor } from "../sales.access"
+import { requestRemovalIn, ROW_INCLUDE } from "./collaborator.changes"
 
 export type RemovalStatus = "PENDING" | "APPROVED" | "REFUSED" | "CANCELLED"
 
@@ -23,7 +21,6 @@ export interface RemovalRequestRow {
   decidedAt: string | null
 }
 
-export const ONLY_OWNER_ASKS = "Only the Owner can ask to remove a collaborator."
 export const REQUEST_ALREADY_DECIDED = "This request has already been decided."
 
 type RowWithNames = {
@@ -38,12 +35,6 @@ type RowWithNames = {
   salesAccount: { name: string }
   employee: { fullName: string }
 }
-
-/** Shared with `removal.decide.ts`: one shape, one place. */
-export const ROW_INCLUDE = {
-  salesAccount: { select: { name: true, ownerEmployeeId: true } },
-  employee: { select: { fullName: true } },
-} as const
 
 export async function namesOf(userIds: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(userIds)]
@@ -70,60 +61,17 @@ export function presentRemoval(row: RowWithNames, names: Map<string, string>): R
   }
 }
 
-/**
- * The Owner asks for a collaborator to be removed. The collaborator keeps full
- * access until a Sales Admin approves. Checked under the Sales Account row
- * lock, so two requests at once cannot both pass the "already waiting" check.
- */
+/** Asks for one person to be removed, on its own. The rules are in `collaborator.changes.ts`. */
 export async function requestRemoval(
   accountId: string,
   body: { employeeId: string },
   actor: AccessTokenPayload
 ): Promise<RemovalRequestRow> {
-  if (isSalesAdmin(actor)) {
-    throw new AppError(400, "A Sales Admin can remove a collaborator directly. No request is needed.")
-  }
   const actorEmployeeId = await employeeIdFor(actor)
-
-  const row = await prisma.$transaction(async (tx) => {
-    await lockAccountRow(tx as typeof prisma, accountId)
-    const account = await tx.salesAccount.findUnique({
-      where: { id: accountId },
-      select: { id: true, ownerEmployeeId: true, assignments: { select: { employeeId: true } } },
-    })
-    if (!account) throw new AppError(404, ACCOUNT_NOT_VISIBLE)
-    assertOwnerOrAdmin(actor, actorEmployeeId, account.ownerEmployeeId, ONLY_OWNER_ASKS)
-
-    if (!account.assignments.some((a) => a.employeeId === body.employeeId)) {
-      throw new AppError(404, "That person is not a collaborator on this Sales Account.")
-    }
-    const person = await tx.employee.findUnique({ where: { id: body.employeeId }, select: { id: true, fullName: true } })
-    const name = person?.fullName ?? "That person"
-
-    await assertNoOngoingOpportunities(tx, accountId, body.employeeId, name)
-
-    const waiting = await tx.salesCollaboratorRemoval.findFirst({
-      where: { salesAccountId: accountId, employeeId: body.employeeId, status: "PENDING" },
-      select: { id: true },
-    })
-    if (waiting) throw new AppError(409, `A request to remove ${name} is already waiting.`)
-
-    const created = await tx.salesCollaboratorRemoval.create({
-      data: { salesAccountId: accountId, employeeId: body.employeeId, requestedBy: actor.sub },
-      include: ROW_INCLUDE,
-    })
-    await writeAudit(tx, {
-      entity: "SALES_COLLABORATOR_REMOVAL",
-      entityId: created.id,
-      action: "CREATE",
-      changedBy: actor.sub,
-      after: { status: "PENDING", employeeId: body.employeeId, salesAccountId: accountId },
-      note: `Request to remove ${name}`,
-    })
-    return created
-  })
-
-  return presentRemoval(row as unknown as RowWithNames, await namesOf([row.requestedBy]))
+  const { request } = await prisma.$transaction((tx) =>
+    requestRemovalIn(tx, accountId, body.employeeId, actor, actorEmployeeId)
+  )
+  return presentRemoval(request as unknown as RowWithNames, await namesOf([request.requestedBy]))
 }
 
 /** The person who asked can take the request back while it is waiting. */
@@ -154,7 +102,7 @@ export async function cancelRemoval(id: string, actor: AccessTokenPayload): Prom
 
 /**
  * A Sales Admin reads every request. A Sales User reads only the ones on Sales
- * Accounts they own, so an Owner can see what became of what they asked.
+ * Accounts they own or collaborate on, so they can see what became of what they asked.
  */
 export async function listRemovals(
   query: { accountId?: string; status?: RemovalStatus },
@@ -167,7 +115,7 @@ export async function listRemovals(
   if (!isSalesAdmin(actor)) {
     const own = await employeeIdFor(actor)
     if (!own) return []
-    where.salesAccount = { ownerEmployeeId: own }
+    where.salesAccount = ownedScopeFor(own)
   }
 
   const rows = await prisma.salesCollaboratorRemoval.findMany({
