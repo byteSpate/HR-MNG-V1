@@ -448,6 +448,21 @@ export interface PersonWeek {
   takeOuts: { open: SalesTaskSummary[]; doneThisWeek: SalesTaskSummary[] }
 }
 
+/** One stage an Opportunity reached. A day nobody knows is null, never guessed. */
+export interface StageDateRow {
+  id: string | null
+  stage: string
+  /** YYYY-MM-DD. */
+  reachedOn: string | null
+  isCurrent: boolean
+}
+/** The dated path of both stages, oldest first (owner, 2026-12-20). */
+export interface StageDates {
+  technical: StageDateRow[]
+  sales: StageDateRow[]
+  canEdit: boolean
+}
+
 /** The counters above the Before Quotation grid (owner, 2026-11-02). */
 export interface BeforeQuotationSummary {
   total: number

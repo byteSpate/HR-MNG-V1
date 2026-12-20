@@ -9,7 +9,7 @@ import { join } from "node:path"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import prisma from "../../../config/prisma"
-import { call, emptyDatabase, person, race, type Person } from "../../../test/db.testkit"
+import { auditCount, call, emptyDatabase, eventCount, person, race, type Person } from "../../../test/db.testkit"
 
 let admin: Person
 let other: Person
@@ -54,6 +54,20 @@ describe("two stage moves at the same moment", () => {
     expect(entries.map((e) => e.technicalStage)).toEqual(["ON_DECK", "SOLUTIONING", "DEMO_POC"])
     expect(entries.filter((e) => e.isCurrent).map((e) => e.technicalStage)).toEqual(["DEMO_POC"])
     expect((await prisma.opportunity.findUniqueOrThrow({ where: { id: opp.id } })).stage).toBe("DEMO_POC")
+  })
+})
+
+describe("two people marking Won at the same moment", () => {
+  it("gives one Won: one event, one History row, one last sales stage", async () => {
+    const opp = await opportunity({ track: "SOFTWARE_DEVELOPMENT" })
+    const won = (who: Person) => () => call("patch", `/api/sales/opportunities/${opp.id}/status`, who, { status: "WON" })
+    const result = await race("Opportunity", [opp.id], won(admin), won(other))
+
+    expect(result.overlapped).toBe(2)
+    expect([result.first.status, result.second.status]).toEqual([200, 200])
+    expect(await eventCount(opp.id, "sales.opportunity.won")).toBe(1)
+    expect(await auditCount(opp.id, "UPDATE")).toBe(1)
+    expect((await path(opp.id, "SALES")).map((e) => [e.salesStage, e.isCurrent])).toEqual([["WORK_ORDER_RECEIVED", true]])
   })
 })
 

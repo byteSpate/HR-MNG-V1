@@ -22,10 +22,15 @@ import {
   suggestOpportunityLineValues,
   updateOpportunityLine,
 } from "./opportunity.line.service"
+import { changeClosedDate } from "./closed-date"
 import { correctOpportunityStatus } from "./opportunity.status"
+import { addMissedStage, changeStageDate, listStageDates } from "./stage.entries.service"
 import { addDocumentLink, listDocumentLinks, removeDocumentLink } from "./document.service"
 import {
+  addMissedStageSchema,
   beforeQuotationSummarySchema,
+  changeClosedDateSchema,
+  changeStageDateSchema,
   changeOpportunityNextStepSchema,
   setSoftwareNeededSchema,
   changeOpportunityStageSchema,
@@ -164,5 +169,25 @@ export async function reorderOpportunityLinesHandler(req: Request<{ id: string }
 
 export async function suggestOpportunityLinesHandler(req: Request, res: Response, next: NextFunction) {
   try { return res.status(200).json(await suggestOpportunityLineValues(opportunitySuggestionSchema.parse(req.query), req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function listStageDatesHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await listStageDates(req.params.id, req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function addMissedStageHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  try { return res.status(201).json(await addMissedStage(req.params.id, addMissedStageSchema.parse(req.body), req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function changeStageDateHandler(req: Request<{ id: string; entryId: string }>, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await changeStageDate(req.params.id, req.params.entryId, changeStageDateSchema.parse(req.body), req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function changeClosedDateHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await changeClosedDate(req.params.id, changeClosedDateSchema.parse(req.body), req.user!)) }
   catch (err) { return next(err) }
 }

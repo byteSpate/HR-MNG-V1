@@ -104,6 +104,18 @@ export const changeOpportunityStageSchema = z
   .refine((b) => b.stage !== undefined || b.salesStage !== undefined, "Pick a Technical Stage or a sales stage to move to.")
   .refine((b) => !(b.quote && b.skipQuoteReason), "Add a quote or move without one, not both.")
 
+/** A stage that happened and was never saved (owner, 2026-12-20). */
+const missed = { reachedOn: dateOnly, quote: quoteSchema.optional(), skipQuoteReason: skipReasonSchema.optional() }
+export const addMissedStageSchema = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("TECHNICAL"), stage: opportunityStage, ...missed }),
+    z.object({ kind: z.literal("SALES"), stage: salesStage, ...missed }),
+  ])
+  .refine((b) => !(b.quote && b.skipQuoteReason), "Add a quote or move without one, not both.")
+export type AddMissedStageBody = z.infer<typeof addMissedStageSchema>
+export const changeStageDateSchema = z.object({ reachedOn: dateOnly })
+export type ChangeStageDateBody = z.infer<typeof changeStageDateSchema>
+
 /** Handing the software part to the Software team (spec §2.5). */
 export const handOverSchema = z.object({
   name: z.string().trim().min(2, "An Opportunity needs a name").max(180).optional(),
@@ -115,11 +127,20 @@ export const changeOpportunityStatusSchema = z.object({
   // §1.4). A mistake is corrected by a Sales Admin on /correct-status.
   status: z.enum(["WON", "LOST", "CANCELLED"]),
   statusReason: z.string().trim().max(500).optional(),
+  /** The day it really happened (owner, 2026-12-20). Missing means today. */
+  closedOn: dateOnly.optional(),
 })
 export const correctOpportunityStatusSchema = z.object({
   status: opportunityStatus,
   reason: z.string().trim().min(2, "Say why the status is being corrected").max(500),
+  /** The day it really closed. Missing keeps the day it has, or today if it has none. */
+  closedOn: dateOnly.optional(),
 })
+export const changeClosedDateSchema = z.object({
+  closedOn: dateOnly,
+  reason: z.string().trim().min(2, "Say why the date is being changed").max(500),
+})
+export type ChangeClosedDateBody = z.infer<typeof changeClosedDateSchema>
 export type CorrectOpportunityStatusBody = z.infer<typeof correctOpportunityStatusSchema>
 export const changeOpportunityNextStepSchema = z.object({
   nextStep: z.string().trim().max(500).nullable().optional(),

@@ -1,3 +1,4 @@
+import { env } from "../../../config/env"
 import prisma from "../../../config/prisma"
 import { containsText } from "../sales.primitives"
 import type { Prisma } from "../../../generated/prisma/client"
@@ -30,6 +31,7 @@ import { QUIET_DAYS, QUOTE_DUE_DAYS, STUCK_DAYS } from "../sales.thresholds"
 import { closingWhere } from "../funnel/funnel.summary"
 import { forecastTotals, withForecast, type ForecastTotals } from "../sales.forecast"
 import { canDo } from "../sales.permissions"
+import { closedAtFor, recordWonStage } from "./closed-date"
 import { createQuoteIn, lockOpportunity } from "./quote.write"
 import { clearCurrent, momentOf, recordStage, stageDay } from "./stage.entries"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
@@ -383,7 +385,9 @@ export async function getOpportunity(id: string, actor: AccessTokenPayload) {
     include: INCLUDE,
   })
   if (!row) throw new AppError(404, OPPORTUNITY_NOT_VISIBLE)
-  return presentOpportunity(row, canManageDeal(row, actor, employeeId))
+  // The day money starts being recorded, so the Won box can warn about an
+  // earlier Won date without a copy of it in the browser.
+  return { ...presentOpportunity(row, canManageDeal(row, actor, employeeId)), salesGoLive: env.SALES_GO_LIVE }
 }
 
 export async function loadForWrite(tx: Prisma.TransactionClient, id: string, actor: AccessTokenPayload) {
@@ -562,6 +566,7 @@ export async function changeOpportunityStage(id: string, body: ChangeOpportunity
 
 export async function changeOpportunityStatus(id: string, body: ChangeOpportunityStatusBody, actor: AccessTokenPayload) {
   return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)
     if (current.status === body.status) return presentOpportunity(current)
     // Won, Lost and Cancelled are final (spec 2026-09-28 §1.4). A Sales
@@ -582,10 +587,12 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
       }
     }
     const now = new Date()
+    const closed = closedAtFor(body.closedOn, actor, now)
+    if (body.status === "WON") await recordWonStage(tx, current, closed.day, actor.sub)
     const data: Prisma.OpportunityUpdateInput = {
       status: body.status, lastActivityAt: now,
       statusReason: body.status === "LOST" || body.status === "CANCELLED" ? body.statusReason!.trim() : null,
-      closedAt: now,
+      closedAt: closed.at,
       // Won means the customer has ordered, so it is the last sales stage (spec 2026-11-05).
       ...(body.status === "WON" ? { salesStage: lastSalesStageFor(current.track) } : {}),
       ...(body.status === "WON" && current.wonByEmployeeId === null
@@ -599,7 +606,11 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
       before: { status: current.status, ...(body.status === "WON" ? { salesStage: current.salesStage ?? null } : {}) },
-      after: { status: body.status, ...(body.status === "WON" ? { salesStage: lastSalesStageFor(current.track) } : {}) },
+      after: {
+        status: body.status, ...(body.status === "WON" ? { salesStage: lastSalesStageFor(current.track) } : {}),
+        // Said only when it is not the day of the change itself.
+        ...(closed.at === now ? {} : { closedOn: formatDateOnly(closed.day) }),
+      },
       note: body.statusReason,
     })
     await emitEvent(tx, {

@@ -8,6 +8,9 @@ import { emitEvent } from "../../event/event.emit"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
 import { isSalesAdmin } from "../sales.access"
 import { INCLUDE, loadForWrite, STATUS_WORD, supplierRuleApplies } from "./opportunity.service"
+import { officeDateOf } from "../../attendance/attendance.time"
+import { closedAtFor, recordWonStage, undoWonStage } from "./closed-date"
+import { lockOpportunity } from "./quote.write"
 import { presentOpportunity } from "./opportunity.present"
 import type { CorrectOpportunityStatusBody } from "./opportunity.validators"
 
@@ -36,6 +39,7 @@ export async function hasMoneyOrLiveProject(tx: Prisma.TransactionClient, opport
 export async function correctOpportunityStatus(id: string, body: CorrectOpportunityStatusBody, actor: AccessTokenPayload) {
   if (!isSalesAdmin(actor)) throw new AppError(403, "Only a Sales Admin or the Super Admin can correct a status.")
   return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)
     if (current.status === "ONGOING") {
       throw new AppError(409, "This Opportunity is still open. Use Mark Won, Mark Lost or Mark Cancelled.")
@@ -49,12 +53,15 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
       }
     }
     const reason = body.reason.trim()
+    const now = new Date()
+    // Closed to closed keeps the day it really closed, unless a day is given.
+    const closed = body.status === "ONGOING" || (body.closedOn === undefined && current.closedAt)
+      ? null : closedAtFor(body.closedOn, actor, now)
     const data: Prisma.OpportunityUpdateInput = {
       status: body.status,
-      lastActivityAt: new Date(),
+      lastActivityAt: now,
       statusReason: body.status === "LOST" || body.status === "CANCELLED" ? reason : null,
-      // Closed to closed keeps the day it really closed. Back to Ongoing clears it.
-      ...(body.status === "ONGOING" ? { closedAt: null } : {}),
+      ...(body.status === "ONGOING" ? { closedAt: null } : closed ? { closedAt: closed.at } : {}),
       // Credit is stamped once and never moves (CONTEXT.md, Credit).
       ...(body.status === "WON" && current.wonByEmployeeId === null
         ? { wonBy: { connect: { id: current.ownerEmployeeId } } } : {}),
@@ -64,6 +71,7 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
     const salesChange: { before?: Record<string, unknown>; after?: Record<string, unknown> } = {}
     if (body.status === "WON") {
       data.salesStage = lastSalesStageFor(current.track)
+      await recordWonStage(tx, current, closed?.day ?? officeDateOf(current.closedAt!), actor.sub)
       salesChange.before = { salesStage: current.salesStage ?? null }
       salesChange.after = { salesStage: data.salesStage }
     } else if (current.status === "WON") {
@@ -78,6 +86,7 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
       if (wonRow) {
         const restored = ((wonRow.before ?? {}) as Record<string, unknown>).salesStage ?? null
         data.salesStage = restored as SalesStage | null
+        await undoWonStage(tx, current, restored as SalesStage | null)
         salesChange.before = { salesStage: current.salesStage ?? null }
         salesChange.after = { salesStage: restored }
       }
@@ -87,7 +96,7 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
       before: { status: current.status, ...salesChange.before } as Prisma.InputJsonObject,
-      after: { status: body.status, ...salesChange.after } as Prisma.InputJsonObject,
+      after: { status: body.status, ...salesChange.after, ...(body.closedOn && closed ? { closedOn: body.closedOn } : {}) } as Prisma.InputJsonObject,
       note: `Corrected: ${reason}`,
     })
     await emitEvent(tx, {

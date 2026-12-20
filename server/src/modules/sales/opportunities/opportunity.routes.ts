@@ -1,5 +1,6 @@
 import { Router } from "express"
 
+import { SalesRole } from "../../../generated/prisma/client"
 import { requireAuth } from "../../../middleware/requireAuth"
 import { requireSales } from "../../../middleware/requireSales"
 import { requireSalesPermission } from "../../../middleware/requireSalesPermission"
@@ -22,6 +23,10 @@ import {
   listOpportunitiesHandler,
   listOpportunityOwnersHandler,
   opportunityForecastHandler,
+  addMissedStageHandler,
+  changeClosedDateHandler,
+  changeStageDateHandler,
+  listStageDatesHandler,
   removeDocumentLinkHandler,
   reorderOpportunityLinesHandler,
   setSoftwareNeededHandler,
@@ -42,6 +47,10 @@ router.get("/opportunities/before-quotation/summary", requireAuth, requireSales(
 router.get("/opportunities/:id", requireAuth, requireSales(), getOpportunityHandler)
 router.patch("/opportunities/:id", requireAuth, requireSales(), updateOpportunityHandler)
 router.patch("/opportunities/:id/stage", requireAuth, requireSales(), requireSalesPermission("opportunity.change_stage"), changeOpportunityStageHandler)
+router.get("/opportunities/:id/stage-dates", requireAuth, requireSales(), listStageDatesHandler)
+router.post("/opportunities/:id/stage-dates", requireAuth, requireSales(), requireSalesPermission("opportunity.change_stage"), addMissedStageHandler)
+router.patch("/opportunities/:id/stage-dates/:entryId", requireAuth, requireSales(), requireSalesPermission("opportunity.change_stage"), changeStageDateHandler)
+router.patch("/opportunities/:id/closed-date", requireAuth, requireSales(SalesRole.SALES_ADMIN), changeClosedDateHandler)
 router.patch("/opportunities/:id/status", requireAuth, requireSales(), requireSalesPermission("opportunity.change_status"), changeOpportunityStatusHandler)
 // The Hand-over (spec §2.5). Both sit under `/opportunities/:id`, so they are
 // declared with the rest of that family, above the `/opportunities/:id` read.

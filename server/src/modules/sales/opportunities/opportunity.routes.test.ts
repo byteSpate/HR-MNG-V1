@@ -234,3 +234,28 @@ describe("a product's margin", () => {
     )
   })
 })
+
+describe("stage dates over HTTP (owner, 2026-12-20)", () => {
+  const url = "/api/sales/opportunities/opp-1"
+
+  it("refuses a stage that does not exist, a wrong kind and a missing date before any service runs", async () => {
+    for (const body of [
+      { kind: "TECHNICAL", stage: "AWARENESS", reachedOn: "2026-12-13" },
+      { kind: "OTHER", stage: "DEMO_POC", reachedOn: "2026-12-13" },
+      { kind: "TECHNICAL", stage: "DEMO_POC" },
+    ]) {
+      await request(app).post(`${url}/stage-dates`).set("Authorization", auth("SALES_USER")).send(body).expect(400)
+    }
+    await request(app).patch(`${url}/stage-dates/e1`).set("Authorization", auth("SALES_USER")).send({ reachedOn: "soon" }).expect(400)
+  })
+
+  it("keeps the closed date with Sales Admins, and wants a reason", async () => {
+    const body = { closedOn: "2026-12-01", reason: "Wrong day" }
+    await request(app).patch(`${url}/closed-date`).set("Authorization", auth("SALES_USER")).send(body).expect(403)
+    await request(app).patch(`${url}/closed-date`).set("Authorization", auth("SALES_ADMIN")).send({ ...body, reason: "" }).expect(400)
+  })
+
+  it("needs a Sales Hub sign-in", async () => {
+    await request(app).get(`${url}/stage-dates`).set("Authorization", auth(null)).expect(403)
+  })
+})
