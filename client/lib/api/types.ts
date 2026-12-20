@@ -3529,6 +3529,13 @@ export interface UpdateSalesAccountBody {
   status?: SalesAccountStatus
   /** Required by the server whenever the status leaves ACTIVE. */
   statusReason?: string | null
+  /** Employee ids. Saved with the fields, all or nothing (owner, 2026-12-20). */
+  collaborators?: { add: string[]; remove: string[] }
+}
+
+/** The saved account, and who was really added, removed or asked about, by name. */
+export interface SavedSalesAccount extends SalesAccountSummary {
+  collaboratorChanges: { added: string[]; removed: string[]; requested: string[] }
 }
 
 // ── the funnel (revision §27) ───────────────────────────────────────────────
@@ -4163,6 +4170,8 @@ export interface SalesRemovalRequest {
   employeeId: string
   employeeName: string
   requestedByName: string | null
+  /** Only the person who asked can cancel a request. */
+  requestedByMe: boolean
   status: SalesRemovalStatus
   refusalReason: string | null
   createdAt: string

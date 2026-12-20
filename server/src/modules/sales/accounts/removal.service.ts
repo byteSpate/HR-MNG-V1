@@ -15,6 +15,8 @@ export interface RemovalRequestRow {
   employeeId: string
   employeeName: string
   requestedByName: string | null
+  /** Only the person who asked can cancel a request. */
+  requestedByMe: boolean
   status: RemovalStatus
   refusalReason: string | null
   createdAt: string
@@ -46,7 +48,7 @@ export async function namesOf(userIds: string[]): Promise<Map<string, string>> {
   return new Map(users.map((u) => [u.id, u.employee?.fullName ?? u.displayName ?? u.email]))
 }
 
-export function presentRemoval(row: RowWithNames, names: Map<string, string>): RemovalRequestRow {
+export function presentRemoval(row: RowWithNames, names: Map<string, string>, actorSub: string): RemovalRequestRow {
   return {
     id: row.id,
     salesAccountId: row.salesAccountId,
@@ -54,6 +56,7 @@ export function presentRemoval(row: RowWithNames, names: Map<string, string>): R
     employeeId: row.employeeId,
     employeeName: row.employee.fullName,
     requestedByName: names.get(row.requestedBy) ?? null,
+    requestedByMe: row.requestedBy === actorSub,
     status: row.status,
     refusalReason: row.refusalReason,
     createdAt: row.createdAt.toISOString(),
@@ -71,7 +74,7 @@ export async function requestRemoval(
   const { request } = await prisma.$transaction((tx) =>
     requestRemovalIn(tx, accountId, body.employeeId, actor, actorEmployeeId)
   )
-  return presentRemoval(request as unknown as RowWithNames, await namesOf([request.requestedBy]))
+  return presentRemoval(request as unknown as RowWithNames, await namesOf([request.requestedBy]), actor.sub)
 }
 
 /** The person who asked can take the request back while it is waiting. */
@@ -97,7 +100,7 @@ export async function cancelRemoval(id: string, actor: AccessTokenPayload): Prom
     })
     return updated
   })
-  return presentRemoval(row as unknown as RowWithNames, await namesOf([row.requestedBy]))
+  return presentRemoval(row as unknown as RowWithNames, await namesOf([row.requestedBy]), actor.sub)
 }
 
 /**
@@ -125,5 +128,5 @@ export async function listRemovals(
     take: 200,
   })
   const names = await namesOf(rows.map((r) => r.requestedBy))
-  return rows.map((r) => presentRemoval(r as unknown as RowWithNames, names))
+  return rows.map((r) => presentRemoval(r as unknown as RowWithNames, names, actor.sub))
 }

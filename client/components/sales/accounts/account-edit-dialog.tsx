@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import {
   listSalesEligibleEmployees,
@@ -38,6 +39,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  changesFor,
+  EMPTY_DRAFT,
+  savedMessage,
+  type DraftPerson,
+} from "@/components/sales/accounts/collaborator-draft";
 import { CollaboratorsSection } from "@/components/sales/accounts/collaborators-panel";
 import { ACCOUNT_STATUS_LABEL } from "@/components/sales/shared/sales-shared";
 
@@ -119,6 +126,8 @@ function EditAccountForm({
   );
   const [status, setStatus] = useState<SalesAccountStatus>(account.status);
   const [statusReason, setStatusReason] = useState(account.statusReason ?? "");
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [picked, setPicked] = useState<DraftPerson | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const isAuthed = sessionStatus === "authenticated" && !!accessToken;
@@ -136,7 +145,7 @@ function EditAccountForm({
   });
   const employees = isAdmin
     ? (eligibleQuery.data ?? [])
-    : account.assignees.map((a) => ({
+    : [...account.assignees, ...draft.add].map((a) => ({
         id: a.id,
         fullName: a.fullName,
         designation: "Collaborator",
@@ -147,7 +156,8 @@ function EditAccountForm({
   const save = useMutation({
     mutationFn: (body: UpdateSalesAccountBody) =>
       updateSalesAccount(accessToken!, account.id, body),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      toast.success(savedMessage(saved.collaboratorChanges));
       onDone();
       queryClient.invalidateQueries({
         queryKey: salesKeys.account(account.id),
@@ -159,6 +169,11 @@ function EditAccountForm({
         queryKey: salesKeys.accountTimeline(account.id),
       });
       queryClient.invalidateQueries({ queryKey: ["sales", "accounts"] });
+      // The shared prefix: this account's requests and the admin's list.
+      queryClient.invalidateQueries({ queryKey: ["sales", "removals"] });
+      queryClient.invalidateQueries({
+        queryKey: salesKeys.collaboratorOptions(account.id),
+      });
       queryClient.invalidateQueries({ queryKey: ["sales", "dashboard"] });
     },
     // Verbatim: the refusal names the person and which rule they fail.
@@ -167,23 +182,8 @@ function EditAccountForm({
 
   const leavingActive = status !== "ACTIVE";
 
-  function handleSubmit(e?: React.FormEvent) {
-    e?.preventDefault();
-    setError(null);
-
-    if (!name.trim()) {
-      setError("A Sales Account needs a name.");
-      return;
-    }
-    // Checked here as well as on the server, so the answer arrives before a
-    // round trip rather than after one.
-    if (leavingActive && !statusReason.trim()) {
-      setError(
-        `Say why ${account.name} is being marked ${ACCOUNT_STATUS_LABEL[status]}. The reason is shown beside the status.`,
-      );
-      return;
-    }
-
+  /** What Save would send. Empty means there is nothing to save. */
+  function changedFields(): UpdateSalesAccountBody {
     // Only what actually changed. Absent leaves a field alone; null clears
     // it, and posting the whole form would clear what nobody touched.
     const body: UpdateSalesAccountBody = {};
@@ -206,12 +206,30 @@ function EditAccountForm({
     if (leavingActive && statusReason.trim() !== (account.statusReason ?? "")) {
       body.statusReason = statusReason.trim();
     }
+    const collaborators = changesFor(draft, picked);
+    if (collaborators) body.collaborators = collaborators;
+    return body;
+  }
+  const changed = changedFields();
 
-    if (Object.keys(body).length === 0) {
-      setError("Nothing was changed.");
+  function handleSubmit(e?: React.FormEvent) {
+    e?.preventDefault();
+    setError(null);
+
+    if (!name.trim()) {
+      setError("A Sales Account needs a name.");
       return;
     }
-    save.mutate(body);
+    // Checked here as well as on the server, so the answer arrives before a
+    // round trip rather than after one.
+    if (leavingActive && !statusReason.trim()) {
+      setError(
+        `Say why ${account.name} is being marked ${ACCOUNT_STATUS_LABEL[status]}. The reason is shown beside the status.`,
+      );
+      return;
+    }
+
+    save.mutate(changed);
   }
 
   return (
@@ -376,7 +394,13 @@ function EditAccountForm({
         </Field>
       ) : null}
 
-      <CollaboratorsSection account={account} />
+      <CollaboratorsSection
+        account={account}
+        draft={draft}
+        onDraft={setDraft}
+        picked={picked}
+        onPick={setPicked}
+      />
 
       {error ? <FormError>{error}</FormError> : null}
 
@@ -384,7 +408,7 @@ function EditAccountForm({
         <DialogActions
           pending={save.isPending}
           submitLabel="Save changes"
-          disabled={false}
+          disabled={Object.keys(changed).length === 0}
           onCancel={onDone}
           onSubmit={() => handleSubmit()}
         />

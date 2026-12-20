@@ -167,6 +167,11 @@ describe("listRemovals", () => {
     expect(prisma.salesCollaboratorRemoval.findMany).not.toHaveBeenCalled()
   })
 
+  it("says which requests the viewer made, because only they can cancel one", async () => {
+    expect((await listRemovals({}, OWNER))[0].requestedByMe).toBe(true)
+    expect((await listRemovals({}, OTHER))[0].requestedByMe).toBe(false)
+  })
+
   it("narrows to one Sales Account when asked", async () => {
     await listRemovals({ accountId: "sa-1" }, ADMIN)
     expect(prisma.salesCollaboratorRemoval.findMany).toHaveBeenCalledWith(

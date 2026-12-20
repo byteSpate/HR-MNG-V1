@@ -6,6 +6,7 @@ import type {
   CreateSalesContactBody,
   LogCommunicationBody,
   SalesAccountSummary,
+  SavedSalesAccount,
   SalesCommunicationSummary,
   SalesContactSummary,
   SalesEligibleEmployee,
@@ -137,8 +138,8 @@ export function updateSalesAccount(
   accessToken: string,
   id: string,
   body: UpdateSalesAccountBody
-): Promise<SalesAccountSummary> {
-  return apiFetch<SalesAccountSummary>(`/api/sales/accounts/${id}`, {
+): Promise<SavedSalesAccount> {
+  return apiFetch<SavedSalesAccount>(`/api/sales/accounts/${id}`, {
     method: "PATCH",
     accessToken,
     body: JSON.stringify(body),

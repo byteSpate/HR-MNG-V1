@@ -5,19 +5,6 @@ export function listCollaboratorOptions(accessToken: string, accountId: string):
   return apiFetch<SalesEligibleEmployee[]>(`/api/sales/accounts/${accountId}/collaborator-options`, { accessToken })
 }
 
-export function addCollaborator(accessToken: string, accountId: string, employeeId: string): Promise<{ id: string; fullName: string }> {
-  return apiFetch(`/api/sales/accounts/${accountId}/collaborators`, {
-    method: "POST",
-    accessToken,
-    body: JSON.stringify({ employeeId }),
-  })
-}
-
-/** A Sales Admin only. Removes at once. */
-export function removeCollaborator(accessToken: string, accountId: string, employeeId: string): Promise<void> {
-  return apiFetch<void>(`/api/sales/accounts/${accountId}/collaborators/${employeeId}`, { method: "DELETE", accessToken })
-}
-
 export function listRemovalRequests(
   accessToken: string,
   query: { accountId?: string; status?: SalesRemovalStatus } = {}
@@ -27,14 +14,6 @@ export function listRemovalRequests(
   if (query.status) search.set("status", query.status)
   const qs = search.toString()
   return apiFetch<{ items: SalesRemovalRequest[] }>(`/api/sales/removal-requests${qs ? `?${qs}` : ""}`, { accessToken })
-}
-
-export function requestRemoval(accessToken: string, accountId: string, employeeId: string): Promise<SalesRemovalRequest> {
-  return apiFetch<SalesRemovalRequest>(`/api/sales/accounts/${accountId}/removal-requests`, {
-    method: "POST",
-    accessToken,
-    body: JSON.stringify({ employeeId }),
-  })
 }
 
 export function cancelRemovalRequest(accessToken: string, id: string): Promise<SalesRemovalRequest> {

@@ -66,7 +66,7 @@ export async function approveRemoval(id: string, actor: AccessTokenPayload): Pro
     })
     return updated
   })
-  return presentRemoval(row as never, await namesOf([row.requestedBy]))
+  return presentRemoval(row as never, await namesOf([row.requestedBy]), actor.sub)
 }
 
 export async function refuseRemoval(
@@ -93,5 +93,5 @@ export async function refuseRemoval(
     })
     return updated
   })
-  return presentRemoval(row as never, await namesOf([row.requestedBy]))
+  return presentRemoval(row as never, await namesOf([row.requestedBy]), actor.sub)
 }
