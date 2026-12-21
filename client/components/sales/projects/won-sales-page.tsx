@@ -11,12 +11,13 @@ import {
 } from "@remixicon/react"
 import { useQuery } from "@tanstack/react-query"
 
-import { listProjects } from "@/lib/api/sales/projects"
+import { saleHref } from "@/lib/product-delivery"
+import { listWonSales } from "@/lib/api/sales/projects"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
-import type { ProjectListRow, SalesTrack } from "@/lib/api/types"
+import type { ProjectListRow, SalesTrack, WonSaleRow, SaleType } from "@/lib/api/types"
 import {
-  daysLeftText, filterByHealth, finishDateLine, HEALTH_LABEL, HEALTH_TONE, listEmptyState,
+  daysLeftText, finishDateLine, HEALTH_LABEL, HEALTH_TONE,
   overviewScope, overviewStats, progressText, quietText, type ProjectHealth,
 } from "@/lib/project-overview"
 import { PageHeader } from "@/components/dashboard/page-header"
@@ -31,23 +32,34 @@ import {
   PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE, PROJECT_STATUSES,
 } from "@/components/sales/projects/project-shared"
 
+import { AppDialog } from "@/components/ds/app-dialog"
+import { Button } from "@/components/ui/button"
+import { SaleActions } from "../opportunities/opportunity-project-panel"
+import { useSalesPermissions } from "../shared/use-sales-permissions"
+
 const HEALTHS: ProjectHealth[] = ["ON_TRACK", "AT_RISK", "LATE"]
 
-function rowCells(p: ProjectListRow): TableCell[] {
-  const quiet = quietText(p.quietDays)
+function rowCells(row: WonSaleRow, choose: () => void): TableCell[] {
+  const p = row.project
+  const quiet = p && quietText(p.quietDays)
+  const delivery = row.delivery
+  const dash = { text: "—" }
+  const common: TableCell[] = [
+    { text: row.name, sub: [row.serial, p?.serial, TRACK_LABEL[row.track]].filter(Boolean).join(" · "), weight: 600 },
+    { text: row.salesAccountName },
+    row.saleType
+      ? { tag: row.saleType === "PRODUCT" ? "Product" : "Project", tone: "neutral" }
+      : { node: <div><Tag label="Not sorted" tone="neutral" /><Button variant="link" className="block h-auto p-0 text-caption" onClick={choose}>Choose type</Button></div> },
+    { text: p?.managerName ?? row.ownerName },
+    { text: dayLabel(row.wonOn) },
+    { text: row.value ?? "—" },
+  ]
+  if (!p) {
+    const progress = delivery ? { node: <span>{delivery.delivered} of {delivery.total} delivered</span> } : dash
+    return [...common, dash, dash, progress, dash, dash, dash]
+  }
   return [
-    {
-      node: (
-        <span className="block w-full">
-          <span className="block truncate font-semibold">{p.name}</span>
-          <span className="block truncate font-mono text-caption text-ink-muted">
-            {p.serial} · {p.opportunitySerial} · {TRACK_LABEL[p.track] ?? p.track}
-          </span>
-        </span>
-      ),
-    },
-    { node: <span className="block truncate">{p.salesAccountName}</span> },
-    { node: <span className="block truncate">{p.managerName}</span> },
+    ...common,
     {
       node: (
         <div className="min-w-0">
@@ -85,79 +97,67 @@ function rowCells(p: ProjectListRow): TableCell[] {
         </span>
       ),
     },
-    {
-      node: (
-        <span className={p.milestonesTotal === 0 ? TONE.muted : undefined}>
-          {p.milestonesTotal === 0 ? "None" : `${p.milestonesDone} of ${p.milestonesTotal}`}
-        </span>
-      ),
-    },
     // Only subscription projects have one (owner, 2026-10-18).
-    { node: <span className={p.nextRenewalOn ? undefined : TONE.muted}>{renewalText(p.nextRenewalOn)}</span> },
+    { node: <span className={p.nextRenewalOn ? undefined : TONE.muted}>{dayLabel(p.nextRenewalOn)}</span> },
   ]
 }
 
-/** "31 Jan 2027", or a dash when the project has no renewal. */
-function renewalText(day: string | null): string {
-  if (!day) return "-"
+/** "31 Jan 2027", or a dash for missing dates. */
+function dayLabel(day: string | null): string {
+  if (!day) return "—"
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
 }
 
-/**
- * Every Project the viewer may see, newest first (spec 2026-09-28 §1.8, and
- * 2026-09-30 for the overview). The scope is the account scope the server
- * already applies: a Project is not a wider directory than its Opportunity.
- *
- * Health, progress, days left and quiet days all come from the server, so this
- * table and a Project's Overview tab always say the same thing. The Health
- * filter works on the rows already loaded, because health is worked out from
- * each Project's tasks and is not a column the server can filter on.
- */
-export function ProjectsPage() {
+export function WonSalesPage() {
   const { accessToken } = useSession()
   const [status, setStatus] = useState<string>("")
   const [track, setTrack] = useState<string>("")
   const [health, setHealth] = useState<string>("")
+  const [type, setType] = useState("")
+  const [choosing, setChoosing] = useState<WonSaleRow | null>(null)
+  const { can } = useSalesPermissions()
   const search = useSearch()
 
   const filters = {
+    ...(type ? { type: type as SaleType | "NOT_SORTED" } : {}),
     ...(status ? { status: status as ProjectListRow["status"] } : {}),
     ...(track ? { track: track as SalesTrack } : {}),
     ...(search.q ? { q: search.q } : {}),
   }
   const query = useQuery({
-    queryKey: salesKeys.projects(filters),
-    queryFn: () => listProjects(accessToken!, filters),
+    queryKey: salesKeys.wonSales(filters),
+    queryFn: () => listWonSales(accessToken!, filters),
     enabled: !!accessToken,
     // Keeps the rows, and the search box, on screen while a new search loads.
     placeholderData: (previous) => previous,
   })
 
-  const isFiltered = status !== "" || track !== "" || health !== "" || search.q !== ""
-  const empty = listEmptyState(isFiltered)
+  const isFiltered = type !== "" || status !== "" || track !== "" || health !== "" || search.q !== ""
+
 
   // Counted from the rows on the table, so a tile always agrees with it. The
   // server sends at most 200, and the tiles say so at that point.
-  const loaded = useMemo(() => query.data ?? [], [query.data])
-  const projects = useMemo(() => filterByHealth(loaded, health), [loaded, health])
+  const loaded = useMemo(() => query.data?.rows ?? [], [query.data])
+  const rows = useMemo(() => health ? loaded.filter((row) => row.project?.health === health) : loaded, [loaded, health])
   const stats = useMemo<SalesStat[]>(() => {
-    const c = overviewStats(projects)
+    const c = overviewStats(rows.flatMap((row) => row.project ?? []))
     const scope = overviewScope(loaded.length)
     return [
+      { label: "Not sorted", value: String(rows.filter((row) => !row.saleType).length), sub: "Choose a sale type", icon: RiFolder3Line },
       { label: "Active", value: String(c.active), sub: `Work is moving. ${scope}.`, icon: RiPlayCircleLine },
       { label: "Late", value: String(c.late), sub: "Past a date they owed", icon: RiAlarmWarningLine },
       { label: "At risk", value: String(c.atRisk), sub: "A task is due within 3 days", icon: RiErrorWarningLine },
       { label: "Blocked", value: String(c.blocked), sub: "Waiting on something", icon: RiPauseCircleLine },
       { label: "Due this week", value: String(c.dueThisWeek), sub: "Finish date in the next 7 days", icon: RiCalendar2Line },
     ]
-  }, [projects, loaded.length])
+  }, [rows, loaded.length])
 
   const selectClass =
     "h-9 rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
 
   return (
     <>
-      <PageHeader kicker="Sales" title="Won Projects" sub="Delivery work for Won Opportunities." />
+      <PageHeader kicker="Sales" title="Won Projects" sub="Projects and product deliveries from Won opportunities." />
 
       <SalesStatRow stats={stats} isLoading={query.isPending} isError={query.isError} />
 
@@ -166,9 +166,16 @@ export function ProjectsPage() {
           control. */}
       {!query.isPending ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <SearchBox value={search.typed} onChange={search.setTyped} label="Search Projects" placeholder="Number, name or account" />
+          <SearchBox value={search.typed} onChange={search.setTyped} label="Search Won sales" placeholder="Number, name or account" />
+          <label htmlFor="sale-type" className={`text-caption font-semibold ${TONE.muted}`}>Type</label>
+          <select id="sale-type" value={type} onChange={(e) => setType(e.target.value)} className={selectClass}>
+            <option value="">All</option>
+            <option value="PROJECT">Project</option>
+            <option value="PRODUCT">Product</option>
+            <option value="NOT_SORTED">Not sorted</option>
+          </select>
           <label htmlFor="project-status" className={`text-caption font-semibold ${TONE.muted}`}>
-            Status
+            Status (Projects only)
           </label>
           <select id="project-status" value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>
             <option value="">All</option>
@@ -180,7 +187,7 @@ export function ProjectsPage() {
           </select>
 
           <label htmlFor="project-health" className={`ml-3 text-caption font-semibold ${TONE.muted}`}>
-            Health
+            Health (Projects only)
           </label>
           <select id="project-health" value={health} onChange={(e) => setHealth(e.target.value)} className={selectClass}>
             <option value="">All</option>
@@ -205,27 +212,38 @@ export function ProjectsPage() {
         </div>
       ) : null}
 
-      <PanelTable
-        title="Delivery work"
-        emptyIcon={RiFolder3Line}
-        cols="minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1.45fr) minmax(0,0.85fr) minmax(0,0.85fr) minmax(0,1fr) minmax(0,0.75fr) minmax(0,0.8fr) minmax(0,0.9fr)"
-        headers={["Project", "Account", "Project Manager", "Status", "Health", "Progress", "Days left", "Open tasks", "Milestones", "Next renewal"]}
-        rows={projects.map((p) => rowCells(p).map(sized))}
-        // A click anywhere on a row opens the project (owner, 2026-10-18).
-        rowHrefs={projects.map((p) => `/sales/projects/${p.id}`)}
-        isLoading={query.isPending}
-        isError={query.isError}
-        onRetry={() => query.refetch()}
-        emptyTitle={empty.title}
-        emptyBody={empty.body}
-        emptyAction={empty.action ?? undefined}
-        onEmptyAction={() => {
-          setStatus("")
-          setTrack("")
-          setHealth("")
-          search.clear()
-        }}
-      />
+      {choosing && (
+        <AppDialog open title="Choose type" description={choosing.name} onOpenChange={(open) => !open && setChoosing(null)}>
+          <SaleActions id={choosing.opportunityId} productLabel={choosing.track === "NETWORKING" ? "Product" : undefined} projectLabel={can("project.start") ? "Project" : undefined} />
+          {!can("project.start") && <p className="text-body-sm">Ask a Sales Admin to start a project.</p>}
+        </AppDialog>
+      )}
+      {query.data?.truncated && <p className="text-caption">Showing the newest 200 matching sales. Health filters these sales only.</p>}
+      <div className="overflow-x-auto">
+        <div className="md:min-w-7xl">
+          <PanelTable
+            title="Won sales"
+            emptyIcon={RiFolder3Line}
+            cols="1.8fr 1.2fr 1fr 1.2fr 1fr 1fr 1.2fr 0.9fr 1fr 1fr 0.7fr 1fr"
+            headers={["Name and number", "Account", "Type", "Owner or manager", "Won date", "Value", "Status", "Health", "Progress", "Days left", "Open tasks", "Next renewal"]}
+            rows={rows.map((row) => rowCells(row, () => setChoosing(row)).map(sized))}
+            rowHrefs={rows.map((row) => saleHref(row.opportunityId, row.saleType, row.project))}
+            isLoading={query.isPending}
+            isError={query.isError}
+            onRetry={() => query.refetch()}
+            emptyTitle={isFiltered ? "No Won sales match" : "No Won sales yet"}
+            emptyBody={isFiltered ? "Change the search or filters." : "Mark an opportunity as Won to see it here."}
+            emptyAction={isFiltered ? "Clear search and filters" : undefined}
+            onEmptyAction={() => {
+              setType("")
+              setStatus("")
+              setTrack("")
+              setHealth("")
+              search.clear()
+            }}
+          />
+        </div>
+      </div>
     </>
   )
 }

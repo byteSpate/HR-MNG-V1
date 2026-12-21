@@ -33,7 +33,7 @@ function onDate(value: string | null): string {
  * (spec §1.7). A status with a reason behind it asks for one first, and
  * Completing warns about the milestones still open rather than refusing.
  */
-export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary; onSaved: (p: ProjectSummary) => void }) {
+export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTasks?: (id: string) => React.ReactNode;  project: ProjectSummary; onSaved: (p: ProjectSummary) => void }) {
   // A Sales Admin can switch editing a Project and its Milestones off for Sales
   // Users. The Project's own Status has no switch. For looks only: the server
   // refuses it either way.
@@ -99,6 +99,7 @@ export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary
 
   return (
     <div className="grid gap-4">
+      {!renderTasks && <>
       {/* How it is going (spec §2.3), above the status, because it is the
           thing a Project Manager opens this tab to find out. */}
       <Panel>
@@ -189,7 +190,8 @@ export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary
         ) : null}
       </Panel>
 
-      <Panel>
+      </>}
+      {(renderTasks || project.opportunity.track !== "SOFTWARE_DEVELOPMENT") && <Panel>
         <PanelHeading title="Milestones" />
         {milestoneError ? <PanelAlert>{milestoneError}</PanelAlert> : null}
 
@@ -229,6 +231,7 @@ export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary
                     </Button>
                   </span>
                 ) : null}
+                {renderTasks && <div className="w-full">{renderTasks(m.id)}</div>}
               </li>
             ))}
           </ol>
@@ -253,12 +256,12 @@ export function ProjectStatusTab({ project, onSaved }: { project: ProjectSummary
             </Button>
           </div>
         ) : null}
-      </Panel>
+      </Panel>}
 
-      <Panel>
+      {project.opportunity.track !== "SOFTWARE_DEVELOPMENT" && <Panel>
         <PanelHeading title="Activity" />
         <ProjectActivityPanel projectId={project.id} />
-      </Panel>
+      </Panel>}
 
       <ConfirmDialog
         open={confirming}
