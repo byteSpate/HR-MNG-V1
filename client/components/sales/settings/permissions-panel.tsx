@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { groupPermissions, lastChangeOf, pendingChanges, type PermissionDraft } from "./permission-draft"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
 
@@ -28,7 +29,7 @@ function Panel({ children }: { children: React.ReactNode }) {
 export function PermissionsPanel() {
   const { accessToken, status, user } = useSession()
   const queryClient = useQueryClient()
-  const canChange = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const canChange = salesRoleFlags(user).isAdmin
   const [draft, setDraft] = useState<PermissionDraft>({})
   const [saved, setSaved] = useState(false)
 

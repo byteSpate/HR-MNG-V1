@@ -47,6 +47,7 @@ import { StageBar } from "@/components/sales/opportunities/stage-bar"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import type { TableCell } from "@/components/dashboard/types"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const TOGGLE_ON = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const TOGGLE_OFF =
@@ -330,7 +331,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
   const owners = ownersQuery.data ?? []
   const isLoading = sessionStatus === "loading" || (view === "ALL" && query.isPending)
   const isFiltered = Boolean(status || stage || mine || ownerEmployeeId || closing || quiet || stuck || search.q || quarter !== ALL_QUARTERS || forecast)
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
   const viewDescription = mine
     ? "Only opportunities you own"
     : ownerEmployeeId

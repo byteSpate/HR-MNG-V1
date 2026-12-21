@@ -18,11 +18,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 export function RemovalRequestsPanel() {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
-  const isAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isAdmin = salesRoleFlags(user).isLead
   const [refusing, setRefusing] = useState<string | null>(null)
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)

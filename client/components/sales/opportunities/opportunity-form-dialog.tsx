@@ -39,6 +39,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /** The server's own rule, checked here too so the answer arrives before a round trip. */
 const MONEY = /^\d{1,12}(\.\d{1,2})?$/
@@ -140,7 +141,7 @@ function OpportunityForm({
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   // Only a Sales Admin may list everybody who could own a deal. A Sales User
   // chooses among the people already on the account.
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
 
   const accountQuery = useQuery({
     queryKey: salesKeys.account(accountId),

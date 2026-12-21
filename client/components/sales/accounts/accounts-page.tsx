@@ -50,6 +50,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { TableCell } from "@/components/dashboard/types"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /** 24ms apart, capped at eight rows — a long register must not make row
     forty wait a third of a second to appear. */
@@ -166,7 +167,7 @@ export function AccountsPage({
 
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const { can } = useSalesPermissions()
-  const isSalesAdminOrSuper = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdminOrSuper = salesRoleFlags(user).isLead
   // A Sales Admin always can. A Sales User can when a Sales Admin has turned
   // on `account.create`, and only if they can own a Sales Account at all (a
   // login with no employee record cannot, and the server says so).

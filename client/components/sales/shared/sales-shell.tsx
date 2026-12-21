@@ -13,6 +13,7 @@ import { useSession } from "@/lib/auth/session-context"
 import { useTrackInAppMoves } from "@/lib/nav/in-app-back"
 import { getSalesDashboard } from "@/lib/api/sales/dashboard"
 import { salesKeys } from "@/lib/api/sales/keys"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /**
  * Turns the signed-in session into the hub's nav tree.
@@ -51,7 +52,7 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
   // panel then failed to load.
   const wrongRole = status === "authenticated" && !!user && !canEnter
   const signedOut = status === "unauthenticated"
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
   const dashboard = useQuery({
     queryKey: salesKeys.dashboard(isSalesAdmin ? "all" : undefined),
     queryFn: () => getSalesDashboard(accessToken!, isSalesAdmin ? "all" : undefined),
@@ -127,7 +128,7 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
       {children}
       {/* One tap from every Sales page (owner, 2026-11-02). Only a Sales User logs
           work this way. A Sales Admin or Super Admin reads the logs instead. */}
-      {!isSalesAdmin ? <IDidThisButton /> : null}
+      {salesRoleFlags(user).isSeller ? <IDidThisButton /> : null}
     </DashboardShell>
   )
 }

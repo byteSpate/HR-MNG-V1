@@ -46,6 +46,7 @@ import {
 } from "@/components/sales/shared/sales-shared"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const DUE_LABEL: Record<TaskDueFilter, string> = {
   overdue: "Overdue",
@@ -75,7 +76,7 @@ export function TasksPage({
   const { accessToken, user, status: sessionStatus } = useSession()
   const router = useRouter()
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
   // A Sales Admin can switch creating Tasks off for Sales Users. For looks
   // only: the server refuses it either way.
   const { can } = useSalesPermissions()

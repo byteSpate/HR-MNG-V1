@@ -47,6 +47,7 @@ import {
 } from "@/components/sales/accounts/collaborator-draft";
 import { CollaboratorsSection } from "@/components/sales/accounts/collaborators-panel";
 import { ACCOUNT_STATUS_LABEL } from "@/components/sales/shared/sales-shared";
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const STATUSES: SalesAccountStatus[] = ["ACTIVE", "INACTIVE", "DO_NOT_CONTACT"];
 
@@ -115,7 +116,7 @@ function EditAccountForm({
   const { accessToken, user, status: sessionStatus } = useSession();
   const queryClient = useQueryClient();
   const isAdmin =
-    !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN");
+    salesRoleFlags(user).isLead;
 
   const [name, setName] = useState(account.name);
   const [industry, setIndustry] = useState(account.industry ?? "");

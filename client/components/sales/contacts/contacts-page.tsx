@@ -24,6 +24,7 @@ import { CONTACT_STATUS_LABEL, CONTACT_STATUS_TONE } from "@/components/sales/sh
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const HEADERS = ["Name", "Job title", "Role", "Phone", "Email", "Account", "Industry", "Status"]
 /** The columns the server can sort by, in header order. Phone and email cannot be sorted. */
@@ -61,11 +62,10 @@ export function ContactsPage({ accountId, contactId }: { accountId: string; cont
   const [helpOpen, setHelpOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const [deleted, setDeleted] = useState(false)
-  // Task 11 replaces this with isLead from the shared sales role hook.
-  const isAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const { isLead } = salesRoleFlags(user)
   const workable = useQuery({
-    queryKey: ["sales", "accounts", isAdmin ? "contact-add-all" : "contact-add-mine"],
-    queryFn: () => (isAdmin ? listAllSalesAccounts(accessToken!) : listSalesAccounts(accessToken!)),
+    queryKey: ["sales", "accounts", isLead ? "contact-add-all" : "contact-add-mine"],
+    queryFn: () => (isLead ? listAllSalesAccounts(accessToken!) : listSalesAccounts(accessToken!)),
     enabled: !!accessToken,
   })
   const account = useQuery({

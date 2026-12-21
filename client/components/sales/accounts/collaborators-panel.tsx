@@ -22,6 +22,7 @@ import { useSalesPermissions } from "@/components/sales/shared/use-sales-permiss
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const SMALL = "h-auto rounded-md px-2.5 py-1 text-caption font-bold"
 
@@ -49,7 +50,7 @@ export function CollaboratorsSection({
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
   const { can } = useSalesPermissions()
-  const isAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isAdmin = salesRoleFlags(user).isLead
   const mayWrite = isAdmin || (account.canManage && can("account.edit"))
   const isAuthed = status === "authenticated" && !!accessToken
 
@@ -108,7 +109,7 @@ export function CollaboratorsSection({
                   {waiting ? <span className={`ml-2 text-caption ${TONE.muted}`}>Waiting for a Sales Admin</span> : null}
                   {removing ? (
                     <span className="ml-2 text-caption font-semibold text-warning">
-                      {isAdmin ? "Will be removed" : "We will ask a Sales Admin"}
+                      {isAdmin ? "Will be removed" : "We will ask a Sales Manager or Sales Admin"}
                     </span>
                   ) : null}
                   {refused?.refusalReason && !removing ? (
