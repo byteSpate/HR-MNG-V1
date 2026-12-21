@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import prisma from "../../../config/prisma"
+import { signAccessToken } from "../../auth/auth.utils"
 import { call, emptyDatabase, person, race, type Person } from "../../../test/db.testkit"
 
 let admin: Person
@@ -169,4 +170,26 @@ describe("a deal with an old cancelled project", () => {
     expect(res.status).toBe(200)
     expect(await prisma.project.findUnique({ where: { id: project.id } })).not.toBeNull()
   })
+})
+
+it("shows a Sales User only the wins and products of their own accounts", async () => {
+  const seller = await person("EMPLOYEE")
+  await prisma.user.update({ where: { id: seller.userId }, data: { salesRole: "SALES_USER" } })
+  seller.token = signAccessToken({ sub: seller.userId, role: "EMPLOYEE", email: seller.email, mustChangePassword: false, salesRole: "SALES_USER" })
+  const mine = await prisma.salesAccount.create({ data: { name: "Seller Account", ownerEmployeeId: seller.employeeId } })
+  const helped = await prisma.salesAccount.create({ data: { name: "Helped Account", ownerEmployeeId: admin.employeeId } })
+  await prisma.salesAccountAssignment.create({ data: { salesAccountId: helped.id, employeeId: seller.employeeId } })
+  const own = await opportunity({ status: "WON", saleType: "PRODUCT", salesAccountId: mine.id, ownerEmployeeId: seller.employeeId })
+  const shared = await opportunity({ status: "WON", saleType: "PRODUCT", salesAccountId: helped.id })
+  const other = await opportunity({ status: "WON", saleType: "PRODUCT" })
+  const ownLine = await prisma.opportunityLine.create({ data: { opportunityId: shared.id, product: "Firewall" } })
+  const otherLine = await prisma.opportunityLine.create({ data: { opportunityId: other.id, product: "Switch" } })
+
+  const list = await call("get", "/api/sales/won-sales", seller)
+  expect(list.status).toBe(200)
+  expect(list.body.rows.map((row: { opportunityId: string }) => row.opportunityId).sort()).toEqual([own.id, shared.id].sort())
+
+  expect((await call("patch", `/api/sales/lines/${otherLine.id}/delivery`, seller, { delivered: true })).status).toBe(404)
+  expect((await call("patch", `/api/sales/lines/${ownLine.id}/delivery`, seller, { delivered: true })).status).toBe(200)
+  expect(await prisma.opportunityLine.findUniqueOrThrow({ where: { id: otherLine.id } })).toMatchObject({ deliveredOn: null })
 })
