@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { afterAll, beforeEach, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import prisma from "../../../config/prisma"
 import { call, emptyDatabase, person, race, type Person } from "../../../test/db.testkit"
@@ -28,16 +28,21 @@ const opportunity = (over: object = {}) =>
     },
   })
 
-it("backfills only opportunities that have a project", async () => {
+const oldProject = (opportunityId: string, over: object = {}) => prisma.project.create({ data: {
+  serial: `PRJ-${++serial}`, name: "Old work", opportunityId, salesAccountId: accountId,
+  managerEmployeeId: admin.employeeId, ...over,
+} })
+
+it("backfills only won opportunities that have a project", async () => {
   const won = await opportunity({ status: "WON" })
   const old = await opportunity({ status: "WON" })
   const open = await opportunity()
-  await prisma.project.create({ data: {
-    serial: "PRJ-1", name: won.name, opportunityId: won.id, salesAccountId: accountId, managerEmployeeId: admin.employeeId,
-  } })
+  const lost = await opportunity({ status: "LOST" })
+  await oldProject(won.id)
+  await oldProject(lost.id, { status: "CANCELLED" })
   const sql = readFileSync(join(__dirname, "../../../../prisma/migrations/20261221061914_won_sales/migration.sql"), "utf8")
   await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('UPDATE "Opportunity"')))
-  for (const row of [won, old, open]) {
+  for (const row of [won, old, open, lost]) {
     expect((await prisma.opportunity.findUniqueOrThrow({ where: { id: row.id } })).saleType).toBe(row === won ? "PROJECT" : null)
   }
 })
@@ -124,4 +129,44 @@ it("starts Application work for the owner and only removes a project before work
   const agreed = await call("patch", `/api/sales/project-changes/${added.body.id}`, admin, { decision: "AGREED" })
   expect(agreed.body).toMatchObject({ decision: "AGREED", extraCost: null, extraDays: 2 })
   expect((await undo()).status).toBe(409)
+})
+
+// Before part 2, taking a Won back kept a cancelled project on the deal.
+describe("a deal with an old cancelled project", () => {
+  it("brings the project back when the deal is Won as a solution", async () => {
+    const opp = await opportunity({ track: "SOFTWARE_DEVELOPMENT" })
+    const project = await oldProject(opp.id, { status: "CANCELLED", statusReason: "Deal reopened" })
+    const res = await call("patch", `/api/sales/opportunities/${opp.id}/status`, admin, { status: "WON" })
+    expect(res.status).toBe(200)
+    expect(res.body.project.id).toBe(project.id)
+    expect(await prisma.project.findUniqueOrThrow({ where: { id: project.id } }))
+      .toMatchObject({ status: "NOT_STARTED", statusReason: null })
+  })
+
+  it("removes an empty old project when the deal is Won as products", async () => {
+    const opp = await opportunity()
+    const project = await oldProject(opp.id, { status: "CANCELLED" })
+    const res = await call("patch", `/api/sales/opportunities/${opp.id}/status`, admin, { status: "WON", saleType: "PRODUCT" })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ saleType: "PRODUCT", project: null })
+    expect(await prisma.project.findUnique({ where: { id: project.id } })).toBeNull()
+  })
+
+  it("keeps an old project with work and says what to do", async () => {
+    const opp = await opportunity()
+    const project = await oldProject(opp.id, { status: "CANCELLED" })
+    await prisma.projectChange.create({ data: { projectId: project.id, title: "Extra port", askedOn: new Date("2026-01-01"), createdBy: admin.userId } })
+    const res = await call("patch", `/api/sales/opportunities/${opp.id}/status`, admin, { status: "WON", saleType: "PRODUCT" })
+    expect(res.status).toBe(409)
+    expect(res.body.error).toContain("A solution")
+    expect(await prisma.project.findUnique({ where: { id: project.id } })).not.toBeNull()
+  })
+
+  it("lets a Sales Admin correct a Lost deal and keeps the old project", async () => {
+    const opp = await opportunity({ status: "LOST", statusReason: "Price" })
+    const project = await oldProject(opp.id, { status: "CANCELLED" })
+    const res = await call("post", `/api/sales/opportunities/${opp.id}/correct-status`, admin, { status: "ONGOING", reason: "Mistake" })
+    expect(res.status).toBe(200)
+    expect(await prisma.project.findUnique({ where: { id: project.id } })).not.toBeNull()
+  })
 })

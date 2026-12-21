@@ -1,4 +1,5 @@
 import type { Opportunity, Prisma } from "../../../generated/prisma/client"
+import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
@@ -50,11 +51,11 @@ export async function copyDeliveries(
   if (data.length) await tx.projectLineDone.createMany({ data })
 }
 
-export async function isUntouched(tx: Prisma.TransactionClient, projectId: string): Promise<boolean> {
+export async function isUntouched(tx: Prisma.TransactionClient, projectId: string, anyStatus = false): Promise<boolean> {
   await tx.$queryRaw`SELECT "id" FROM "Project" WHERE "id" = ${projectId} FOR UPDATE`
   const project = await tx.project.findUnique({
     where: {
-      id: projectId, status: "NOT_STARTED",
+      id: projectId, ...(anyStatus ? {} : { status: "NOT_STARTED" as const }),
       tasks: { none: {} }, dailyLogs: { none: {} }, lineTicks: { none: {} },
       milestones: { none: { doneAt: { not: null } } }, changes: { none: {} },
     },
@@ -69,4 +70,39 @@ export async function deleteProjectIn(tx: Prisma.TransactionClient, id: string, 
     entity: "PROJECT", entityId: id, action: "DELETE", changedBy: actor.sub,
     before: { serial: project.serial, opportunityId: project.opportunityId },
   })
+}
+
+export const OLD_PROJECT_HAS_WORK =
+  "This deal has an old cancelled project with work in it. To keep that work, choose \"A solution\" when you mark it Won."
+
+/**
+ * Makes the project a Won deal needs. Before part 2, taking a Won back kept
+ * the cancelled project on the deal, and a deal has at most one project. So
+ * winning such a deal again brings that project back, or removes it when the
+ * sale is products only and nobody did any work in it.
+ */
+export async function projectForWin(
+  tx: Prisma.TransactionClient,
+  opp: Parameters<typeof createProjectIn>[1] & { project: { id: string; serial: string } | null },
+  saleType: "PRODUCT" | "PROJECT" | null,
+  actor: AccessTokenPayload,
+) {
+  const old = opp.project
+  if (saleType === "PROJECT") {
+    if (!old) return createProjectIn(tx, opp, actor)
+    const row = await tx.project.update({
+      where: { id: old.id }, data: { status: "NOT_STARTED", statusReason: null, completedAt: null },
+      select: { id: true, serial: true, name: true, status: true },
+    })
+    await writeAudit(tx, {
+      entity: "PROJECT", entityId: old.id, action: "UPDATE", changedBy: actor.sub,
+      after: { status: "NOT_STARTED" }, note: `Brought back because ${opp.serial} was Won again.`,
+    })
+    return row
+  }
+  if (old) {
+    if (!await isUntouched(tx, old.id, true)) throw new AppError(409, OLD_PROJECT_HAS_WORK)
+    await deleteProjectIn(tx, old.id, actor)
+  }
+  return null
 }

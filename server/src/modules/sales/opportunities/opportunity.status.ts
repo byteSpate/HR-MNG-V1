@@ -1,4 +1,4 @@
-import { copyDeliveries, createProjectIn, deleteProjectIn, isUntouched } from "../projects/project.make"
+import { copyDeliveries, createProjectIn, deleteProjectIn, isUntouched, projectForWin } from "../projects/project.make"
 import { saleTypeFor } from "./sale-type"
 import prisma from "../../../config/prisma"
 import type { Prisma, SalesStage } from "../../../generated/prisma/client"
@@ -45,10 +45,13 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
     const saleType = saleTypeFor(current.track, body)
     if (current.status === body.status) return presentOpportunity(current)
     // A project team member can untick Done but cannot erase the original delivery.
-    if (current.lines.some(line => line.deliveredOn) || await hasMoneyOrLiveProject(tx, id, current.project?.id)) {
+    // Only a Won deal's project is live. A project on any other deal is an
+    // old cancelled one, kept by the rules before part 2 (see projectForWin).
+    const liveProject = current.status === "WON" ? current.project : null
+    if (current.lines.some(line => line.deliveredOn) || await hasMoneyOrLiveProject(tx, id, liveProject?.id)) {
       throw new AppError(409, MONEY_OR_PROJECT)
     }
-    if (current.project) await deleteProjectIn(tx, current.project.id, actor)
+    if (liveProject) await deleteProjectIn(tx, liveProject.id, actor)
     if (body.status === "WON" && supplierRuleApplies(current.track)) {
       const missing = current.lines.filter((l) => !l.supplierId).map((l) => l.product)
       if (missing.length > 0) {
@@ -95,13 +98,13 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
       }
     }
     const updated = await tx.opportunity.update({ where: { id }, data, include: INCLUDE })
-    if (saleType === "PROJECT") updated.project = await createProjectIn(tx, current, actor)
+    if (body.status === "WON") updated.project = await projectForWin(tx, current, saleType, actor)
     if (body.status === "WON") await ensureCustomerForAccount(tx, current.salesAccountId, "skip-on-conflict", actor.sub)
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
       before: { status: current.status, ...salesChange.before } as Prisma.InputJsonObject,
       after: { status: body.status, ...salesChange.after, ...(body.closedOn && closed ? { closedOn: body.closedOn } : {}) } as Prisma.InputJsonObject,
-      note: current.project ? `Removed project ${current.project.serial}. Corrected: ${reason}` : `Corrected: ${reason}`,
+      note: liveProject ? `Removed project ${liveProject.serial}. Corrected: ${reason}` : `Corrected: ${reason}`,
     })
     await emitEvent(tx, {
       type: "sales.opportunity.status_corrected", entity: "OPPORTUNITY", entityId: id,

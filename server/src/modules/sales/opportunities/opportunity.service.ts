@@ -1,4 +1,4 @@
-import { createProjectIn } from "../projects/project.make"
+import { projectForWin } from "../projects/project.make"
 import { saleTypeFor } from "./sale-type"
 import { env } from "../../../config/env"
 import prisma from "../../../config/prisma"
@@ -609,7 +609,7 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
     // Spec §2: a Customer exists from the day the account's first deal is
     // Won. Never blocks the Won: a name clash is resolved on Customers, and
     // Task 6's customerPo.service refuses a PO until it is.
-    if (saleType === "PROJECT") updated.project = await createProjectIn(tx, current, actor)
+    if (body.status === "WON") updated.project = await projectForWin(tx, current, saleType, actor)
     if (body.status === "WON") await ensureCustomerForAccount(tx, current.salesAccountId, "skip-on-conflict", actor.sub)
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,

@@ -48,4 +48,4 @@ ALTER TABLE "SalesTask" ADD CONSTRAINT "SalesTask_milestoneId_fkey" FOREIGN KEY 
 
 -- AddForeignKey
 ALTER TABLE "ProjectChange" ADD CONSTRAINT "ProjectChange_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-UPDATE "Opportunity" SET "saleType" = 'PROJECT' WHERE "id" IN (SELECT "opportunityId" FROM "Project");
+UPDATE "Opportunity" SET "saleType" = 'PROJECT' WHERE "status" = 'WON' AND "id" IN (SELECT "opportunityId" FROM "Project");
