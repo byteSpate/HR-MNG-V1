@@ -141,8 +141,9 @@ export function DataTable({
           // makes those collide.
           <div
             key={`${header}-${i}`}
-            className="flex items-end border-b border-line py-2.5 text-caption font-bold tracking-wide text-ink-muted uppercase"
+            className="flex min-w-0 items-end border-b border-line py-2.5 text-caption font-bold tracking-wide text-ink-muted uppercase [overflow-wrap:anywhere]"
           >
+            {/* Wraps inside its own column: a long word must not run into the next one. */}
             {headerNodes?.[i] ?? header}
           </div>
         ))}
