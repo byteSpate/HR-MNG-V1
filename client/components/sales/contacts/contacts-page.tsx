@@ -36,7 +36,7 @@ function cellsOf(c: ContactDirectoryRow): TableCell[] {
     { text: c.name, weight: 600, sub: c.isPrimary ? "Main contact" : undefined },
     plain(c.designation),
     roleLabels(c).length
-      ? { node: <span className="flex flex-wrap gap-1">{roleLabels(c).map((label) => <Tag key={label} label={label} tone="neutral" />)}</span> }
+      ? { node: <span className="flex flex-col items-start gap-1">{roleLabels(c).map((label) => <Tag key={label} label={label} tone="neutral" />)}</span> }
       : { node: <span className={TONE.muted}>-</span> },
     plain([c.phone, ...c.otherPhones].filter(Boolean).join(", ") || null),
     plain(c.email),
@@ -148,7 +148,7 @@ export function ContactsPage({ accountId, contactId }: { accountId: string; cont
     <>
       <PageHeader kicker="Sales" title="Contacts" sub="Every contact of the accounts you can see. Click a row to see the person." />
 
-      {deleted ? <PanelNotice onDismiss={() => setDeleted(false)}>Deleted.</PanelNotice> : null}
+      {deleted ? <PanelNotice tone="success" onDismiss={() => setDeleted(false)}>Deleted.</PanelNotice> : null}
       {workable.data && workable.data.length > 0 ? (
         <div className="mt-3 flex justify-end">
           <Button type="button" onClick={() => { setDeleted(false); setAdding(true) }} className="h-9 text-caption font-bold">Add contact</Button>
@@ -255,7 +255,7 @@ export function ContactsPage({ accountId, contactId }: { accountId: string; cont
 
       <PanelTable
         emptyIcon={RiContactsBook2Line}
-        cols="minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.9fr) minmax(0,0.9fr) minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,0.8fr)"
+        cols="minmax(0,1.3fr) minmax(0,1fr) max-content minmax(0,0.9fr) minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,0.8fr)"
         headers={HEADERS}
         headerNodes={headerNodes}
         rows={(data?.rows ?? []).map(cellsOf)}

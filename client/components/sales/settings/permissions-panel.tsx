@@ -105,7 +105,7 @@ export function PermissionsPanel() {
         <Heading level="section">Who can do what</Heading>
         <p className={`mt-1 text-caption ${TONE.muted}`}>
           Tick what Sales Users can do. If you untick something, no Sales User can do it, even if it is their own
-          record. Sales Admins can always do everything.{" "}
+          record. Sales Admins can always do everything. Sales Managers can too, except set targets, which follows the switch below.{" "}
           {canChange ? "You can change these." : "Only a Sales Admin can change these."}
         </p>
 

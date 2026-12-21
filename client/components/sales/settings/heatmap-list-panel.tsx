@@ -164,7 +164,7 @@ export function HeatmapListPanel() {
       <Heading level="section">Heatmap list</Heading>
       <p className={`mt-1 mb-3 text-caption leading-relaxed ${TONE.muted}`}>
         The groups, products and parts on every account&apos;s Heatmap tab. Something an account uses can be hidden, not
-        deleted. Who can change this: Sales Admins.
+        deleted. Who can change this: Sales Managers and Sales Admins.
       </p>
 
       <div className="grid gap-3">

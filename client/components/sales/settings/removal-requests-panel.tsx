@@ -60,7 +60,7 @@ export function RemovalRequestsPanel() {
       <Heading level="section">Removal requests</Heading>
       <p className={`mt-1 text-caption ${TONE.muted}`}>
         An Owner asked to take a collaborator off a Sales Account. The collaborator keeps their access until you
-        approve. Only Sales Admins can decide.
+        approve. Only Sales Managers and Sales Admins can decide.
       </p>
 
       {error ? <div className="mt-3"><PanelAlert>{error}</PanelAlert></div> : null}
