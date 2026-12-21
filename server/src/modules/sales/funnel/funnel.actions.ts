@@ -21,13 +21,13 @@ import { writeAudit } from "../../../utils/audit"
 import { formatDateOnly, parseDateOnly } from "../../../utils/dates"
 import { officeDateOf } from "../../attendance/attendance.time"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { employeeIdFor, isSalesAdmin } from "../sales.access"
+import { employeeIdFor, isSalesLead } from "../sales.access"
 import type { SalesTaskSummary } from "../sales.types"
 import { presentTask } from "../tasks/task.present"
 import { nextSaturdayFrom } from "./funnel.dates"
 import { lockMeeting } from "./funnel.meeting"
 
-export const ACTIONS_ADMIN_ONLY = "Only a Sales Admin can give out an action item"
+export const ACTIONS_ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can give out an action item"
 export const ASSIGNEE_NOT_SALES = "That person is not in the Sales Hub"
 export const ACTION_DEAL_MISSING = "That Opportunity does not exist"
 export const ACTION_ACCOUNT_MISSING = "That account does not exist"
@@ -150,7 +150,7 @@ export async function createFunnelAction(
   actor: AccessTokenPayload,
   now: Date = new Date()
 ): Promise<SalesTaskSummary> {
-  if (!isSalesAdmin(actor)) throw new AppError(403, ACTIONS_ADMIN_ONLY)
+  if (!isSalesLead(actor)) throw new AppError(403, ACTIONS_ADMIN_ONLY)
 
   const assignerEmployeeId = await employeeIdFor(actor)
   // No Employee record (a Super Admin) is allowed: the audit row names the user.
@@ -184,7 +184,7 @@ export async function listMeetingActions(
   actor: AccessTokenPayload,
   now: Date = new Date()
 ): Promise<SalesTaskSummary[]> {
-  if (!isSalesAdmin(actor)) throw new AppError(403, ACTIONS_ADMIN_ONLY)
+  if (!isSalesLead(actor)) throw new AppError(403, ACTIONS_ADMIN_ONLY)
 
   const rows = await prisma.salesTask.findMany({
     where: { funnelMeetingId: meetingId },

@@ -4,7 +4,7 @@ import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import { formatDateOnly } from "../../../utils/dates"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { accountScopeFor, employeeIdFor, isSalesAdmin, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
+import { accountScopeFor, employeeIdFor, isSalesLead, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
 import { canDo } from "../sales.permissions"
 import {
   firstStageFor, lastSalesStageFor, quoteAskFor, salesStageFitsTrack, STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
@@ -22,7 +22,7 @@ import { entriesOf, momentOf, stageDay, stageFields, type StageKind } from "./st
 
 export const AFTER_CURRENT = "This date is after the stage it is in now. To move it forward, use Update stage."
 export const OUT_OF_ORDER = "This date must stay between the stage before it and the stage after it."
-export const CLOSED_DATES = "This Opportunity is closed. Ask a Sales Admin to change its stage dates."
+export const CLOSED_DATES = "This Opportunity is closed. Ask a Sales Manager or a Sales Admin to change its stage dates."
 export const STILL_FIRST_STAGE = "This Opportunity is still at its first stage. To add a later stage, use Update stage."
 export const WON_DATE_ELSEWHERE = "This date is the Won date. To change it, use Change the date on the Status tab."
 const NO_SUCH_ENTRY = "That stage date is not on this Opportunity. Reload the page and try again."
@@ -56,14 +56,14 @@ export async function listStageDates(opportunityId: string, actor: AccessTokenPa
     sales: rowsOf(sales, opp.salesStage ?? null),
     // Whoever can see an Opportunity here works its account, so the scope above
     // has already answered for the Owner and the collaborators.
-    canEdit: mayChange && (opp.status === "ONGOING" || isSalesAdmin(actor)),
+    canEdit: mayChange && (opp.status === "ONGOING" || isSalesLead(actor)),
   }
 }
 
 async function openForDates(tx: Prisma.TransactionClient, opportunityId: string, actor: AccessTokenPayload) {
   await lockOpportunity(tx, opportunityId)
   const current = await loadForWrite(tx, opportunityId, actor)
-  if (current.status !== "ONGOING" && !isSalesAdmin(actor)) throw new AppError(409, CLOSED_DATES)
+  if (current.status !== "ONGOING" && !isSalesLead(actor)) throw new AppError(409, CLOSED_DATES)
   return current
 }
 

@@ -25,7 +25,7 @@ import { emitEvent } from "../../event/event.emit"
 import { standingOf } from "../accounts/account.service"
 import { MEETING_MODE_LABEL, MEETING_STATUS_LABEL, presentMeeting, whenLabel } from "./meeting.present"
 import { waitingForMinutesWhere } from "./minutes.waiting"
-import { canManageAccount, employeeIdFor, isSalesAdmin, requireAccountAccess } from "../sales.access"
+import { canManageAccount, employeeIdFor, isSalesLead, requireAccountAccess } from "../sales.access"
 import { canWorkAccounts } from "../sales.eligibility"
 import { sendMeetingChanged, type MeetingChange } from "../sales.mailer"
 import { createTaskIn } from "../tasks/task.service"
@@ -608,7 +608,7 @@ export async function listMeetingsWaitingForMinutes(
   now: Date = new Date()
 ): Promise<{ items: SalesMeetingSummary[] }> {
   const employeeId = await employeeIdFor(actor)
-  const everyone = isSalesAdmin(actor) && !query.mine
+  const everyone = isSalesLead(actor) && !query.mine
   const rows = await prisma.salesMeeting.findMany({
     where: waitingForMinutesWhere(everyone ? null : [employeeId ?? "__none__"], now),
     include: INCLUDE,

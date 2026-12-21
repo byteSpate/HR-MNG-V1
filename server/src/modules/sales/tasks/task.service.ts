@@ -21,7 +21,7 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { officeDateOf, officeInstantOf } from "../../attendance/attendance.time"
 import { emitEvent } from "../../event/event.emit"
 import { closeRequest } from "../../inbox/inbox.fanout"
-import { accountScopeFor, employeeIdFor, isSalesAdmin, requireAccountAccess } from "../sales.access"
+import { accountScopeFor, employeeIdFor, isSalesLead, requireAccountAccess } from "../sales.access"
 import type { SalesTaskStatusResult, SalesTaskSummary } from "../sales.types"
 import type { ChangeTaskStatusBody, CreateTaskBody, ListTaskQuery, LogDoneBody, UpdateTaskBody } from "./task.validators"
 import { presentTask, TASK_STATUS_LABEL } from "./task.present"
@@ -60,7 +60,7 @@ function dueDate(value: string): Date {
  * work. With no employee record there is nothing of theirs to read.
  */
 export function taskScopeFor(actor: AccessTokenPayload, employeeId: string | null): Prisma.SalesTaskWhereInput[] {
-  if (isSalesAdmin(actor)) return []
+  if (isSalesLead(actor)) return []
   if (!employeeId) return [{ id: "__none__" }]
   return [{ OR: [{ assignedToEmployeeId: employeeId }, { salesAccount: accountScopeFor(actor, employeeId) }] }]
 }
@@ -331,7 +331,7 @@ export async function updateTask(id: string, body: UpdateTaskBody, actor: Access
  * clears whatever closed it, and the audit row keeps what that was.
  */
 export const PROJECT_TASK_CANCEL =
-  "Only the Project Manager or a Sales Admin can cancel a Project Task. Ask them to cancel it on the Project's Tasks tab."
+  "Only the Project Manager, a Sales Manager or a Sales Admin can cancel a Project Task. Ask them to cancel it on the Project's Tasks tab."
 export const PROJECT_TASK_CANCELLED = "This Project Task was cancelled by the Project Manager. Ask them to add it again."
 
 export async function changeTaskStatus(
@@ -433,7 +433,7 @@ export async function listTasks(
   const today = officeDateOf(now)
   // Only a Sales Admin may read somebody else's tasks. For anyone else the
   // filter is ignored, so their own scope is all they ever get.
-  const pickedPerson = isSalesAdmin(actor) ? query.assignedToEmployeeId : undefined
+  const pickedPerson = isSalesLead(actor) ? query.assignedToEmployeeId : undefined
   const where: Prisma.SalesTaskWhereInput = {
     AND: [
       ...taskScopeFor(actor, employeeId),

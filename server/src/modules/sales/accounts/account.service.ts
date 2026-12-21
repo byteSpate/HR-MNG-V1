@@ -11,7 +11,7 @@ import {
   ACCOUNT_NOT_VISIBLE,
   canManageAccount,
   employeeIdFor,
-  isSalesAdmin,
+  isSalesLead,
   SELLER_ROLES,
   ownedScopeFor,
   requireAccountAccess,
@@ -460,7 +460,7 @@ function toSummary(
     // column, so a caller with no Employee row cannot log one however senior.
     canLogActivity: canManage && viewerEmployeeId !== null,
     // The Owner, or a Sales Admin. A collaborator may edit but not give it away.
-    canChangeOwner: isSalesAdmin(actor) || (viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId),
+    canChangeOwner: isSalesLead(actor) || (viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId),
     // Splits My Accounts into "I own" and "I am a collaborator" (owner, 2026-12-10).
     viewerIsOwner: viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId,
     createdAt: account.createdAt.toISOString(),

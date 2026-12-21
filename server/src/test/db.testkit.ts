@@ -190,7 +190,7 @@ export async function person(role: Role, over: { structureId?: string; lastWorki
 
 /** A real HTTP request through the whole app: routes, role checks, error handler. */
 export async function call(
-  method: "get" | "post" | "patch" | "delete",
+  method: "get" | "post" | "put" | "patch" | "delete",
   path: string,
   who: Person | null,
   body?: object

@@ -13,8 +13,10 @@ import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { employeeIdFor, isSalesAdmin } from "../sales.access"
-import { ADMIN_ONLY, lockMeeting } from "./funnel.meeting"
+import { lockMeeting } from "./funnel.meeting"
 
+/** Sales Admin only, not Sales Manager (spec 10.2). */
+export const NOTE_ADMIN_ONLY = "Only a Sales Admin can write a Management Note"
 export const NOTE_DEAL_MISSING = "That Opportunity does not exist"
 export const NOTE_NOT_QUOTED = "That Opportunity has not been quoted, so it is not in the funnel"
 
@@ -23,7 +25,7 @@ export async function addManagementNote(
   body: { opportunityId: string; body: string },
   actor: AccessTokenPayload
 ): Promise<{ id: string; createdAt: string }> {
-  if (!isSalesAdmin(actor)) throw new AppError(403, ADMIN_ONLY)
+  if (!isSalesAdmin(actor)) throw new AppError(403, NOTE_ADMIN_ONLY)
 
   return prisma.$transaction(async (tx) => {
     // Locked, so completing the meeting cannot slip in between the check and

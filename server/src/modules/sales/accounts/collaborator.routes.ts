@@ -27,7 +27,7 @@ router.post("/accounts/:id/collaborators", requireAuth, requireSales(), requireS
 router.delete(
   "/accounts/:id/collaborators/:employeeId",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   removeCollaboratorHandler
 )
 
@@ -39,7 +39,7 @@ router.patch("/removal-requests/:id/cancel", requireAuth, requireSales(), requir
 router.get("/removal-requests", requireAuth, requireSales(), listRemovalsHandler)
 
 // Deciding is a Sales Admin act, with no switch, so nobody approves their own ask.
-router.patch("/removal-requests/:id/approve", requireAuth, requireSales(SalesRole.SALES_ADMIN), approveRemovalHandler)
-router.patch("/removal-requests/:id/refuse", requireAuth, requireSales(SalesRole.SALES_ADMIN), refuseRemovalHandler)
+router.patch("/removal-requests/:id/approve", requireAuth, requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER), approveRemovalHandler)
+router.patch("/removal-requests/:id/refuse", requireAuth, requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER), refuseRemovalHandler)
 
 export default router

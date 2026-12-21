@@ -6,7 +6,7 @@ import { writeAudit } from "../../../utils/audit"
 import { formatDateOnly } from "../../../utils/dates"
 import { officeDateOf } from "../../attendance/attendance.time"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { isSalesAdmin } from "../sales.access"
+import { isSalesLead } from "../sales.access"
 import { lastSalesStageFor } from "../sales.stages"
 import { INCLUDE, loadForWrite } from "./opportunity.service"
 import { presentOpportunity } from "./opportunity.present"
@@ -20,7 +20,7 @@ import { chosenDay, entriesOf, momentOf, recordStage } from "./stage.entries"
  * pick a past one.
  */
 
-export const MAY_NOT_BACKDATE_CLOSE = "Only a Sales Admin can pick a past date here. You can save it with today's date."
+export const MAY_NOT_BACKDATE_CLOSE = "Only a Sales Manager or a Sales Admin can pick a past date here. You can save it with today's date."
 export const FUTURE_CLOSE = "This date cannot be in the future."
 export const WON_BEFORE_STAGE = "The Won date is before the date of the current sales stage. Change that stage date first."
 export const MONEY_BEFORE_START =
@@ -29,7 +29,7 @@ const STILL_OPEN = "This Opportunity is still open, so it has no closing date to
 
 export function closedAtFor(raw: string | undefined, actor: AccessTokenPayload, now: Date): { at: Date; day: Date } {
   const chosen = chosenDay(raw, now, FUTURE_CLOSE)
-  if (chosen.isPast && !isSalesAdmin(actor)) throw new AppError(403, MAY_NOT_BACKDATE_CLOSE)
+  if (chosen.isPast && !isSalesLead(actor)) throw new AppError(403, MAY_NOT_BACKDATE_CLOSE)
   return { at: momentOf(chosen, now), day: chosen.day }
 }
 
@@ -61,7 +61,7 @@ export async function undoWonStage(tx: Prisma.TransactionClient, deal: Deal, res
 
 /** Corrects the day of a closed Opportunity. Who gets the credit does not change. */
 export async function changeClosedDate(id: string, body: ChangeClosedDateBody, actor: AccessTokenPayload) {
-  if (!isSalesAdmin(actor)) throw new AppError(403, "Only a Sales Admin can change this date.")
+  if (!isSalesLead(actor)) throw new AppError(403, "Only a Sales Manager or a Sales Admin can change this date.")
   return prisma.$transaction(async (tx) => {
     await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)

@@ -286,7 +286,7 @@ describe("a Project Task on the Tasks page", () => {
   it("does not let the assignee cancel it, because only the Project Manager may", async () => {
     vi.mocked(prisma.salesTask.findFirst).mockResolvedValue(projectTask() as any)
     await expect(changeTaskStatus("task-1", { status: "CANCELLED", reason: "No time" } as any, USER, NOW))
-      .rejects.toThrow("Only the Project Manager or a Sales Admin can cancel a Project Task. Ask them to cancel it on the Project's Tasks tab.")
+      .rejects.toThrow("Only the Project Manager, a Sales Manager or a Sales Admin can cancel a Project Task. Ask them to cancel it on the Project's Tasks tab.")
     expect(prisma.salesTask.update).not.toHaveBeenCalled()
   })
 

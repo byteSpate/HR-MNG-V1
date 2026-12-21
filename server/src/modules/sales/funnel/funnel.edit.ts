@@ -17,11 +17,11 @@ import { writeAudit } from "../../../utils/audit"
 import { parseDateOnly } from "../../../utils/dates"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
-import { accountScopeFor, employeeIdFor, isSalesAdmin, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
+import { accountScopeFor, employeeIdFor, isSalesLead, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
 import type { EditFunnelCell } from "./funnel.validators"
 
 export const MEETING_NOT_OPEN = "That funnel meeting is not open"
-export const MEETING_ADMIN_ONLY = "Only a Sales Admin can make a change on behalf of a funnel meeting"
+export const MEETING_ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can make a change on behalf of a funnel meeting"
 
 /** The columns the grid may write. */
 type Writable = EditFunnelCell["field"]
@@ -100,7 +100,7 @@ export async function editFunnelCell(
   // Attributing a change to a meeting is the review's own act. A Sales User
   // holding a meeting's id must not be able to stamp their edits as having
   // been made in it.
-  if (input.funnelMeetingId && !isSalesAdmin(actor)) {
+  if (input.funnelMeetingId && !isSalesLead(actor)) {
     throw new AppError(403, MEETING_ADMIN_ONLY)
   }
 

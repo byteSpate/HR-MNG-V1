@@ -28,15 +28,15 @@ router.put("/accounts/:id/heatmap/products/:productId/marks", requireAuth, requi
 router.put("/accounts/:id/heatmap/products/:productId/note", requireAuth, requireSales(), requireSalesPermission("account.edit"), setProductNoteHandler)
 
 // The list behind the Heatmap, in Sales Settings (owner, 2026-10-13). Sales
-// Admins only. The three literal POST paths come before `:level/:id/move`;
+// Managers and Sales Admins only. The three literal POST paths come before `:level/:id/move`;
 // `levelOf` refuses anything that is not groups, products or parts.
-const admin = [requireAuth, requireSales(SalesRole.SALES_ADMIN)]
-router.get("/settings/heatmap-list", ...admin, getHeatmapListHandler)
-router.post("/settings/heatmap-list/groups", ...admin, addGroupHandler)
-router.post("/settings/heatmap-list/groups/:id/products", ...admin, addProductHandler)
-router.post("/settings/heatmap-list/products/:id/parts", ...admin, addPartHandler)
-router.patch("/settings/heatmap-list/:level/:id", ...admin, editListRowHandler)
-router.post("/settings/heatmap-list/:level/:id/move", ...admin, moveListRowHandler)
-router.delete("/settings/heatmap-list/:level/:id", ...admin, deleteListRowHandler)
+const leads = [requireAuth, requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER)]
+router.get("/settings/heatmap-list", ...leads, getHeatmapListHandler)
+router.post("/settings/heatmap-list/groups", ...leads, addGroupHandler)
+router.post("/settings/heatmap-list/groups/:id/products", ...leads, addProductHandler)
+router.post("/settings/heatmap-list/products/:id/parts", ...leads, addPartHandler)
+router.patch("/settings/heatmap-list/:level/:id", ...leads, editListRowHandler)
+router.post("/settings/heatmap-list/:level/:id/move", ...leads, moveListRowHandler)
+router.delete("/settings/heatmap-list/:level/:id", ...leads, deleteListRowHandler)
 
 export default router

@@ -52,7 +52,7 @@ router.patch("/opportunities/:id/stage", requireAuth, requireSales(), requireSal
 router.get("/opportunities/:id/stage-dates", requireAuth, requireSales(), listStageDatesHandler)
 router.post("/opportunities/:id/stage-dates", requireAuth, requireSales(), requireSalesPermission("opportunity.change_stage"), addMissedStageHandler)
 router.patch("/opportunities/:id/stage-dates/:entryId", requireAuth, requireSales(), requireSalesPermission("opportunity.change_stage"), changeStageDateHandler)
-router.patch("/opportunities/:id/closed-date", requireAuth, requireSales(SalesRole.SALES_ADMIN), changeClosedDateHandler)
+router.patch("/opportunities/:id/closed-date", requireAuth, requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER), changeClosedDateHandler)
 router.patch("/opportunities/:id/status", requireAuth, requireSales(), requireSalesPermission("opportunity.change_status"), changeOpportunityStatusHandler)
 // The Hand-over (spec §2.5). Both sit under `/opportunities/:id`, so they are
 // declared with the rest of that family, above the `/opportunities/:id` read.

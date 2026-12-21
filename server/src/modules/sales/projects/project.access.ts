@@ -2,7 +2,7 @@ import type prismaClient from "../../../config/prisma"
 import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../../middleware/errorHandler"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { accountScopeFor, employeeIdFor, isSalesAdmin } from "../sales.access"
+import { accountScopeFor, employeeIdFor, isSalesLead } from "../sales.access"
 
 type Client = typeof prismaClient
 
@@ -70,11 +70,11 @@ export async function loadProjectRow(client: Client, id: string, actor: AccessTo
 }
 
 export function canManageProject(actor: AccessTokenPayload, employeeId: string | null, managerEmployeeId: string): boolean {
-  return isSalesAdmin(actor) || (employeeId !== null && employeeId === managerEmployeeId)
+  return isSalesLead(actor) || (employeeId !== null && employeeId === managerEmployeeId)
 }
 
 export function requireManage(actor: AccessTokenPayload, employeeId: string | null, managerEmployeeId: string): void {
   if (!canManageProject(actor, employeeId, managerEmployeeId)) {
-    throw new AppError(403, "Only the Project Manager or a Sales Admin can change this Project.")
+    throw new AppError(403, "Only the Project Manager, a Sales Manager or a Sales Admin can change this Project.")
   }
 }
