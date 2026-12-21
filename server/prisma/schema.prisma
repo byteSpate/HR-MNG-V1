@@ -3105,6 +3105,8 @@ enum SalesStage {
 }
 
 model Opportunity {
+  /// Null on legacy wins until someone chooses a type.
+  saleType       SaleType?
   id             String       @id @default(uuid())
   /// BS-OPP-00001, from the same IdCounter mechanism issuing employee codes
   /// and asset tags.
@@ -3322,6 +3324,9 @@ model OpportunityQuote {
 }
 
 model OpportunityLine {
+  deliveredOn    DateTime? @db.Date
+  deliveredBy    String?
+  warrantyEndsOn DateTime? @db.Date
   id            String      @id @default(uuid())
   opportunityId String
   opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
@@ -3376,9 +3381,12 @@ enum ProjectStatus {
   CANCELLED
 }
 
-/// The delivery work for one Won Opportunity (ADR 0005). Started by a person,
-/// never made automatically. Its money stays on the Opportunity.
+/// Delivery work starts with a solution or Application win, or later when a
+/// product sale becomes a project (ADR 0006). Money stays on the Opportunity.
 model Project {
+  goLiveOn      DateTime? @db.Date
+  supportEndsOn DateTime? @db.Date
+  changes       ProjectChange[]
   id     String @id @default(uuid())
   /// BS-PRJ-00001, IdCounter "PRJ".
   serial String @unique
@@ -3438,6 +3446,7 @@ model ProjectTeamMember {
 }
 
 model ProjectMilestone {
+  tasks SalesTask[]
   id        String    @id @default(uuid())
   projectId String
   project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -3704,6 +3713,8 @@ enum SalesTaskStatus {
 /// an employee's own follow-ups and, from phase 6, the funnel meeting's action
 /// items (revision M3): two task systems is the mistake §41 warns about.
 model SalesTask {
+  milestoneId String?
+  milestone   ProjectMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   id     String          @id @default(uuid())
   origin SalesTaskOrigin @default(SELF)
   /// Existing tasks are Other. Set when the task is planned or logged.
@@ -3756,6 +3767,7 @@ model SalesTask {
   @@index([funnelMeetingId])
   @@index([salesAccountId, status])
   @@index([projectId, status])
+  @@index([milestoneId])
 }
 
 /// Where a minutes document stands. Stored rather than worked out, because
@@ -4031,4 +4043,33 @@ enum FunnelMeetingStatus {
   /// this is an enum and not a boolean: the audit log can then tell "reopened"
   /// from "never completed".
   COMPLETED
+}
+
+enum SaleType {
+  PRODUCT
+  PROJECT
+}
+
+enum ProjectChangeDecision {
+  WAITING
+  AGREED
+  REFUSED
+}
+
+model ProjectChange {
+  id        String                @id @default(uuid())
+  projectId String
+  project   Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  detail    String?
+  askedOn   DateTime              @db.Date
+  extraCost Decimal?              @db.Decimal(14, 2)
+  extraDays Int?
+  decision  ProjectChangeDecision @default(WAITING)
+  decidedOn DateTime?             @db.Date
+  createdBy String
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@index([projectId, askedOn])
 }
