@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../config/prisma", () => {
   const client = {
@@ -970,8 +970,18 @@ describe("leave decisions", () => {
     beforeEach(() => {
       vi.mocked(prisma.employee.findUnique).mockResolvedValue(employee as any)
     })
+    // Here, so a failed check still gives the next test the real clock.
+    afterEach(() => {
+      vi.useRealTimers()
+    })
 
     it("emits leave.requested when a request is filed", async () => {
+      // The clock stops on 1 June, so "10 to 12 days from today" is always 11 to
+      // 13 June. Counted from the real today, it crossed into the next year on
+      // 20 and 21 December, and the app rightly refused it: a request cannot
+      // span two years. Only Date is frozen, so promises still run.
+      vi.useFakeTimers({ toFake: ["Date"] })
+      vi.setSystemTime(new Date("2026-06-01T06:00:00.000Z"))
       vi.mocked(prisma.leaveType.findUnique).mockResolvedValue({
         ...casual,
         ...PRO_RATED,
