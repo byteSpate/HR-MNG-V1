@@ -158,7 +158,9 @@ async function attendeeRows(
   tx: Prisma.TransactionClient,
   salesAccountId: string,
   attendees: AttendeeInput[],
-  schedulerEmployeeId: string | null
+  schedulerEmployeeId: string | null,
+  /** Contacts already on this meeting. They may stay even if they were deleted since. */
+  keptContactIds: string[] = []
 ) {
   const ourIds = [
     ...new Set([
@@ -191,7 +193,11 @@ async function attendeeRows(
   const contactIds = [...new Set(theirs.filter((a) => a.contactId).map((a) => a.contactId!))]
   if (contactIds.length > 0) {
     const found = await tx.salesContact.findMany({
-      where: { id: { in: contactIds }, salesAccountId, ...liveContact },
+      where: {
+        id: { in: contactIds },
+        salesAccountId,
+        OR: [liveContact, { id: { in: keptContactIds } }],
+      },
       select: { id: true },
     })
     if (found.length !== contactIds.length) {
@@ -359,7 +365,10 @@ export async function updateMeeting(
     let rows: Awaited<ReturnType<typeof attendeeRows>> | null = null
     if (body.attendees !== undefined) {
       // The list replaces the old one as given; the scheduler is not re-added.
-      rows = await attendeeRows(tx, current.salesAccountId, body.attendees, null)
+      rows = await attendeeRows(
+        tx, current.salesAccountId, body.attendees, null,
+        current.attendees.flatMap((a) => (a.contactId ? [a.contactId] : [])),
+      )
       await tx.salesMeetingAttendee.deleteMany({ where: { meetingId: id } })
       data.attendees = { create: rows }
       before.attendees = current.attendees.length

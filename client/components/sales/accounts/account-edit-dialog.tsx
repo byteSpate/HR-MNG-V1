@@ -262,7 +262,7 @@ function EditAccountForm({
       {account.canChangeOwner ? (
       <Field
         label="Owner"
-        help="Answerable for this account. Sales Users only. A Sales Admin manages the hub rather than owning accounts in it."
+        help="Answerable for this account. Sales Users and Sales Managers only. A Sales Admin manages the hub rather than owning accounts in it."
         hint={
           !isAdmin
             ? employees.length === 0
@@ -273,7 +273,7 @@ function EditAccountForm({
             : failed
               ? "This list could not be loaded, so the owner cannot be changed yet."
               : employees.length === 0
-                ? "No Sales User is available. Hub access is granted from an employee's record, and only Sales Users can own an account."
+                ? "No Sales User or Sales Manager is available. Hub access is granted from an employee's record, and only Sales Users and Sales Managers can own an account."
                 : undefined
         }
       >

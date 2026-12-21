@@ -148,7 +148,7 @@ async function loadEligibleOwner(client: typeof prisma, employeeId: string) {
   if (!canBeAccountOwner(standingOf(owner))) {
     throw new AppError(
       400,
-      `${owner.fullName} is a Sales Admin. Sales Admins manage the hub rather than owning accounts in it — choose a Sales User as the owner.`
+      `${owner.fullName} is a Sales Admin. Sales Admins manage the hub rather than owning accounts in it — choose a Sales User or a Sales Manager as the owner.`
     )
   }
   return owner
@@ -642,7 +642,7 @@ export async function updateSalesAccountIn(
   ) {
     throw new AppError(
       403,
-      "You can view this Sales Account, but only its owner, collaborators, or a Sales Admin can edit it"
+      "You can view this Sales Account, but only its owner, collaborators, a Sales Manager or a Sales Admin can edit it"
     )
   }
 

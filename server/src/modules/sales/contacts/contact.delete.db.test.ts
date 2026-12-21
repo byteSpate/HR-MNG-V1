@@ -58,3 +58,20 @@ it("refuses a deleted contact as a meeting attendee", async () => {
   expect(res.status).toBe(400)
   expect(res.body.error).toContain("not a contact of this account")
 })
+
+it("keeps a deleted contact on an old meeting when its people are edited", async () => {
+  const made = await call("post", "/api/sales/meetings", owner, {
+    salesAccountId: accountId, title: "Review", scheduledAt: new Date(Date.now() + 86_400_000).toISOString(),
+    attendees: [{ side: "THEIRS", contactId: aId }],
+  })
+  expect(made.status).toBe(201)
+  await call("delete", `/api/sales/contacts/${aId}`, owner)
+  const edited = await call("patch", `/api/sales/meetings/${made.body.id}`, owner, {
+    attendees: [{ side: "THEIRS", contactId: aId }, { side: "THEIRS", contactId: bId }],
+  })
+  expect(edited.status).toBe(200)
+  const added = await call("patch", `/api/sales/meetings/${made.body.id}`, owner, {
+    attendees: [{ side: "THEIRS", contactId: bId }, { side: "THEIRS", contactId: aId }, { side: "THEIRS", name: "Guest" }],
+  })
+  expect(added.status).toBe(200)
+})

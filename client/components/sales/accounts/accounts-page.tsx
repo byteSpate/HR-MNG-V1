@@ -481,14 +481,14 @@ export function AccountsPage({
               {isSalesAdminOrSuper ? (
               <Field
                 label="Owner"
-                help="Answerable for this account. Sales Users only. A Sales Admin manages the hub rather than owning accounts in it."
+                help="Answerable for this account. Sales Users and Sales Managers only. A Sales Admin manages the hub rather than owning accounts in it."
                 hint={
                   eligibleQuery.isPending
                     ? "Loading the people who can own an account…"
                     : eligibleQuery.isError
                       ? "This list could not be loaded, so no owner can be chosen yet."
                       : employees.length === 0
-                        ? "No Sales User is available yet. Techno Sales Hub access is granted from an employee's record, and only Sales Users can own an account."
+                        ? "No Sales User or Sales Manager is available yet. Techno Sales Hub access is granted from an employee's record, and only Sales Users and Sales Managers can own an account."
                         : undefined
                 }
               >

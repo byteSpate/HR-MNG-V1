@@ -157,7 +157,7 @@ export function ContactsPage({ accountId, contactId }: { accountId: string; cont
       {accountId ? (
         <div className="mt-3">
           <button type="button" onClick={() => router.replace("/sales/contacts")} className="rounded-full border border-line px-3 py-1 text-caption font-semibold hover:bg-surface-subtle">
-            Account: {account.data?.name ?? "…"} ×
+            Account: {account.isError ? "not found" : (account.data?.name ?? "…")} ×
           </button>
         </div>
       ) : null}

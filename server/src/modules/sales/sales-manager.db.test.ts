@@ -88,6 +88,50 @@ describe("a Sales Manager leads the team", () => {
   })
 })
 
+describe("the rules that change for a Sales Manager", () => {
+  it("lists everyone's meetings, not only their own", async () => {
+    await prisma.salesMeeting.create({
+      data: {
+        salesAccountId: accountId, title: "Seller visit", scheduledAt: new Date("2026-12-30T06:00:00Z"),
+        createdBy: seller.userId, attendees: { create: [{ side: "OURS", employeeId: seller.employeeId }] },
+      },
+    })
+    const list = await call("get", "/api/sales/meetings", manager)
+    expect(JSON.stringify(list.body)).toContain("Seller visit")
+  })
+
+  it("changes a stage date on a closed deal", async () => {
+    await prisma.opportunity.update({ where: { id: oppId }, data: { status: "LOST", statusReason: "Price", closedAt: new Date("2026-03-01T06:00:00Z") } })
+    const entry = await prisma.opportunityStageEntry.create({
+      data: { opportunityId: oppId, kind: "TECHNICAL", technicalStage: "ON_DECK", reachedOn: new Date("2026-01-10"), isCurrent: true },
+    })
+    const dates = await call("get", `/api/sales/opportunities/${oppId}/stage-dates`, manager)
+    expect(dates.body.canEdit).toBe(true)
+    const moved = await call("patch", `/api/sales/opportunities/${oppId}/stage-dates/${entry.id}`, manager, { reachedOn: "2026-01-08" })
+    ok(moved.status, moved.body)
+    expect((await call("patch", `/api/sales/opportunities/${oppId}/stage-dates/${entry.id}`, seller, { reachedOn: "2026-01-07" })).status).toBe(409)
+  })
+
+  it("changes a project they do not manage", async () => {
+    await prisma.opportunity.update({ where: { id: oppId }, data: { status: "WON", saleType: "PROJECT" } })
+    const project = await prisma.project.create({
+      data: { serial: "PRJ-T1", name: "Core refresh", opportunityId: oppId, salesAccountId: accountId, managerEmployeeId: seller.employeeId },
+    })
+    const changed = await call("patch", `/api/sales/projects/${project.id}`, manager, { name: "Core refresh phase 1" })
+    ok(changed.status, changed.body)
+  })
+
+  it("edits a Funnel cell on behalf of a Funnel meeting", async () => {
+    await prisma.opportunity.update({ where: { id: oppId }, data: { quotedAt: new Date("2026-12-01T06:00:00Z") } }).catch(() => undefined)
+    const meeting = await call("post", "/api/sales/funnel/meeting", manager, {})
+    const edit = await call("patch", "/api/sales/funnel/cell", manager, {
+      opportunityId: oppId, edit: { field: "nextStep", value: "Call the CFO" }, funnelMeetingId: meeting.body.id,
+    })
+    expect(edit.status).not.toBe(403)
+    expect(JSON.stringify(edit.body)).not.toContain("Only a Sales Manager or a Sales Admin")
+  })
+})
+
 describe("what stays with the Sales Admin", () => {
   it("refuses permission switches, corrections, payments and Management Notes", async () => {
     expect((await call("put", "/api/sales/permissions", manager, { changes: [{ key: "team.funnel", enabled: true }] })).status).toBe(403)

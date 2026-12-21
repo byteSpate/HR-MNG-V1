@@ -224,7 +224,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                   <QuotesPanel deal={deal} canManage={canManage} />
                 </div>
               ) },
-              { value: "status", icon: RiFlagLine, label: "Status", content: <StatusPanel deal={deal} canManage={canManage && can("opportunity.change_status")} isSalesAdmin={isSalesAdmin} /> },
+              { value: "status", icon: RiFlagLine, label: "Status", content: <StatusPanel deal={deal} canManage={canManage && can("opportunity.change_status")} isSalesAdmin={isSalesAdmin} isSalesLead={salesRoleFlags(user).isLead} /> },
               { value: "products", icon: RiBox3Line, label: deal.track === "SOFTWARE_DEVELOPMENT" ? "Modules" : "Products", content: <LinesPanel deal={deal} canManage={canManage && can("opportunity.edit_products")} /> },
               // "Payments", once "Money" (owner, 2026-10-18). Sales Admins and
               // Super Admins also get the payments table above the money section.
