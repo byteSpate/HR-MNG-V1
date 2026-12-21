@@ -194,6 +194,8 @@ export interface SalesContactSummary {
   otherPhones: string[]
   email: string | null
   isPrimary: boolean
+  isChampion: boolean
+  isEconomicBuyer: boolean
   status: SalesContactStatus
   /** ISO, or null when nobody has reached this person yet. */
   verifiedAt: string | null
@@ -810,6 +812,12 @@ export interface ContactDirectoryRow {
   email: string | null
   status: "UNVERIFIED" | "VERIFIED" | "UNREACHABLE" | "INVALID"
   isPrimary: boolean
+  isChampion: boolean
+  isEconomicBuyer: boolean
+  note: string | null
+  verifiedAt: string | null
+  /** Whether the viewer may edit or delete this person. */
+  canManage: boolean
   accountId: string
   accountName: string
   /** Typed on the account, so it can be blank. */

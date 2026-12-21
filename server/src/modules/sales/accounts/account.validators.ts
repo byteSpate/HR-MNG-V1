@@ -72,6 +72,8 @@ export const createSalesContactSchema = z
     otherPhones: z.array(z.string().trim().min(1).max(32)).max(4, "Add at most 4 more numbers").optional(),
     email: z.string().trim().email("That is not an email address").toLowerCase().optional(),
     note: z.string().trim().max(500).optional(),
+    isChampion: z.boolean().optional(),
+    isEconomicBuyer: z.boolean().optional(),
   })
   // A contact nobody can contact is just a name in a list. The previous
   // version allowed it, reasoning that "we know a procurement head exists but
@@ -106,6 +108,8 @@ export const updateSalesContactSchema = z
     otherPhones: z.array(z.string().trim().min(1).max(32)).max(4, "Add at most 4 more numbers").optional(),
     email: z.string().trim().email("That is not an email address").toLowerCase().nullable().optional(),
     note: z.string().trim().max(500).nullable().optional(),
+    isChampion: z.boolean().optional(),
+    isEconomicBuyer: z.boolean().optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: "Nothing was changed",

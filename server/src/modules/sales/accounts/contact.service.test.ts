@@ -486,3 +486,29 @@ describe("updateContact", () => {
     await expect(updateContact("c-nope", { name: "New Name" }, USER)).rejects.toThrow(/contact/i)
   })
 })
+
+describe("Champion and Economic Buyer", () => {
+  const data = (fn: "create" | "update") => (vi.mocked(prisma.salesContact[fn]).mock.calls[0][0] as any).data
+  const audit = () => (vi.mocked(prisma.auditLog.create).mock.calls[0][0] as any).data
+
+  it("saves both roles on add, and audits them", async () => {
+    vi.mocked(prisma.salesContact.create).mockResolvedValue({ ...ROW, isChampion: true, isEconomicBuyer: true } as any)
+    await addContact("sa-1", { name: "Mr Rahman", phone: "01700000000", isChampion: true, isEconomicBuyer: true }, USER)
+    expect(data("create")).toMatchObject({ isChampion: true, isEconomicBuyer: true })
+    expect(audit().after).toMatchObject({ isChampion: true, isEconomicBuyer: true })
+  })
+
+  it("leaves both roles off when not sent", async () => {
+    await addContact("sa-1", { name: "Mr Rahman", phone: "01700000000" }, USER)
+    expect(data("create")).toMatchObject({ isChampion: false, isEconomicBuyer: false })
+  })
+
+  it("changes only the role that was sent", async () => {
+    vi.mocked(prisma.salesContact.findUnique).mockResolvedValue({ ...ROW, isChampion: true, isEconomicBuyer: true } as any)
+    vi.mocked(prisma.salesContact.update).mockResolvedValue({ ...ROW, isChampion: false, isEconomicBuyer: true } as any)
+    await updateContact("c-1", { isChampion: false }, USER)
+    expect(data("update")).toMatchObject({ isChampion: false, isEconomicBuyer: true })
+    expect(audit().before).toMatchObject({ isChampion: true })
+    expect(audit().after).toMatchObject({ isChampion: false })
+  })
+})

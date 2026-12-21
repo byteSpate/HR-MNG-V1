@@ -16,6 +16,8 @@ type ContactRow = {
   otherPhones: string[]
   email: string | null
   isPrimary: boolean
+  isChampion: boolean
+  isEconomicBuyer: boolean
   status: SalesContactSummary["status"]
   verifiedAt: Date | null
   note: string | null
@@ -37,6 +39,8 @@ function toSummary(contact: ContactRow): SalesContactSummary {
     otherPhones: contact.otherPhones,
     email: contact.email,
     isPrimary: contact.isPrimary,
+    isChampion: contact.isChampion,
+    isEconomicBuyer: contact.isEconomicBuyer,
     status: contact.status,
     verifiedAt: contact.verifiedAt?.toISOString() ?? null,
     note: contact.note,
@@ -97,6 +101,8 @@ export async function addContact(
         otherPhones: body.otherPhones ?? [],
         email: body.email ?? null,
         note: body.note ?? null,
+        isChampion: body.isChampion ?? false,
+        isEconomicBuyer: body.isEconomicBuyer ?? false,
         createdBy: actor.sub,
       },
     })
@@ -113,6 +119,8 @@ export async function addContact(
         phone: contact.phone,
         otherPhones: contact.otherPhones,
         email: contact.email,
+        isChampion: contact.isChampion,
+        isEconomicBuyer: contact.isEconomicBuyer,
       },
     })
 
@@ -140,6 +148,8 @@ export async function updateContact(
     otherPhones: body.otherPhones !== undefined ? body.otherPhones : contact.otherPhones,
     email: body.email !== undefined ? body.email : contact.email,
     note: body.note !== undefined ? body.note : contact.note,
+    isChampion: body.isChampion ?? contact.isChampion,
+    isEconomicBuyer: body.isEconomicBuyer ?? contact.isEconomicBuyer,
   }
 
   // Mirrors createSalesContactSchema's own rule: a contact nobody can
@@ -168,6 +178,8 @@ export async function updateContact(
         phone: contact.phone,
         otherPhones: contact.otherPhones,
         email: contact.email,
+        isChampion: contact.isChampion,
+        isEconomicBuyer: contact.isEconomicBuyer,
       },
       after: {
         name: updated.name,
@@ -175,6 +187,8 @@ export async function updateContact(
         phone: updated.phone,
         otherPhones: updated.otherPhones,
         email: updated.email,
+        isChampion: updated.isChampion,
+        isEconomicBuyer: updated.isEconomicBuyer,
       },
     })
 

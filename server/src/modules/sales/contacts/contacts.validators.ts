@@ -5,6 +5,8 @@ export const listContactsQuerySchema = z.object({
   q: z.string().trim().max(100, "Keep the search under 100 characters.").optional().transform((v) => (v ? v : undefined)),
   industry: z.string().trim().max(120, "Keep the industry under 120 characters.").optional().transform((v) => (v ? v : undefined)),
   status: z.enum(["UNVERIFIED", "VERIFIED", "UNREACHABLE", "INVALID"], { error: "Choose a status from the list." }).optional(),
+  role: z.enum(["CHAMPION", "ECONOMIC_BUYER"], { error: "Choose a role from the list." }).optional(),
+  accountId: z.string().uuid("Choose an account from the list.").optional(),
   page: z.coerce.number({ error: "Choose a page." }).int("Choose a page.").min(1, "Choose a page.").default(1),
   // "added" is the date the contact was added, newest first unless asked
   // otherwise. It is the default (owner, 2026-11-10); the columns are A to Z.
