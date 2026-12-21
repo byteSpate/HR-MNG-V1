@@ -2909,6 +2909,16 @@ export interface QuoteBody {
   note?: string | null
 }
 
+/** The forecast groups (owner, 2026-12-20). Mirrors server sales.forecast.ts. */
+export type ForecastKey = "PIPELINE" | "BEST_CASE" | "COMMIT" | "NOT_SET"
+export interface ForecastGroup {
+  count: number
+  /** Null when nothing in the group has a price. Never shown as zero. */
+  value: string | null
+  unpricedCount: number
+}
+export type ForecastTotals = Record<ForecastKey, ForecastGroup>
+
 export interface OpportunitySummary {
   id: string
   serial: string
@@ -2936,6 +2946,8 @@ export interface OpportunitySummary {
   stageChangedAt: string
   /** Where the customer is in buying. Null until somebody sets it (spec 2026-11-05). */
   salesStage: SalesStage | null
+  /** Its forecast group, read from the sales stage. Null once it is closed. */
+  forecast: ForecastKey | null
   nextStep: string | null
   nextStepDueOn: string | null
   ownerEmployeeId: string
@@ -3000,6 +3012,25 @@ export interface UpdateOpportunityBody {
   oemAccountManager?: string | null
   ownerEmployeeId?: string
   addAssignment?: boolean
+}
+
+/** One stage an Opportunity reached. A day nobody knows is null. Mirrors server sales.types.ts. */
+export interface StageDateRow {
+  id: string | null
+  stage: string
+  reachedOn: string | null
+  isCurrent: boolean
+}
+export interface StageDates {
+  technical: StageDateRow[]
+  sales: StageDateRow[]
+  canEdit: boolean
+}
+
+/** One Opportunity read on its own page. */
+export interface OpportunityDetail extends OpportunitySummary {
+  /** The day money starts being recorded, YYYY-MM-DD. */
+  salesGoLive: string
 }
 
 /** The counters above the Before Quotation grid. Mirrors server sales.types.ts. */
@@ -3529,6 +3560,13 @@ export interface UpdateSalesAccountBody {
   status?: SalesAccountStatus
   /** Required by the server whenever the status leaves ACTIVE. */
   statusReason?: string | null
+  /** Employee ids. Saved with the fields, all or nothing (owner, 2026-12-20). */
+  collaborators?: { add: string[]; remove: string[] }
+}
+
+/** The saved account, and who was really added, removed or asked about, by name. */
+export interface SavedSalesAccount extends SalesAccountSummary {
+  collaboratorChanges: { added: string[]; removed: string[]; requested: string[] }
 }
 
 // ── the funnel (revision §27) ───────────────────────────────────────────────
@@ -3583,6 +3621,8 @@ export interface FunnelRow {
   stage: OpportunityStage
   /** Where the customer is in buying, next to the Technical Stage. Null until set. */
   salesStage: SalesStage | null
+  /** Its forecast group, read from the sales stage. Null once it is closed. */
+  forecast: ForecastKey | null
   closingDate: string | null
   /** "Oct 2026", or empty. Never a day number (§27.6). */
   closingDateLabel: string
@@ -3655,20 +3695,20 @@ export interface FunnelGrid {
    */
   truncated: boolean
   totals: FunnelTotals
+  /** Counts only the Opportunities this person owns. */
   summary: FunnelSummary
+  /** Each forecast group over the whole view, whatever group is picked. */
+  forecastTotals: ForecastTotals
 }
 
 /**
- * One person's week for the Saturday review (owner, 2026-11-02). Mirrors server
+ * One person's take-outs for the Saturday review (owner, 2026-11-02). Mirrors server
  * sales.types.ts.
  */
 export interface PersonWeek {
   /** The Sunday the week starts on, YYYY-MM-DD. */
   weekStart: string
   employee: { id: string; fullName: string }
-  /** Sunday to Thursday always. Friday and the Saturday before appear only when they hold a task. */
-  days: { date: string; label: string; tasks: SalesTaskSummary[] }[]
-  countsByType: Record<SalesTaskType, number>
   takeOuts: { open: SalesTaskSummary[]; doneThisWeek: SalesTaskSummary[] }
 }
 
@@ -3690,10 +3730,6 @@ export interface FunnelTeamRow {
   stillOpen: string | null
   reviewed: boolean
   summary: FunnelSummary
-  /** Ongoing Opportunities before the first quote stage. */
-  beforeQuoteCount: number
-  /** Work logged as done in the week under review. */
-  loggedCount: number
   /** Take-outs and meeting action items still open. */
   openTakeOuts: number
 }
@@ -3720,10 +3756,11 @@ export interface FunnelQueryOptions {
   changedLastWeek?: boolean
   sort?: FunnelSort
   direction?: "asc" | "desc"
-  /** "2026-Q4". Absent means this quarter. */
+  /** Only rows closing in "2027-Q2", or "NONE" for no closing date. Absent means every row. */
   quarter?: string
-  /** Only rows closing in that quarter. */
-  inQuarter?: boolean
+  forecast?: ForecastKey
+  /** Only the ones this person is the Opportunity Owner of. */
+  owned?: boolean
 }
 
 /**
@@ -4163,6 +4200,8 @@ export interface SalesRemovalRequest {
   employeeId: string
   employeeName: string
   requestedByName: string | null
+  /** Only the person who asked can cancel a request. */
+  requestedByMe: boolean
   status: SalesRemovalStatus
   refusalReason: string | null
   createdAt: string

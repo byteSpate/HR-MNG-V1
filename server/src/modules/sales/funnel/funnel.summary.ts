@@ -7,6 +7,9 @@
  * midnight, so a date's quarter is read from its UTC parts.
  */
 
+import { z } from "zod"
+
+import type { Prisma } from "../../../generated/prisma/client"
 import { dec, toMoneyString, type Money } from "../../payroll/payroll.money"
 import { MS_PER_DAY } from "../../../utils/dates"
 import type { FunnelSummary } from "./funnel.types"
@@ -28,6 +31,16 @@ export function parseQuarter(raw: string): { year: number; quarter: number } {
 /** The quarter's days as a half-open range, for a `where` on a date-only column. */
 export function quarterDays(year: number, quarter: number): { gte: Date; lt: Date } {
   return { gte: new Date(Date.UTC(year, (quarter - 1) * 3, 1)), lt: new Date(Date.UTC(year, quarter * 3, 1)) }
+}
+
+/** "2027-Q2", or NONE for no closing date. Missing means every quarter (owner, 2026-12-20). */
+export const quarterFilterSchema = z.string().regex(/^(\d{4}-Q[1-4]|NONE)$/, "Pick a quarter.")
+
+/** The quarter filter as a `where`, on the expected closing date. */
+export function closingWhere(raw: string): Prisma.OpportunityWhereInput {
+  if (raw === "NONE") return { expectedCloseDate: null }
+  const { year, quarter } = parseQuarter(raw)
+  return { expectedCloseDate: quarterDays(year, quarter) }
 }
 
 /** Whole days from one date-only value to another. Negative when `to` is earlier. */

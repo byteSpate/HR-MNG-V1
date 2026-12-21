@@ -11,8 +11,9 @@ vi.mock("../../../config/prisma", () => ({
     salesAccountAssignment: { findUnique: vi.fn(), create: vi.fn() },
     opportunity: {
       create: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(),
-      update: vi.fn(), count: vi.fn(),
+      update: vi.fn(), count: vi.fn(), groupBy: vi.fn(),
     },
+    opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn(), findMany: vi.fn() },
     salesComment: { findMany: vi.fn() },
@@ -46,6 +47,7 @@ import {
   getOpportunityTimeline,
   beforeQuotationSummary,
   listOpportunities,
+  opportunityForecast,
   listOpportunityOwners,
   setSoftwareNeeded,
   updateOpportunity,
@@ -86,6 +88,7 @@ const opportunity = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(prisma.opportunityStageEntry.findMany).mockResolvedValue([])
   vi.useRealTimers()
   vi.mocked(prisma.$transaction).mockImplementation(async (fn: any) => fn(prisma))
   // No PO or supplier bill on the deal unless a test says so (final review Fix 5).
@@ -381,7 +384,7 @@ describe("opportunity reads and plain edits", () => {
     })
   })
 
-  it("says whether the viewer may change quotes: the owner or a Sales Admin, not a collaborator", async () => {
+  it("lets the owner, a collaborator and a Sales Admin change quotes alike (owner, 2026-12-20)", async () => {
     expect((await getOpportunity("opp-1", USER)).canEditQuotes).toBe(true)
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-2" } } as any)
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({
@@ -389,7 +392,7 @@ describe("opportunity reads and plain edits", () => {
     }) as any)
     const deal = await getOpportunity("opp-1", USER)
     expect(deal.canManage).toBe(true)
-    expect(deal.canEditQuotes).toBe(false)
+    expect(deal.canEditQuotes).toBe(true)
     expect((await getOpportunity("opp-1", { ...USER, salesRole: "SALES_ADMIN" })).canEditQuotes).toBe(true)
   })
 
@@ -998,5 +1001,44 @@ describe("searching the Opportunities list (owner, 2026-11-10)", () => {
     await listOpportunities({}, USER)
     const where = vi.mocked(prisma.opportunity.findMany).mock.calls[0][0]!.where as any
     expect(where).not.toHaveProperty("AND")
+  })
+})
+
+describe("the quarter and forecast filters (owner, 2026-12-20)", () => {
+  const whereOf = () => vi.mocked(prisma.opportunity.findMany).mock.calls[0][0]!.where as any
+  const closing = (from: string, to: string) => ({ expectedCloseDate: { gte: new Date(`${from}T00:00:00.000Z`), lt: new Date(`${to}T00:00:00.000Z`) } })
+
+  beforeEach(() => {
+    vi.mocked(prisma.opportunity.findMany).mockResolvedValue([] as any)
+    vi.mocked(prisma.opportunity.groupBy).mockResolvedValue([] as any)
+  })
+
+  it("lists the Opportunities closing in one quarter, or with no closing date", async () => {
+    await listOpportunities({ quarter: "2027-Q2" } as any, USER)
+    expect(whereOf().AND).toEqual([closing("2027-04-01", "2027-07-01")])
+    vi.mocked(prisma.opportunity.findMany).mockClear()
+    await listOpportunities({ quarter: "NONE" } as any, USER)
+    expect(whereOf().AND).toEqual([{ expectedCloseDate: null }])
+  })
+
+  it("keeps a 'closing in 30 days' link and a quarter together", async () => {
+    await listOpportunities({ quarter: "2027-Q2", closing: 30 } as any, USER)
+    expect(whereOf().expectedCloseDate).toEqual({ gte: expect.any(Date), lte: expect.any(Date) })
+    expect(whereOf().AND).toEqual([closing("2027-04-01", "2027-07-01")])
+  })
+
+  it("a forecast group means ongoing ones, even beside a Won filter", async () => {
+    await listOpportunities({ forecast: "NOT_SET", status: "WON" } as any, USER)
+    expect(whereOf().status).toBe("ONGOING")
+    expect(whereOf().AND).toContainEqual({ status: "ONGOING", salesStage: null })
+  })
+
+  it("adds up the groups over what this person may see, with every filter but the forecast", async () => {
+    await opportunityForecast({ quarter: "2027-Q2", forecast: "COMMIT", q: "bank" } as any, USER)
+    const where = vi.mocked(prisma.opportunity.groupBy).mock.calls[0][0].where as any
+    expect(where.AND[0].salesAccount).toEqual({ OR: [{ ownerEmployeeId: "emp-1" }, { assignments: { some: { employeeId: "emp-1" } } }] })
+    expect(where.AND[0].AND).toContainEqual(closing("2027-04-01", "2027-07-01"))
+    expect(JSON.stringify(where)).not.toContain("salesStage")
+    expect(JSON.stringify(where)).toContain("bank")
   })
 })

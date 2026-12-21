@@ -53,6 +53,9 @@ const FIELD_LABEL: Record<string, string> = {
   oemAccountManager: "OEM account manager",
   stage: "Technical Stage",
   salesStage: "Sales stage",
+  closedOn: "Date it closed",
+  stageOn: "Technical Stage date",
+  salesStageOn: "Sales stage date",
   nextStep: "Next step",
   nextStepDueOn: "Next step due",
 }

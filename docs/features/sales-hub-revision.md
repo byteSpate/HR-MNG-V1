@@ -2627,3 +2627,31 @@ made better by being moved into a folder called `minutes/`.
 Not a rewrite, not a chance to change the module convention in `CLAUDE.md`, and not a
 dependency of anything. Phase 6 ships without it. If it is never done, the funnel is still
 organised and everything else is exactly as unorganised as it is today.
+
+## 29. Shared work, quarters and the Forecast (2026-12-20)
+
+What changed, and which earlier section it replaces.
+
+- **The Owner and the collaborators have the same power** over an account's Opportunities:
+  quotes, Projects, adding a collaborator, asking to remove one. Giving the account to a new
+  Owner stays with the Owner.
+- **The Funnel is shared.** It holds every quoted Opportunity on the accounts a person owns or
+  works on, whoever the Opportunity Owner is (`funnel.members.ts`). The target strip still
+  counts only what the person owns, because a Won counts for one person. On the team list a
+  shared Opportunity shows on each person's row, so the rows must not be added together.
+- **The Funnel shows quoted Opportunities and take-outs only.** Before Quotation is on the
+  Opportunities page. The daily log is on Tasks and Logs.
+- **One quarter filter**, on the Funnel and the Opportunities page. It filters by expected
+  closing date at once, and offers this year and the next two.
+- **The Forecast** is worked out from the sales stage in `sales.forecast.ts`. Its totals cover
+  the whole filtered view, not the loaded rows.
+- **The Edit Sales Account box has one Save.** The account's fields and its collaborators are
+  saved together or not at all (`account.save.ts`).
+- **The two stages are separate.** The table of which sales stage fits which Technical Stage
+  is gone (it replaced the spec of 2026-11-05).
+- **Stages and closings have real dates.** `OpportunityStageEntry` holds the day each stage was
+  reached (`stage.entries.ts`). Anyone who works the account can backdate a stage, add a missed
+  one or correct a date. Only a Sales Admin can backdate Won, Lost or Cancelled
+  (`closed-date.ts`), because the Won day decides the quarter. A past day is stored as noon in
+  the office. A Won date cannot move before `SALES_GO_LIVE` once there is a customer PO or a
+  supplier bill.

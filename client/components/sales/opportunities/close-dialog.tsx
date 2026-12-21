@@ -1,0 +1,153 @@
+"use client"
+
+import { useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+
+import { changeClosedDate, changeOpportunityStatus } from "@/lib/api/sales/opportunities"
+import { useSession } from "@/lib/auth/session-context"
+import type { OpportunityDetail, OpportunityStatus } from "@/lib/api/types"
+import { longDay, todayIso } from "@/lib/quotes"
+import { quarterNote, startNote } from "@/lib/stage-dates"
+import { Field, PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
+import { OPPORTUNITY_STATUS_LABEL } from "@/components/sales/shared/sales-shared"
+import { AppDialog } from "@/components/ds/app-dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+
+export type Closing = Exclude<OpportunityStatus, "ONGOING">
+
+const REASON_HELP: Record<Closing, string> = {
+  WON: "",
+  LOST: "A competitor won. Say who, or why.",
+  CANCELLED: "The customer dropped it. Say why.",
+}
+
+const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+const QUIET = "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+
+/** What a Won date means for targets and money, said before it is saved. */
+function WonNotes({ day, goLive }: { day: string; goLive: string }) {
+  const notes = [quarterNote(day, todayIso()), startNote(day, goLive)].filter((n): n is string => n !== null)
+  if (notes.length === 0) return null
+  return (
+    <div role="status" className="rounded-md border border-warning-line bg-warning-tint px-3 py-2 text-caption leading-relaxed text-warning">
+      {notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Marking an Opportunity Won, Lost or Cancelled, with the day it really happened
+ * (owner, 2026-12-20). Only a Sales Admin can pick a past day, because the Won day
+ * decides which quarter the sale counts in.
+ */
+export function CloseDialog({
+  deal,
+  status,
+  canBackdate,
+  onClose,
+  onDone,
+}: {
+  deal: OpportunityDetail
+  status: Closing
+  canBackdate: boolean
+  onClose: () => void
+  onDone: () => void
+}) {
+  const { accessToken } = useSession()
+  const [day, setDay] = useState(todayIso)
+  const [reason, setReason] = useState("")
+  const label = OPPORTUNITY_STATUS_LABEL[status]
+  const save = useMutation({
+    mutationFn: () =>
+      changeOpportunityStatus(accessToken!, deal.id, {
+        status,
+        ...(status === "WON" ? {} : { statusReason: reason.trim() }),
+        ...(day !== todayIso() ? { closedOn: day } : {}),
+      }),
+    onSuccess: onDone,
+  })
+
+  return (
+    <AppDialog
+      open
+      onOpenChange={(open) => !open && !save.isPending && onClose()}
+      title={`Mark as ${label}`}
+      description="This cannot be undone. Only a Sales Admin can correct it later."
+      footer={
+        <>
+          <Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose} className={QUIET}>
+            Go back
+          </Button>
+          <Button type="button" disabled={save.isPending || !day || (status !== "WON" && !reason.trim())} onClick={() => save.mutate()} className={PRIMARY}>
+            {save.isPending ? "Saving…" : `Mark as ${label}`}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-3">
+        {canBackdate ? (
+          <Field label={`${label} date`} htmlFor="close-day">
+            <Input id="close-day" type="date" max={todayIso()} value={day} onChange={(e) => setDay(e.target.value)} />
+          </Field>
+        ) : (
+          <p className="text-body-sm">
+            {label} date: <span className="font-semibold">Today, {longDay(todayIso())}</span>
+            <span className={`block text-caption ${TONE.muted}`}>A Sales Admin can change this date later.</span>
+          </p>
+        )}
+        {status === "WON" ? (
+          <WonNotes day={day} goLive={deal.salesGoLive} />
+        ) : (
+          <Field label="Reason" htmlFor="close-reason" help={REASON_HELP[status]}>
+            <Input id="close-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        )}
+        {save.isError ? <PanelAlert>{toMessage(save.error)}</PanelAlert> : null}
+      </div>
+    </AppDialog>
+  )
+}
+
+/** A Sales Admin puts a wrong closing date right. Who gets the credit stays the same. */
+export function ClosedDateDialog({ deal, onClose, onDone }: { deal: OpportunityDetail; onClose: () => void; onDone: () => void }) {
+  const { accessToken } = useSession()
+  const label = OPPORTUNITY_STATUS_LABEL[deal.status]
+  const now = deal.closedAt ? new Date(deal.closedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }) : ""
+  const [day, setDay] = useState(now)
+  const [reason, setReason] = useState("")
+  const save = useMutation({
+    mutationFn: () => changeClosedDate(accessToken!, deal.id, { closedOn: day, reason: reason.trim() }),
+    onSuccess: onDone,
+  })
+  return (
+    <AppDialog
+      open
+      onOpenChange={(open) => !open && !save.isPending && onClose()}
+      title={`Change the ${label} date`}
+      footer={
+        <>
+          <Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose} className={QUIET}>
+            Go back
+          </Button>
+          <Button type="button" disabled={save.isPending || !day || day === now || reason.trim().length < 2} onClick={() => save.mutate()} className={PRIMARY}>
+            {save.isPending ? "Saving…" : "Save the date"}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-3">
+        <Field label={`${label} date`} htmlFor="closed-day">
+          <Input id="closed-day" type="date" max={todayIso()} value={day} onChange={(e) => setDay(e.target.value)} />
+        </Field>
+        {deal.status === "WON" && day !== now ? <WonNotes day={day} goLive={deal.salesGoLive} /> : null}
+        <Field label="Why is the date being changed?" htmlFor="closed-day-reason">
+          <Input id="closed-day-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+        {save.isError ? <PanelAlert>{toMessage(save.error)}</PanelAlert> : null}
+      </div>
+    </AppDialog>
+  )
+}

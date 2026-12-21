@@ -11,17 +11,17 @@ import prisma from "../../../config/prisma"
 import { containsText } from "../sales.primitives"
 import { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../../middleware/errorHandler"
-import { addDays } from "../../../utils/dates"
 import { dec, toMoneyString } from "../../payroll/payroll.money"
-import { BEFORE_QUOTE_STAGES } from "../sales.stages"
-import { officeDateOf, officeInstantOf } from "../../attendance/attendance.time"
+import { officeDateOf } from "../../attendance/attendance.time"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { commentKindScopeFor, employeeIdFor } from "../sales.access"
+import { forecastTotals, withForecast } from "../sales.forecast"
 import { canDo } from "../sales.permissions"
 import { recentChangeSince, weekReviewedBy } from "./funnel.dates"
+import { funnelMembership, sharePerPerson } from "./funnel.members"
 import { composeFunnel } from "./funnel.rows"
 import { readQuarterSummaries } from "./funnel.quarter"
-import { parseQuarter, quarterDays, quarterLabel, quarterOfDay } from "./funnel.summary"
+import { closingWhere, parseQuarter, quarterLabel, quarterOfDay } from "./funnel.summary"
 import type {
   FunnelCloseChange,
   FunnelCommentInput,
@@ -72,38 +72,44 @@ export async function subjectOf(
   return { employeeId: employee.id, employeeName: employee.fullName }
 }
 
-/** The grid's filters, as a `where` (§27.9). */
 /** The quarter asked for, or the office's current one. */
 function quarterFor(raw: string | undefined, now: Date): { year: number; quarter: number } {
-  return raw ? parseQuarter(raw) : quarterOfDay(officeDateOf(now))
+  return raw && raw !== "NONE" ? parseQuarter(raw) : quarterOfDay(officeDateOf(now))
 }
 
-function whereFor(employeeId: string, query: FunnelQuery, now: Date): Prisma.OpportunityWhereInput {
+/**
+ * The grid's filters but the forecast, as a `where` (§27.9). The forecast totals
+ * are added up over this, so every group stays visible while one is picked.
+ */
+function viewFor(employeeId: string, query: FunnelQuery, now: Date): Prisma.OpportunityWhereInput {
+  // In AND, so that the membership's OR and the search's OR both hold.
+  const and: Prisma.OpportunityWhereInput[] = [
+    query.owned ? { ownerEmployeeId: employeeId } : funnelMembership(employeeId),
+  ]
   const where: Prisma.OpportunityWhereInput = {
-    ownerEmployeeId: employeeId,
     // Funnel membership: quoted, and it never leaves (§27.2).
     offeredOn: { not: null },
+    AND: and,
   }
 
   if (query.status) where.status = query.status
   if (query.track) where.track = query.track
   if (query.salesAccountId) where.salesAccountId = query.salesAccountId
   if (query.q) {
-    where.OR = [
-      { serial: containsText(query.q) },
-      { name: containsText(query.q) },
-      { salesAccount: { name: containsText(query.q) } },
-    ]
+    and.push({
+      OR: [
+        { serial: containsText(query.q) },
+        { name: containsText(query.q) },
+        { salesAccount: { name: containsText(query.q) } },
+      ],
+    })
   }
   // Applied after `status` on purpose: asking to hide closed deals wins over
   // asking to see one, because the two together are a contradiction and the
   // narrower answer is the safer one.
   if (query.hideClosed) where.status = { notIn: [...CLOSED_OUT] }
   if (query.changedLastWeek) where.lastActivityAt = { gte: recentChangeSince(now) }
-  if (query.inQuarter) {
-    const { year, quarter } = quarterFor(query.quarter, now)
-    where.expectedCloseDate = quarterDays(year, quarter)
-  }
+  if (query.quarter) and.push(closingWhere(query.quarter))
 
   return where
 }
@@ -202,7 +208,8 @@ export async function getFunnel(
 ): Promise<FunnelGrid> {
   const subject = await subjectOf(query, actor)
 
-  const where = whereFor(subject.employeeId, query, now)
+  const view = viewFor(subject.employeeId, query, now)
+  const where = query.forecast ? withForecast(view, query.forecast) : view
 
   // One row past the limit, so "there is more" is known rather than guessed.
   const fetched = await prisma.opportunity.findMany({
@@ -261,15 +268,17 @@ export async function getFunnel(
   }))
 
   const { year, quarter } = quarterFor(query.quarter, now)
-  const summaries = await readQuarterSummaries(
-    [{ id: subject.employeeId, fullName: subject.employeeName }], year, quarter, now,
-  )
+  const [summaries, groups] = await Promise.all([
+    readQuarterSummaries([{ id: subject.employeeId, fullName: subject.employeeName }], year, quarter, now),
+    forecastTotals(view),
+  ])
 
   return composeFunnel({
     employeeId: subject.employeeId,
     employeeName: subject.employeeName,
     today: officeDateOf(now),
     summary: summaries.get(subject.employeeId)!,
+    forecastTotals: groups,
     deals: dealInputs,
     comments: commentInputs,
     closeChanges: closeChangesFrom(auditRows),
@@ -373,10 +382,6 @@ export interface FunnelTeamRow {
   reviewed: boolean
   /** Their quarter against their target (owner, 2026-10-13). */
   summary: FunnelSummary
-  /** Ongoing Opportunities still before the first quote stage (owner, 2026-11-02). */
-  beforeQuoteCount: number
-  /** Work they logged as done in the week under review: I did this, tasks finished. */
-  loggedCount: number
   /** Take-outs and meeting action items they still have open. */
   openTakeOuts: number
 }
@@ -401,46 +406,27 @@ export async function listFunnelTeam(
   // Dhaka the UTC date is still Friday, which is the week before.
   const weekStart = weekReviewedBy(officeDateOf(now))
 
-  const weekEnd = addDays(weekStart, 7)
-  const [people, quotedGroups, openGroups, meeting, beforeGroups, loggedGroups, takeOutGroups] = await Promise.all([
+  const [people, quotedGroups, openGroups, meeting, takeOutGroups] = await Promise.all([
     prisma.employee.findMany({
       where: { user: { salesRole: { not: null }, isActive: true } },
       select: { id: true, fullName: true },
       orderBy: { fullName: "asc" },
     }),
     prisma.opportunity.groupBy({
-      by: ["ownerEmployeeId"],
+      by: ["salesAccountId", "ownerEmployeeId"],
       where: { offeredOn: { not: null } },
       _count: { _all: true },
       _sum: { amount: true },
     }),
     prisma.opportunity.groupBy({
-      by: ["ownerEmployeeId"],
+      by: ["salesAccountId", "ownerEmployeeId"],
       where: { offeredOn: { not: null }, status: { notIn: [...CLOSED_OUT] } },
+      _count: { _all: true },
       _sum: { amount: true },
     }),
     prisma.funnelMeeting.findUnique({
       where: { weekStart },
       select: { reviews: { select: { employeeId: true } } },
-    }),
-    prisma.opportunity.groupBy({
-      by: ["ownerEmployeeId"],
-      where: {
-        status: "ONGOING",
-        OR: (["NETWORKING", "SOFTWARE_DEVELOPMENT"] as const).map((track) => ({
-          track,
-          stage: { in: [...BEFORE_QUOTE_STAGES[track]] },
-        })),
-      },
-      _count: { _all: true },
-    }),
-    prisma.salesTask.groupBy({
-      by: ["assignedToEmployeeId"],
-      where: {
-        status: "DONE",
-        completedAt: { gte: officeInstantOf(weekStart, "00:00"), lt: officeInstantOf(weekEnd, "00:00") },
-      },
-      _count: { _all: true },
     }),
     prisma.salesTask.groupBy({
       by: ["assignedToEmployeeId"],
@@ -449,11 +435,26 @@ export async function listFunnelTeam(
     }),
   ])
 
-  const quotedBy = new Map(quotedGroups.map((g) => [g.ownerEmployeeId, g]))
-  const openBy = new Map(openGroups.map((g) => [g.ownerEmployeeId, g]))
+  // Who works each account, so a shared Opportunity shows on each person's row.
+  const accounts = (
+    await prisma.salesAccount.findMany({
+      where: { id: { in: [...new Set(quotedGroups.map((g) => g.salesAccountId))] } },
+      select: { id: true, ownerEmployeeId: true, assignments: { select: { employeeId: true } } },
+    })
+  ).map((a) => ({ id: a.id, ownerEmployeeId: a.ownerEmployeeId, assigneeIds: a.assignments.map((x) => x.employeeId) }))
+  const share = (groups: typeof quotedGroups) =>
+    sharePerPerson(
+      groups.map((g) => ({
+        salesAccountId: g.salesAccountId,
+        ownerEmployeeId: g.ownerEmployeeId,
+        count: g._count._all,
+        amount: g._sum.amount === null ? null : dec(g._sum.amount),
+      })),
+      accounts
+    )
+  const quotedBy = share(quotedGroups)
+  const openBy = share(openGroups)
   const reviewed = new Set((meeting?.reviews ?? []).map((r) => r.employeeId))
-  const beforeBy = new Map(beforeGroups.map((g) => [g.ownerEmployeeId, g._count._all]))
-  const loggedBy = new Map(loggedGroups.map((g) => [g.assignedToEmployeeId, g._count._all]))
   const takeOutsBy = new Map(takeOutGroups.map((g) => [g.assignedToEmployeeId, g._count._all]))
 
   const asMoney = (value: unknown): string | null =>
@@ -465,13 +466,11 @@ export async function listFunnelTeam(
   const rows: FunnelTeamRow[] = people.map((person) => ({
     employeeId: person.id,
     employeeName: person.fullName,
-    dealCount: quotedBy.get(person.id)?._count._all ?? 0,
-    quoted: asMoney(quotedBy.get(person.id)?._sum.amount),
-    stillOpen: asMoney(openBy.get(person.id)?._sum.amount),
+    dealCount: quotedBy.get(person.id)?.count ?? 0,
+    quoted: asMoney(quotedBy.get(person.id)?.amount),
+    stillOpen: asMoney(openBy.get(person.id)?.amount),
     reviewed: reviewed.has(person.id),
     summary: summaries.get(person.id)!,
-    beforeQuoteCount: beforeBy.get(person.id) ?? 0,
-    loggedCount: loggedBy.get(person.id) ?? 0,
     openTakeOuts: takeOutsBy.get(person.id) ?? 0,
   }))
 

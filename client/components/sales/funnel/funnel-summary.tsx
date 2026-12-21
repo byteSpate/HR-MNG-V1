@@ -16,10 +16,12 @@ import { cn } from "@/lib/utils"
 import { coverageText } from "./funnel-labels"
 
 export function QuarterPicker({
+  label = "Quarter",
   value,
   options,
   onChange,
 }: {
+  label?: string
   value: string
   options: { value: string; label: string }[]
   onChange: (next: string) => void
@@ -27,7 +29,7 @@ export function QuarterPicker({
   const text = options.find((o) => o.value === value)?.label ?? value
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-ink-muted">Quarter</span>
+      <span className="text-xs font-medium text-ink-muted">{label}</span>
       <Select value={value} onValueChange={(next) => next && onChange(next)}>
         <SelectTrigger className="h-8 w-56 text-sm">
           <SelectValue>{() => text}</SelectValue>

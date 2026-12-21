@@ -11,7 +11,7 @@ import { healthOf, progressOf } from "./project.numbers"
 import { daysLeftOf, lastUpdateOf, quietDaysOf } from "./project.overview"
 import { isFinance } from "../../receivables/receivables.access"
 import { dec, ZERO } from "../../payroll/payroll.money"
-import { accountScopeFor, employeeIdFor, isSalesAdmin, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
+import { accountScopeFor, employeeIdFor, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
 import { nextProjectSerial } from "../sales.serial"
 import type { ProjectListRow, ProjectSummary } from "../sales.types"
 import { loadProjectRow, peopleOf, PROJECT_INCLUDE, requireManage, type ProjectRow } from "./project.access"
@@ -54,7 +54,8 @@ export async function summarise(client: Client, row: ProjectRow, actor: AccessTo
 
 /**
  * Starts the Project for a Won Opportunity (spec §1.7, ADR 0005). Never
- * automatic. The Opportunity Owner or a Sales Admin presses Start project.
+ * automatic. Anyone who works the account presses Start project, and the
+ * Opportunity Owner is its manager.
  */
 export async function startProject(opportunityId: string, actor: AccessTokenPayload): Promise<ProjectSummary> {
   try {
@@ -77,9 +78,6 @@ async function startProjectOnce(opportunityId: string, actor: AccessTokenPayload
       select: { id: true, serial: true, name: true, status: true, track: true, salesAccountId: true, ownerEmployeeId: true, project: { select: { id: true } } },
     })
     if (!opp) throw new AppError(404, OPPORTUNITY_NOT_VISIBLE)
-    if (!isSalesAdmin(actor) && employeeId !== opp.ownerEmployeeId) {
-      throw new AppError(403, "Only the Opportunity Owner or a Sales Admin can start its Project.")
-    }
     if (opp.status !== "WON") throw new AppError(409, "Only a Won Opportunity can have a Project.")
     if (opp.project) throw new AppError(409, ALREADY_HAS_PROJECT)
     const serial = await nextProjectSerial(tx)

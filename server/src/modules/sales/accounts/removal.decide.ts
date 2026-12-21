@@ -10,9 +10,9 @@ import {
   namesOf,
   presentRemoval,
   REQUEST_ALREADY_DECIDED,
-  ROW_INCLUDE,
   type RemovalRequestRow,
 } from "./removal.service"
+import { ROW_INCLUDE } from "./collaborator.changes"
 
 const ONLY_ADMIN_DECIDES = "Only a Sales Admin can approve or refuse this request."
 
@@ -66,7 +66,7 @@ export async function approveRemoval(id: string, actor: AccessTokenPayload): Pro
     })
     return updated
   })
-  return presentRemoval(row as never, await namesOf([row.requestedBy]))
+  return presentRemoval(row as never, await namesOf([row.requestedBy]), actor.sub)
 }
 
 export async function refuseRemoval(
@@ -93,5 +93,5 @@ export async function refuseRemoval(
     })
     return updated
   })
-  return presentRemoval(row as never, await namesOf([row.requestedBy]))
+  return presentRemoval(row as never, await namesOf([row.requestedBy]), actor.sub)
 }

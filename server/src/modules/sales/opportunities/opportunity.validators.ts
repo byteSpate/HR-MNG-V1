@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { quarterFilterSchema } from "../funnel/funnel.summary"
+import { FORECAST_KEYS } from "../sales.forecast"
 import { dateOnly, money, searchText } from "../sales.primitives"
 import { quoteSchema, skipReasonSchema } from "./quote.validators"
 
@@ -51,6 +53,10 @@ export const listOpportunitySchema = z.object({
   stuck: z.coerce.number().int().min(1).max(365).optional(),
   /** BEFORE_QUOTATION: ongoing Opportunities before the first quote stage (owner, 2026-11-02). */
   view: z.enum(["BEFORE_QUOTATION"]).optional(),
+  /** Closing in this quarter, like 2027-Q2, or NONE for no closing date (owner, 2026-12-20). */
+  quarter: quarterFilterSchema.optional(),
+  /** One forecast group. Ongoing Opportunities only. */
+  forecast: z.enum(FORECAST_KEYS).optional(),
   /** Number, name, account or owner. */
   q: searchText,
   cursor: z.string().uuid().optional(),
@@ -89,13 +95,26 @@ export const changeOpportunityStageSchema = z
     /** Where the customer is in buying (spec 2026-11-05). Moves with or without `stage`. */
     /** `null` clears it back to Not set. Missing leaves it as it is. */
     salesStage: salesStage.nullable().optional(),
-    /** Saves a Technical Stage and sales stage that do not fit. The reason goes to History. */
-    pairReason: z.string().trim().min(3, "Write a short reason.").max(300).optional(),
+    /** The day each one really happened (owner, 2026-12-20). Missing means today. */
+    stageOn: dateOnly.optional(),
+    salesStageOn: dateOnly.optional(),
     quote: quoteSchema.optional(),
     skipQuoteReason: skipReasonSchema.optional(),
   })
   .refine((b) => b.stage !== undefined || b.salesStage !== undefined, "Pick a Technical Stage or a sales stage to move to.")
   .refine((b) => !(b.quote && b.skipQuoteReason), "Add a quote or move without one, not both.")
+
+/** A stage that happened and was never saved (owner, 2026-12-20). */
+const missed = { reachedOn: dateOnly, quote: quoteSchema.optional(), skipQuoteReason: skipReasonSchema.optional() }
+export const addMissedStageSchema = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal("TECHNICAL"), stage: opportunityStage, ...missed }),
+    z.object({ kind: z.literal("SALES"), stage: salesStage, ...missed }),
+  ])
+  .refine((b) => !(b.quote && b.skipQuoteReason), "Add a quote or move without one, not both.")
+export type AddMissedStageBody = z.infer<typeof addMissedStageSchema>
+export const changeStageDateSchema = z.object({ reachedOn: dateOnly })
+export type ChangeStageDateBody = z.infer<typeof changeStageDateSchema>
 
 /** Handing the software part to the Software team (spec §2.5). */
 export const handOverSchema = z.object({
@@ -108,11 +127,20 @@ export const changeOpportunityStatusSchema = z.object({
   // §1.4). A mistake is corrected by a Sales Admin on /correct-status.
   status: z.enum(["WON", "LOST", "CANCELLED"]),
   statusReason: z.string().trim().max(500).optional(),
+  /** The day it really happened (owner, 2026-12-20). Missing means today. */
+  closedOn: dateOnly.optional(),
 })
 export const correctOpportunityStatusSchema = z.object({
   status: opportunityStatus,
   reason: z.string().trim().min(2, "Say why the status is being corrected").max(500),
+  /** The day it really closed. Missing keeps the day it has, or today if it has none. */
+  closedOn: dateOnly.optional(),
 })
+export const changeClosedDateSchema = z.object({
+  closedOn: dateOnly,
+  reason: z.string().trim().min(2, "Say why the date is being changed").max(500),
+})
+export type ChangeClosedDateBody = z.infer<typeof changeClosedDateSchema>
 export type CorrectOpportunityStatusBody = z.infer<typeof correctOpportunityStatusSchema>
 export const changeOpportunityNextStepSchema = z.object({
   nextStep: z.string().trim().max(500).nullable().optional(),

@@ -1,29 +1,23 @@
 "use client"
 
 /**
- * A Sales Account's collaborators, inside the Edit Sales Account dialog (owner,
- * 2026-10-07; it used to be its own panel on the About tab). The Owner adds one
- * directly and can ask for one to be removed, which waits for a Sales Admin. A
- * Sales Admin removes at once. Buttons that the server would refuse are hidden;
- * the server is the real gate. Each change saves at once, apart from the
- * dialog's own Save changes button, and the section says so.
+ * A Sales Account's collaborators, inside the Edit Sales Account dialog. The
+ * Owner and the collaborators can add people and ask for one to be removed,
+ * which waits for a Sales Admin. A Sales Admin removes at once. Every change
+ * waits in the draft until the dialog's Save changes button (owner, 2026-12-20),
+ * except taking back a request, which is its own act. Buttons that the server
+ * would refuse are hidden; the server is the real gate.
  */
 
-import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 
-import {
-  addCollaborator,
-  cancelRemovalRequest,
-  listCollaboratorOptions,
-  listRemovalRequests,
-  removeCollaborator,
-  requestRemoval,
-} from "@/lib/api/sales/removals"
+import { cancelRemovalRequest, listCollaboratorOptions, listRemovalRequests } from "@/lib/api/sales/removals"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import type { SalesAccountSummary, SalesRemovalRequest } from "@/lib/api/types"
 import { PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
+import type { CollaboratorDraft, DraftPerson } from "@/components/sales/accounts/collaborator-draft"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -38,24 +32,31 @@ function latestByPerson(rows: SalesRemovalRequest[]): Map<string, SalesRemovalRe
   return latest
 }
 
-export function CollaboratorsSection({ account }: { account: SalesAccountSummary }) {
+export function CollaboratorsSection({
+  account,
+  draft,
+  onDraft,
+  picked,
+  onPick,
+}: {
+  account: SalesAccountSummary
+  draft: CollaboratorDraft
+  onDraft: (next: CollaboratorDraft) => void
+  /** Chosen in the list and not added yet. Save counts them as added. */
+  picked: DraftPerson | null
+  onPick: (person: DraftPerson | null) => void
+}) {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
   const { can } = useSalesPermissions()
   const isAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
-  // `canChangeOwner` is true for the Owner and for a Sales Admin.
-  const isOwner = account.canChangeOwner && !isAdmin
-  const mayWrite = isAdmin || (isOwner && can("account.edit"))
+  const mayWrite = isAdmin || (account.canManage && can("account.edit"))
   const isAuthed = status === "authenticated" && !!accessToken
-
-  const [pick, setPick] = useState("")
-  const [confirming, setConfirming] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
   const requestsQuery = useQuery({
     queryKey: salesKeys.removals(account.id),
     queryFn: () => listRemovalRequests(accessToken!, { accountId: account.id }),
-    enabled: isAuthed && (isOwner || isAdmin),
+    enabled: isAuthed && mayWrite,
   })
   const optionsQuery = useQuery({
     queryKey: salesKeys.collaboratorOptions(account.id),
@@ -63,39 +64,20 @@ export function CollaboratorsSection({ account }: { account: SalesAccountSummary
     enabled: isAuthed && mayWrite,
   })
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: salesKeys.account(account.id) })
-    // The shared prefix, so both this Sales Account's list and the admin's
-    // list refresh. `salesKeys.removals()` alone is a sibling, not a parent.
-    void queryClient.invalidateQueries({ queryKey: ["sales", "removals"] })
-    void queryClient.invalidateQueries({ queryKey: salesKeys.collaboratorOptions(account.id) })
-    void queryClient.invalidateQueries({ queryKey: ["sales", "dashboard"] })
-  }
-  const onError = (err: unknown) => setError(toMessage(err))
-
-  const add = useMutation({
-    mutationFn: (employeeId: string) => addCollaborator(accessToken!, account.id, employeeId),
-    onSuccess: () => { setError(null); setPick(""); refresh() },
-    onError,
-  })
-  const removeNow = useMutation({
-    mutationFn: (employeeId: string) => removeCollaborator(accessToken!, account.id, employeeId),
-    onSuccess: () => { setError(null); setConfirming(null); refresh() },
-    onError,
-  })
-  const ask = useMutation({
-    mutationFn: (employeeId: string) => requestRemoval(accessToken!, account.id, employeeId),
-    onSuccess: () => { setError(null); setConfirming(null); refresh() },
-    onError,
-  })
   const cancel = useMutation({
     mutationFn: (id: string) => cancelRemovalRequest(accessToken!, id),
-    onSuccess: () => { setError(null); refresh() },
-    onError,
+    onSuccess: () => {
+      toast.success("The request is cancelled.")
+      // The shared prefix, so both this Sales Account's list and the admin's
+      // list refresh. `salesKeys.removals()` alone is a sibling, not a parent.
+      void queryClient.invalidateQueries({ queryKey: ["sales", "removals"] })
+      void queryClient.invalidateQueries({ queryKey: ["sales", "dashboard"] })
+    },
   })
 
   const latest = latestByPerson(requestsQuery.data?.items ?? [])
-  const options = optionsQuery.data ?? []
+  const added = new Set(draft.add.map((p) => p.id))
+  const options = (optionsQuery.data ?? []).filter((o) => !added.has(o.id))
 
   return (
     <section className={`space-y-3 border-t pt-4 ${TONE.line}`} aria-labelledby="collaborators-heading">
@@ -104,12 +86,13 @@ export function CollaboratorsSection({ account }: { account: SalesAccountSummary
           Collaborators
         </Heading>
         <p className={`mt-1 text-caption leading-relaxed ${TONE.muted}`}>
-          Each change here is saved at once. You do not need to press Save changes.
+          Collaborators can do the same work on this account as the Owner.
+          {mayWrite ? " Changes here are saved when you press Save changes." : ""}
         </p>
       </div>
-      {error ? <PanelAlert>{error}</PanelAlert> : null}
+      {cancel.isError ? <PanelAlert>{toMessage(cancel.error)}</PanelAlert> : null}
 
-      {account.assignees.length === 0 ? (
+      {account.assignees.length === 0 && draft.add.length === 0 ? (
         <p className={`text-body-sm ${TONE.muted}`}>This Sales Account has no collaborators yet.</p>
       ) : (
         <ul className="grid gap-2" data-testid="collaborator-list">
@@ -117,58 +100,79 @@ export function CollaboratorsSection({ account }: { account: SalesAccountSummary
             const request = latest.get(person.id)
             const waiting = request?.status === "PENDING" ? request : null
             const refused = request?.status === "REFUSED" ? request : null
+            const removing = draft.remove.includes(person.id)
             return (
               <li key={person.id} className="flex flex-wrap items-center justify-between gap-2 text-body-sm">
                 <div className="min-w-0">
                   <span className="font-semibold">{person.fullName}</span>
                   {waiting ? <span className={`ml-2 text-caption ${TONE.muted}`}>Waiting for a Sales Admin</span> : null}
-                  {refused?.refusalReason ? (
+                  {removing ? (
+                    <span className="ml-2 text-caption font-semibold text-warning">
+                      {isAdmin ? "Will be removed" : "We will ask a Sales Admin"}
+                    </span>
+                  ) : null}
+                  {refused?.refusalReason && !removing ? (
                     <div className={`text-caption ${TONE.muted}`}>A Sales Admin said no: {refused.refusalReason}</div>
                   ) : null}
                 </div>
-                <div className="flex items-center gap-2">
-                  {waiting && isOwner && mayWrite ? (
-                    <Button type="button" variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(waiting.id)} className={SMALL}>
-                      Cancel the request
-                    </Button>
-                  ) : null}
-                  {!waiting && mayWrite && confirming !== person.id ? (
-                    <Button type="button" variant="ghost" onClick={() => setConfirming(person.id)} className={SMALL}>
-                      {isAdmin ? "Remove" : "Ask to remove"}
-                    </Button>
-                  ) : null}
-                  {confirming === person.id ? (
-                    <>
-                      <span className={`text-caption ${TONE.muted}`}>
-                        {isAdmin ? `Remove ${person.fullName} now?` : `Ask a Sales Admin to remove ${person.fullName}?`}
-                      </span>
-                      <Button
-                        type="button"
-                        disabled={removeNow.isPending || ask.isPending}
-                        onClick={() => (isAdmin ? removeNow.mutate(person.id) : ask.mutate(person.id))}
-                        className={`${SMALL} bg-action text-on-dark hover:bg-action-hover`}
-                      >
-                        {isAdmin ? "Remove" : "Send the request"}
-                      </Button>
-                      <Button type="button" variant="ghost" onClick={() => setConfirming(null)} className={SMALL}>
-                        Keep
-                      </Button>
-                    </>
-                  ) : null}
-                </div>
+                {waiting?.requestedByMe && mayWrite ? (
+                  <Button type="button" variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(waiting.id)} className={SMALL}>
+                    Cancel the request
+                  </Button>
+                ) : null}
+                {removing ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onDraft({ ...draft, remove: draft.remove.filter((id) => id !== person.id) })}
+                    className={SMALL}
+                  >
+                    Undo
+                  </Button>
+                ) : mayWrite && (isAdmin || !waiting) ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onDraft({ ...draft, remove: [...draft.remove, person.id] })}
+                    className={SMALL}
+                    aria-label={isAdmin ? `Remove ${person.fullName}` : `Ask to remove ${person.fullName}`}
+                  >
+                    {isAdmin ? "Remove" : "Ask to remove"}
+                  </Button>
+                ) : null}
               </li>
             )
           })}
+          {draft.add.map((person) => (
+            <li key={person.id} className="flex flex-wrap items-center justify-between gap-2 text-body-sm">
+              <div className="min-w-0">
+                <span className="font-semibold">{person.fullName}</span>
+                <span className="ml-2 text-caption font-semibold text-success">Will be added</span>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onDraft({ ...draft, add: draft.add.filter((p) => p.id !== person.id) })}
+                className={SMALL}
+              >
+                Undo
+              </Button>
+            </li>
+          ))}
         </ul>
       )}
 
       {mayWrite ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={pick} onValueChange={(value) => setPick(value ?? "")}>
+          <Select
+            value={picked?.id ?? ""}
+            onValueChange={(value) => {
+              const person = options.find((o) => o.id === value)
+              onPick(person ? { id: person.id, fullName: person.fullName } : null)
+            }}
+          >
             <SelectTrigger className="w-64" aria-label="Add a collaborator">
-              <SelectValue>
-                {(value: string | null) => options.find((o) => o.id === value)?.fullName ?? "Choose a person to add"}
-              </SelectValue>
+              <SelectValue>{() => picked?.fullName ?? "Choose a person to add"}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {options.map((o) => (
@@ -182,13 +186,20 @@ export function CollaboratorsSection({ account }: { account: SalesAccountSummary
           </Select>
           <Button
             type="button"
-            disabled={!pick || add.isPending}
-            onClick={() => add.mutate(pick)}
-            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+            variant="outline"
+            disabled={!picked}
+            onClick={() => {
+              if (!picked) return
+              onDraft({ ...draft, add: [...draft.add, picked] })
+              onPick(null)
+            }}
+            className="h-auto rounded-md px-3.5 py-2 text-caption font-bold"
           >
-            Add collaborator
+            Add another
           </Button>
-          {optionsQuery.isSuccess && options.length === 0 ? (
+          {optionsQuery.isError ? (
+            <span className="text-caption text-danger">This list could not be loaded. Close this box and try again.</span>
+          ) : optionsQuery.isSuccess && options.length === 0 && !picked ? (
             <span className={`text-caption ${TONE.muted}`}>Nobody else can be added right now.</span>
           ) : null}
         </div>

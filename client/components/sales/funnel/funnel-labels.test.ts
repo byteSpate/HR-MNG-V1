@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { coverageText, daysLeftText, FUNNEL_NAME_HEADING, FUNNEL_NAME_HELP, quarterOptions } from "./funnel-labels"
+import { coverageText, daysLeftText, FUNNEL_NAME_HEADING, FUNNEL_NAME_HELP } from "./funnel-labels"
 
 test("the funnel's name column is headed Opportunity name", () => {
   assert.equal(FUNNEL_NAME_HEADING, "Opportunity name")
@@ -25,13 +25,4 @@ test("coverage reads as times, or says the target is met, and never shows zero f
   assert.equal(coverageText({ coverage: null, targetMet: true, target: "1" }), "Target met")
   assert.equal(coverageText({ coverage: null, targetMet: false, target: null }), "No target set")
   assert.equal(coverageText({ coverage: null, targetMet: false, target: "1" }), "No open quotes")
-})
-
-test("quarters for the picker: this one, the next, and this year's four", () => {
-  const options = quarterOptions(new Date(2026, 9, 13))
-  assert.deepEqual(options.slice(0, 2), [
-    { value: "2026-Q4", label: "This quarter (Q4 2026)" },
-    { value: "2027-Q1", label: "Next quarter (Q1 2027)" },
-  ])
-  assert.deepEqual(options.slice(2).map((o) => o.value), ["2026-Q1", "2026-Q2", "2026-Q3"])
 })

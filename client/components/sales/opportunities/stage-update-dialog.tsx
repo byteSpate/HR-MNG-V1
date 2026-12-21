@@ -1,14 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 
-import { changeOpportunityStage } from "@/lib/api/sales/opportunities"
+import { changeOpportunityStage, getStageDates } from "@/lib/api/sales/opportunities"
+import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import type { OpportunityStage, OpportunitySummary, SalesStage } from "@/lib/api/types"
-import { fitsPair, pickPair, salesStagesFor, type StagePair } from "@/lib/api/sales/sales-stages"
-import { moveNote, SALES_STAGE_HELP, SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
+import { salesStagesFor } from "@/lib/api/sales/sales-stages"
+import { SALES_STAGE_HELP, SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
 import { quoteAskFor, stagesFor } from "@/lib/api/sales/stages"
+import { todayIso } from "@/lib/quotes"
+import { earliestMove } from "@/lib/stage-dates"
 import { Field, PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { STAGE_LABEL } from "@/components/sales/shared/sales-shared"
 import { StageChangeDialog } from "@/components/sales/opportunities/stage-change-dialog"
@@ -25,13 +28,21 @@ const OPTION =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
 const OPTION_ON = "border-ink bg-surface-hover font-semibold"
 const OPTION_OFF = "border-line bg-surface hover:border-line-strong"
-const TAG = "rounded bg-warning-tint px-1.5 py-px text-caption font-semibold text-warning"
+
+function DayField({ id, value, min, onChange }: { id: string; value: string; min?: string; onChange: (next: string) => void }) {
+  return (
+    <div className="mt-3">
+      <Field label="When did this happen?" htmlFor={id}>
+        <Input id={id} type="date" min={min} max={todayIso()} value={value} onChange={(e) => onChange(e.target.value)} />
+      </Field>
+    </div>
+  )
+}
 
 /**
- * One box for both stages (spec 2026-11-05). Both lists start filled in. Picking
- * one stage leaves the other where it is when it still fits, and otherwise moves
- * it to the nearest allowed value, says so, and offers Undo. A real exception is
- * kept as picked, with a written reason.
+ * Both stages in one box, each on its own (owner, 2026-12-20). Picking one never
+ * moves the other, and each has the day it really happened, because people often
+ * save a stage days later.
  */
 export function StageUpdateDialog({
   deal,
@@ -45,22 +56,28 @@ export function StageUpdateDialog({
   onMoved: () => void
 }) {
   const { accessToken } = useSession()
-  const track = deal.track
-  const start: StagePair = { work: deal.stage, sales: deal.salesStage }
-  const [draft, setDraft] = useState<StagePair>(start)
-  // What the box looked like before the last pick, for Undo.
-  const [undo, setUndo] = useState<StagePair | null>(null)
-  // What the user actually picked, before the other stage moved. Only kept when it moved.
-  const [raw, setRaw] = useState<StagePair | null>(null)
-  const [note, setNote] = useState<string | null>(null)
-  const [exception, setException] = useState(false)
-  const [reason, setReason] = useState("")
+  const [work, setWork] = useState<OpportunityStage>(deal.stage)
+  const [sales, setSales] = useState<SalesStage | null>(deal.salesStage)
+  const [workOn, setWorkOn] = useState(todayIso)
+  const [salesOn, setSalesOn] = useState(todayIso)
   const [error, setError] = useState<string | null>(null)
-  const [quoteFor, setQuoteFor] = useState<OpportunityStage | null>(null)
+  const [askingQuote, setAskingQuote] = useState(false)
 
-  const workChanged = draft.work !== deal.stage
-  const salesChanged = draft.sales !== deal.salesStage
+  // Only for the first day each date box allows. The server checks it again, so
+  // the box works while this loads or if it fails.
+  const dates = useQuery({
+    queryKey: salesKeys.stageDates(deal.id),
+    queryFn: () => getStageDates(accessToken!, deal.id),
+    enabled: !!accessToken,
+  })
+
+  const workChanged = work !== deal.stage
+  const salesChanged = sales !== deal.salesStage
   const unchanged = !workChanged && !salesChanged
+  // Today is the server's default, so only another day is sent.
+  const past = (day: string) => (day !== todayIso() ? day : undefined)
+  const stageOn = workChanged ? past(workOn) : undefined
+  const salesStageOn = salesChanged && sales !== null ? past(salesOn) : undefined
 
   const move = useMutation({
     mutationFn: (body: Parameters<typeof changeOpportunityStage>[2]) => changeOpportunityStage(accessToken!, deal.id, body),
@@ -68,70 +85,34 @@ export function StageUpdateDialog({
     onError: (err) => setError(toMessage(err)),
   })
 
-  const pick = (change: { work: OpportunityStage } | { sales: SalesStage | null }) => {
-    const next = pickPair(track, draft, change)
-    setUndo(draft)
-    setDraft({ work: next.work, sales: next.sales })
-    setException(false)
-    setError(null)
-    if (next.moved) {
-      const label = next.moved === "sales" ? SALES_STAGE_LABEL[next.sales!] : STAGE_LABEL[next.work]
-      setNote(moveNote(next.moved, label))
-      setRaw({
-        work: "work" in change ? change.work : draft.work,
-        sales: "sales" in change ? change.sales : draft.sales,
-      })
-    } else {
-      setNote(null)
-      setRaw(null)
-    }
-  }
-
-  const undoPick = () => {
-    if (!undo) return
-    setDraft(undo)
-    setUndo(null)
-    setRaw(null)
-    setNote(null)
-    setException(false)
-  }
-
-  const keepAsPicked = () => {
-    if (!raw) return
-    setDraft(raw)
-    setNote(null)
-    setException(true)
-  }
-
   const save = () => {
     setError(null)
-    if (exception && !reason.trim()) return setError("Write why these two stages go together. The reason is kept in History.")
-    const body: Parameters<typeof changeOpportunityStage>[2] = {
-      ...(workChanged ? { stage: draft.work } : {}),
-      ...(salesChanged ? { salesStage: draft.sales } : {}),
-      ...(exception ? { pairReason: reason.trim() } : {}),
-    }
+    if ((workChanged && !workOn) || (salesChanged && sales !== null && !salesOn)) return setError("Pick the day this happened.")
     // A quote stage asks for the quote first. This box waits. Nothing is saved
     // until that box saves, and cancelling it brings this box back.
-    if (workChanged && quoteAskFor(draft.work, deal)) return setQuoteFor(draft.work)
-    move.mutate(body)
+    if (workChanged && quoteAskFor(work, deal)) return setAskingQuote(true)
+    move.mutate({
+      ...(workChanged ? { stage: work, stageOn } : {}),
+      ...(salesChanged ? { salesStage: sales, salesStageOn } : {}),
+    })
   }
 
-  if (quoteFor) {
+  if (askingQuote) {
     return (
       <StageChangeDialog
         deal={deal}
-        stage={quoteFor}
+        stage={work}
         canSkipQuote={canSkipQuote}
-        salesStage={salesChanged ? draft.sales : undefined}
-        pairReason={exception ? reason.trim() : undefined}
-        onClose={() => setQuoteFor(null)}
+        salesStage={salesChanged ? sales : undefined}
+        stageOn={stageOn}
+        salesStageOn={salesStageOn}
+        onClose={() => setAskingQuote(false)}
         onMoved={onMoved}
       />
     )
   }
 
-  const salesHelp = draft.sales ? SALES_STAGE_HELP[draft.sales] : null
+  const salesHelp = sales ? SALES_STAGE_HELP[sales] : null
 
   return (
     <Dialog open onOpenChange={(next) => !next && !move.isPending && onClose()}>
@@ -139,40 +120,28 @@ export function StageUpdateDialog({
         <DialogHeader>
           <DialogTitle>Update stage</DialogTitle>
         </DialogHeader>
-
-        {/* At the top, so the answer to a pick is seen without scrolling. */}
-        {note ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-success-tint px-3 py-2 text-caption text-success" role="status">
-            <span>{note}</span>
-            <span className="flex gap-1">
-              <Button type="button" variant="ghost" onClick={undoPick} className={QUIET}>Undo</Button>
-              <Button type="button" variant="ghost" onClick={keepAsPicked} className={QUIET}>Keep both as I picked</Button>
-            </span>
-          </div>
-        ) : null}
+        <p className={`text-caption ${TONE.muted}`}>The two stages are separate. Change one or both.</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <div className={`mb-1.5 text-caption font-semibold ${TONE.muted}`}>Technical Stage (what we do)</div>
             <ul className="flex flex-col gap-1">
-              {stagesFor(track).map((stage) => {
-                const on = stage === draft.work
-                const moves = !on && draft.sales !== null && !fitsPair(track, stage, draft.sales)
-                return (
-                  <li key={stage}>
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => pick({ work: stage })}
-                      className={`${OPTION} ${on ? OPTION_ON : OPTION_OFF}`}
-                    >
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{STAGE_LABEL[stage]}</span>
-                      {moves ? <span className={TAG}>moves sales stage</span> : null}
-                    </button>
-                  </li>
-                )
-              })}
+              {stagesFor(deal.track).map((stage) => (
+                <li key={stage}>
+                  <button
+                    type="button"
+                    aria-pressed={stage === work}
+                    onClick={() => { setWork(stage); setError(null) }}
+                    className={`${OPTION} ${stage === work ? OPTION_ON : OPTION_OFF}`}
+                  >
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{STAGE_LABEL[stage]}</span>
+                  </button>
+                </li>
+              ))}
             </ul>
+            {workChanged ? (
+              <DayField id="stage-on" value={workOn} min={dates.data ? earliestMove("TECHNICAL", dates.data.technical) : undefined} onChange={setWorkOn} />
+            ) : null}
           </div>
 
           <div>
@@ -182,47 +151,39 @@ export function StageUpdateDialog({
               <li>
                 <button
                   type="button"
-                  aria-pressed={draft.sales === null}
-                  onClick={() => pick({ sales: null })}
-                  className={`${OPTION} ${draft.sales === null ? OPTION_ON : OPTION_OFF}`}
+                  aria-pressed={sales === null}
+                  onClick={() => { setSales(null); setError(null) }}
+                  className={`${OPTION} ${sales === null ? OPTION_ON : OPTION_OFF}`}
                 >
                   <span className="min-w-0 flex-1">Not set</span>
                 </button>
               </li>
-              {salesStagesFor(track).map((stage, index) => {
-                const on = stage === draft.sales
-                const moves = !on && !fitsPair(track, draft.work, stage)
-                return (
-                  <li key={stage}>
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => pick({ sales: stage })}
-                      className={`${OPTION} ${on ? OPTION_ON : OPTION_OFF}`}
-                    >
-                      <span className={`w-5 font-mono text-caption ${TONE.muted}`}>{index + 1}</span>
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{SALES_STAGE_LABEL[stage]}</span>
-                      {moves ? <span className={TAG}>moves Technical Stage</span> : null}
-                    </button>
-                  </li>
-                )
-              })}
+              {salesStagesFor(deal.track).map((stage, index) => (
+                <li key={stage}>
+                  <button
+                    type="button"
+                    aria-pressed={stage === sales}
+                    onClick={() => { setSales(stage); setError(null) }}
+                    className={`${OPTION} ${stage === sales ? OPTION_ON : OPTION_OFF}`}
+                  >
+                    <span className={`w-5 font-mono text-caption ${TONE.muted}`}>{index + 1}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{SALES_STAGE_LABEL[stage]}</span>
+                  </button>
+                </li>
+              ))}
             </ul>
+            {salesChanged && sales !== null ? (
+              <DayField id="sales-stage-on" value={salesOn} min={dates.data ? earliestMove("SALES", dates.data.sales) : undefined} onChange={setSalesOn} />
+            ) : null}
           </div>
         </div>
 
         {salesHelp ? (
           <div className="rounded-md border border-line bg-surface-subtle px-3 py-2 text-caption leading-relaxed" aria-live="polite">
-            <div className="font-semibold">{SALES_STAGE_LABEL[draft.sales!]}</div>
+            <div className="font-semibold">{SALES_STAGE_LABEL[sales!]}</div>
             <div className={TONE.muted}>{salesHelp.meaning}</div>
             <div className={TONE.muted}>{salesHelp.example}</div>
           </div>
-        ) : null}
-
-        {exception ? (
-          <Field label="Why do these two stages go together?" htmlFor="pair-reason" hint="These two stages do not usually fit. The reason is kept in History.">
-            <Input id="pair-reason" autoFocus maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-          </Field>
         ) : null}
 
         {error ? <PanelAlert>{error}</PanelAlert> : null}

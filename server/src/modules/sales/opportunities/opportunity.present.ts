@@ -1,4 +1,5 @@
 import { dec, sum, toMoneyString, type Money } from "../../payroll/payroll.money"
+import { forecastOf } from "../sales.forecast"
 import { linesMargin, marginAmount } from "../sales.margin"
 import type { OpportunityLineSummary, OpportunitySummary } from "../sales.types"
 
@@ -20,7 +21,7 @@ export function presentLine(row: any): OpportunityLineSummary {
   }
 }
 
-export function presentOpportunity(row: any, canManage = true, canEditQuotes = canManage): OpportunitySummary {
+export function presentOpportunity(row: any, canManage = true): OpportunitySummary {
   const rows = row.lines ?? []
   const priced = rows.filter((line: any) => line.lineValue != null)
   const total = sum(priced.map((line: any) => dec(line.lineValue)))
@@ -43,6 +44,7 @@ export function presentOpportunity(row: any, canManage = true, canEditQuotes = c
     stage: row.stage, stageChangedAt: row.stageChangedAt.toISOString(),
     // Where the customer is in buying. Null until somebody sets it (spec 2026-11-05).
     salesStage: row.salesStage ?? null,
+    forecast: forecastOf(row.salesStage ?? null, row.status),
     nextStep: row.nextStep ?? null,
     nextStepDueOn: row.nextStepDueOn?.toISOString().slice(0, 10) ?? null,
     // The weekly report Application column, answered on the deal (§26.9).
@@ -75,8 +77,8 @@ export function presentOpportunity(row: any, canManage = true, canEditQuotes = c
     // Decided by the caller, which knows the actor. Defaults to true because
     // every other call site is a write the actor just made.
     canManage,
-    // Edit or Delete the latest quote: the owner or a Sales Admin (owner,
-    // 2026-10-13). Decided by the caller, like canManage.
-    canEditQuotes,
+    // Edit or Delete the latest quote. The owner and the collaborators have the
+    // same power over an Opportunity (owner, 2026-12-20), so this is canManage.
+    canEditQuotes: canManage,
   }
 }

@@ -4,7 +4,6 @@ import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { dec } from "../../payroll/payroll.money"
-import { employeeIdFor, isSalesAdmin } from "../sales.access"
 import { QUOTED_STAGES } from "../sales.stages"
 import { INCLUDE, loadForWrite } from "./opportunity.service"
 import { presentOpportunity } from "./opportunity.present"
@@ -21,7 +20,6 @@ export { quoteText }
 
 const CLOSED = "This Opportunity is closed, so its quotes cannot change."
 const NOT_YET = "Add a quote when the Opportunity reaches a quote stage."
-const NOT_YOURS = "Only the Opportunity owner or a Sales Admin can change a quote."
 const NOT_LATEST = "Only the latest quote can be changed. Older quotes are kept as history."
 export const NO_SUCH_QUOTE = "That quote is not on this Opportunity. Reload the page and try again."
 
@@ -45,8 +43,6 @@ export async function addQuote(opportunityId: string, body: QuoteBody, actor: Ac
 async function latestFor(tx: Prisma.TransactionClient, opportunityId: string, quoteId: string, actor: AccessTokenPayload) {
   const current: Row = await loadForWrite(tx, opportunityId, actor)
   if (current.status !== "ONGOING") throw new AppError(409, CLOSED)
-  const employeeId = await employeeIdFor(actor)
-  if (!isSalesAdmin(actor) && employeeId !== current.ownerEmployeeId) throw new AppError(403, NOT_YOURS)
   // Before the latest quote is read, so a save at the same moment cannot slip in between.
   await lockOpportunity(tx, opportunityId)
   const latest = await tx.opportunityQuote.findFirst({ where: { opportunityId }, orderBy: LATEST_FIRST })

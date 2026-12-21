@@ -49,7 +49,7 @@ test("the three pages each have their own entry file", () => {
 })
 
 test("the guard really sees an import of the funnel folder", () => {
-  assert.equal(FUNNEL_IMPORT.test('import { X } from "@/components/sales/funnel/person-week"'), true)
+  assert.equal(FUNNEL_IMPORT.test('import { X } from "@/components/sales/funnel/take-outs-panel"'), true)
   assert.equal(FUNNEL_IMPORT.test('import { X } from "../funnel/funnel-grid"'), true)
   assert.equal(FUNNEL_IMPORT.test('import { X } from "@/components/sales/opportunities/stage-bar"'), false)
 })

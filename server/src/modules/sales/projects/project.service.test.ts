@@ -62,6 +62,12 @@ beforeEach(() => {
 })
 
 describe("startProject", () => {
+  it("lets a collaborator start it, and the Opportunity Owner is still its manager (owner, 2026-12-20)", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-2" } } as any)
+    await startProject("opp-1", USER)
+    expect(vi.mocked(prisma.project.create).mock.calls[0][0].data).toMatchObject({ managerEmployeeId: "emp-1" })
+  })
+
   it("starts a Project on a Won Opportunity with the Opportunity Owner as manager", async () => {
     const p = await startProject("opp-1", USER)
     expect(prisma.project.create).toHaveBeenCalledWith(expect.objectContaining({
@@ -112,11 +118,6 @@ describe("startProject", () => {
     // The unique index on Project.opportunityId is the backstop for the check above.
     vi.mocked(prisma.project.create).mockRejectedValue(Object.assign(new Error("Unique constraint failed"), { code: "P2002" }))
     await expect(startProject("opp-1", USER)).rejects.toThrow("This Opportunity already has a Project.")
-  })
-
-  it("refuses someone who is neither the Opportunity Owner nor a Sales Admin", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-2" } } as any)
-    await expect(startProject("opp-1", USER)).rejects.toThrow("Only the Opportunity Owner or a Sales Admin can start its Project.")
   })
 
   it("says the Opportunity is not visible rather than leaking that it exists", async () => {

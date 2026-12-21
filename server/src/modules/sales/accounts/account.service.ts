@@ -588,225 +588,241 @@ export async function updateSalesAccount(
   // A stable fact about the caller. Account authorization itself happens
   // only after the account row is locked and freshly read below.
   const employeeId = await employeeIdFor(actor)
+  return withClearNameClash(id, body.name, () =>
+    prisma.$transaction((tx) => updateSalesAccountIn(tx, id, body, actor, employeeId))
+  )
+}
 
+/**
+ * The advisory lock closes races through this service, while the existing
+ * exact-match database constraint remains the final guard for any legacy
+ * or out-of-band writer. Translate that constraint outside the transaction:
+ * the failed statement has already aborted it, so the re-read needs a fresh
+ * connection.
+ */
+export async function withClearNameClash<T>(id: string, name: string | undefined, run: () => Promise<T>): Promise<T> {
   try {
-    return await prisma.$transaction(async (tx) => {
-      await lockAccountRow(tx as typeof prisma, id)
-      const current = await tx.salesAccount.findUnique({
-        where: { id },
-        include: SUMMARY_INCLUDE,
-      })
-      if (!current) {
-        throw new AppError(404, ACCOUNT_NOT_VISIBLE)
-      }
-      if (
-        !canManageAccount(
-          actor,
-          employeeId,
-          current.ownerEmployeeId,
-          current.assignments.map((assignment) => assignment.employee.id)
-        )
-      ) {
-        throw new AppError(
-          403,
-          "You can view this Sales Account, but only its owner, collaborators, or a Sales Admin can edit it"
-        )
-      }
-
-      const data: Record<string, string | null> = {}
-      const before: Record<string, string | null> = {}
-      const after: Record<string, string | null> = {}
-
-      /**
-       * Records a field only when the submitted value actually differs from
-       * what is stored. A form that re-sends every field on every save would
-       * otherwise write a history row claiming six things changed when one
-       * did, and "what changed" is the whole job of that panel.
-       */
-      const stage = (field: string, next: string | null | undefined, prev: string | null) => {
-        if (next === undefined || next === prev) return
-        data[field] = next
-        before[field] = prev
-        after[field] = next
-      }
-
-      // An emptied form field arrives as "" once Zod has trimmed it, and it
-      // means the same as null: remove this. Absent still means leave alone.
-      const blankToNull = (value: string | null | undefined) =>
-        value === undefined ? undefined : value === "" ? null : value
-
-      if (body.name !== undefined && body.name !== current.name) {
-        await lockAccountNames(tx as typeof prisma)
-        const clash = await findClash(tx as typeof prisma, body.name)
-        // Excluding this account's own row. The check is case-insensitive, so
-        // correcting "rising group" to "Rising Group" finds itself, and
-        // refusing that would make a capitalisation fix impossible.
-        if (clash && clash.id !== id) {
-          throw new AppError(409, duplicateNameMessage(clash.name, clash.owner.fullName))
-        }
-      }
-      stage("name", body.name, current.name)
-      stage("industry", blankToNull(body.industry), current.industry)
-      stage("website", blankToNull(body.website), current.website)
-      stage("address", blankToNull(body.address), current.address)
-
-      let newOwner: { id: string; fullName: string } | null = null
-      if (body.ownerEmployeeId !== undefined && body.ownerEmployeeId !== current.ownerEmployeeId) {
-        // Before anything is loaded: a person who may not do this learns that
-        // first, not that their pick was an ineligible employee.
-        assertMayChangeOwner({
-          actor,
-          actorEmployeeId: employeeId,
-          currentOwnerId: current.ownerEmployeeId,
-          collaboratorIds: current.assignments.map((assignment) => assignment.employee.id),
-          nextOwnerId: body.ownerEmployeeId,
-        })
-        // The same four checks, and the same four sentences, that creating an
-        // account uses. Reassignment is the operation that fixes an orphaned
-        // account, so handing it to somebody who also cannot work it would
-        // leave the flag exactly where it was.
-        newOwner = await loadEligibleOwner(tx as typeof prisma, body.ownerEmployeeId)
-        stage("ownerEmployeeId", newOwner.id, current.ownerEmployeeId)
-      }
-
-      const nextStatus = body.status ?? current.status
-      const statusChanged = nextStatus !== current.status
-
-      if (statusChanged) {
-        if (nextStatus === "ACTIVE") {
-          // A reason left behind on a reactivated account reads as a live
-          // warning about an account nobody is warning you about.
-          stage("statusReason", null, current.statusReason)
-        } else {
-          // A different non-active status describes a different decision.
-          // Do not silently carry an old Inactive reason into Do Not Contact,
-          // or vice versa.
-          const reason = blankToNull(body.statusReason)
-          if (!reason) {
-            throw new AppError(
-              400,
-              `Say why ${current.name} is being marked ${STATUS_LABEL[nextStatus]}. The reason is shown beside the status, so whoever opens this next knows what happened.`
-            )
-          }
-          stage("statusReason", reason, current.statusReason)
-        }
-      } else if (body.statusReason !== undefined) {
-        if (nextStatus === "ACTIVE") {
-          stage("statusReason", null, current.statusReason)
-        } else {
-          const reason = blankToNull(body.statusReason)
-          if (!reason) {
-            throw new AppError(400, `A ${STATUS_LABEL[nextStatus]} account must keep a reason`)
-          }
-          stage("statusReason", reason, current.statusReason)
-        }
-      }
-      stage("status", nextStatus, current.status)
-
-      // Every submitted value matched what was already stored. Returning the
-      // account unchanged is honest; writing an audit row saying nothing
-      // changed is not.
-      if (Object.keys(data).length === 0) {
-        return toSummary(current, actor, employeeId)
-      }
-
-      if (newOwner) {
-        // Ownership already grants access. Keeping the same employee in the
-        // assignment table stores one fact twice and inflates assigneeCount.
-        await tx.salesAccountAssignment.deleteMany({
-          where: { salesAccountId: id, employeeId: newOwner.id },
-        })
-        // The old Owner stays as a collaborator (owner's decision, 2026-10-05),
-        // so they can still work the Opportunities they own on this Sales
-        // Account. Only if they could still work it: a leaver, or someone
-        // whose hub access was revoked, is not added.
-        if (canBeAccountOwner(standingOf(current.owner))) {
-          await tx.salesAccountAssignment.createMany({
-            data: [{ salesAccountId: id, employeeId: current.ownerEmployeeId, assignedBy: actor.sub }],
-            skipDuplicates: true,
-          })
-          await writeAudit(tx, {
-            entity: "SALES_ACCOUNT_ASSIGNMENT",
-            entityId: id,
-            action: "ASSIGN",
-            changedBy: actor.sub,
-            after: { employeeId: current.ownerEmployeeId },
-            note: "The previous Owner stays as a collaborator",
-          })
-        }
-        // The new Owner is not bound by the old Owner's removal requests.
-        await closePendingRemovals(tx, { salesAccountId: id }, "CANCELLED", actor.sub)
-      }
-
-      const updated = await tx.salesAccount.update({
-        where: { id },
-        data: data as Prisma.SalesAccountUncheckedUpdateInput,
-        include: SUMMARY_INCLUDE,
-      })
-
-      // The plan makes a field the atomic history fact. Keep every row and
-      // the account write in this transaction so a failed audit still rolls
-      // back the entire save.
-      for (const field of Object.keys(before)) {
-        await writeAudit(tx, {
-          entity: "SALES_ACCOUNT",
-          entityId: id,
-          action: "UPDATE",
-          changedBy: actor.sub,
-          before: { [field]: before[field] },
-          after: { [field]: after[field] },
-        })
-      }
-
-      if (newOwner) {
-        await emitEvent(tx, {
-          type: "sales.account.reassigned",
-          entity: "SALES_ACCOUNT",
-          entityId: id,
-          actorUserId: actor.sub,
-          subjectEmployeeId: newOwner.id,
-          // Explicit null suppresses the reporting-line lookup, as on create:
-          // a sales account is not a fact about somebody's manager.
-          managerEmployeeId: null,
-          title: `${updated.name} is now owned by ${newOwner.fullName}`,
-          meta: `Previously ${current.owner.fullName}`,
-          href: `/accounts/${id}`,
-        })
-      }
-
-      if (statusChanged) {
-        await emitEvent(tx, {
-          type: "sales.account.status_changed",
-          entity: "SALES_ACCOUNT",
-          entityId: id,
-          actorUserId: actor.sub,
-          subjectEmployeeId: updated.ownerEmployeeId,
-          managerEmployeeId: null,
-          title: `${updated.name} marked ${STATUS_LABEL[nextStatus]}`,
-          meta:
-            nextStatus === "ACTIVE"
-              ? `Previously ${STATUS_LABEL[current.status]}`
-              : String(data.statusReason ?? current.statusReason),
-          href: `/accounts/${id}`,
-        })
-      }
-
-      return toSummary(updated, actor, employeeId)
-    })
+    return await run()
   } catch (err) {
-    // The advisory lock closes races through this service, while the existing
-    // exact-match database constraint remains the final guard for any legacy
-    // or out-of-band writer. Translate that constraint outside the transaction:
-    // the failed statement has already aborted it, so the re-read needs a fresh
-    // connection.
-    if (typeof err === "object" && err !== null && (err as { code?: string }).code === "P2002") {
-      const clash = body.name ? await findClash(prisma, body.name) : null
+    if (name !== undefined && typeof err === "object" && err !== null && (err as { code?: string }).code === "P2002") {
+      const clash = await findClash(prisma, name)
       throw clash && clash.id !== id
         ? new AppError(409, duplicateNameMessage(clash.name, clash.owner.fullName))
-        : new AppError(409, `"${body.name}" already exists`)
+        : new AppError(409, `"${name}" already exists`)
     }
     throw err
   }
+}
+
+/** The save itself, inside a transaction the caller has opened. */
+export async function updateSalesAccountIn(
+  tx: Prisma.TransactionClient,
+  id: string,
+  body: UpdateSalesAccountBody,
+  actor: AccessTokenPayload,
+  employeeId: string | null
+): Promise<SalesAccountSummary> {
+  await lockAccountRow(tx as typeof prisma, id)
+  const current = await tx.salesAccount.findUnique({
+    where: { id },
+    include: SUMMARY_INCLUDE,
+  })
+  if (!current) {
+    throw new AppError(404, ACCOUNT_NOT_VISIBLE)
+  }
+  if (
+    !canManageAccount(
+      actor,
+      employeeId,
+      current.ownerEmployeeId,
+      current.assignments.map((assignment) => assignment.employee.id)
+    )
+  ) {
+    throw new AppError(
+      403,
+      "You can view this Sales Account, but only its owner, collaborators, or a Sales Admin can edit it"
+    )
+  }
+
+  const data: Record<string, string | null> = {}
+  const before: Record<string, string | null> = {}
+  const after: Record<string, string | null> = {}
+
+  /**
+   * Records a field only when the submitted value actually differs from
+   * what is stored. A form that re-sends every field on every save would
+   * otherwise write a history row claiming six things changed when one
+   * did, and "what changed" is the whole job of that panel.
+   */
+  const stage = (field: string, next: string | null | undefined, prev: string | null) => {
+    if (next === undefined || next === prev) return
+    data[field] = next
+    before[field] = prev
+    after[field] = next
+  }
+
+  // An emptied form field arrives as "" once Zod has trimmed it, and it
+  // means the same as null: remove this. Absent still means leave alone.
+  const blankToNull = (value: string | null | undefined) =>
+    value === undefined ? undefined : value === "" ? null : value
+
+  if (body.name !== undefined && body.name !== current.name) {
+    await lockAccountNames(tx as typeof prisma)
+    const clash = await findClash(tx as typeof prisma, body.name)
+    // Excluding this account's own row. The check is case-insensitive, so
+    // correcting "rising group" to "Rising Group" finds itself, and
+    // refusing that would make a capitalisation fix impossible.
+    if (clash && clash.id !== id) {
+      throw new AppError(409, duplicateNameMessage(clash.name, clash.owner.fullName))
+    }
+  }
+  stage("name", body.name, current.name)
+  stage("industry", blankToNull(body.industry), current.industry)
+  stage("website", blankToNull(body.website), current.website)
+  stage("address", blankToNull(body.address), current.address)
+
+  let newOwner: { id: string; fullName: string } | null = null
+  if (body.ownerEmployeeId !== undefined && body.ownerEmployeeId !== current.ownerEmployeeId) {
+    // Before anything is loaded: a person who may not do this learns that
+    // first, not that their pick was an ineligible employee.
+    assertMayChangeOwner({
+      actor,
+      actorEmployeeId: employeeId,
+      currentOwnerId: current.ownerEmployeeId,
+      collaboratorIds: current.assignments.map((assignment) => assignment.employee.id),
+      nextOwnerId: body.ownerEmployeeId,
+    })
+    // The same four checks, and the same four sentences, that creating an
+    // account uses. Reassignment is the operation that fixes an orphaned
+    // account, so handing it to somebody who also cannot work it would
+    // leave the flag exactly where it was.
+    newOwner = await loadEligibleOwner(tx as typeof prisma, body.ownerEmployeeId)
+    stage("ownerEmployeeId", newOwner.id, current.ownerEmployeeId)
+  }
+
+  const nextStatus = body.status ?? current.status
+  const statusChanged = nextStatus !== current.status
+
+  if (statusChanged) {
+    if (nextStatus === "ACTIVE") {
+      // A reason left behind on a reactivated account reads as a live
+      // warning about an account nobody is warning you about.
+      stage("statusReason", null, current.statusReason)
+    } else {
+      // A different non-active status describes a different decision.
+      // Do not silently carry an old Inactive reason into Do Not Contact,
+      // or vice versa.
+      const reason = blankToNull(body.statusReason)
+      if (!reason) {
+        throw new AppError(
+          400,
+          `Say why ${current.name} is being marked ${STATUS_LABEL[nextStatus]}. The reason is shown beside the status, so whoever opens this next knows what happened.`
+        )
+      }
+      stage("statusReason", reason, current.statusReason)
+    }
+  } else if (body.statusReason !== undefined) {
+    if (nextStatus === "ACTIVE") {
+      stage("statusReason", null, current.statusReason)
+    } else {
+      const reason = blankToNull(body.statusReason)
+      if (!reason) {
+        throw new AppError(400, `A ${STATUS_LABEL[nextStatus]} account must keep a reason`)
+      }
+      stage("statusReason", reason, current.statusReason)
+    }
+  }
+  stage("status", nextStatus, current.status)
+
+  // Every submitted value matched what was already stored. Returning the
+  // account unchanged is honest; writing an audit row saying nothing
+  // changed is not.
+  if (Object.keys(data).length === 0) {
+    return toSummary(current, actor, employeeId)
+  }
+
+  if (newOwner) {
+    // Ownership already grants access. Keeping the same employee in the
+    // assignment table stores one fact twice and inflates assigneeCount.
+    await tx.salesAccountAssignment.deleteMany({
+      where: { salesAccountId: id, employeeId: newOwner.id },
+    })
+    // The old Owner stays as a collaborator (owner's decision, 2026-10-05),
+    // so they can still work the Opportunities they own on this Sales
+    // Account. Only if they could still work it: a leaver, or someone
+    // whose hub access was revoked, is not added.
+    if (canBeAccountOwner(standingOf(current.owner))) {
+      await tx.salesAccountAssignment.createMany({
+        data: [{ salesAccountId: id, employeeId: current.ownerEmployeeId, assignedBy: actor.sub }],
+        skipDuplicates: true,
+      })
+      await writeAudit(tx, {
+        entity: "SALES_ACCOUNT_ASSIGNMENT",
+        entityId: id,
+        action: "ASSIGN",
+        changedBy: actor.sub,
+        after: { employeeId: current.ownerEmployeeId },
+        note: "The previous Owner stays as a collaborator",
+      })
+    }
+    // The new Owner is not bound by the old Owner's removal requests.
+    await closePendingRemovals(tx, { salesAccountId: id }, "CANCELLED", actor.sub)
+  }
+
+  const updated = await tx.salesAccount.update({
+    where: { id },
+    data: data as Prisma.SalesAccountUncheckedUpdateInput,
+    include: SUMMARY_INCLUDE,
+  })
+
+  // The plan makes a field the atomic history fact. Keep every row and
+  // the account write in this transaction so a failed audit still rolls
+  // back the entire save.
+  for (const field of Object.keys(before)) {
+    await writeAudit(tx, {
+      entity: "SALES_ACCOUNT",
+      entityId: id,
+      action: "UPDATE",
+      changedBy: actor.sub,
+      before: { [field]: before[field] },
+      after: { [field]: after[field] },
+    })
+  }
+
+  if (newOwner) {
+    await emitEvent(tx, {
+      type: "sales.account.reassigned",
+      entity: "SALES_ACCOUNT",
+      entityId: id,
+      actorUserId: actor.sub,
+      subjectEmployeeId: newOwner.id,
+      // Explicit null suppresses the reporting-line lookup, as on create:
+      // a sales account is not a fact about somebody's manager.
+      managerEmployeeId: null,
+      title: `${updated.name} is now owned by ${newOwner.fullName}`,
+      meta: `Previously ${current.owner.fullName}`,
+      href: `/accounts/${id}`,
+    })
+  }
+
+  if (statusChanged) {
+    await emitEvent(tx, {
+      type: "sales.account.status_changed",
+      entity: "SALES_ACCOUNT",
+      entityId: id,
+      actorUserId: actor.sub,
+      subjectEmployeeId: updated.ownerEmployeeId,
+      managerEmployeeId: null,
+      title: `${updated.name} marked ${STATUS_LABEL[nextStatus]}`,
+      meta:
+        nextStatus === "ACTIVE"
+          ? `Previously ${STATUS_LABEL[current.status]}`
+          : String(data.statusReason ?? current.statusReason),
+      href: `/accounts/${id}`,
+    })
+  }
+
+  return toSummary(updated, actor, employeeId)
 }
 
 /**

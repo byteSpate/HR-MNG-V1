@@ -10,6 +10,8 @@ import { INCLUDE, loadForWrite } from "./opportunity.service"
 import { presentOpportunity } from "./opportunity.present"
 import type { HandOverBody } from "./opportunity.validators"
 import { firstStageFor } from "../sales.stages"
+import { officeDateOf } from "../../attendance/attendance.time"
+import { recordStage } from "./stage.entries"
 
 /** Found by name: the app has no other record of who is on the Software team (seed.ts:156). */
 export const SOFTWARE_DEPARTMENT = "Software Development"
@@ -98,6 +100,9 @@ export async function handOverToSoftware(opportunityId: string, body: HandOverBo
           ownerEmployeeId: owner.id, handedOverFromId: source.id, createdBy: actor.sub,
         },
         include: INCLUDE,
+      })
+      await recordStage(tx, {
+        opportunityId: created.id, kind: "TECHNICAL", stage: created.stage, day: officeDateOf(now), createdBy: actor.sub,
       })
       await writeAudit(tx, {
         entity: "OPPORTUNITY", entityId: created.id, action: "CREATE", changedBy: actor.sub,

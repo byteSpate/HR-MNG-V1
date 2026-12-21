@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { dec } from "../../payroll/payroll.money"
-import { coverageOf, daysBetween, parseQuarter, quarterDays, quarterLabel, quarterOfDay, summaryOf } from "./funnel.summary"
+import { closingWhere, coverageOf, daysBetween, parseQuarter, quarterDays, quarterFilterSchema, quarterLabel, quarterOfDay, summaryOf } from "./funnel.summary"
 
 const day = (v: string) => new Date(`${v}T00:00:00.000Z`)
 
@@ -23,6 +23,23 @@ describe("quarters of a date-only value", () => {
   it("counts whole days, negative when the date has passed", () => {
     expect(daysBetween(day("2026-10-13"), day("2026-10-25"))).toBe(12)
     expect(daysBetween(day("2026-10-13"), day("2026-10-08"))).toBe(-5)
+  })
+})
+
+describe("the quarter filter (owner, 2026-12-20)", () => {
+  it("Q2 2027 is 1 April up to, not including, 1 July", () => {
+    expect(closingWhere("2027-Q2")).toEqual({ expectedCloseDate: { gte: day("2027-04-01"), lt: day("2027-07-01") } })
+  })
+
+  it("NONE is the Opportunities with no closing date", () => {
+    expect(closingWhere("NONE")).toEqual({ expectedCloseDate: null })
+  })
+
+  it("accepts a quarter or NONE, and nothing else", () => {
+    expect(quarterFilterSchema.safeParse("2028-Q4").success).toBe(true)
+    expect(quarterFilterSchema.safeParse("NONE").success).toBe(true)
+    expect(quarterFilterSchema.safeParse("2027-Q5").success).toBe(false)
+    expect(quarterFilterSchema.safeParse("ALL").success).toBe(false)
   })
 })
 

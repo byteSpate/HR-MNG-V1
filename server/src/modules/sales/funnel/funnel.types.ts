@@ -8,6 +8,7 @@
  */
 
 import type { OpportunityStage, OpportunityStatus, SalesCommentKind, SalesStage } from "../../../generated/prisma/client"
+import type { ForecastKey, ForecastTotals } from "../sales.forecast"
 
 /** Who took a deal we lost, and with what (§27.4). */
 export interface FunnelLostTo {
@@ -80,6 +81,8 @@ export interface FunnelRow {
   stage: OpportunityStage
   /** Where the customer is in buying, next to the Technical Stage. Null until set. */
   salesStage: SalesStage | null
+  /** Its forecast group, or null once it is closed. */
+  forecast: ForecastKey | null
 
   /** The raw date, for editing. */
   closingDate: string | null
@@ -182,8 +185,10 @@ export interface FunnelGrid {
       cover every deal in view, so the two can differ and the screen says so. */
   truncated: boolean
   totals: FunnelTotals
-  /** The quarter strip for this person. */
+  /** The quarter strip for this person. It counts only the Opportunities they own. */
   summary: FunnelSummary
+  /** Each forecast group over the whole view, whatever group is picked. */
+  forecastTotals: ForecastTotals
 }
 
 // ── what the composer is fed ──

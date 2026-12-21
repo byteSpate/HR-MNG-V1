@@ -38,16 +38,16 @@ import type { FunnelCellField, FunnelQueryOptions, FunnelSort } from "@/lib/api/
 import { useSession } from "@/lib/auth/session-context"
 import { nextPerson } from "@/lib/funnel-nav"
 import { cn } from "@/lib/utils"
-import { BeforeQuotationView } from "@/components/sales/opportunities/before-quotation-view"
+import { ForecastTotalsRow } from "@/components/sales/shared/forecast"
+import { ALL_QUARTERS, currentQuarter, NO_CLOSING_DATE, quarterChoices, quarterFilterChoices } from "@/components/sales/shared/quarters"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 
 import { FunnelFilters } from "./funnel-filters"
 import { FunnelGridTable } from "./funnel-grid"
 import { FunnelMeetingPanel } from "./funnel-meeting"
-import { PersonWeekPanel } from "./person-week"
 import { RowPanel } from "./row-panel"
+import { TakeOutsPanel } from "./take-outs-panel"
 import { FunnelTeamList } from "./funnel-team"
-import { quarterOptions } from "./funnel-labels"
 import { FunnelSummaryStrip, QuarterPicker } from "./funnel-summary"
 
 /** Sorted and nothing else: the filters every open grid starts from. */
@@ -88,9 +88,13 @@ export function FunnelPage() {
   const [filters, setFilters] = useState<FunnelQueryOptions>(DEFAULT_FILTERS)
   const [seen, setSeen] = useState<SeenAccounts>({ owner: null, names: {} })
   const search = useSearch()
-  // The quarter the strip and the team figures measure (owner, 2026-10-13).
-  const quarters = useMemo(() => quarterOptions(new Date()), [])
-  const [teamQuarter, setTeamQuarter] = useState(quarters[0].value)
+  // The grid's quarter filter also has All and No closing date. The team figures
+  // are measured against a target, so they always need one quarter.
+  const { teamQuarters, filterQuarters, thisQuarter } = useMemo(() => {
+    const now = new Date()
+    return { teamQuarters: quarterChoices(now), filterQuarters: quarterFilterChoices(now), thisQuarter: currentQuarter(now) }
+  }, [])
+  const [teamQuarter, setTeamQuarter] = useState(thisQuarter)
 
   // An admin starts on the team list; everyone else on their own grid.
   const showingTeam = canTeam && openEmployeeId === null
@@ -209,11 +213,9 @@ export function FunnelPage() {
 
   const grid = gridQuery.data
 
-  // The Saturday page (owner, 2026-11-02): the side panel, the switch between
-  // the quoted funnel and Before Quotation, and the open take-outs by
-  // Opportunity so each row can show its count.
+  // The Saturday page (owner, 2026-11-02): the side panel, and the open
+  // take-outs by Opportunity so each row can show its count.
   const [panelId, setPanelId] = useState<string | null>(null)
-  const [funnelView, setFunnelView] = useState<"QUOTED" | "BEFORE">("QUOTED")
   const personId = grid?.employeeId
   const openTakeOuts = useQuery({
     queryKey: funnelKeys.takeOuts(personId ?? "", "open"),
@@ -267,7 +269,8 @@ export function FunnelPage() {
     seen.owner !== null && (openEmployeeId === null || seen.owner === openEmployeeId)
 
   const filtersActive = Boolean(
-    filters.status || filters.salesAccountId || filters.hideClosed || filters.changedLastWeek || filters.inQuarter || search.q
+    filters.status || filters.salesAccountId || filters.hideClosed || filters.changedLastWeek ||
+      filters.track || filters.quarter || filters.forecast || filters.owned || search.q
   )
 
   // Opening or leaving a person's grid starts it afresh: an account picked on
@@ -338,7 +341,7 @@ export function FunnelPage() {
                 onReopen={() => meetingAction.mutate({ kind: "reopen" })}
               />
             )}
-            <QuarterPicker value={teamQuarter} options={quarters} onChange={setTeamQuarter} />
+            <QuarterPicker value={teamQuarter} options={teamQuarters} onChange={setTeamQuarter} />
             <FunnelTeamList team={teamQuery.data} onOpen={goTo} />
           </>
         ) : teamQuery.isError ? null : (
@@ -351,6 +354,10 @@ export function FunnelPage() {
   }
 
   // ── one person's grid ──
+  // Named when it is somebody else's funnel; null means "you".
+  const whose = openEmployeeId && grid ? grid.employeeName : null
+  // Not while a new view loads: the old figure would read as its answer.
+  const strip = grid && !gridQuery.isPlaceholderData ? grid.summary : null
   const meetingOpen = meetingQuery.data?.status === "SCHEDULED"
   const alreadyWalked =
     grid && meetingQuery.data
@@ -362,7 +369,11 @@ export function FunnelPage() {
       <PageHeader
         kicker="Sales Hub"
         title={canTeam && grid ? `${grid.employeeName}'s funnel` : "Funnel"}
-        sub="Every Opportunity quoted, newest first. One joins when its quotation goes out, and stays here afterwards."
+        sub={
+          whose
+            ? `Every quoted Opportunity on the accounts ${whose} owns or works on.`
+            : "Every quoted Opportunity on the accounts you own or work on. One joins when its quotation goes out."
+        }
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -432,30 +443,9 @@ export function FunnelPage() {
       </div>
 
       {/* Asked as soon as we know whose page it is, not after the grid has come
-          back, so the week and the grid load side by side. */}
+          back, so the take-outs and the grid load side by side. */}
       {(openEmployeeId ?? grid?.employeeId) ? (
-        <PersonWeekPanel employeeId={(openEmployeeId ?? grid?.employeeId)!} isAdmin={isAdmin} />
-      ) : null}
-
-      {grid ? (
-        <div role="tablist" aria-label="Which Opportunities" className="flex flex-wrap gap-2">
-          {(["QUOTED", "BEFORE"] as const).map((view) => (
-            <Button
-              key={view}
-              type="button"
-              role="tab"
-              aria-selected={funnelView === view}
-              onClick={() => setFunnelView(view)}
-              className={
-                funnelView === view
-                  ? "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
-                  : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
-              }
-            >
-              {view === "QUOTED" ? "Quoted" : "Before Quotation"}
-            </Button>
-          ))}
-        </div>
+        <TakeOutsPanel employeeId={(openEmployeeId ?? grid?.employeeId)!} isAdmin={isAdmin} />
       ) : null}
 
       {gridQuery.isError ? <PanelAlert>{toMessage(gridQuery.error)}</PanelAlert> : null}
@@ -463,16 +453,6 @@ export function FunnelPage() {
       {managementNote.isError ? <PanelAlert>{toMessage(managementNote.error)}</PanelAlert> : null}
       {meetingAction.isError ? <PanelAlert>{toMessage(meetingAction.error)}</PanelAlert> : null}
 
-      {grid && funnelView === "BEFORE" ? (
-        <BeforeQuotationView
-          ownerEmployeeId={grid.employeeId}
-          showFilters={false}
-          onOpenOpportunity={(deal) => setPanelId(deal.id)}
-        />
-      ) : null}
-
-      {funnelView === "QUOTED" ? (
-      <>
       {/* Outside the loading branch, so a filter or sort change keeps the bar
           (and the focus in it). Only the very first page hides it. The totals
           go while a new view is loading: the old view's figure beside the new
@@ -483,22 +463,25 @@ export function FunnelPage() {
         <div className="space-y-3 rounded-lg border border-line bg-surface-subtle px-4 py-3">
           <div className="flex flex-wrap items-end gap-4">
             <QuarterPicker
-              value={filters.quarter ?? quarters[0].value}
-              options={quarters}
-              onChange={(quarter) => setFilters((prev) => ({ ...prev, quarter }))}
+              label="Closing in"
+              value={filters.quarter ?? ALL_QUARTERS}
+              options={filterQuarters}
+              onChange={(quarter) => setFilters((prev) => ({ ...prev, quarter: quarter === ALL_QUARTERS ? undefined : quarter }))}
             />
-            <label className="flex items-center gap-2 pb-1.5 text-sm">
-              <input
-                type="checkbox"
-                checked={Boolean(filters.inQuarter)}
-                onChange={(e) => setFilters((prev) => ({ ...prev, inQuarter: e.target.checked || undefined }))}
-                className="size-4 rounded border-line-strong pointer-coarse:size-7"
-              />
-              Only rows closing in this quarter
-            </label>
+            {strip ? (
+              <p className={cn("pb-1.5 text-caption", TONE.muted)}>
+                Targets for {filters.quarter && filters.quarter !== NO_CLOSING_DATE ? strip.quarterLabel : `this quarter (${strip.quarterLabel})`}.
+                They count only the Opportunities {whose ? `${whose} owns` : "you own"}.
+              </p>
+            ) : null}
           </div>
-          {grid && !gridQuery.isPlaceholderData ? <FunnelSummaryStrip summary={grid.summary} /> : null}
+          {strip ? <FunnelSummaryStrip summary={strip} /> : null}
         </div>
+      ) : null}
+
+      {/* A closed Opportunity has no forecast, so a closed status has no totals to show. */}
+      {firstPageSeen && !gridQuery.isError && (!filters.status || filters.status === "ONGOING") ? (
+        <ForecastTotalsRow totals={gridQuery.isPlaceholderData ? undefined : grid?.forecastTotals} />
       ) : null}
 
       {firstPageSeen ? (
@@ -512,6 +495,7 @@ export function FunnelPage() {
           value={filters}
           onChange={setFilters}
           accounts={accounts}
+          ownerName={whose}
           totals={gridQuery.isPlaceholderData ? undefined : grid?.totals}
         />
       ) : null}
@@ -537,7 +521,7 @@ export function FunnelPage() {
               }}
               filtersActive={filtersActive}
               onClearFilters={() => {
-                setFilters({ sort: filters.sort, direction: filters.direction, quarter: filters.quarter })
+                setFilters({ sort: filters.sort, direction: filters.direction })
                 search.clear()
               }}
               takeOuts={takeOutsByDeal}
@@ -554,8 +538,6 @@ export function FunnelPage() {
         // still loading.
         <Skeleton className="h-96 w-full bg-line" />
       )}
-      </>
-      ) : null}
 
       {grid ? (
         <RowPanel
@@ -563,7 +545,6 @@ export function FunnelPage() {
           employeeId={grid.employeeId}
           employeeName={grid.employeeName}
           isAdmin={isAdmin}
-          showQuotes={funnelView === "QUOTED"}
           onClose={() => setPanelId(null)}
         />
       ) : null}

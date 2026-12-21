@@ -48,7 +48,8 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
   return (
     <div className="space-y-3">
       <p className={cn("text-sm", TONE.muted)}>
-        Reviewing the week of {team.weekStart}. {walked} of {team.rows.length} walked so far. Targets are for {team.quarterLabel}.
+        Reviewing the week of {team.weekStart}. {walked} of {team.rows.length} walked so far. Targets are for {team.quarterLabel} and count only the
+        Opportunities each person owns. Shared Opportunities show for each person, so do not add these rows together.
       </p>
 
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
@@ -60,10 +61,6 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
                 <th scope="col" className="px-4 py-2 text-left font-medium">
                   Person
                 </th>
-                {/* The three things in one place (owner, 2026-11-02): early
-                    Opportunities, the week's log, and open take-outs. */}
-                <th scope="col" className="px-4 py-2 text-right font-medium">Before quotation</th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">Logged this week</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Open take-outs</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">
                   Quoted Opportunities
@@ -106,8 +103,6 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
                       {row.employeeName}
                     </button>
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{row.beforeQuoteCount}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{row.loggedCount}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{row.openTakeOuts}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{row.dealCount}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">

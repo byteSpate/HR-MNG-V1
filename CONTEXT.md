@@ -114,7 +114,10 @@ _Avoid_: assignee (means anyone with access, not the answerable one), rep, accou
 **Collaborator**:
 A person, other than the Owner, who is added to a Sales Account and may work on it: edit it,
 add Sales Contacts, log calls. A Collaborator is not answerable for the Sales Account; the
-Owner is. The Opportunity Owner of any Opportunity on a Sales Account is always its Owner or
+Owner is. On the account's Opportunities a Collaborator has the same power as the Owner, and
+every quoted one is in their own Funnel too. Only the Owner can give the Sales Account to
+someone else, and a Won still counts for the Opportunity Owner alone. The Opportunity Owner of
+any Opportunity on a Sales Account is always its Owner or
 one of its Collaborators.
 _Avoid_: assignee, helper, member
 
@@ -165,6 +168,22 @@ The Software Development list: **On Deck**, **Requirement Gathering**, **BRD & S
 Status by themselves.
 _Avoid_: work stage (the old name); using Status and Stage for each other; phase, step,
 state; **Closing** (that is Status Won, not a Technical Stage)
+
+**Sales stage**:
+Where the customer is in buying, in ten steps, beside the Technical Stage. The two are
+separate: two different people may look after them, and moving one never moves the other.
+
+**Stage date**:
+The day an Opportunity really reached a stage, which is often earlier than the day somebody
+saved it. Each Technical Stage and sales stage has its own. A day nobody knows says so.
+_Avoid_: using the day a stage was saved as the day it happened
+
+**Forecast**:
+How sure an Ongoing Opportunity is, read from its sales stage (where the customer is in
+buying) and never typed in. **Pipeline** is sales stages 1 to 4, **Best Case** is 5 to 7,
+**Commit** is 8 to 10. With no sales stage it is Not set. A settled Opportunity has no
+Forecast: its Status says what happened.
+_Avoid_: probability, confidence; using Pipeline for the whole list of Opportunities
 
 **Proposal**:
 What we send a customer for a software Opportunity once the SRS is agreed: scope,

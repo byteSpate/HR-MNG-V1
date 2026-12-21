@@ -144,10 +144,12 @@ describe("editing and deleting the latest quote", () => {
     })
   })
 
-  it("refuses a collaborator who is not the owner, and lets a Sales Admin", async () => {
-    await expect(editLatestQuote("opp-1", "q-1", BODY, COLLAB_USER)).rejects.toMatchObject({
-      statusCode: 403, message: "Only the Opportunity owner or a Sales Admin can change a quote.",
-    })
+  it("lets a collaborator edit and delete the latest, like the owner (owner, 2026-12-20)", async () => {
+    await expect(editLatestQuote("opp-1", "q-1", BODY, COLLAB_USER)).resolves.toBeDefined()
+    await expect(deleteLatestQuote("opp-1", "q-1", COLLAB_USER)).resolves.toBeDefined()
+  })
+
+  it("lets a Sales Admin", async () => {
     await expect(deleteLatestQuote("opp-1", "q-1", ADMIN)).resolves.toBeDefined()
   })
 

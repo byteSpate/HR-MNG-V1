@@ -17,6 +17,7 @@ import { RiAddLine, RiArrowUpSLine, RiErrorWarningLine } from "@remixicon/react"
 import { FieldHelp, PanelNotice, TONE } from "@/components/dashboard/record-kit"
 import { daysLeftText, FUNNEL_NAME_HEADING, FUNNEL_NAME_HELP } from "./funnel-labels"
 import { longDay } from "@/lib/quotes"
+import { ForecastTag } from "@/components/sales/shared/forecast"
 import { taka } from "@/components/sales/shared/sales-shared"
 import { Button } from "@/components/ui/button"
 import type { FunnelCellField, FunnelGrid, FunnelRow, FunnelSort } from "@/lib/api/types"
@@ -165,7 +166,7 @@ export function FunnelGridTable({
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         {/* The grid scrolls in here. The page body never scrolls sideways. */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-325 border-collapse text-sm">
+          <table className="w-full min-w-350 border-collapse text-sm">
             <thead className="bg-surface-subtle text-xs uppercase tracking-wide text-ink-muted">
               <tr>
                 {head("sn", "S/N", "w-14 text-center")}
@@ -181,6 +182,7 @@ export function FunnelGridTable({
                 {head("quote", "Quote", "w-40 text-right")}
                 {head("changes", "Quote changes", "w-24 text-right")}
                 {head("quarter", "Quarter", "w-24")}
+                {head("forecast", "Forecast", "w-28")}
                 {head("closing", "Tentative Closing", "w-36")}
                 {head("daysLeft", "Days left", "w-32")}
                 {head("since", "Days since quoted", "w-28 text-right")}
@@ -287,6 +289,10 @@ function FunnelGridRow({
 
         <td className="px-2 py-1.5">{row.quarterLabel ?? <span className={TONE.muted}>—</span>}</td>
 
+        <td className="px-2 py-1.5">
+          <ForecastTag forecast={row.forecast} />
+        </td>
+
         <td className="px-1 py-1.5">
           <div className="flex items-center gap-1">
             <FunnelCell
@@ -353,7 +359,7 @@ function FunnelGridRow({
 
       {open ? (
         <tr className="border-t border-surface-sunken bg-surface-subtle">
-          <td colSpan={13} className="px-4 py-3">
+          <td colSpan={14} className="px-4 py-3">
             <FunnelRowDetail
               row={row}
               editable={editable}

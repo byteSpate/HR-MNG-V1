@@ -27,7 +27,7 @@ const STATUS_TONE = {
 
 /**
  * The work on a Project (spec §2.1). A Project Task is a `SalesTask`, so it
- * also shows on the person's own Tasks page and carries the same reminder.
+ * also shows on the person's own Tasks and Logs page and carries the same reminder.
  *
  * Only three things are asked for: what to do, by when, and who does it. There
  * is no priority and no progress field, because a Project's own milestones and
@@ -61,7 +61,7 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
 
   const invalidate = async () => {
     // The numbers on the Status tab move with the tasks, and the person's own
-    // Tasks page and its badges move with them too.
+    // Tasks and Logs page and its badges move with them too.
     await queryClient.invalidateQueries({ queryKey: salesKeys.project(project.id) })
     await queryClient.invalidateQueries({ queryKey: planWriteKeys() })
   }

@@ -9,6 +9,7 @@ import type {
   SalesContactStatus,
 } from "../../generated/prisma/client"
 import type { DashboardStat, Tone as DashboardTone } from "../dashboard/dashboard.types"
+import type { ForecastKey } from "./sales.forecast"
 import type { SalesTargetQuarter } from "./targets/target.service"
 import type { MinutesKind, SectionContent } from "./minutes/minutes.content"
 
@@ -74,6 +75,8 @@ export interface OpportunitySummary {
   stageChangedAt: string
   /** Where the customer is in buying. Null until somebody sets it (spec 2026-11-05). */
   salesStage: SalesStage | null
+  /** Its forecast group, read from the sales stage. Null once it is closed. */
+  forecast: ForecastKey | null
   nextStep: string | null
   nextStepDueOn: string | null
   /** Whether the requirement includes software (§26.9). Null until answered. */
@@ -98,7 +101,7 @@ export interface OpportunitySummary {
   /** Whether this viewer may change the deal. The directory is shared, so
       seeing one and being able to work it are different questions. */
   canManage: boolean
-  /** May the viewer edit or delete the latest quote: the owner or a Sales Admin. */
+  /** May the viewer edit or delete the latest quote: the same people as `canManage`. */
   canEditQuotes: boolean
 }
 
@@ -435,17 +438,29 @@ export interface SalesTaskSummary {
 }
 
 /**
- * One person's week for the Saturday review (owner, 2026-11-02): what they did
- * and planned, how it splits by type, and their take-outs.
+ * One person's take-outs for the Saturday review (owner, 2026-11-02): the open
+ * ones, and the ones done in the week under review.
  */
 export interface PersonWeek {
   /** The Sunday the week starts on, YYYY-MM-DD. */
   weekStart: string
   employee: { id: string; fullName: string }
-  /** Sunday to Thursday always. Friday and the Saturday before appear only when they hold a task. */
-  days: { date: string; label: string; tasks: SalesTaskSummary[] }[]
-  countsByType: Record<SalesTaskType, number>
   takeOuts: { open: SalesTaskSummary[]; doneThisWeek: SalesTaskSummary[] }
+}
+
+/** One stage an Opportunity reached. A day nobody knows is null, never guessed. */
+export interface StageDateRow {
+  id: string | null
+  stage: string
+  /** YYYY-MM-DD. */
+  reachedOn: string | null
+  isCurrent: boolean
+}
+/** The dated path of both stages, oldest first (owner, 2026-12-20). */
+export interface StageDates {
+  technical: StageDateRow[]
+  sales: StageDateRow[]
+  canEdit: boolean
 }
 
 /** The counters above the Before Quotation grid (owner, 2026-11-02). */

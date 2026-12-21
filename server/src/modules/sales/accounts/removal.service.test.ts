@@ -77,8 +77,13 @@ describe("requestRemoval", () => {
     })
   })
 
-  it("refuses a collaborator who is not the Owner", async () => {
+  it("lets a collaborator ask too", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-3" } } as never)
+    expect(await requestRemoval("sa-1", { employeeId: "emp-3" }, OTHER)).toMatchObject({ status: "PENDING" })
+  })
+
+  it("refuses a person who does not work on the account", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-8" } } as never)
     expect(await failureOf(() => requestRemoval("sa-1", { employeeId: "emp-3" }, OTHER))).toMatchObject({ statusCode: 403 })
     expect(prisma.salesCollaboratorRemoval.create).not.toHaveBeenCalled()
   })
@@ -149,10 +154,10 @@ describe("listRemovals", () => {
     )
   })
 
-  it("shows a Sales User only the requests on Sales Accounts they own", async () => {
+  it("shows a Sales User the requests on Sales Accounts they own or collaborate on", async () => {
     await listRemovals({}, OWNER)
     expect(prisma.salesCollaboratorRemoval.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { salesAccount: { ownerEmployeeId: "emp-1" } } })
+      expect.objectContaining({ where: { salesAccount: { OR: [{ ownerEmployeeId: "emp-1" }, { assignments: { some: { employeeId: "emp-1" } } }] } } })
     )
   })
 
@@ -160,6 +165,11 @@ describe("listRemovals", () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: null } as never)
     expect(await listRemovals({}, OWNER)).toEqual([])
     expect(prisma.salesCollaboratorRemoval.findMany).not.toHaveBeenCalled()
+  })
+
+  it("says which requests the viewer made, because only they can cancel one", async () => {
+    expect((await listRemovals({}, OWNER))[0].requestedByMe).toBe(true)
+    expect((await listRemovals({}, OTHER))[0].requestedByMe).toBe(false)
   })
 
   it("narrows to one Sales Account when asked", async () => {

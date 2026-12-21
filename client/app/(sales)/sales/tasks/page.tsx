@@ -12,5 +12,5 @@ export default async function Page({
   // The overview's "Tasks due or overdue" row links here with due=now.
   const due = DUE_FILTERS.find((value) => value === query.due) ?? null
   const mine = query.mine === "true" ? true : query.mine === "false" ? false : null
-  return <TasksPage initialDue={due} initialMine={mine} />
+  return <TasksPage initialDue={due} initialMine={mine} initialTab={query.tab === "logs" ? "logs" : "tasks"} />
 }

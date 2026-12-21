@@ -65,8 +65,13 @@ describe("addCollaborator", () => {
     expect(await addCollaborator("sa-1", { employeeId: "emp-4" }, ADMIN)).toMatchObject({ id: "emp-4" })
   })
 
-  it("refuses a collaborator who is not the Owner", async () => {
+  it("lets a collaborator add one too", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-3" } } as never)
+    expect(await addCollaborator("sa-1", { employeeId: "emp-4" }, OTHER)).toMatchObject({ id: "emp-4" })
+  })
+
+  it("refuses a person who does not work on the account", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-8" } } as never)
     expect(await failureOf(() => addCollaborator("sa-1", { employeeId: "emp-4" }, OTHER))).toMatchObject({ statusCode: 403 })
     expect(prisma.salesAccountAssignment.create).not.toHaveBeenCalled()
   })
@@ -120,8 +125,8 @@ describe("listCollaboratorOptions", () => {
     expect(options.map((o) => o.id)).toEqual(["emp-4"])
   })
 
-  it("refuses a collaborator who is not the Owner", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-3" } } as never)
+  it("refuses a person who does not work on the account", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-8" } } as never)
     expect(await failureOf(() => listCollaboratorOptions("sa-1", OTHER))).toMatchObject({ statusCode: 403 })
   })
 })

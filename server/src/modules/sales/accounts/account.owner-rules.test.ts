@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   assertMayChangeOwner,
-  assertOwnerOrAdmin,
+  assertWorksAccount,
   MAY_NOT_CHANGE_OWNER,
   OWNER_TO_COLLABORATOR_ONLY,
 } from "./account.owner-rules"
@@ -48,11 +48,17 @@ describe("assertMayChangeOwner", () => {
   })
 })
 
-describe("assertOwnerOrAdmin", () => {
-  it("passes the Owner and a Sales Admin, and refuses a collaborator", () => {
-    expect(() => assertOwnerOrAdmin(USER, "emp-1", "emp-1", "no")).not.toThrow()
-    expect(() => assertOwnerOrAdmin(ADMIN, null, "emp-1", "no")).not.toThrow()
-    expect(refusal(() => assertOwnerOrAdmin(USER, "emp-3", "emp-1", "no"))).toMatchObject({ statusCode: 403, message: "no" })
-    expect(refusal(() => assertOwnerOrAdmin(USER, null, "emp-1", "no"))).toMatchObject({ statusCode: 403 })
+describe("assertWorksAccount", () => {
+  const account = { ownerEmployeeId: "emp-1", assignments: [{ employeeId: "emp-3" }] }
+
+  it("passes the Owner, a collaborator and a Sales Admin", () => {
+    expect(() => assertWorksAccount(USER, "emp-1", account, "no")).not.toThrow()
+    expect(() => assertWorksAccount(USER, "emp-3", account, "no")).not.toThrow()
+    expect(() => assertWorksAccount(ADMIN, null, account, "no")).not.toThrow()
+  })
+
+  it("refuses anyone else", () => {
+    expect(refusal(() => assertWorksAccount(USER, "emp-9", account, "no"))).toMatchObject({ statusCode: 403, message: "no" })
+    expect(refusal(() => assertWorksAccount(USER, null, account, "no"))).toMatchObject({ statusCode: 403 })
   })
 })

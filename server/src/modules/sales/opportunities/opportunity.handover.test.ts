@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("../../../config/prisma", () => ({
   default: {
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     idCounter: { upsert: vi.fn() },
     user: { findUnique: vi.fn(), findMany: vi.fn() },
     employee: { findUnique: vi.fn(), findMany: vi.fn() },
@@ -13,6 +14,7 @@ vi.mock("../../../config/prisma", () => ({
       create: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(),
       update: vi.fn(), count: vi.fn(),
     },
+    opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn(), findMany: vi.fn() },
   },
@@ -82,6 +84,7 @@ function sourceIs(overrides: Record<string, unknown> = {}, alreadyHandedOver: un
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(prisma.opportunityStageEntry.findMany).mockResolvedValue([])
   vi.mocked(prisma.$transaction).mockImplementation(async (fn: any) => fn(prisma))
   vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-1" } } as any)
   vi.mocked(prisma.opportunity.create).mockResolvedValue(CREATED as any)

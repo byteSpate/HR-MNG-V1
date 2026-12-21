@@ -3229,6 +3229,8 @@ model Opportunity {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  /// Every stage it reached, with the day it really happened (owner, 2026-12-20).
+  stageEntries OpportunityStageEntry[]
   lines    OpportunityLine[]
   /// Every price we sent (owner, 2026-10-13). See OpportunityQuote.
   quotes   OpportunityQuote[]
@@ -3261,6 +3263,33 @@ model Opportunity {
   /// first, range/sort column second. Added with the query rather than on
   /// theory — an index that never shows up in a plan is pure write cost.
   @@index([ownerEmployeeId, offeredOn])
+}
+
+enum StageKind {
+  TECHNICAL
+  SALES
+}
+
+/// One stage an Opportunity reached, and the day it really happened. The current
+/// stage itself stays on Opportunity. `isCurrent` marks the entry that stands
+/// for it: at most one for each kind, kept by the service under the row lock.
+/// Exactly one of the two stage fields is filled, matching `kind`.
+model OpportunityStageEntry {
+  id             String            @id @default(uuid())
+  opportunityId  String
+  opportunity    Opportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  kind           StageKind
+  technicalStage OpportunityStage?
+  salesStage     SalesStage?
+  /// Date only, at UTC midnight. Never in the future.
+  reachedOn      DateTime          @db.Date
+  isCurrent      Boolean           @default(false)
+  /// The user id that saved it. Null for rows filled in from old History.
+  createdBy      String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([opportunityId, kind, reachedOn])
 }
 
 /// Products, models, quantities and values. An Opportunity may hold several,

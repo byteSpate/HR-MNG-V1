@@ -12,7 +12,7 @@ vi.mock("./opportunity.service", () => ({
   createOpportunity: vi.fn(), listOpportunities: vi.fn(), listOpportunityOwners: vi.fn(), getOpportunity: vi.fn(),
   updateOpportunity: vi.fn(), changeOpportunityStage: vi.fn(),
   changeOpportunityStatus: vi.fn(), changeOpportunityNextStep: vi.fn(),
-  getOpportunityTimeline: vi.fn(), getOpportunityHistory: vi.fn(), beforeQuotationSummary: vi.fn(),
+  getOpportunityTimeline: vi.fn(), getOpportunityHistory: vi.fn(), beforeQuotationSummary: vi.fn(), opportunityForecast: vi.fn(),
 }))
 vi.mock("./opportunity.status", () => ({ correctOpportunityStatus: vi.fn() }))
 vi.mock("./opportunity.line.service", () => ({
@@ -44,6 +44,21 @@ beforeEach(() => {
   vi.mocked(lines.addOpportunityLine).mockResolvedValue({ id: "line-1" } as any)
   vi.mocked(lines.updateOpportunityLine).mockResolvedValue({ id: "line-1" } as any)
   vi.mocked(lines.suggestOpportunityLineValues).mockResolvedValue([])
+})
+
+describe("the forecast totals (owner, 2026-12-20)", () => {
+  it("are served on their own path, never as an Opportunity id, with the list's filters", async () => {
+    vi.mocked(opportunities.opportunityForecast).mockResolvedValue({ COMMIT: { count: 1, value: "5.00", unpricedCount: 0 } } as any)
+    const res = await request(app).get("/api/sales/opportunities/forecast?quarter=2027-Q2&track=NETWORKING")
+      .set("Authorization", auth("SALES_USER")).expect(200)
+    expect(res.body.COMMIT.count).toBe(1)
+    expect(opportunities.getOpportunity).not.toHaveBeenCalled()
+    expect(vi.mocked(opportunities.opportunityForecast).mock.calls[0][0]).toMatchObject({ quarter: "2027-Q2", track: "NETWORKING" })
+  })
+
+  it("refuse a quarter that does not exist", async () => {
+    await request(app).get("/api/sales/opportunities/forecast?quarter=2027-Q9").set("Authorization", auth("SALES_USER")).expect(400)
+  })
 })
 
 describe("Before Quotation routes (owner, 2026-11-02)", () => {
@@ -217,5 +232,30 @@ describe("a product's margin", () => {
     expect(status.correctOpportunityStatus).toHaveBeenCalledWith(
       "opp-1", { status: "LOST", reason: "Wrong click" }, expect.objectContaining({ sub: "user-1" })
     )
+  })
+})
+
+describe("stage dates over HTTP (owner, 2026-12-20)", () => {
+  const url = "/api/sales/opportunities/opp-1"
+
+  it("refuses a stage that does not exist, a wrong kind and a missing date before any service runs", async () => {
+    for (const body of [
+      { kind: "TECHNICAL", stage: "AWARENESS", reachedOn: "2026-12-13" },
+      { kind: "OTHER", stage: "DEMO_POC", reachedOn: "2026-12-13" },
+      { kind: "TECHNICAL", stage: "DEMO_POC" },
+    ]) {
+      await request(app).post(`${url}/stage-dates`).set("Authorization", auth("SALES_USER")).send(body).expect(400)
+    }
+    await request(app).patch(`${url}/stage-dates/e1`).set("Authorization", auth("SALES_USER")).send({ reachedOn: "soon" }).expect(400)
+  })
+
+  it("keeps the closed date with Sales Admins, and wants a reason", async () => {
+    const body = { closedOn: "2026-12-01", reason: "Wrong day" }
+    await request(app).patch(`${url}/closed-date`).set("Authorization", auth("SALES_USER")).send(body).expect(403)
+    await request(app).patch(`${url}/closed-date`).set("Authorization", auth("SALES_ADMIN")).send({ ...body, reason: "" }).expect(400)
+  })
+
+  it("needs a Sales Hub sign-in", async () => {
+    await request(app).get(`${url}/stage-dates`).set("Authorization", auth(null)).expect(403)
   })
 })

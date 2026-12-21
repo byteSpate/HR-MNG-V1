@@ -66,9 +66,11 @@ const TOGGLE_OFF =
 export function TasksPage({
   initialDue,
   initialMine,
+  initialTab = "tasks",
 }: {
   initialDue: TaskDueFilter | null
   initialMine: boolean | null
+  initialTab?: "tasks" | "logs"
 }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const router = useRouter()
@@ -86,7 +88,15 @@ export function TasksPage({
   const [mineChoice, setMine] = useState<boolean | null>(initialMine)
   const mine = mineChoice ?? !isSalesAdmin
   // Two tabs (owner, 2026-11-02): the tasks as before, and Logs for work that has no account.
-  const [tab, setTab] = useState<"tasks" | "logs">("tasks")
+  // The open one is in the address, so it can be linked and survives a refresh.
+  const [tab, setTabState] = useState<"tasks" | "logs">(initialTab)
+  const setTab = (next: "tasks" | "logs") => {
+    setTabState(next)
+    const url = new URL(window.location.href)
+    if (next === "logs") url.searchParams.set("tab", "logs")
+    else url.searchParams.delete("tab")
+    window.history.replaceState(null, "", url)
+  }
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<SalesTaskSummary | null>(null)
   const [ending, setEnding] = useState<{ task: SalesTaskSummary; action: "DONE" | "CANCELLED" } | null>(null)
@@ -192,7 +202,7 @@ export function TasksPage({
     <>
       <PageHeader
         kicker="Sales"
-        title="Tasks"
+        title="Tasks and Logs"
         sub="Work still to do. Next steps from meetings and Opportunities come here by themselves. To record work you have done, press I did this."
       />
 

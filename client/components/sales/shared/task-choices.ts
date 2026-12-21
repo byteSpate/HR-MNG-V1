@@ -1,7 +1,7 @@
 import type { SalesTaskOrigin, SalesTaskStatus } from "@/lib/api/types"
 
 /**
- * What a person may do to a task on the Tasks page. Their own task can be
+ * What a person may do to a task on the Tasks and Logs page. Their own task can be
  * cancelled and brought back. A Project Task belongs to the Project Manager's
  * plan: only the manager cancels it (on the Project), and only they add it
  * again, so the server refuses both from here and the page does not offer them.

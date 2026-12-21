@@ -3,36 +3,33 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { changeOpportunityStatus, correctOpportunityStatus } from "@/lib/api/sales/opportunities"
+import { correctOpportunityStatus } from "@/lib/api/sales/opportunities"
+import { funnelKeys } from "@/lib/api/sales/funnel-keys"
 import { opportunityWriteKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
-import type { OpportunityStatus, OpportunitySummary } from "@/lib/api/types"
-import { ConfirmDialog, Field, PanelAlert, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
+import type { OpportunityDetail, OpportunityStatus } from "@/lib/api/types"
+import { Field, PanelAlert, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { OPPORTUNITY_STATUS_LABEL, stageSentence } from "@/components/sales/shared/sales-shared"
+import { CloseDialog, ClosedDateDialog, type Closing } from "@/components/sales/opportunities/close-dialog"
 import { Panel, PanelHeading } from "@/components/sales/shared/panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-type Closing = Exclude<OpportunityStatus, "ONGOING">
 const CLOSING: Closing[] = ["WON", "LOST", "CANCELLED"]
 
-const REASON_HELP: Record<Closing, string> = {
-  WON: "",
-  LOST: "A competitor won. Say who, or why.",
-  CANCELLED: "The customer dropped it. Say why.",
-}
+const closedDay = (closedAt: string) =>
+  new Date(closedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" })
 
 /**
  * Won, Lost and Cancelled, and the reason (spec 2026-09-28 §1.2, §1.4). They
- * are final: a confirm dialog comes first, and only a Sales Admin sees the
- * way to correct a mistake.
+ * are final: the box says so before it saves, and only a Sales Admin sees the
+ * way to correct a mistake or a wrong date.
  */
-export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: OpportunitySummary; canManage: boolean; isSalesAdmin: boolean }) {
+export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: OpportunityDetail; canManage: boolean; isSalesAdmin: boolean }) {
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
   const [closing, setClosing] = useState<Closing | null>(null)
-  const [reason, setReason] = useState("")
-  const [confirming, setConfirming] = useState(false)
+  const [changingDate, setChangingDate] = useState(false)
   const [correcting, setCorrecting] = useState<OpportunityStatus | null>(null)
   const [correctReason, setCorrectReason] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -40,18 +37,8 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
 
   const invalidate = () => {
     for (const key of opportunityWriteKeys(deal.id)) queryClient.invalidateQueries({ queryKey: key })
+    queryClient.invalidateQueries({ queryKey: funnelKeys.all })
   }
-
-  const mark = useMutation({
-    mutationFn: (status: Closing) =>
-      changeOpportunityStatus(accessToken!, deal.id, { status, ...(status === "WON" ? {} : { statusReason: reason.trim() }) }),
-    onSuccess: (_d, status) => {
-      setDone(`Marked as ${OPPORTUNITY_STATUS_LABEL[status]}.`)
-      setClosing(null); setReason(""); setConfirming(false); setError(null)
-      invalidate()
-    },
-    onError: (err) => { setConfirming(false); setError(toMessage(err)) },
-  })
 
   const correct = useMutation({
     mutationFn: (status: OpportunityStatus) => correctOpportunityStatus(accessToken!, deal.id, { status, reason: correctReason.trim() }),
@@ -75,11 +62,23 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
         {stageSentence(deal.status, deal.stage)}
         {deal.statusReason ? `. Reason: ${deal.statusReason}` : ""}
       </p>
+      {!isOpen && deal.closedAt ? (
+        <p className="mt-1 flex flex-wrap items-baseline gap-2 text-body-sm">
+          <span>
+            {OPPORTUNITY_STATUS_LABEL[deal.status]} date: {closedDay(deal.closedAt)}
+          </span>
+          {isSalesAdmin ? (
+            <Button type="button" variant="link" onClick={() => { setChangingDate(true); setDone(null) }} className="h-auto p-0 text-caption font-bold">
+              Change the date
+            </Button>
+          ) : null}
+        </p>
+      ) : null}
 
       {isOpen && canManage ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {CLOSING.map((s) => (
-            <Button key={s} type="button" variant="outline" onClick={() => { setClosing(s); setReason(""); setDone(null) }} className="h-8 text-caption font-bold">
+            <Button key={s} type="button" variant="outline" onClick={() => { setClosing(s); setDone(null) }} className="h-8 text-caption font-bold">
               Mark {OPPORTUNITY_STATUS_LABEL[s]}
             </Button>
           ))}
@@ -87,32 +86,30 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
       ) : null}
 
       {closing ? (
-        <div className="mt-3 space-y-2 rounded-md border border-line bg-surface-subtle p-3">
-          {closing !== "WON" ? (
-            <Field label="Reason" htmlFor="close-reason" help={REASON_HELP[closing]}>
-              <Input id="close-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-            </Field>
-          ) : null}
-          <div className="flex gap-2">
-            <Button type="button" disabled={closing !== "WON" && !reason.trim()} onClick={() => setConfirming(true)} className="h-8 bg-action text-caption font-bold text-on-dark hover:bg-action-hover">
-              Mark {OPPORTUNITY_STATUS_LABEL[closing]}
-            </Button>
-            <Button type="button" variant="link" onClick={() => setClosing(null)} className="h-8 p-0 text-caption font-bold text-ink-muted">
-              Go back
-            </Button>
-          </div>
-        </div>
+        <CloseDialog
+          deal={deal}
+          status={closing}
+          canBackdate={isSalesAdmin}
+          onClose={() => setClosing(null)}
+          onDone={() => {
+            setDone(`Marked as ${OPPORTUNITY_STATUS_LABEL[closing]}.`)
+            setClosing(null)
+            setError(null)
+            invalidate()
+          }}
+        />
       ) : null}
-
-      <ConfirmDialog
-        open={confirming && closing !== null}
-        title={closing ? `Mark as ${OPPORTUNITY_STATUS_LABEL[closing]}?` : ""}
-        body="This cannot be undone. Only a Sales Admin can correct it later."
-        confirmLabel={closing ? `Mark as ${OPPORTUNITY_STATUS_LABEL[closing]}` : ""}
-        pending={mark.isPending}
-        onCancel={() => setConfirming(false)}
-        onConfirm={() => closing && mark.mutate(closing)}
-      />
+      {changingDate ? (
+        <ClosedDateDialog
+          deal={deal}
+          onClose={() => setChangingDate(false)}
+          onDone={() => {
+            setDone("The date is changed.")
+            setChangingDate(false)
+            invalidate()
+          }}
+        />
+      ) : null}
 
       {!isOpen && isSalesAdmin ? (
         <div className="mt-4 border-t border-line pt-4">

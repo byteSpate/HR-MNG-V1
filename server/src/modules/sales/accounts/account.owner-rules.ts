@@ -1,6 +1,6 @@
 import { AppError } from "../../../middleware/errorHandler"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { isSalesAdmin } from "../sales.access"
+import { canManageAccount, isSalesAdmin } from "../sales.access"
 
 export const MAY_NOT_CHANGE_OWNER = "Only the Owner or a Sales Admin can give this Sales Account to someone else."
 export const OWNER_TO_COLLABORATOR_ONLY =
@@ -35,15 +35,16 @@ export function assertMayChangeOwner(args: {
 }
 
 /**
- * The Owner of the Sales Account, or a Sales Admin. The same question several
- * collaborator rules ask, so it is said once.
+ * The Owner, a collaborator, or a Sales Admin. The Owner and the collaborators
+ * have the same power here (owner, 2026-12-20). Giving the Sales Account to a new
+ * Owner is the one thing that stays with the Owner (`assertMayChangeOwner`).
  */
-export function assertOwnerOrAdmin(
+export function assertWorksAccount(
   actor: AccessTokenPayload,
   actorEmployeeId: string | null,
-  ownerEmployeeId: string,
+  account: { ownerEmployeeId: string; assignments: { employeeId: string }[] },
   message: string
 ): void {
-  if (isSalesAdmin(actor)) return
-  if (actorEmployeeId === null || actorEmployeeId !== ownerEmployeeId) throw new AppError(403, message)
+  const people = account.assignments.map((a) => a.employeeId)
+  if (!canManageAccount(actor, actorEmployeeId, account.ownerEmployeeId, people)) throw new AppError(403, message)
 }

@@ -66,10 +66,10 @@ export function navGroups(salesRole: SalesRole | null, canOwnAccounts: boolean):
         // Meetings, with a badge for meetings still waiting for their minutes.
         // The menu stays flat: §22's tree is not adopted in this phase.
         { label: "Meeting Minutes", href: "/sales/meetings/minutes", icon: "RiFileList3Line" },
-        { label: "Tasks", href: "/sales/tasks", icon: "RiTaskLine" },
-        // Every quoted deal, per person, reviewed each Saturday (§27.14). The
-        // person's week of tasks and take-outs is on the same page (owner,
-        // 2026-11-02); the Weekly Report that used to sit before this is retired.
+        // Tasks, and the daily logs, in one place (owner, 2026-12-20).
+        { label: "Tasks and Logs", href: "/sales/tasks", icon: "RiTaskLine" },
+        // Every quoted deal, per person, reviewed each Saturday (§27.14), with
+        // the person's take-outs above it.
         // One item: the team list and one person's grid are the same page,
         // and the meeting is a panel on it rather than a route of its own.
         { label: "Funnel", href: "/sales/funnel", icon: "RiFilter3Line" },
