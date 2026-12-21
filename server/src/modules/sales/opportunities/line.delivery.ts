@@ -5,14 +5,15 @@ import { writeAudit } from "../../../utils/audit"
 import { officeDateOf } from "../../attendance/attendance.time"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { accountScopeFor, employeeIdFor } from "../sales.access"
+import { realDay } from "../sales.primitives"
 import { canManageDeal, INCLUDE } from "./opportunity.service"
 import { presentLine, deliveryNames } from "./opportunity.present"
 import { lockOpportunity } from "./quote.write"
 
 export const deliverySchema = z.object({
   delivered: z.boolean().optional(),
-  deliveredOn: z.iso.date().optional(),
-  warrantyEndsOn: z.iso.date().nullable().optional(),
+  deliveredOn: realDay().optional(),
+  warrantyEndsOn: realDay().nullable().optional(),
 }).refine((body) => Object.keys(body).length > 0, "Nothing was changed.")
 
 export async function updateDelivery(id: string, body: z.infer<typeof deliverySchema>, actor: AccessTokenPayload) {

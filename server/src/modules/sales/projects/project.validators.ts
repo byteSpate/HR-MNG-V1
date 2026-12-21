@@ -2,7 +2,7 @@ import { z } from "zod"
 import { officeDateOf } from "../../attendance/attendance.time"
 import { formatDateOnly } from "../../../utils/dates"
 
-import { dateOnly, money, searchText } from "../sales.primitives"
+import { dateOnly, money, realDay, searchText } from "../sales.primitives"
 
 export const projectStatus = z.enum(["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "ON_HOLD", "COMPLETED", "CANCELLED"])
 
@@ -16,8 +16,8 @@ export const listProjectSchema = z.object({
 })
 
 export const updateProjectSchema = z.object({
-  goLiveOn: z.iso.date().nullable().optional(),
-  supportEndsOn: z.iso.date().nullable().optional(),
+  goLiveOn: realDay().nullable().optional(),
+  supportEndsOn: realDay().nullable().optional(),
   name: z.string().trim().min(2, "A Project needs a name").max(180).optional(),
   managerEmployeeId: z.string().uuid().optional(),
   startOn: dateOnly.nullable().optional(),
@@ -94,12 +94,13 @@ export const saveProjectLogSchema = z
   })
 export type SaveProjectLogBody = z.infer<typeof saveProjectLogSchema>
 
-const pastOrToday = z.iso.date().refine((date) => date <= formatDateOnly(officeDateOf(new Date())), "Choose today or an earlier date")
+const WHOLE_DAYS = "Extra days must be a whole number, 0 or more."
+const pastOrToday = realDay().refine((date) => date <= formatDateOnly(officeDateOf(new Date())), "Choose today or an earlier date")
 const changeFields = z.object({
-  title: z.string().trim().min(1).max(180),
-  detail: z.string().trim().max(2000).nullable().optional(),
+  title: z.string().trim().min(1, "Write what the customer asked for.").max(180, "Keep the title under 180 letters."),
+  detail: z.string().trim().max(2000, "Keep the detail under 2,000 letters.").nullable().optional(),
   extraCost: money.nullable().optional(),
-  extraDays: z.number().int().min(0).max(2147483647).nullable().optional(),
+  extraDays: z.number(WHOLE_DAYS).int(WHOLE_DAYS).min(0, WHOLE_DAYS).max(2147483647, "That is too many days.").nullable().optional(),
 })
 export const addChangeSchema = changeFields.extend({ askedOn: pastOrToday })
 export const updateChangeSchema = changeFields.partial().extend({
