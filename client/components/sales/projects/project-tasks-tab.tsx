@@ -168,7 +168,13 @@ export function ProjectTasksTab({ project, onSaved }: { project: ProjectSummary;
   return (
     <div className="grid gap-4">
     {onSaved && <ProjectStatusTab project={project} onSaved={onSaved}
-      renderTasks={(id) => table((tasks.data ?? []).filter((task) => task.milestoneId === id))} />}
+      renderTasks={(id) => {
+        // One short line, not a full empty table, under each milestone with no tasks.
+        const group = (tasks.data ?? []).filter((task) => task.milestoneId === id)
+        return tasks.isSuccess && group.length === 0
+          ? <p className={`text-caption ${TONE.muted}`}>No tasks in this milestone yet.</p>
+          : table(group)
+      }} />}
     <Panel>
       <PanelHeading
         title={onSaved ? "Other tasks" : "Tasks"}

@@ -59,7 +59,13 @@ export function OpportunityProjectPanel({ deal, canStart }: { deal: OpportunityS
         <p className={`text-caption ${TONE.muted}`}>A Project can start once this Opportunity is Won.</p>
       ) : deal.saleType === "PRODUCT" ? (
         <Link className="text-body-sm underline" href={`/sales/projects/product/${deal.id}`}>Open the product page</Link>
-      ) : null}
+      ) : (
+        <p className={`text-caption ${TONE.muted}`}>
+          {deal.canManage && (canStart || deal.track === "NETWORKING")
+            ? "Choose if this sale is products only or a project."
+            : "This sale has no type yet. Ask the deal owner or a Sales Admin to choose one."}
+        </p>
+      )}
       {deal.status === "WON" && deal.canManage && (
         <div className="mt-3">
           <SaleActions
