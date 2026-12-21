@@ -2655,3 +2655,17 @@ What changed, and which earlier section it replaces.
   (`closed-date.ts`), because the Won day decides the quarter. A past day is stored as noon in
   the office. A Won date cannot move before `SALES_GO_LIVE` once there is a customer PO or a
   supplier bill.
+
+## 30. Won sales and delivery
+
+When marking a Networking sale Won, choose **Products only** or **A solution**. A solution
+or an Application sale starts a project immediately. **Won Projects** lists every win.
+Use **Choose type** for older wins marked **Not sorted**.
+
+On a product page, tick each delivery and record when its warranty or licence ends.
+Starting a project carries those ticks over. Only an untouched Networking project can
+go back to Product. Recorded work, deliveries or money can prevent a correction.
+
+Application projects have Overview, Scope, Plan, Changes, Daily Log and Support tabs.
+Plan groups tasks by milestone. Agreeing a change leaves the price, budget and finish
+date alone. Support records go-live, support end and next renewal dates.
