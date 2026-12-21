@@ -122,6 +122,8 @@ export interface CreateSalesContactBody {
   phone?: string
   email?: string
   note?: string
+  isChampion?: boolean
+  isEconomicBuyer?: boolean
 }
 
 export interface SetContactStatusBody {
@@ -137,6 +139,8 @@ export interface UpdateSalesContactBody {
   phone?: string | null
   email?: string | null
   note?: string | null
+  isChampion?: boolean
+  isEconomicBuyer?: boolean
 }
 
 export type SalesChannel = "CALL" | "EMAIL" | "WHATSAPP" | "OTHER"

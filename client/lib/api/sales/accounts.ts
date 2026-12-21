@@ -87,6 +87,10 @@ export function updateContact(
   })
 }
 
+export function deleteContact(accessToken: string, contactId: string): Promise<void> {
+  return apiFetch<void>(`/api/sales/contacts/${contactId}`, { method: "DELETE", accessToken })
+}
+
 export function setPrimaryContact(accessToken: string, contactId: string): Promise<SalesContactSummary> {
   return apiFetch<SalesContactSummary>(`/api/sales/contacts/${contactId}/primary`, {
     method: "PATCH",
