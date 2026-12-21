@@ -14,3 +14,8 @@ export function saleHref(id: string, type: SaleType | null, project: { id: strin
   if (project) return `/sales/projects/${project.id}`
   return type === "PRODUCT" ? `/sales/projects/product/${id}` : null
 }
+
+/** Every row on Won Projects opens something. A Not sorted sale opens its deal, where its type is chosen. */
+export function wonRowHref(id: string, type: SaleType | null, project: { id: string } | null) {
+  return saleHref(id, type, project) ?? `/sales/opportunities/${id}?tab=project`
+}

@@ -60,7 +60,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
     <Panel>
       <PanelHeading title="Status" />
       {error ? <PanelAlert>{error}</PanelAlert> : null}
-      {done ? <PanelNotice>{done}</PanelNotice> : null}
+      {done ? <PanelNotice tone="success">{done}</PanelNotice> : null}
 
       {deal.status === "WON" && href && (
         <Link className="text-body-sm font-semibold underline" href={href}>

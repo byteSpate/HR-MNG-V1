@@ -11,7 +11,7 @@ import {
 } from "@remixicon/react"
 import { useQuery } from "@tanstack/react-query"
 
-import { saleHref } from "@/lib/product-delivery"
+import { wonRowHref } from "@/lib/product-delivery"
 import { listWonSales } from "@/lib/api/sales/projects"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
@@ -228,7 +228,7 @@ export function WonSalesPage() {
             cols="1.8fr 1.2fr 1fr 1.2fr 1fr 1fr 1.2fr 0.9fr 1fr 1fr 0.7fr 1fr"
             headers={["Name and number", "Account", "Type", "Owner or manager", "Won date", "Value", "Status", "Health", "Progress", "Days left", "Open tasks", "Next renewal"]}
             rows={rows.map((row) => rowCells(row, () => setChoosing(row)).map(sized))}
-            rowHrefs={rows.map((row) => saleHref(row.opportunityId, row.saleType, row.project))}
+            rowHrefs={rows.map((row) => wonRowHref(row.opportunityId, row.saleType, row.project))}
             isLoading={query.isPending}
             isError={query.isError}
             onRetry={() => query.refetch()}
