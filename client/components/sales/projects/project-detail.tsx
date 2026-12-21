@@ -8,6 +8,7 @@ import {
   RiPulseLine,
   RiTaskLine,
 } from "@remixicon/react"
+import { ApplicationActions, ApplicationTabs } from "./app-project-tabs"
 import Link from "next/link"
 import { BackLink } from "@/components/sales/shared/back-link"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -49,6 +50,7 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
   })
 
   const project = query.data
+  const application = project?.opportunity.track === "SOFTWARE_DEVELOPMENT"
 
   /** Every write ends here: take the server's answer as the page's truth. */
   const onSaved = (updated: ProjectSummary) => {
@@ -85,6 +87,7 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
               <span className={`font-mono text-caption ${TONE.muted}`}>{project.serial}</span>
               <Heading level="page">{project.name}</Heading>
               <Tag label={PROJECT_STATUS_LABEL[project.status]} tone={PROJECT_STATUS_TONE[project.status]} />
+              {application && <ApplicationActions project={project} onSaved={onSaved} />}
             </div>
             <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
               <Link href={`/sales/accounts/${project.salesAccount.id}`} className="font-semibold hover:underline pointer-coarse:inline-block pointer-coarse:py-3">
@@ -105,17 +108,17 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
             ) : null}
           </div>
 
-          <RecordTabs<ProjectTab>
+          {application ? <ApplicationTabs project={project} onSaved={onSaved} initialTab={initialTab} /> : <RecordTabs<ProjectTab>
             initialTab={initialTab}
             tabs={[
               { value: "overview", icon: RiDashboardLine, label: "Overview", content: <ProjectOverviewTab project={project} /> },
               { value: "details", icon: RiInformationLine, label: "Details", content: <ProjectDetailsTab project={project} onSaved={onSaved} /> },
-              { value: "products", icon: RiBox3Line, label: project.opportunity.track === "SOFTWARE_DEVELOPMENT" ? "Modules" : "Products", content: <ProjectProductsTab project={project} onSaved={onSaved} /> },
+              { value: "products", icon: RiBox3Line, label: "Products", content: <ProjectProductsTab project={project} onSaved={onSaved} /> },
               { value: "status", icon: RiPulseLine, label: "Status", content: <ProjectStatusTab project={project} onSaved={onSaved} /> },
               { value: "tasks", icon: RiTaskLine, label: "Tasks", content: <ProjectTasksTab project={project} /> },
               { value: "daily-log", icon: RiBookOpenLine, label: "Daily Log", content: <ProjectDailyLogTab project={project} /> },
             ]}
-          />
+          />}
         </>
       ) : null}
     </>

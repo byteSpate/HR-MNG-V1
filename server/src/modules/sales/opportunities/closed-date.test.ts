@@ -64,7 +64,7 @@ beforeEach(() => {
 
 describe("marking Won with its real date (owner, 2026-12-20)", () => {
   it("lets a Sales Admin pick a past day, kept as noon in the office", async () => {
-    await changeOpportunityStatus("opp-1", { status: "WON", closedOn: "2026-09-30" }, ADMIN)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", closedOn: "2026-09-30" }, ADMIN)
     expect(updateData().closedAt).toEqual(new Date("2026-09-30T06:00:00.000Z"))
     expect(db.opportunityStageEntry.create.mock.calls[0][0].data).toMatchObject({
       kind: "SALES", salesStage: "PURCHASE_ORDER_RECEIVED", reachedOn: day("2026-09-30"), isCurrent: true,
@@ -77,39 +77,39 @@ describe("marking Won with its real date (owner, 2026-12-20)", () => {
   })
 
   it.each(["WON", "LOST", "CANCELLED"] as const)("does not let the Owner backdate %s", async (status) => {
-    await expect(changeOpportunityStatus("opp-1", { status, statusReason: "Price", closedOn: "2026-12-16" }, OWNER))
+    await expect(changeOpportunityStatus("opp-1", { status, saleType: status === "WON" ? "PRODUCT" : undefined, statusReason: "Price", closedOn: "2026-12-16" }, OWNER))
       .rejects.toMatchObject({ statusCode: 403, message: MAY_NOT_BACKDATE_CLOSE })
     expect(db.opportunity.update).not.toHaveBeenCalled()
   })
 
   it("lets the Owner mark Won today, at this moment, with or without the date", async () => {
-    await changeOpportunityStatus("opp-1", { status: "WON" }, OWNER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, OWNER)
     expect(updateData().closedAt).toEqual(NOW)
     db.opportunity.update.mockClear()
-    await changeOpportunityStatus("opp-1", { status: "WON", closedOn: "2026-12-20" }, OWNER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", closedOn: "2026-12-20" }, OWNER)
     expect(updateData().closedAt).toEqual(NOW)
   })
 
   it("refuses a future date", async () => {
-    await expect(changeOpportunityStatus("opp-1", { status: "WON", closedOn: "2026-12-21" }, ADMIN)).rejects.toMatchObject({ statusCode: 400, message: FUTURE_CLOSE })
+    await expect(changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", closedOn: "2026-12-21" }, ADMIN)).rejects.toMatchObject({ statusCode: 400, message: FUTURE_CLOSE })
   })
 
   it("refuses a Won date before the current sales stage", async () => {
-    await expect(changeOpportunityStatus("opp-1", { status: "WON", closedOn: "2026-09-10" }, ADMIN)).rejects.toMatchObject({ statusCode: 400, message: WON_BEFORE_STAGE })
+    await expect(changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", closedOn: "2026-09-10" }, ADMIN)).rejects.toMatchObject({ statusCode: 400, message: WON_BEFORE_STAGE })
     expect(db.opportunity.update).not.toHaveBeenCalled()
   })
 
   it("refuses a Won date before the only sales stage, and leaves that stage's date alone (review, 2026-12-21)", async () => {
     rows = [entry("s3", "RESEARCH_AND_INTERNAL_EDUCATION", "2026-12-15", true)]
     found({ salesStage: "RESEARCH_AND_INTERNAL_EDUCATION" })
-    await expect(changeOpportunityStatus("opp-1", { status: "WON", closedOn: "2026-12-10" }, ADMIN)).rejects.toMatchObject({ statusCode: 400, message: WON_BEFORE_STAGE })
+    await expect(changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", closedOn: "2026-12-10" }, ADMIN)).rejects.toMatchObject({ statusCode: 400, message: WON_BEFORE_STAGE })
     expect(db.opportunityStageEntry.update).not.toHaveBeenCalled()
   })
 
   it("adds no second entry when the sales stage was already the last one", async () => {
     rows = [EARLY, entry("s9", "PURCHASE_ORDER_RECEIVED", "2026-12-15", true)]
     found({ salesStage: "PURCHASE_ORDER_RECEIVED" })
-    await changeOpportunityStatus("opp-1", { status: "WON" }, OWNER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, OWNER)
     expect(db.opportunityStageEntry.create).not.toHaveBeenCalled()
   })
 
@@ -119,7 +119,7 @@ describe("marking Won with its real date (owner, 2026-12-20)", () => {
   })
 
   it("locks the Opportunity before reading it", async () => {
-    await changeOpportunityStatus("opp-1", { status: "WON" }, OWNER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, OWNER)
     expect(db.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(db.opportunity.findFirst.mock.invocationCallOrder[0])
   })
 })
@@ -179,11 +179,11 @@ describe("taking a Won back", () => {
 
   it("corrects Lost to Won on the day it closed, or on the day given", async () => {
     found({ status: "LOST", closedAt: new Date("2026-12-10T06:00:00.000Z") })
-    await correctOpportunityStatus("opp-1", { status: "WON", reason: "Customer came back" }, ADMIN)
+    await correctOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", reason: "Customer came back" }, ADMIN)
     expect(updateData()).not.toHaveProperty("closedAt")
     expect(db.opportunityStageEntry.create.mock.calls[0][0].data.reachedOn).toEqual(day("2026-12-10"))
     db.opportunity.update.mockClear()
-    await correctOpportunityStatus("opp-1", { status: "WON", reason: "Customer came back", closedOn: "2026-12-15" }, ADMIN)
+    await correctOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", reason: "Customer came back", closedOn: "2026-12-15" }, ADMIN)
     expect(updateData().closedAt).toEqual(new Date("2026-12-15T06:00:00.000Z"))
   })
 })

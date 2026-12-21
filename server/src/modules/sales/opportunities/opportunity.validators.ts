@@ -122,7 +122,11 @@ export const handOverSchema = z.object({
   ownerEmployeeId: z.string().uuid(),
 })
 export type HandOverBody = z.infer<typeof handOverSchema>
+const saleType = z.enum(["PRODUCT", "PROJECT"])
+export const changeSaleTypeSchema = z.object({ saleType })
+
 export const changeOpportunityStatusSchema = z.object({
+  saleType: saleType.optional(),
   // Ongoing is not here: Won, Lost and Cancelled are final (spec 2026-09-28
   // §1.4). A mistake is corrected by a Sales Admin on /correct-status.
   status: z.enum(["WON", "LOST", "CANCELLED"]),
@@ -131,6 +135,7 @@ export const changeOpportunityStatusSchema = z.object({
   closedOn: dateOnly.optional(),
 })
 export const correctOpportunityStatusSchema = z.object({
+  saleType: saleType.optional(),
   status: opportunityStatus,
   reason: z.string().trim().min(2, "Say why the status is being corrected").max(500),
   /** The day it really closed. Missing keeps the day it has, or today if it has none. */

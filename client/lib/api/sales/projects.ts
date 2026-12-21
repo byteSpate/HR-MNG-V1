@@ -1,5 +1,5 @@
 import { apiFetch } from "../client"
-import type { ProjectDailyLogView, ProjectListRow, ProjectStatus, ProjectSummary, SalesTaskSummary, SalesTrack } from "../types"
+import type { ProjectChange, WonSaleRow, SaleType, ProjectDailyLogView, ProjectListRow, ProjectStatus, ProjectSummary, SalesTaskSummary, SalesTrack } from "../types"
 
 export interface ListProjectsQuery {
   /** The search box (owner, 2026-11-10). Searched on the server. */
@@ -9,6 +9,12 @@ export interface ListProjectsQuery {
   salesAccountId?: string
   /** The Opportunity's track, so a list can show one track or both. */
   track?: SalesTrack
+}
+
+export function listWonSales(accessToken: string, filters: Pick<ListProjectsQuery, "q" | "status" | "track"> & { type?: SaleType | "NOT_SORTED" }) {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) if (value) search.set(key, value)
+  return apiFetch<{ rows: WonSaleRow[]; truncated: boolean }>(`/api/sales/won-sales?${search}`, { accessToken })
 }
 
 export function listProjects(accessToken: string, query: ListProjectsQuery = {}): Promise<ProjectListRow[]> {
@@ -29,6 +35,9 @@ export function startProject(accessToken: string, opportunityId: string): Promis
 export interface UpdateProjectBody {
   name?: string
   managerEmployeeId?: string
+  goLiveOn?: string | null
+  supportEndsOn?: string | null
+  nextRenewalOn?: string | null
   startOn?: string | null
   dueOn?: string | null
   priority?: "LOW" | "NORMAL" | "HIGH"
@@ -55,7 +64,7 @@ export const untickProjectLine = (t: string, id: string, lineId: string) => send
 export const listProjectTasks = (t: string, id: string) =>
   apiFetch<SalesTaskSummary[]>(`/api/sales/projects/${id}/tasks`, { accessToken: t })
 
-export const addProjectTask = (t: string, id: string, body: { title: string; dueOn: string; assigneeEmployeeId?: string }) =>
+export const addProjectTask = (t: string, id: string, body: { title: string; dueOn: string; milestoneId?: string; assigneeEmployeeId?: string }) =>
   apiFetch<SalesTaskSummary>(`/api/sales/projects/${id}/tasks`, { method: "POST", accessToken: t, body: JSON.stringify(body) })
 
 export const cancelProjectTask = (t: string, taskId: string, reason: string) =>
@@ -84,3 +93,13 @@ export function saveProjectLog(
 export function removeProjectLog(accessToken: string, id: string): Promise<void> {
   return apiFetch<void>(`/api/sales/weekly/project-log/${id}`, { method: "DELETE", accessToken })
 }
+
+export const listChanges = (accessToken: string, id: string) =>
+  apiFetch<ProjectChange[]>(`/api/sales/projects/${id}/changes`, { accessToken })
+
+export type NewChange = Omit<ProjectChange, "id" | "decision" | "decidedOn">
+export const addChange = (accessToken: string, id: string, body: NewChange) =>
+  apiFetch<ProjectChange>(`/api/sales/projects/${id}/changes`, { method: "POST", accessToken, body: JSON.stringify(body) })
+
+export const updateChange = (accessToken: string, id: string, body: Partial<Omit<ProjectChange, "id" | "askedOn" | "decidedOn">> & { decidedOn?: string }) =>
+  apiFetch<ProjectChange>(`/api/sales/project-changes/${id}`, { method: "PATCH", accessToken, body: JSON.stringify(body) })

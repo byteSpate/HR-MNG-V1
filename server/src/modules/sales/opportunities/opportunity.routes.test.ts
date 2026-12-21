@@ -14,7 +14,7 @@ vi.mock("./opportunity.service", () => ({
   changeOpportunityStatus: vi.fn(), changeOpportunityNextStep: vi.fn(),
   getOpportunityTimeline: vi.fn(), getOpportunityHistory: vi.fn(), beforeQuotationSummary: vi.fn(), opportunityForecast: vi.fn(),
 }))
-vi.mock("./opportunity.status", () => ({ correctOpportunityStatus: vi.fn() }))
+vi.mock("./opportunity.status", () => ({ changeSaleType: vi.fn(), correctOpportunityStatus: vi.fn() }))
 vi.mock("./opportunity.line.service", () => ({
   addOpportunityLine: vi.fn(), updateOpportunityLine: vi.fn(), deleteOpportunityLine: vi.fn(),
   reorderOpportunityLines: vi.fn(), suggestOpportunityLineValues: vi.fn(),
@@ -220,6 +220,15 @@ describe("a product's margin", () => {
         .send({ product: "Switch", marginPercent }).expect(400)
     }
     expect(lines.addOpportunityLine).not.toHaveBeenCalled()
+  })
+
+  it("accepts a sale type and rejects missing choices", async () => {
+    vi.mocked(status.changeSaleType).mockResolvedValue({ id: "opp-1" } as any)
+    await request(app).patch("/api/sales/opportunities/opp-1/sale-type")
+      .set("Authorization", auth("SALES_USER")).send({ saleType: "PROJECT" }).expect(200)
+    await request(app).patch("/api/sales/opportunities/opp-1/sale-type")
+      .set("Authorization", auth("SALES_USER")).send({}).expect(400)
+    expect(status.changeSaleType).toHaveBeenCalledWith("opp-1", "PROJECT", expect.anything())
   })
 
   it("serves the status correction, and refuses one with no reason", async () => {

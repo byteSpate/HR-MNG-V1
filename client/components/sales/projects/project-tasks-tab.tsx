@@ -1,5 +1,6 @@
 "use client"
 
+import { ProjectStatusTab } from "./project-status-tab"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiAddLine } from "@remixicon/react"
@@ -33,9 +34,10 @@ const STATUS_TONE = {
  * is no priority and no progress field, because a Project's own milestones and
  * the Project's progress number say where the work has got to.
  */
-export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
+export function ProjectTasksTab({ project, onSaved }: { project: ProjectSummary; onSaved?: (project: ProjectSummary) => void }) {
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
+  const [milestoneId, setMilestoneId] = useState("")
   const [title, setTitle] = useState("")
   const [dueOn, setDueOn] = useState("")
   const [assigneeId, setAssigneeId] = useState("")
@@ -69,10 +71,10 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
   const add = useMutation({
     mutationFn: () =>
       addProjectTask(accessToken!, project.id, {
-        title, dueOn, ...(project.canManage ? { assigneeEmployeeId: who } : {}),
+        title, dueOn, milestoneId: milestoneId || undefined, ...(project.canManage ? { assigneeEmployeeId: who } : {}),
       }),
     onSuccess: async () => {
-      setTitle(""); setDueOn(""); setAdding(false); setError(null)
+      setMilestoneId(""); setTitle(""); setDueOn(""); setAdding(false); setError(null)
       await invalidate()
     },
     onError: (err) => setError(toMessage(err)),
@@ -91,7 +93,7 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
     onError: (err) => setError(toMessage(err)),
   })
 
-  const rows = (tasks.data ?? []).map((task) => [
+  const rows = (group: SalesTaskSummary[]) => group.map((task) => [
     {
       node: (
         <span className="block min-w-0">
@@ -148,10 +150,34 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
     },
   ])
 
+  const table = (group: SalesTaskSummary[]) => (
+      <PanelTable
+        cols="minmax(0,2fr) minmax(0,1fr) minmax(0,0.8fr) auto minmax(0,1fr)"
+        headers={["What", "Who", "Due", "Status", ""]}
+        rows={rows(group)}
+        isLoading={tasks.isPending}
+        isError={tasks.isError}
+        onRetry={() => tasks.refetch()}
+        emptyTitle="No tasks yet"
+        emptyBody="Add what needs to be done, who does it, and by when."
+        onEmptyAction={() => tasks.refetch()}
+      />
+
+  )
+
   return (
+    <div className="grid gap-4">
+    {onSaved && <ProjectStatusTab project={project} onSaved={onSaved}
+      renderTasks={(id) => {
+        // One short line, not a full empty table, under each milestone with no tasks.
+        const group = (tasks.data ?? []).filter((task) => task.milestoneId === id)
+        return tasks.isSuccess && group.length === 0
+          ? <p className={`text-caption ${TONE.muted}`}>No tasks in this milestone yet.</p>
+          : table(group)
+      }} />}
     <Panel>
       <PanelHeading
-        title="Tasks"
+        title={onSaved ? "Other tasks" : "Tasks"}
         action={
           mayAdd && !adding ? (
             <Button
@@ -168,17 +194,7 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
 
       {error ? <PanelAlert>{error}</PanelAlert> : null}
 
-      <PanelTable
-        cols="minmax(0,2fr) minmax(0,1fr) minmax(0,0.8fr) auto minmax(0,1fr)"
-        headers={["What", "Who", "Due", "Status", ""]}
-        rows={rows}
-        isLoading={tasks.isPending}
-        isError={tasks.isError}
-        onRetry={() => tasks.refetch()}
-        emptyTitle="No tasks yet"
-        emptyBody="Add what needs to be done, who does it, and by when."
-        onEmptyAction={() => tasks.refetch()}
-      />
+      {table((tasks.data ?? []).filter((task) => !onSaved || !task.milestoneId))}
 
       {adding ? (
         <div className="mt-3 grid gap-3 border-t border-line pt-3 sm:grid-cols-3">
@@ -206,6 +222,12 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
               <p className={`text-body-sm ${TONE.muted}`}>You</p>
             </Field>
           )}
+          {onSaved && <Field label="Milestone" htmlFor="pt-milestone">
+            <select className={SELECT} id="pt-milestone" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)}>
+              <option value="">Other tasks</option>
+              {project.milestones.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+            </select>
+          </Field>}
           <div className="sm:col-span-3">
             <Button
               type="button"
@@ -227,6 +249,7 @@ export function ProjectTasksTab({ project }: { project: ProjectSummary }) {
         />
       ) : null}
     </Panel>
+    </div>
   )
 }
 

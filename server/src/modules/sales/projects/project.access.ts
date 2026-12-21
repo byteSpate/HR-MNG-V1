@@ -9,6 +9,7 @@ type Client = typeof prismaClient
 export const PROJECT_NOT_VISIBLE = "That Project does not exist, or is not yours"
 
 export const PROJECT_INCLUDE = {
+  changes: { select: { decision: true, extraCost: true, extraDays: true } },
   manager: { select: { id: true, fullName: true } },
   salesAccount: { select: { id: true, name: true, ownerEmployeeId: true, assignments: { select: { employeeId: true } } } },
   opportunity: {

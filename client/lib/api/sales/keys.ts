@@ -81,6 +81,7 @@ export const salesKeys = {
   opportunityDocuments: (id: string) => ["sales", "opportunities", id, "documents"] as const,
 
   // ── projects (2026-09-28) ───────────────────────────────────────────────
+  wonSales: (filters: Record<string, unknown>) => ["sales", "projects", "won-sales", filters] as const,
   projects: (filters: Record<string, unknown> = {}) => ["sales", "projects", filters] as const,
   project: (id: string) => ["sales", "projects", id] as const,
   // Under the Project prefix, so `salesKeys.project(id)` invalidates them too.
@@ -153,6 +154,7 @@ export function planWriteKeys() {
 export function opportunityWriteKeys(id: string) {
   return [
     salesKeys.opportunity(id),
+    ["sales", "projects"] as const,
     salesKeys.opportunities(),
     salesKeys.opportunityTimeline(id),
     salesKeys.opportunityHistory(id),

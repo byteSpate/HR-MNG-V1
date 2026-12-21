@@ -1,6 +1,8 @@
 import { z } from "zod"
+import { officeDateOf } from "../../attendance/attendance.time"
+import { formatDateOnly } from "../../../utils/dates"
 
-import { dateOnly, money, searchText } from "../sales.primitives"
+import { dateOnly, money, realDay, searchText } from "../sales.primitives"
 
 export const projectStatus = z.enum(["NOT_STARTED", "IN_PROGRESS", "BLOCKED", "ON_HOLD", "COMPLETED", "CANCELLED"])
 
@@ -14,6 +16,8 @@ export const listProjectSchema = z.object({
 })
 
 export const updateProjectSchema = z.object({
+  goLiveOn: realDay().nullable().optional(),
+  supportEndsOn: realDay().nullable().optional(),
   name: z.string().trim().min(2, "A Project needs a name").max(180).optional(),
   managerEmployeeId: z.string().uuid().optional(),
   startOn: dateOnly.nullable().optional(),
@@ -53,6 +57,7 @@ export const updateMilestoneSchema = z.object({
  * server does, so a person taking their own work sends nothing.
  */
 export const addProjectTaskSchema = z.object({
+  milestoneId: z.string().uuid().optional(),
   title: z.string().trim().min(2, "Say what needs to be done").max(180),
   dueOn: dateOnly,
   assigneeEmployeeId: z.string().uuid().optional(),
@@ -88,3 +93,17 @@ export const saveProjectLogSchema = z
     path: ["text"],
   })
 export type SaveProjectLogBody = z.infer<typeof saveProjectLogSchema>
+
+const WHOLE_DAYS = "Extra days must be a whole number, 0 or more."
+const pastOrToday = realDay().refine((date) => date <= formatDateOnly(officeDateOf(new Date())), "Choose today or an earlier date")
+const changeFields = z.object({
+  title: z.string().trim().min(1, "Write what the customer asked for.").max(180, "Keep the title under 180 letters."),
+  detail: z.string().trim().max(2000, "Keep the detail under 2,000 letters.").nullable().optional(),
+  extraCost: money.nullable().optional(),
+  extraDays: z.number(WHOLE_DAYS).int(WHOLE_DAYS).min(0, WHOLE_DAYS).max(2147483647, "That is too many days.").nullable().optional(),
+})
+export const addChangeSchema = changeFields.extend({ askedOn: pastOrToday })
+export const updateChangeSchema = changeFields.partial().extend({
+  decision: z.enum(["WAITING", "AGREED", "REFUSED"]).optional(),
+  decidedOn: pastOrToday.optional(),
+}).refine((b) => Object.keys(b).length > 0, "Nothing was changed")

@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { listChanges, addChange, updateChange } from "./project.changes"
+import { addChangeSchema, updateChangeSchema } from "./project.validators"
 
 import type { NextFunction, Request, Response } from "express"
 
@@ -119,4 +121,16 @@ export async function getProjectDailyLogHandler(req: Request<{ id: string }>, re
     return res.status(200).json(await getProjectDailyLog(req.params.id, { week }, req.user!))
   }
   catch (err) { return next(err) }
+}
+
+export async function listChangesHandler(req: Request<{ id: string }>, res: Response) {
+  res.json(await listChanges(req.params.id, req.user!))
+}
+
+export async function addChangeHandler(req: Request<{ id: string }>, res: Response) {
+  res.status(201).json(await addChange(req.params.id, addChangeSchema.parse(req.body), req.user!))
+}
+
+export async function updateChangeHandler(req: Request<{ id: string }>, res: Response) {
+  res.json(await updateChange(req.params.id, updateChangeSchema.parse(req.body), req.user!))
 }

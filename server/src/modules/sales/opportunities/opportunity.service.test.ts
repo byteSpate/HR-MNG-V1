@@ -21,7 +21,8 @@ vi.mock("../../../config/prisma", () => ({
     salesTask: { create: vi.fn() },
     customerPo: { count: vi.fn() },
     supplierBill: { count: vi.fn() },
-    project: { count: vi.fn() },
+    project: { count: vi.fn(), create: vi.fn().mockResolvedValue({ id: "p" }) },
+    projectMilestone: { createMany: vi.fn() },
     opportunityQuote: { create: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
   },
 }))
@@ -553,13 +554,13 @@ describe("stage, status, and next step", () => {
         { id: "l2", product: "Installation", supplierId: null },
       ],
     }) as any)
-    await expect(changeOpportunityStatus("opp-1", { status: "WON" }, USER))
+    await expect(changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, USER))
       .rejects.toThrow("Pick a supplier for every product before marking this Opportunity won. Missing: Installation.")
     expect(prisma.opportunity.update).not.toHaveBeenCalled()
   })
 
   it("stamps the current owner as winner on the first win", async () => {
-    await changeOpportunityStatus("opp-1", { status: "WON" }, USER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, USER)
     expect(prisma.opportunity.update).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ wonBy: { connect: { id: "emp-1" } } }),
     }))
@@ -568,7 +569,7 @@ describe("stage, status, and next step", () => {
   })
 
   it("creates or links the account's customer when the deal is Won", async () => {
-    await changeOpportunityStatus("opp-1", { status: "WON" }, USER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, USER)
     expect(ensureCustomerForAccount).toHaveBeenCalledWith(expect.anything(), "account-1", "skip-on-conflict", USER.sub)
   })
 
@@ -830,7 +831,7 @@ describe("Software Development track", () => {
     vi.mocked(prisma.opportunity.findFirst).mockResolvedValue(opportunity({
       track: "NETWORKING", lines: [{ id: "l1", product: "Firewall", supplierId: null }],
     }) as any)
-    await expect(changeOpportunityStatus("opp-1", { status: "WON" }, USER))
+    await expect(changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, USER))
       .rejects.toThrow("Pick a supplier for every product before marking this Opportunity won. Missing: Firewall.")
   })
 })

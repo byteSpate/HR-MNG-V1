@@ -12,6 +12,8 @@
 import { z } from "zod"
 
 export const money = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, "Enter an amount with up to two decimal places")
+/** A real calendar day (2026-02-30 is refused), with an easy English message. */
+export const realDay = () => z.iso.date("Choose a real date, like 2026-12-31.")
 export const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
 
 /**

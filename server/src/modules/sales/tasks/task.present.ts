@@ -17,6 +17,7 @@ export function presentTask(row: any, canManage: boolean, today: Date): SalesTas
   const given = row.origin === "FUNNEL_MEETING" || row.origin === "TAKE_OUT"
   return {
     id: row.id,
+    milestoneId: row.milestoneId ?? null,
     origin: row.origin,
     type: row.type ?? "OTHER",
     givenByName: given ? (row.assignedBy?.fullName ?? "Super Admin") : null,

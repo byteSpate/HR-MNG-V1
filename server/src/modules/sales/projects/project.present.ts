@@ -43,6 +43,9 @@ export function presentProject(
     lineTicks: row.opportunity.lines.flatMap((l) => l.projectTicks.filter((t) => t.projectId === row.id).map((t) => t.doneAt)),
   })
   const log = row.dailyLogs[0]
+  const changes = row.changes ?? []
+  const agreed = changes.filter((c) => c.decision === "AGREED")
+  const prices = agreed.flatMap((c) => c.extraCost == null ? [] : [dec(c.extraCost)])
   return {
     id: row.id, serial: row.serial, name: row.name,
     opportunity: { id: row.opportunity.id, serial: row.opportunity.serial, name: row.opportunity.name, track: row.opportunity.track },
@@ -53,6 +56,12 @@ export function presentProject(
     })),
     startOn: day(row.startOn), dueOn: day(row.dueOn), nextRenewalOn: day(row.nextRenewalOn), priority: row.priority,
     budget: moneyOrNull(row.budget),
+    goLiveOn: day(row.goLiveOn), supportEndsOn: day(row.supportEndsOn),
+    changes: {
+      waiting: changes.filter((c) => c.decision === "WAITING").length,
+      agreedCost: prices.length ? toMoneyString(sum(prices)) : null,
+      agreedDays: agreed.reduce((total, c) => total + (c.extraDays ?? 0), 0),
+    },
     value: moneyOrNull(row.opportunity.amount),
     plannedCost: plannedCostOf(row.opportunity.lines),
     spentSoFar: ctx.canSeeCost ? ctx.spentSoFar : null,

@@ -3,6 +3,7 @@ import type {
   BeforeQuotationSummary,
   CreateOpportunityBody,
   DocumentLinkSummary,
+  SaleType,
   ForecastKey,
   ForecastTotals,
   OpportunityLineBody,
@@ -137,7 +138,7 @@ export function changeOpportunityStatus(
   accessToken: string,
   id: string,
   // Ongoing is not here: Won, Lost and Cancelled are final (spec §1.4).
-  body: { status: Exclude<OpportunityStatus, "ONGOING">; statusReason?: string; closedOn?: string }
+  body: { saleType?: SaleType; status: Exclude<OpportunityStatus, "ONGOING">; statusReason?: string; closedOn?: string }
 ): Promise<OpportunitySummary> {
   return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}/status`, {
     method: "PATCH",
@@ -281,7 +282,7 @@ export function setSoftwareNeeded(
 export function correctOpportunityStatus(
   accessToken: string,
   id: string,
-  body: { status: OpportunityStatus; reason: string }
+  body: { saleType?: SaleType; status: OpportunityStatus; reason: string }
 ): Promise<OpportunitySummary> {
   return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}/correct-status`, {
     method: "POST", accessToken, body: JSON.stringify(body),
@@ -349,5 +350,21 @@ export function deleteQuote(accessToken: string, opportunityId: string, quoteId:
   return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${opportunityId}/quotes/${quoteId}`, {
     method: "DELETE",
     accessToken,
+  })
+}
+
+export function changeSaleType(accessToken: string, id: string, saleType: SaleType) {
+  return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}/sale-type`, {
+    method: "PATCH", accessToken, body: JSON.stringify({ saleType }),
+  })
+}
+
+export function updateDelivery(accessToken: string, lineId: string, body: {
+  delivered?: boolean
+  deliveredOn?: string
+  warrantyEndsOn?: string | null
+}) {
+  return apiFetch<OpportunityLineSummary>(`/api/sales/lines/${lineId}/delivery`, {
+    method: "PATCH", accessToken, body: JSON.stringify(body),
   })
 }

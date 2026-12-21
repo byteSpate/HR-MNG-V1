@@ -68,6 +68,9 @@ export async function addProjectTask(
       throw new AppError(400, `${who?.fullName ?? "That person"} is not on this Project's team. Add them to the team first.`)
     }
     let dueOn: Date
+    if (body.milestoneId && !row.milestones.some((m) => m.id === body.milestoneId)) {
+      throw new AppError(400, "Choose a milestone on this project.")
+    }
     try {
       dueOn = parseDateOnly(body.dueOn)
     } catch {
@@ -77,6 +80,7 @@ export async function addProjectTask(
       data: {
         origin: "PROJECT", projectId, salesAccountId: row.salesAccountId, opportunityId: row.opportunityId,
         title: body.title, dueOn, priority: "NORMAL",
+        milestoneId: body.milestoneId,
         assignedToEmployeeId: assigneeId,
         // A task somebody took for themselves was given by nobody.
         assignedByEmployeeId: assigneeId === employeeId ? null : employeeId,

@@ -1,9 +1,11 @@
+import { listWonSales, wonSalesSchema } from "./won-sales"
 import { Router } from "express"
 
 import { requireAuth } from "../../../middleware/requireAuth"
 import { requireSales } from "../../../middleware/requireSales"
 import { requireSalesPermission } from "../../../middleware/requireSalesPermission"
 import {
+  listChangesHandler, addChangeHandler, updateChangeHandler,
   addMilestoneHandler, addProjectTaskHandler, cancelProjectTaskHandler, changeProjectStatusHandler,
   getProjectDailyLogHandler, getProjectHandler, removeProjectLogHandler, saveProjectLogHandler, listProjectActivityHandler, listProjectsHandler, listProjectTasksHandler,
   removeMilestoneHandler, setProjectTeamHandler, startProjectHandler, tickLineHandler,
@@ -11,6 +13,10 @@ import {
 } from "./project.controller"
 
 const router = Router()
+
+router.get("/projects/:id/changes", requireAuth, requireSales(), listChangesHandler)
+router.post("/projects/:id/changes", requireAuth, requireSales(), requireSalesPermission("project.edit"), addChangeHandler)
+router.patch("/project-changes/:id", requireAuth, requireSales(), requireSalesPermission("project.edit"), updateChangeHandler)
 
 // Projects (spec 2026-09-28 §1.7, §1.10). Literal paths before `:id`.
 // Milestones use `/project-milestones/:milestoneId` rather than
@@ -37,5 +43,9 @@ router.get("/projects/:id/tasks", requireAuth, requireSales(), listProjectTasksH
 router.post("/projects/:id/tasks", requireAuth, requireSales(), addProjectTaskHandler)
 router.put("/projects/:id/lines/:lineId/done", requireAuth, requireSales(), tickLineHandler)
 router.delete("/projects/:id/lines/:lineId/done", requireAuth, requireSales(), untickLineHandler)
+
+router.get("/won-sales", requireAuth, requireSales(), async (req, res) => {
+  res.json(await listWonSales(wonSalesSchema.parse(req.query), req.user!))
+})
 
 export default router

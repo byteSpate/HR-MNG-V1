@@ -1,5 +1,7 @@
 # A Project is its own record, one per Won Opportunity, started by hand
 
+[ADR 0006](0006-won-sales-carry-a-type.md) replaces the manual start rule for new wins.
+
 Revision §26 dropped the Project table and let "Project" mean the Opportunity itself. On
 2026-09-28 the owner reversed that: the delivery work after a Win (team, milestones, what is
 done, daily log) needs a record of its own. We made it exactly one Project per Opportunity,

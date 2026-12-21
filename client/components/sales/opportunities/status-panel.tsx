@@ -3,14 +3,16 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
+import { saleHref } from "@/lib/product-delivery"
 import { correctOpportunityStatus } from "@/lib/api/sales/opportunities"
 import { funnelKeys } from "@/lib/api/sales/funnel-keys"
 import { opportunityWriteKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
-import type { OpportunityDetail, OpportunityStatus } from "@/lib/api/types"
+import type { SaleType, OpportunityDetail, OpportunityStatus } from "@/lib/api/types"
 import { Field, PanelAlert, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { OPPORTUNITY_STATUS_LABEL, stageSentence } from "@/components/sales/shared/sales-shared"
-import { CloseDialog, ClosedDateDialog, type Closing } from "@/components/sales/opportunities/close-dialog"
+import Link from "next/link"
+import { CloseDialog, SaleChoice, ClosedDateDialog, type Closing } from "@/components/sales/opportunities/close-dialog"
 import { Panel, PanelHeading } from "@/components/sales/shared/panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,6 +28,7 @@ const closedDay = (closedAt: string) =>
  * way to correct a mistake or a wrong date.
  */
 export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: OpportunityDetail; canManage: boolean; isSalesAdmin: boolean }) {
+  const [saleType, setSaleType] = useState<SaleType>()
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
   const [closing, setClosing] = useState<Closing | null>(null)
@@ -41,7 +44,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
   }
 
   const correct = useMutation({
-    mutationFn: (status: OpportunityStatus) => correctOpportunityStatus(accessToken!, deal.id, { status, reason: correctReason.trim() }),
+    mutationFn: (status: OpportunityStatus) => correctOpportunityStatus(accessToken!, deal.id, { status, ...(status === "WON" ? { saleType } : {}), reason: correctReason.trim() }),
     onSuccess: (_d, status) => {
       setDone(`Corrected to ${OPPORTUNITY_STATUS_LABEL[status]}.`)
       setCorrecting(null); setCorrectReason(""); setError(null)
@@ -50,13 +53,20 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
     onError: (err) => setError(toMessage(err)),
   })
 
+  const href = saleHref(deal.id, deal.saleType, deal.project)
   const isOpen = deal.status === "ONGOING"
 
   return (
     <Panel>
       <PanelHeading title="Status" />
       {error ? <PanelAlert>{error}</PanelAlert> : null}
-      {done ? <PanelNotice>{done}</PanelNotice> : null}
+      {done ? <PanelNotice tone="success">{done}</PanelNotice> : null}
+
+      {deal.status === "WON" && href && (
+        <Link className="text-body-sm font-semibold underline" href={href}>
+          {deal.project ? "Open the project" : "Open the product page"}
+        </Link>
+      )}
 
       <p className="text-body-sm">
         {stageSentence(deal.status, deal.stage)}
@@ -114,22 +124,23 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
       {!isOpen && isSalesAdmin ? (
         <div className="mt-4 border-t border-line pt-4">
           <p className={`text-caption ${TONE.muted}`}>
-            Was this status a mistake? You can correct it. It is refused if the Opportunity has money or a Project on it.
+            Was this status a mistake? You can correct it. It is refused if the Opportunity has money or work recorded on it.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {(["ONGOING", ...CLOSING] as OpportunityStatus[]).filter((s) => s !== deal.status).map((s) => (
-              <Button key={s} type="button" variant="outline" onClick={() => { setCorrecting(s); setCorrectReason(""); setDone(null) }} className="h-8 text-caption font-bold">
+              <Button key={s} type="button" variant="outline" onClick={() => { setSaleType(undefined); setCorrecting(s); setCorrectReason(""); setDone(null) }} className="h-8 text-caption font-bold">
                 Correct to {OPPORTUNITY_STATUS_LABEL[s]}
               </Button>
             ))}
           </div>
           {correcting ? (
             <div className="mt-3 space-y-2 rounded-md border border-line bg-surface-subtle p-3">
+              {correcting === "WON" && <SaleChoice deal={deal} value={saleType} onChange={setSaleType} />}
               <Field label="Why is this being corrected?" htmlFor="correct-reason">
                 <Input id="correct-reason" value={correctReason} onChange={(e) => setCorrectReason(e.target.value)} />
               </Field>
               <div className="flex gap-2">
-                <Button type="button" disabled={correctReason.trim().length < 2 || correct.isPending} onClick={() => correct.mutate(correcting)} className="h-8 bg-action text-caption font-bold text-on-dark hover:bg-action-hover">
+                <Button type="button" disabled={correctReason.trim().length < 2 || (correcting === "WON" && deal.track === "NETWORKING" && !saleType) || correct.isPending} onClick={() => correct.mutate(correcting)} className="h-8 bg-action text-caption font-bold text-on-dark hover:bg-action-hover">
                   {correct.isPending ? "Saving…" : `Correct to ${OPPORTUNITY_STATUS_LABEL[correcting]}`}
                 </Button>
                 <Button type="button" variant="link" onClick={() => setCorrecting(null)} className="h-8 p-0 text-caption font-bold text-ink-muted">

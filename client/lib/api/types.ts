@@ -2865,6 +2865,9 @@ export type SalesStage =
   | "WORK_ORDER_RECEIVED"
 
 export interface OpportunityLineSummary {
+  deliveredOn: string | null
+  deliveredByName: string | null
+  warrantyEndsOn: string | null
   id: string
   opportunityId: string
   product: string
@@ -2919,7 +2922,24 @@ export interface ForecastGroup {
 }
 export type ForecastTotals = Record<ForecastKey, ForecastGroup>
 
+export type SaleType = "PRODUCT" | "PROJECT"
+
+export interface WonSaleRow {
+  opportunityId: string
+  serial: string
+  name: string
+  salesAccountName: string
+  track: SalesTrack
+  saleType: SaleType | null
+  ownerName: string
+  wonOn: string | null
+  value: string | null
+  project: ProjectListRow | null
+  delivery: { delivered: number; total: number } | null
+}
+
 export interface OpportunitySummary {
+  saleType: SaleType | null
   id: string
   serial: string
   salesAccountId: string
@@ -3447,6 +3467,7 @@ export type SalesTaskType =
 export type TaskDueFilter = "overdue" | "today" | "now" | "week"
 
 export interface SalesTaskSummary {
+  milestoneId: string | null
   id: string
   origin: SalesTaskOrigin
   type: SalesTaskType
@@ -3845,6 +3866,9 @@ export interface ProjectLineSummary {
 }
 
 export interface ProjectSummary {
+  goLiveOn: string | null
+  supportEndsOn: string | null
+  changes: { waiting: number; agreedCost: string | null; agreedDays: number }
   id: string
   serial: string
   name: string
@@ -4206,4 +4230,15 @@ export interface SalesRemovalRequest {
   refusalReason: string | null
   createdAt: string
   decidedAt: string | null
+}
+
+export interface ProjectChange {
+  id: string
+  title: string
+  detail: string | null
+  askedOn: string
+  extraCost: string | null
+  extraDays: number | null
+  decision: "WAITING" | "AGREED" | "REFUSED"
+  decidedOn: string | null
 }

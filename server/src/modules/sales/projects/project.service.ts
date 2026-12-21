@@ -4,7 +4,6 @@ import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { emitEvent } from "../../event/event.emit"
 import { dealCostLineWhere } from "../../dealMoney/dealMoney.cost"
 import { officeDateOf } from "../../attendance/attendance.time"
 import { healthOf, progressOf } from "./project.numbers"
@@ -12,9 +11,10 @@ import { daysLeftOf, lastUpdateOf, quietDaysOf } from "./project.overview"
 import { isFinance } from "../../receivables/receivables.access"
 import { dec, ZERO } from "../../payroll/payroll.money"
 import { accountScopeFor, employeeIdFor, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
-import { nextProjectSerial } from "../sales.serial"
+import { copyDeliveries, createProjectIn } from "./project.make"
+import { lockOpportunity } from "../opportunities/quote.write"
 import type { ProjectListRow, ProjectSummary } from "../sales.types"
-import { loadProjectRow, peopleOf, PROJECT_INCLUDE, requireManage, type ProjectRow } from "./project.access"
+import { loadProjectRow, peopleOf, requireManage, type ProjectRow } from "./project.access"
 import { presentProject } from "./project.present"
 import type {
   ChangeProjectStatusBody, ListProjectQuery, SetProjectTeamBody, UpdateProjectBody,
@@ -23,9 +23,6 @@ import type {
 type Client = typeof prisma
 const ALREADY_HAS_PROJECT = "This Opportunity already has a Project."
 export const asClient = (tx: Prisma.TransactionClient) => tx as unknown as Client
-
-/** The stages a Software Project is delivered through (spec §2.4). */
-export const SOFTWARE_MILESTONES = ["Design", "Development", "Testing", "UAT", "Deployment"] as const
 
 async function namesForUsers(client: Client, userIds: string[]): Promise<Map<string, string>> {
   if (userIds.length === 0) return new Map()
@@ -52,11 +49,7 @@ export async function summarise(client: Client, row: ProjectRow, actor: AccessTo
   return presentProject(row, { actor, employeeId, spentSoFar, canSeeCost, tickNames })
 }
 
-/**
- * Starts the Project for a Won Opportunity (spec §1.7, ADR 0005). Never
- * automatic. Anyone who works the account presses Start project, and the
- * Opportunity Owner is its manager.
- */
+/** Start a project later for a Won opportunity. */
 export async function startProject(opportunityId: string, actor: AccessTokenPayload): Promise<ProjectSummary> {
   try {
     return await startProjectOnce(opportunityId, actor)
@@ -72,39 +65,22 @@ export async function startProject(opportunityId: string, actor: AccessTokenPayl
 
 async function startProjectOnce(opportunityId: string, actor: AccessTokenPayload): Promise<ProjectSummary> {
   return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, opportunityId)
     const employeeId = await employeeIdFor(actor, asClient(tx))
     const opp = await tx.opportunity.findFirst({
       where: { AND: [{ id: opportunityId }, { salesAccount: accountScopeFor(actor, employeeId) }] },
-      select: { id: true, serial: true, name: true, status: true, track: true, salesAccountId: true, ownerEmployeeId: true, project: { select: { id: true } } },
+      select: {
+        id: true, serial: true, name: true, status: true, track: true, salesAccountId: true, ownerEmployeeId: true,
+        lines: { select: { id: true, deliveredOn: true, deliveredBy: true } },
+        project: { select: { id: true } },
+      },
     })
     if (!opp) throw new AppError(404, OPPORTUNITY_NOT_VISIBLE)
     if (opp.status !== "WON") throw new AppError(409, "Only a Won Opportunity can have a Project.")
     if (opp.project) throw new AppError(409, ALREADY_HAS_PROJECT)
-    const serial = await nextProjectSerial(tx)
-    const row = await tx.project.create({
-      data: {
-        serial, name: opp.name, opportunityId: opp.id, salesAccountId: opp.salesAccountId,
-        managerEmployeeId: opp.ownerEmployeeId, status: "NOT_STARTED", createdBy: actor.sub,
-      },
-      include: PROJECT_INCLUDE,
-    })
-    // A Software Project starts with the five stages of its track already
-    // there, undated: they are the vocabulary the team works in, not work
-    // somebody has committed to. A Networking Project gets none.
-    if (opp.track === "SOFTWARE_DEVELOPMENT") {
-      await tx.projectMilestone.createMany({
-        data: SOFTWARE_MILESTONES.map((title, order) => ({ projectId: row.id, title, order })),
-      })
-    }
-    await writeAudit(tx, {
-      entity: "PROJECT", entityId: row.id, action: "CREATE", changedBy: actor.sub,
-      after: { serial, opportunityId: opp.id, managerEmployeeId: opp.ownerEmployeeId },
-    })
-    await emitEvent(tx, {
-      type: "sales.project.started", entity: "OPPORTUNITY", entityId: opp.id,
-      actorUserId: actor.sub, subjectEmployeeId: opp.ownerEmployeeId, managerEmployeeId: null,
-      title: `${serial} started for ${opp.serial}`, meta: opp.name, href: `/projects/${row.id}`,
-    })
+    await tx.opportunity.update({ where: { id: opportunityId }, data: { saleType: "PROJECT" } })
+    const row = await createProjectIn(tx, opp, actor)
+    await copyDeliveries(tx, row.id, opp.lines)
     // The row was read before the milestones existed, so it is read again
     // rather than summarised from a Project that no longer matches the table.
     return rereadProject(tx, row.id, actor)
@@ -136,47 +112,53 @@ export async function listProjects(query: ListProjectQuery, actor: AccessTokenPa
           }
         : {}),
     },
-    select: {
-      id: true, serial: true, name: true, status: true, dueOn: true, nextRenewalOn: true, updatedAt: true,
-      salesAccount: { select: { name: true } },
-      opportunity: { select: { serial: true, track: true } },
-      manager: { select: { fullName: true } },
-      milestones: { select: { doneAt: true } },
-      // Enough to work out health, progress, open and late tasks, and the last update.
-      tasks: { select: { status: true, dueOn: true, updatedAt: true } },
-      lineTicks: { select: { doneAt: true } },
-      dailyLogs: { orderBy: { updatedAt: "desc" }, take: 1, select: { updatedAt: true } },
-    },
+    select: projectListSelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 200,
   })
   const now = new Date()
   const today = officeDateOf(now)
-  return rows.map((r) => {
-    const pending = r.tasks.filter((t) => t.status === "PENDING")
-    const lastUpdate = lastUpdateOf({
-      projectUpdatedAt: r.updatedAt,
-      logs: r.dailyLogs.map((l) => l.updatedAt),
-      tasks: r.tasks.map((t) => t.updatedAt),
-      milestonesDoneAt: r.milestones.map((m) => m.doneAt),
-      lineTicks: r.lineTicks.map((t) => t.doneAt),
-    })
-    return {
-      id: r.id, serial: r.serial, name: r.name, salesAccountName: r.salesAccount.name,
-      opportunitySerial: r.opportunity.serial, track: r.opportunity.track, managerName: r.manager.fullName, status: r.status,
-      dueOn: r.dueOn ? r.dueOn.toISOString().slice(0, 10) : null,
-      nextRenewalOn: r.nextRenewalOn ? r.nextRenewalOn.toISOString().slice(0, 10) : null,
-      milestonesDone: r.milestones.filter((m) => m.doneAt !== null).length,
-      milestonesTotal: r.milestones.length,
-      health: healthOf(r, r.tasks, today),
-      progressPercent: progressOf(r.tasks)?.percent ?? null,
-      openTasks: pending.length,
-      lateTasks: pending.filter((t) => t.dueOn.getTime() < today.getTime()).length,
-      daysLeft: daysLeftOf(r.dueOn, r.status, today),
-      quietDays: quietDaysOf(r.status, lastUpdate, now),
-      lastUpdateAt: lastUpdate.toISOString(),
-    }
+  return rows.map((r) => projectRowOf(r, today, now))
+}
+
+export const projectListSelect = {
+  id: true, serial: true, name: true, status: true, dueOn: true, nextRenewalOn: true, updatedAt: true,
+  salesAccount: { select: { name: true } },
+  opportunity: { select: { serial: true, track: true } },
+  manager: { select: { fullName: true } },
+  milestones: { select: { doneAt: true } },
+  // Enough to work out health, progress, open and late tasks, and the last update.
+  tasks: { select: { status: true, dueOn: true, updatedAt: true } },
+  lineTicks: { select: { doneAt: true } },
+  dailyLogs: { orderBy: { updatedAt: "desc" }, take: 1, select: { updatedAt: true } },
+} as const satisfies Prisma.ProjectSelect
+
+type ListRow = Prisma.ProjectGetPayload<{ select: typeof projectListSelect }>
+
+export function projectRowOf(r: ListRow, today: Date, now: Date): ProjectListRow {
+  const pending = r.tasks.filter((t) => t.status === "PENDING")
+  const lastUpdate = lastUpdateOf({
+    projectUpdatedAt: r.updatedAt,
+    logs: r.dailyLogs.map((l) => l.updatedAt),
+    tasks: r.tasks.map((t) => t.updatedAt),
+    milestonesDoneAt: r.milestones.map((m) => m.doneAt),
+    lineTicks: r.lineTicks.map((t) => t.doneAt),
   })
+  return {
+    id: r.id, serial: r.serial, name: r.name, salesAccountName: r.salesAccount.name,
+    opportunitySerial: r.opportunity.serial, track: r.opportunity.track, managerName: r.manager.fullName, status: r.status,
+    dueOn: r.dueOn ? r.dueOn.toISOString().slice(0, 10) : null,
+    nextRenewalOn: r.nextRenewalOn ? r.nextRenewalOn.toISOString().slice(0, 10) : null,
+    milestonesDone: r.milestones.filter((m) => m.doneAt !== null).length,
+    milestonesTotal: r.milestones.length,
+    health: healthOf(r, r.tasks, today),
+    progressPercent: progressOf(r.tasks)?.percent ?? null,
+    openTasks: pending.length,
+    lateTasks: pending.filter((t) => t.dueOn.getTime() < today.getTime()).length,
+    daysLeft: daysLeftOf(r.dueOn, r.status, today),
+    quietDays: quietDaysOf(r.status, lastUpdate, now),
+    lastUpdateAt: lastUpdate.toISOString(),
+  }
 }
 
 const toDay = (v: string | null | undefined) => (v ? new Date(`${v}T00:00:00.000Z`) : null)
@@ -226,6 +208,8 @@ export async function updateProject(id: string, body: UpdateProjectBody, actor: 
       }
     }
     set("name", body.name, row.name)
+    if (body.goLiveOn !== undefined) set("goLiveOn", toDay(body.goLiveOn), row.goLiveOn)
+    if (body.supportEndsOn !== undefined) set("supportEndsOn", toDay(body.supportEndsOn), row.supportEndsOn)
     set("managerEmployeeId", body.managerEmployeeId, row.managerEmployeeId)
     if (body.startOn !== undefined) set("startOn", toDay(body.startOn), row.startOn)
     if (body.dueOn !== undefined) set("dueOn", toDay(body.dueOn), row.dueOn)

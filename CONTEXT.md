@@ -440,11 +440,23 @@ Whether a deal's requirement includes software. Kept on the **Opportunity**, and
 the Weekly Report as the *Application* column.
 _Avoid_: application (the team's column name, but on its own it reads as a job application)
 
+**Sale type**:
+What the customer bought on a Won **Opportunity**. It is either a Product sale or a Project.
+An older win without a type appears as Not sorted.
+
+**Product sale**:
+A Networking sale that needs only delivery. Each product can have a delivery day and a
+warranty or licence end date.
+
+**Change request**:
+A proposed change to an Application Project. The team records the request, any extra cost
+and days, and whether it was agreed or refused. Agreement leaves the sale value and finish
+date unchanged.
+
 **Project**:
 The work of delivering one Won **Opportunity**: who does it, what it covers, and how far it
-has got. Exactly one Opportunity per Project, and at most one Project per Opportunity. It is
-started by a person from a Won Opportunity, never made automatically, because some Won
-Opportunities need no delivery work. Its money stays in the Opportunity's **Money section**.
+has got. Exactly one Opportunity per Project, and at most one Project per Opportunity. It starts when
+a solution or Application sale is Won, or later if a Product sale needs work. Its money stays in the Opportunity's **Money section**.
 Sales Users do the Project work. Decided 2026-09-28; until then "Project" was the team's
 word for the Opportunity itself.
 _Avoid_: job, delivery, engagement; using "Project" to mean the Opportunity

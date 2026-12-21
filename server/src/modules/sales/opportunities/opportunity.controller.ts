@@ -23,7 +23,7 @@ import {
   updateOpportunityLine,
 } from "./opportunity.line.service"
 import { changeClosedDate } from "./closed-date"
-import { correctOpportunityStatus } from "./opportunity.status"
+import { changeSaleType, correctOpportunityStatus } from "./opportunity.status"
 import { addMissedStage, changeStageDate, listStageDates } from "./stage.entries.service"
 import { addDocumentLink, listDocumentLinks, removeDocumentLink } from "./document.service"
 import {
@@ -35,6 +35,7 @@ import {
   setSoftwareNeededSchema,
   changeOpportunityStageSchema,
   changeOpportunityStatusSchema,
+  changeSaleTypeSchema,
   handOverSchema,
   correctOpportunityStatusSchema,
   addDocumentLinkSchema,
@@ -190,4 +191,11 @@ export async function changeStageDateHandler(req: Request<{ id: string; entryId:
 export async function changeClosedDateHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
   try { return res.status(200).json(await changeClosedDate(req.params.id, changeClosedDateSchema.parse(req.body), req.user!)) }
   catch (err) { return next(err) }
+}
+
+export async function changeSaleTypeHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  try {
+    const { saleType } = changeSaleTypeSchema.parse(req.body)
+    return res.json(await changeSaleType(req.params.id, saleType, req.user!))
+  } catch (error) { next(error) }
 }

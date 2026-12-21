@@ -14,7 +14,9 @@ vi.mock("../../../config/prisma", () => ({
     event: { create: vi.fn() },
     customerPo: { count: vi.fn() },
     supplierBill: { count: vi.fn() },
-    project: { count: vi.fn() },
+    project: { count: vi.fn(), create: vi.fn().mockResolvedValue({ id: "p" }) },
+    idCounter: { upsert: vi.fn().mockResolvedValue({value: 1}) },
+    projectMilestone: { createMany: vi.fn() },
     opportunityQuote: { create: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
   },
 }))
@@ -174,7 +176,7 @@ describe("quotes and the sales stage", () => {
 describe("Won, Lost and Cancelled", () => {
   it("Won sets the last Networking sales stage in the same write as the status", async () => {
     found({ stage: "SOLUTIONING", salesStage: "AWARENESS" })
-    await changeOpportunityStatus("opp-1", { status: "WON" }, USER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, USER)
     expect(updateData()).toMatchObject({ status: "WON", salesStage: "PURCHASE_ORDER_RECEIVED" })
     expect(prisma.opportunity.update).toHaveBeenCalledTimes(1)
   })
@@ -187,13 +189,13 @@ describe("Won, Lost and Cancelled", () => {
 
   it("Won on a Networking Opportunity still works when the Technical Stage is not Technical Win", async () => {
     found({ stage: "DEMO_POC" })
-    await expect(changeOpportunityStatus("opp-1", { status: "WON" }, USER)).resolves.toBeDefined()
+    await expect(changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, USER)).resolves.toBeDefined()
     expect(updateData().stage).toBeUndefined()
   })
 
   it("writes the sales stage into the audit row for Won", async () => {
     found({ salesStage: "DECISION_TO_FUND" })
-    await changeOpportunityStatus("opp-1", { status: "WON" }, USER)
+    await changeOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT" }, USER)
     const row = auditRows()[0]
     expect(row.before).toMatchObject({ status: "ONGOING", salesStage: "DECISION_TO_FUND" })
     expect(row.after).toMatchObject({ status: "WON", salesStage: "PURCHASE_ORDER_RECEIVED" })
@@ -286,7 +288,7 @@ describe("correcting a status that was set by mistake", () => {
 
   it("sets the last sales stage when a closed deal is corrected to Won", async () => {
     found({ status: "LOST", closedAt: NOW, statusReason: "Price", salesStage: "SOLUTION_FRONT_RUNNER" })
-    await correctOpportunityStatus("opp-1", { status: "WON", reason: "Customer came back" }, ADMIN)
+    await correctOpportunityStatus("opp-1", { status: "WON", saleType: "PRODUCT", reason: "Customer came back" }, ADMIN)
     expect(updateData().salesStage).toBe("PURCHASE_ORDER_RECEIVED")
   })
 })

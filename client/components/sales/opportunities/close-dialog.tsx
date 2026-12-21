@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query"
 
 import { changeClosedDate, changeOpportunityStatus } from "@/lib/api/sales/opportunities"
 import { useSession } from "@/lib/auth/session-context"
-import type { OpportunityDetail, OpportunityStatus } from "@/lib/api/types"
+import type { SaleType, OpportunityDetail, OpportunityStatus } from "@/lib/api/types"
 import { longDay, todayIso } from "@/lib/quotes"
 import { quarterNote, startNote } from "@/lib/stage-dates"
 import { Field, PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
@@ -56,6 +56,7 @@ export function CloseDialog({
   onClose: () => void
   onDone: () => void
 }) {
+  const [saleType, setSaleType] = useState<SaleType>()
   const { accessToken } = useSession()
   const [day, setDay] = useState(todayIso)
   const [reason, setReason] = useState("")
@@ -64,7 +65,7 @@ export function CloseDialog({
     mutationFn: () =>
       changeOpportunityStatus(accessToken!, deal.id, {
         status,
-        ...(status === "WON" ? {} : { statusReason: reason.trim() }),
+        ...(status === "WON" ? { saleType } : { statusReason: reason.trim() }),
         ...(day !== todayIso() ? { closedOn: day } : {}),
       }),
     onSuccess: onDone,
@@ -81,7 +82,7 @@ export function CloseDialog({
           <Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose} className={QUIET}>
             Go back
           </Button>
-          <Button type="button" disabled={save.isPending || !day || (status !== "WON" && !reason.trim())} onClick={() => save.mutate()} className={PRIMARY}>
+          <Button type="button" disabled={save.isPending || !day || (status === "WON" && deal.track === "NETWORKING" && !saleType) || (status !== "WON" && !reason.trim())} onClick={() => save.mutate()} className={PRIMARY}>
             {save.isPending ? "Saving…" : `Mark as ${label}`}
           </Button>
         </>
@@ -99,7 +100,10 @@ export function CloseDialog({
           </p>
         )}
         {status === "WON" ? (
-          <WonNotes day={day} goLive={deal.salesGoLive} />
+          <>
+            <SaleChoice deal={deal} value={saleType} onChange={setSaleType} />
+            <WonNotes day={day} goLive={deal.salesGoLive} />
+          </>
         ) : (
           <Field label="Reason" htmlFor="close-reason" help={REASON_HELP[status]}>
             <Input id="close-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -149,5 +153,27 @@ export function ClosedDateDialog({ deal, onClose, onDone }: { deal: OpportunityD
         {save.isError ? <PanelAlert>{toMessage(save.error)}</PanelAlert> : null}
       </div>
     </AppDialog>
+  )
+}
+
+export function SaleChoice({ deal, value, onChange }: {
+  deal: OpportunityDetail
+  value?: SaleType
+  onChange: (value: SaleType) => void
+}) {
+  if (deal.track === "SOFTWARE_DEVELOPMENT") return <p className="text-body-sm">A project will be made.</p>
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-body-sm font-semibold">What was sold?</legend>
+      {(["PRODUCT", "PROJECT"] as const).map((type) => (
+        <label key={type} className="flex cursor-pointer items-center gap-3 rounded-md border border-line p-3 text-body-sm has-checked:bg-surface-subtle">
+          <input type="radio" name="sale-type" checked={value === type} onChange={() => onChange(type)} />
+          <span>
+            <strong className="block">{type === "PRODUCT" ? "Products only" : "A solution"}</strong>
+            {type === "PRODUCT" ? "No project is made." : "We do work for the customer. A project is made."}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   )
 }

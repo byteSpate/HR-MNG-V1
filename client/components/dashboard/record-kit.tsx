@@ -5,6 +5,7 @@ import Link from "next/link"
 import {
   RiAddLine,
   RiAlertLine,
+  RiCheckboxCircleLine,
   RiArrowRightUpLine,
   RiDeleteBinLine,
   RiErrorWarningLine,
@@ -166,8 +167,11 @@ export function PanelAlert({
 export function PanelNotice({
   children,
   onDismiss,
+  tone = "warning",
 }: {
   children: ReactNode
+  /** "success" for plain good news, such as "Marked as Won." */
+  tone?: "warning" | "success"
   /**
    * Optional, like PanelAlert's. Some notices restate live data rather than
    * reporting a one-off write: the attendance leave-conflict banner is
@@ -177,14 +181,17 @@ export function PanelNotice({
   onDismiss?: () => void
 }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-md border border-warning-line bg-warning-tint px-3.5 py-3 text-caption leading-relaxed text-warning">
-      <RiAlertLine className="mt-px size-4 shrink-0" aria-hidden />
+    <div className={`flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-caption leading-relaxed ${
+      tone === "success" ? "border-success-line bg-success-tint text-success" : "border-warning-line bg-warning-tint text-warning"}`}>
+      {tone === "success"
+        ? <RiCheckboxCircleLine className="mt-px size-4 shrink-0" aria-hidden />
+        : <RiAlertLine className="mt-px size-4 shrink-0" aria-hidden />}
       <span className="min-w-0 flex-1">{children}</span>
       {onDismiss ? (
         <Button
           variant="link"
           onClick={onDismiss}
-          className="h-auto shrink-0 p-0 text-caption font-bold text-warning underline"
+          className={`h-auto shrink-0 p-0 text-caption font-bold underline ${tone === "success" ? "text-success" : "text-warning"}`}
         >
           Dismiss
         </Button>
