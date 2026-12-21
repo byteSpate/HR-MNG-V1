@@ -35,13 +35,14 @@ describe("the Contacts page (owner, 2026-10-18)", () => {
   it("shows a Sales User only contacts of accounts they own or are assigned to", async () => {
     await listAllContacts(q(), USER)
     expect(findManyArgs().where).toEqual({
+      deletedAt: null,
       AND: [{ salesAccount: { OR: [{ ownerEmployeeId: "emp-1" }, { assignments: { some: { employeeId: "emp-1" } } }] } }, {}, {}, {}, {}, {}],
     })
   })
 
   it("shows a Sales Admin every contact", async () => {
     await listAllContacts(q(), ADMIN)
-    expect(findManyArgs().where).toEqual({ AND: [{ salesAccount: {} }, {}, {}, {}, {}, {}] })
+    expect(findManyArgs().where).toEqual({ deletedAt: null, AND: [{ salesAccount: {} }, {}, {}, {}, {}, {}] })
   })
 
   it("searches name, job title, phone, email and account name, ignoring case and taking % and _ as letters", async () => {

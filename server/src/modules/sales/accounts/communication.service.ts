@@ -14,6 +14,7 @@ import {
   requireAccountAccess,
   requireAccountVisible,
 } from "../sales.access"
+import { liveContact } from "../contacts/contact.live"
 
 /**
  * How many rows of each source the Timeline reads.
@@ -87,7 +88,7 @@ export async function logCommunication(
   // account they have never seen.
   if (body.contactId) {
     const contact = await prisma.salesContact.findFirst({
-      where: { id: body.contactId, salesAccountId: accountId },
+      where: { id: body.contactId, salesAccountId: accountId, ...liveContact },
       select: { id: true },
     })
     if (!contact) {

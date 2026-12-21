@@ -3,6 +3,7 @@ import type { Prisma } from "../../../generated/prisma/client"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { accountScopeFor, canManageAccount, employeeIdFor } from "../sales.access"
 import type { ContactDirectoryPage, ContactDirectoryRow } from "../sales.types"
+import { liveContact } from "./contact.live"
 import type { ListContactsQuery } from "./contacts.validators"
 
 /**
@@ -42,7 +43,7 @@ export async function contactsWhere(
   const byStatus: Prisma.SalesContactWhereInput = status ? { status } : {}
   const byRole: Prisma.SalesContactWhereInput = role === "CHAMPION" ? { isChampion: true } : role === "ECONOMIC_BUYER" ? { isEconomicBuyer: true } : {}
   const byAccount: Prisma.SalesContactWhereInput = accountId ? { salesAccountId: accountId } : {}
-  return { AND: [{ salesAccount: scope }, search, byIndustry, byStatus, byRole, byAccount] }
+  return { ...liveContact, AND: [{ salesAccount: scope }, search, byIndustry, byStatus, byRole, byAccount] }
 }
 
 export function contactsOrderBy(sort: ListContactsQuery["sort"], requested: ListContactsQuery["dir"]): Prisma.SalesContactOrderByWithRelationInput[] {
@@ -74,7 +75,7 @@ export function presentContact(r: ContactRow, actor: AccessTokenPayload, employe
 export async function visibleIndustries(actor: AccessTokenPayload): Promise<string[]> {
   const scope = accountScopeFor(actor, await employeeIdFor(actor))
   const rows = await prisma.salesAccount.findMany({
-    where: { AND: [scope, { industry: { not: null } }, { contacts: { some: {} } }] },
+    where: { AND: [scope, { industry: { not: null } }, { contacts: { some: liveContact } }] },
     distinct: ["industry"],
     orderBy: { industry: "asc" },
     select: { industry: true },

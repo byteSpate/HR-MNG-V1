@@ -44,6 +44,7 @@ import { currentQuarter, quarterOf, quarterRange } from "../targets/sales.quarte
 import { planQuarters, quarterOfDate, sumPlans, type PlannedQuarter, type TargetRange } from "../targets/target.plan"
 import { phasesOf, presentQuarter, targetRange, winsByQuarter, yearRange } from "../targets/target.service"
 import type { SalesActionRow, SalesDashboardPayload, SalesTeamRow } from "../sales.types"
+import { liveContact } from "../contacts/contact.live"
 
 const MS_PER_DAY = 86_400_000
 
@@ -249,7 +250,7 @@ async function actionRows(
     prisma.opportunity.count({
       where: { ...open, expectedCloseDate: { gte: today, lte: closingBy } },
     }),
-    prisma.salesAccount.count({ where: { ...owned, contacts: { none: { status: "VERIFIED" } } } }),
+    prisma.salesAccount.count({ where: { ...owned, contacts: { none: { status: "VERIFIED", ...liveContact } } } }),
     prisma.opportunity.count({ where: { ...open, lastActivityAt: { lt: quietBefore } } }),
     prisma.opportunity.count({ where: { ...open, stageChangedAt: { lt: stuckBefore } } }),
     meetingsBefore(officeInstantOf(addDays(today, 1), "00:00")),

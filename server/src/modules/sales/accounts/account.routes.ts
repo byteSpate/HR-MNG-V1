@@ -19,6 +19,7 @@ import {
   removeVisitingCardHandler,
   setVisitingCardHandler,
   setContactStatusHandler,
+  deleteContactHandler,
   setPrimaryContactHandler,
   updateAccountProfileHandler,
   updateContactHandler,
@@ -66,6 +67,7 @@ router.get(
 router.get("/accounts/:id/contacts", requireAuth, requireSales(), listContactsHandler)
 router.post("/accounts/:id/contacts", requireAuth, requireSales(), addContactHandler)
 router.patch("/contacts/:id", requireAuth, requireSales(), updateContactHandler)
+router.delete("/contacts/:id", requireAuth, requireSales(), deleteContactHandler)
 router.patch("/contacts/:id/primary", requireAuth, requireSales(), setPrimaryContactHandler)
 router.patch("/contacts/:id/status", requireAuth, requireSales(), setContactStatusHandler)
 

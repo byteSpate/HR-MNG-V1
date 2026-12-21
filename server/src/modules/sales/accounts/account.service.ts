@@ -27,6 +27,7 @@ import { marginTotal, type MarginTotal } from "../sales.margin"
 import { resolveCreateOwner } from "./account.create-rules"
 import { assertMayChangeOwner } from "./account.owner-rules"
 import { closePendingRemovals } from "./removal.shared"
+import { liveContact } from "../contacts/contact.live"
 
 /**
  * How many History rows one read returns.
@@ -480,7 +481,7 @@ export async function listSalesAccounts(
   const accounts = await prisma.salesAccount.findMany({
     where: {
       ...ownedScopeFor(employeeId),
-      ...(unverified ? { contacts: { none: { status: "VERIFIED" as const } } } : {}),
+      ...(unverified ? { contacts: { none: { status: "VERIFIED" as const, ...liveContact } } } : {}),
     },
     // Newest first (owner, 2026-11-10). The id breaks a tie so the order is stable.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -504,7 +505,7 @@ export async function listAllSalesAccounts(
   // id is not part of the query — it is only needed afterwards, to decide
   // `canManage` per row. Issued together rather than one after the other.
   const where = {
-    ...(unverified ? { contacts: { none: { status: "VERIFIED" as const } } } : {}),
+    ...(unverified ? { contacts: { none: { status: "VERIFIED" as const, ...liveContact } } } : {}),
     ...(ownerEmployeeId ? { ownerEmployeeId } : {}),
   }
   const [employeeId, accounts] = await Promise.all([

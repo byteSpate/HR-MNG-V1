@@ -22,7 +22,7 @@ vi.mock("../../../config/prisma", () => ({
 
 import prisma from "../../../config/prisma"
 import { AppError } from "../../../middleware/errorHandler"
-import { addContact, listContacts, setContactStatus, setPrimaryContact, updateContact } from "./contact.service"
+import { addContact, deleteContact, listContacts, setContactStatus, setPrimaryContact, updateContact } from "./contact.service"
 
 const USER = {
   sub: "user-2",
@@ -118,7 +118,7 @@ describe("listContacts", () => {
     expect(result).toHaveLength(1)
     expect(prisma.salesContact.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { salesAccountId: "sa-1" },
+        where: { salesAccountId: "sa-1", deletedAt: null },
         orderBy: [{ isPrimary: "desc" }, { name: "asc" }],
       })
     )
@@ -510,5 +510,36 @@ describe("Champion and Economic Buyer", () => {
     expect(data("update")).toMatchObject({ isChampion: false, isEconomicBuyer: true })
     expect(audit().before).toMatchObject({ isChampion: true })
     expect(audit().after).toMatchObject({ isChampion: false })
+  })
+})
+
+describe("deleteContact", () => {
+  it("hides the contact, drops the main mark and audits it", async () => {
+    vi.mocked(prisma.salesContact.findUnique).mockResolvedValue({ ...ROW, isPrimary: true } as any)
+    await deleteContact("c-1", USER)
+    const data = (vi.mocked(prisma.salesContact.update).mock.calls[0][0] as any).data
+    expect(data).toMatchObject({ deletedBy: "user-2", isPrimary: false })
+    expect(data.deletedAt).toBeInstanceOf(Date)
+    expect((vi.mocked(prisma.auditLog.create).mock.calls[0][0] as any).data).toMatchObject({
+      entity: "SALES_CONTACT", action: "DELETE", before: { name: "Mr Rahman", isPrimary: true },
+    })
+  })
+
+  it("refuses on an account the person cannot work", async () => {
+    vi.mocked(prisma.salesContact.findUnique).mockResolvedValue(ROW as any)
+    vi.mocked(prisma.salesAccount.findFirst).mockResolvedValue(null)
+    await expect(deleteContact("c-1", USER)).rejects.toThrow(AppError)
+    expect(prisma.salesContact.update).not.toHaveBeenCalled()
+  })
+
+  it("404s a contact that is already deleted", async () => {
+    vi.mocked(prisma.salesContact.findUnique).mockResolvedValue({ ...ROW, deletedAt: new Date() } as any)
+    await expect(deleteContact("c-1", USER)).rejects.toThrow(/does not exist/)
+  })
+
+  it("lists only live contacts", async () => {
+    vi.mocked(prisma.salesContact.findMany).mockResolvedValue([] as any)
+    await listContacts("sa-1", USER)
+    expect((vi.mocked(prisma.salesContact.findMany).mock.calls[0][0] as any).where).toEqual({ salesAccountId: "sa-1", deletedAt: null })
   })
 })

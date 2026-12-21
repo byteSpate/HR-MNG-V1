@@ -146,7 +146,7 @@ describe("scheduling a meeting", () => {
     } as any, USER)
 
     expect(prisma.salesContact.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: { in: ["contact-1"] }, salesAccountId: "account-1" },
+      where: { id: { in: ["contact-1"] }, salesAccountId: "account-1", deletedAt: null },
     }))
     expect(createData().attendees.create).toEqual(expect.arrayContaining([
       expect.objectContaining({ side: "THEIRS", contactId: "contact-1" }),

@@ -36,6 +36,7 @@ import type {
   ListMeetingQuery,
   UpdateMeetingBody,
 } from "./meeting.validators"
+import { liveContact } from "../contacts/contact.live"
 
 export const MEETING_NOT_VISIBLE = "That meeting does not exist, or is not yours"
 
@@ -190,7 +191,7 @@ async function attendeeRows(
   const contactIds = [...new Set(theirs.filter((a) => a.contactId).map((a) => a.contactId!))]
   if (contactIds.length > 0) {
     const found = await tx.salesContact.findMany({
-      where: { id: { in: contactIds }, salesAccountId },
+      where: { id: { in: contactIds }, salesAccountId, ...liveContact },
       select: { id: true },
     })
     if (found.length !== contactIds.length) {

@@ -6,6 +6,7 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import type { SalesContactSummary } from "../sales.types"
 import type { CreateSalesContactBody, SetContactStatusBody, UpdateSalesContactBody } from "./account.validators"
 import { requireAccountAccess, requireAccountVisible } from "../sales.access"
+import { liveContact } from "../contacts/contact.live"
 
 type ContactRow = {
   id: string
@@ -58,7 +59,7 @@ function toSummary(contact: ContactRow): SalesContactSummary {
  */
 async function requireContactAccess(contactId: string, actor: AccessTokenPayload) {
   const contact = await prisma.salesContact.findUnique({ where: { id: contactId } })
-  if (!contact) {
+  if (!contact || contact.deletedAt) {
     throw new AppError(404, "That contact does not exist")
   }
   const { ownerEmployeeId } = await requireAccountAccess(contact.salesAccountId, actor)
@@ -73,7 +74,7 @@ export async function listContacts(
   // same as the account itself. Adding one stays owner/assignee/admin only.
   await requireAccountVisible(accountId, actor)
   const contacts = await prisma.salesContact.findMany({
-    where: { salesAccountId: accountId },
+    where: { salesAccountId: accountId, ...liveContact },
     // The primary is who you ring first, so it is who you read first.
     orderBy: [{ isPrimary: "desc" }, { name: "asc" }],
   })
@@ -213,7 +214,7 @@ export async function setPrimaryContact(
     // Re-read after the lock: a concurrent request may have changed this
     // contact, or the account's primary, between the check above and here.
     const target = await tx.salesContact.findFirst({
-      where: { id: contact.id, salesAccountId: contact.salesAccountId },
+      where: { id: contact.id, salesAccountId: contact.salesAccountId, ...liveContact },
     })
     if (!target) {
       throw new AppError(404, "That contact does not exist")
@@ -227,7 +228,7 @@ export async function setPrimaryContact(
     }
 
     const previousPrimary = await tx.salesContact.findFirst({
-      where: { salesAccountId: target.salesAccountId, isPrimary: true },
+      where: { salesAccountId: target.salesAccountId, isPrimary: true, ...liveContact },
     })
 
     // Demote first. Between these two statements the account momentarily has
@@ -325,5 +326,27 @@ export async function setContactStatus(
     }
 
     return toSummary(updated)
+  })
+}
+
+/**
+ * Hides a contact. The row is kept, because an old meeting reads the name from
+ * it. A deleted main contact is not replaced: somebody has to pick one.
+ */
+export async function deleteContact(contactId: string, actor: AccessTokenPayload): Promise<void> {
+  const { contact } = await requireContactAccess(contactId, actor)
+
+  await prisma.$transaction(async (tx) => {
+    await tx.salesContact.update({
+      where: { id: contact.id },
+      data: { deletedAt: new Date(), deletedBy: actor.sub, isPrimary: false },
+    })
+    await writeAudit(tx, {
+      entity: "SALES_CONTACT",
+      entityId: contact.id,
+      action: "DELETE",
+      changedBy: actor.sub,
+      before: { name: contact.name, isPrimary: contact.isPrimary },
+    })
   })
 }
