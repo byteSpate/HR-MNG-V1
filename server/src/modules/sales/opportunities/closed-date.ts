@@ -40,7 +40,7 @@ export async function recordWonStage(tx: Prisma.TransactionClient, deal: Deal, d
   const last = lastSalesStageFor(deal.track)
   const entries = await entriesOf(tx, deal.id, "SALES")
   const current = entries.find((e) => e.isCurrent)
-  if (current && entries.length > 1 && day < current.reachedOn) throw new AppError(400, WON_BEFORE_STAGE)
+  if (current && day < current.reachedOn) throw new AppError(400, WON_BEFORE_STAGE)
   if (current && deal.salesStage === last) return
   await recordStage(tx, { opportunityId: deal.id, kind: "SALES", stage: last, day, createdBy })
 }

@@ -514,7 +514,10 @@ export async function changeOpportunityStage(id: string, body: ChangeOpportunity
     const workDay = stageDay(body.stageOn, now)
     const salesDay = stageDay(body.salesStageOn, now)
     if (workChanged) {
-      await recordStage(tx, { opportunityId: id, kind: "TECHNICAL", stage: nextStage, day: workDay.day, createdBy: actor.sub })
+      await recordStage(tx, {
+        opportunityId: id, kind: "TECHNICAL", stage: nextStage, day: workDay.day, createdBy: actor.sub,
+        openingDay: officeDateOf(current.createdAt),
+      })
     }
     if (salesChanged && nextSales !== null) {
       await recordStage(tx, { opportunityId: id, kind: "SALES", stage: nextSales, day: salesDay.day, createdBy: actor.sub })

@@ -179,3 +179,20 @@ describe("where a stage starts", () => {
     })
   })
 })
+
+describe("the opening entry is the only one that moves back (review, 2026-12-21)", () => {
+  it("never moves a real sales stage date: a single sales entry is not an opening one", async () => {
+    entries([{ id: "s3", kind: "SALES", salesStage: "RESEARCH_AND_INTERNAL_EDUCATION", reachedOn: day("2026-12-15"), isCurrent: true }])
+    found({ salesStage: "RESEARCH_AND_INTERNAL_EDUCATION" })
+    await expect(changeOpportunityStage("opp-1", { salesStage: "BUDGET_AND_TIMING_DETERMINATION", salesStageOn: "2026-12-12" }, OWNER))
+      .rejects.toMatchObject({ statusCode: 400, message: BEFORE_CURRENT })
+    expect(db.opportunityStageEntry.update).not.toHaveBeenCalled()
+  })
+
+  it("does not move an old Opportunity's only stage back past the day it was entered", async () => {
+    entries([{ ...ON_DECK, reachedOn: day("2026-11-20"), isCurrent: true }])
+    found({ stage: "ON_DECK", createdAt: new Date("2026-10-01T05:00:00.000Z") })
+    await expect(changeOpportunityStage("opp-1", { stage: "SOLUTIONING", stageOn: "2026-11-10" }, OWNER))
+      .rejects.toMatchObject({ statusCode: 400, message: BEFORE_CURRENT })
+  })
+})

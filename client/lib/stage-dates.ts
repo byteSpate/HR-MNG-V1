@@ -8,12 +8,14 @@ import type { StageDateRow } from "@/lib/api/types"
 
 /**
  * The first day a new move may have: the day of the stage it leaves. An
- * Opportunity with only its opening stage has no limit, because the server moves
- * that one back. Undefined means no limit.
+ * Opportunity with only its opening Technical stage has no limit, because the
+ * server may move that one back. A sales stage has no opening one, so its only
+ * stage still sets the limit. Undefined means no limit.
  */
-export function earliestMove(rows: StageDateRow[]): string | undefined {
+export function earliestMove(kind: "TECHNICAL" | "SALES", rows: StageDateRow[]): string | undefined {
   const current = rows.find((r) => r.isCurrent)
-  return rows.length > 1 && current?.reachedOn ? current.reachedOn : undefined
+  if (!current?.reachedOn) return undefined
+  return kind === "TECHNICAL" && rows.length === 1 ? undefined : current.reachedOn
 }
 
 const quarterOf = (day: string) => `Q${Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1} ${day.slice(0, 4)}`

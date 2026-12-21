@@ -140,7 +140,7 @@ export function StageUpdateDialog({
               ))}
             </ul>
             {workChanged ? (
-              <DayField id="stage-on" value={workOn} min={dates.data ? earliestMove(dates.data.technical) : undefined} onChange={setWorkOn} />
+              <DayField id="stage-on" value={workOn} min={dates.data ? earliestMove("TECHNICAL", dates.data.technical) : undefined} onChange={setWorkOn} />
             ) : null}
           </div>
 
@@ -173,7 +173,7 @@ export function StageUpdateDialog({
               ))}
             </ul>
             {salesChanged && sales !== null ? (
-              <DayField id="sales-stage-on" value={salesOn} min={dates.data ? earliestMove(dates.data.sales) : undefined} onChange={setSalesOn} />
+              <DayField id="sales-stage-on" value={salesOn} min={dates.data ? earliestMove("SALES", dates.data.sales) : undefined} onChange={setSalesOn} />
             ) : null}
           </div>
         </div>

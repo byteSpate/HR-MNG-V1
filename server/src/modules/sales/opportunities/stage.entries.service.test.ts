@@ -22,7 +22,7 @@ import { canDo } from "../sales.permissions"
 import { WRONG_TRACK_STAGE } from "../sales.stages"
 import { QUOTE_REQUIRED } from "./opportunity.service"
 import { FUTURE_STAGE_DATE } from "./stage.entries"
-import { addMissedStage, AFTER_CURRENT, changeStageDate, CLOSED_DATES, listStageDates, OUT_OF_ORDER } from "./stage.entries.service"
+import { addMissedStage, AFTER_CURRENT, changeStageDate, CLOSED_DATES, listStageDates, OUT_OF_ORDER, STILL_FIRST_STAGE, WON_DATE_ELSEWHERE } from "./stage.entries.service"
 
 const db = prisma as any
 const actor = (sub: string, salesRole = "SALES_USER") => ({ sub, role: "EMPLOYEE", salesRole }) as any
@@ -162,5 +162,21 @@ describe("correcting a stage's date", () => {
 
   it("says so when the entry is not on this Opportunity", async () => {
     await expect(changeStageDate("opp-1", "e9", { reachedOn: "2026-12-01" }, OWNER)).rejects.toMatchObject({ statusCode: 404 })
+  })
+})
+
+describe("dates that belong somewhere else (review, 2026-12-21)", () => {
+  it("sends the Won stage's date to the Won date, so the two cannot disagree", async () => {
+    found({ status: "WON", salesStage: "PURCHASE_ORDER_RECEIVED" })
+    rows = [ON_DECK, { id: "w1", kind: "SALES", technicalStage: null, salesStage: "PURCHASE_ORDER_RECEIVED", reachedOn: day("2026-12-10"), isCurrent: true }]
+    await expect(changeStageDate("opp-1", "w1", { reachedOn: "2026-12-05" }, ADMIN)).rejects.toMatchObject({ statusCode: 409, message: WON_DATE_ELSEWHERE })
+    expect(db.opportunityStageEntry.update).not.toHaveBeenCalled()
+  })
+
+  it("sends a later stage on an Opportunity still at its first stage to Update stage", async () => {
+    found({ stage: "ON_DECK" })
+    rows = [{ ...ON_DECK, reachedOn: day("2026-12-20"), isCurrent: true }]
+    await expect(add({ stage: "SOLUTIONING", reachedOn: "2026-12-13" })).rejects.toMatchObject({ statusCode: 400, message: STILL_FIRST_STAGE })
+    expect(db.opportunityStageEntry.create).not.toHaveBeenCalled()
   })
 })

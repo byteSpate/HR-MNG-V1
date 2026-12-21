@@ -7,7 +7,7 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { accountScopeFor, employeeIdFor, isSalesAdmin, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
 import { canDo } from "../sales.permissions"
 import {
-  quoteAskFor, salesStageFitsTrack, STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
+  firstStageFor, lastSalesStageFor, quoteAskFor, salesStageFitsTrack, STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
 } from "../sales.stages"
 import type { StageDateRow, StageDates } from "../sales.types"
 import { loadForWrite, QUOTE_REQUIRED, SKIP_OFF } from "./opportunity.service"
@@ -23,6 +23,8 @@ import { entriesOf, momentOf, stageDay, stageFields, type StageKind } from "./st
 export const AFTER_CURRENT = "This date is after the stage it is in now. To move it forward, use Update stage."
 export const OUT_OF_ORDER = "This date must stay between the stage before it and the stage after it."
 export const CLOSED_DATES = "This Opportunity is closed. Ask a Sales Admin to change its stage dates."
+export const STILL_FIRST_STAGE = "This Opportunity is still at its first stage. To add a later stage, use Update stage."
+export const WON_DATE_ELSEWHERE = "This date is the Won date. To change it, use Change the date on the Status tab."
 const NO_SUCH_ENTRY = "That stage date is not on this Opportunity. Reload the page and try again."
 
 type Entry = Awaited<ReturnType<typeof entriesOf>>[number]
@@ -84,6 +86,11 @@ export async function addMissedStage(opportunityId: string, body: AddMissedStage
     const chosen = stageDay(body.reachedOn, now)
     const entries = await entriesOf(tx, opportunityId, kind)
     const current = entries.find((e) => e.isCurrent)
+    // A stage after the first one means the Opportunity has moved on: that is a
+    // move, with its own date, not a missed stage before where it stands.
+    if (kind === "TECHNICAL" && current?.technicalStage === firstStageFor(opp.track) && body.stage !== current.technicalStage) {
+      throw new AppError(400, STILL_FIRST_STAGE)
+    }
     if (current && chosen.day > current.reachedOn) throw new AppError(400, AFTER_CURRENT)
     // The stage it is in now, whose day nobody knew: this gives it one.
     const isCurrent = !current && body.stage === (kind === "TECHNICAL" ? opp.stage : opp.salesStage)
@@ -124,7 +131,7 @@ export async function changeStageDate(
   actor: AccessTokenPayload
 ): Promise<StageDates> {
   await prisma.$transaction(async (tx) => {
-    await openForDates(tx, opportunityId, actor)
+    const opp = await openForDates(tx, opportunityId, actor)
     const now = new Date()
     const chosen = stageDay(body.reachedOn, now)
     const lists = [await entriesOf(tx, opportunityId, "TECHNICAL"), await entriesOf(tx, opportunityId, "SALES")]
@@ -132,6 +139,11 @@ export async function changeStageDate(
     if (!list) throw new AppError(404, NO_SUCH_ENTRY)
     const at = list.findIndex((e) => e.id === entryId)
     const entry = list[at]
+    // The last sales stage of a Won deal is dated by the Won date. Changing one
+    // alone would let the two, and the quarter, disagree.
+    if (opp.status === "WON" && entry.isCurrent && entry.salesStage === lastSalesStageFor(opp.track)) {
+      throw new AppError(409, WON_DATE_ELSEWHERE)
+    }
     if (entry.reachedOn.getTime() === chosen.day.getTime()) return
     const before = list[at - 1]
     const after = list[at + 1]

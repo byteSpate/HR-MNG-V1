@@ -99,6 +99,13 @@ describe("marking Won with its real date (owner, 2026-12-20)", () => {
     expect(db.opportunity.update).not.toHaveBeenCalled()
   })
 
+  it("refuses a Won date before the only sales stage, and leaves that stage's date alone (review, 2026-12-21)", async () => {
+    rows = [entry("s3", "RESEARCH_AND_INTERNAL_EDUCATION", "2026-12-15", true)]
+    found({ salesStage: "RESEARCH_AND_INTERNAL_EDUCATION" })
+    await expect(changeOpportunityStatus("opp-1", { status: "WON", closedOn: "2026-12-10" }, ADMIN)).rejects.toMatchObject({ statusCode: 400, message: WON_BEFORE_STAGE })
+    expect(db.opportunityStageEntry.update).not.toHaveBeenCalled()
+  })
+
   it("adds no second entry when the sales stage was already the last one", async () => {
     rows = [EARLY, entry("s9", "PURCHASE_ORDER_RECEIVED", "2026-12-15", true)]
     found({ salesStage: "PURCHASE_ORDER_RECEIVED" })

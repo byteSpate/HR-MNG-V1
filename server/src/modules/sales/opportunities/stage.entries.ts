@@ -64,18 +64,25 @@ export const stageFields = (kind: StageKind, stage: OpportunityStage | SalesStag
  *
  * A move cannot be dated before the stage it leaves. One exception: an
  * Opportunity entered today, whose work began last week, has only its opening
- * entry. That entry moves back, or the real dates could never be saved.
+ * Technical entry, dated the day it was entered. That entry moves back, or the
+ * real dates could never be saved. Nothing else ever moves: a sales stage has no
+ * opening entry, so its only entry is a real, dated stage (review, 2026-12-21).
  */
 export async function recordStage(
   tx: Prisma.TransactionClient,
-  args: { opportunityId: string; kind: StageKind; stage: OpportunityStage | SalesStage; day: Date; createdBy: string }
+  args: {
+    opportunityId: string; kind: StageKind; stage: OpportunityStage | SalesStage; day: Date; createdBy: string
+    /** The office day the Opportunity was entered. Given only for a Technical move. */
+    openingDay?: Date
+  }
 ): Promise<void> {
-  const { opportunityId, kind, stage, day, createdBy } = args
+  const { opportunityId, kind, stage, day, createdBy, openingDay } = args
   const entries = await entriesOf(tx, opportunityId, kind)
   const current = entries.find((e) => e.isCurrent)
   if (current) {
     const tooEarly = day < current.reachedOn
-    if (tooEarly && entries.length > 1) throw new AppError(400, BEFORE_CURRENT)
+    const isOpening = entries.length === 1 && openingDay !== undefined && current.reachedOn.getTime() === openingDay.getTime()
+    if (tooEarly && !isOpening) throw new AppError(400, BEFORE_CURRENT)
     await tx.opportunityStageEntry.update({
       where: { id: current.id },
       data: { isCurrent: false, ...(tooEarly ? { reachedOn: day } : {}) },

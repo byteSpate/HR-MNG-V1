@@ -479,7 +479,8 @@ export function FunnelPage() {
         </div>
       ) : null}
 
-      {firstPageSeen && !gridQuery.isError ? (
+      {/* A closed Opportunity has no forecast, so a closed status has no totals to show. */}
+      {firstPageSeen && !gridQuery.isError && (!filters.status || filters.status === "ONGOING") ? (
         <ForecastTotalsRow totals={gridQuery.isPlaceholderData ? undefined : grid?.forecastTotals} />
       ) : null}
 
