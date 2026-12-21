@@ -1,7 +1,7 @@
 import prisma from "../../../config/prisma"
 import { AppError } from "../../../middleware/errorHandler"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { employeeIdFor, isSalesAdmin } from "../sales.access"
+import { employeeIdFor, isSalesLead } from "../sales.access"
 import type { SalesAccountSummary } from "../sales.types"
 import { updateSalesAccountIn, withClearNameClash } from "./account.service"
 import type { UpdateSalesAccountBody } from "./account.validators"
@@ -40,13 +40,13 @@ export async function saveSalesAccount(
       const changes: CollaboratorChanges = { added: [], removed: [], requested: [] }
       const account = await loadLocked(tx, id)
       const ownerMoves = fields.ownerEmployeeId !== undefined && fields.ownerEmployeeId !== account.ownerEmployeeId
-      if (ownerMoves && remove.length > 0 && !isSalesAdmin(actor)) throw new AppError(409, OWNER_AND_REMOVAL)
+      if (ownerMoves && remove.length > 0 && !isSalesLead(actor)) throw new AppError(409, OWNER_AND_REMOVAL)
 
       for (const person of add) {
         changes.added.push((await addCollaboratorIn(tx, id, person, actor, employeeId)).fullName)
       }
       for (const person of remove) {
-        if (isSalesAdmin(actor)) changes.removed.push((await removeCollaboratorIn(tx, id, person, actor)).fullName)
+        if (isSalesLead(actor)) changes.removed.push((await removeCollaboratorIn(tx, id, person, actor)).fullName)
         else changes.requested.push((await requestRemovalIn(tx, id, person, actor, employeeId)).fullName)
       }
       const saved = await updateSalesAccountIn(tx, id, fields, actor, employeeId)

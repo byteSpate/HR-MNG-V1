@@ -49,6 +49,7 @@ import { RowPanel } from "./row-panel"
 import { TakeOutsPanel } from "./take-outs-panel"
 import { FunnelTeamList } from "./funnel-team"
 import { FunnelSummaryStrip, QuarterPicker } from "./funnel-summary"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /** Sorted and nothing else: the filters every open grid starts from. */
 const DEFAULT_FILTERS: FunnelQueryOptions = { sort: "offeredOn", direction: "desc" }
@@ -69,7 +70,7 @@ export function FunnelPage() {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
   const isAuthed = status === "authenticated" && Boolean(accessToken)
-  const isAdmin = user?.salesRole === "SALES_ADMIN" || user?.role === "SUPER_ADMIN"
+  const { isAdmin: isSalesAdmin, isLead: isAdmin } = salesRoleFlags(user)
   // A Sales Admin can switch editing the Funnel off for Sales Users. For
   // looks only: the server refuses an edit either way.
   const { can } = useSalesPermissions()
@@ -515,7 +516,7 @@ export function FunnelPage() {
               direction={filters.direction ?? "desc"}
               onSort={onSort}
               onEdit={onEdit}
-              canAddManagementNote={isAdmin && meetingOpen}
+              canAddManagementNote={isSalesAdmin && meetingOpen}
               onAddManagementNote={async (opportunityId, body) => {
                 await managementNote.mutateAsync({ opportunityId, body })
               }}

@@ -48,6 +48,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { MEETING_ICON, MINUTES_ICON, TASK_ICON, taka } from "@/components/sales/shared/sales-shared"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /** The server's own rule, checked here too so the answer arrives before a round trip. */
 const MONEY = /^\d{1,12}(\.\d{1,2})?$/
@@ -555,12 +556,12 @@ function TargetForm({
 export function SalesDashboard() {
   const { accessToken, user, status: sessionStatus } = useSession()
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const { isAdmin: isSalesAdmin, isLead } = salesRoleFlags(user)
   // A Sales Admin can let a Sales User see the team (`team.dashboard`) and set
   // other people's yearly Targets (`target.set`). For looks only: the server
   // refuses either way.
   const { can } = useSalesPermissions()
-  const canTeam = isSalesAdmin || can("team.dashboard")
+  const canTeam = isLead || can("team.dashboard")
   const canSetTarget = isSalesAdmin || can("target.set")
 
   // An admin's default view is the team (§7). Everybody else only ever has one.

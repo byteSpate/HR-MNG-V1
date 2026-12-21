@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
 const QUIET =
@@ -104,7 +105,7 @@ type Actions = ReturnType<typeof useListActions>
 
 export function HeatmapListPanel() {
   const { accessToken, status, user } = useSession()
-  const isAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isAdmin = salesRoleFlags(user).isLead
   const actions = useListActions()
   const [editing, setEditing] = useState<Editing>(null)
   const [removing, setRemoving] = useState<Removing>(null)
@@ -163,7 +164,7 @@ export function HeatmapListPanel() {
       <Heading level="section">Heatmap list</Heading>
       <p className={`mt-1 mb-3 text-caption leading-relaxed ${TONE.muted}`}>
         The groups, products and parts on every account&apos;s Heatmap tab. Something an account uses can be hidden, not
-        deleted. Who can change this: Sales Admins.
+        deleted. Who can change this: Sales Managers and Sales Admins.
       </p>
 
       <div className="grid gap-3">

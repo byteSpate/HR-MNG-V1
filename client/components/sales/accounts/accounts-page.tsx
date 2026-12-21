@@ -50,6 +50,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { TableCell } from "@/components/dashboard/types"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /** 24ms apart, capped at eight rows — a long register must not make row
     forty wait a third of a second to appear. */
@@ -166,7 +167,7 @@ export function AccountsPage({
 
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const { can } = useSalesPermissions()
-  const isSalesAdminOrSuper = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdminOrSuper = salesRoleFlags(user).isLead
   // A Sales Admin always can. A Sales User can when a Sales Admin has turned
   // on `account.create`, and only if they can own a Sales Account at all (a
   // login with no employee record cannot, and the server says so).
@@ -480,14 +481,14 @@ export function AccountsPage({
               {isSalesAdminOrSuper ? (
               <Field
                 label="Owner"
-                help="Answerable for this account. Sales Users only. A Sales Admin manages the hub rather than owning accounts in it."
+                help="Answerable for this account. Sales Users and Sales Managers only. A Sales Admin manages the hub rather than owning accounts in it."
                 hint={
                   eligibleQuery.isPending
                     ? "Loading the people who can own an account…"
                     : eligibleQuery.isError
                       ? "This list could not be loaded, so no owner can be chosen yet."
                       : employees.length === 0
-                        ? "No Sales User is available yet. Techno Sales Hub access is granted from an employee's record, and only Sales Users can own an account."
+                        ? "No Sales User or Sales Manager is available yet. Techno Sales Hub access is granted from an employee's record, and only Sales Users and Sales Managers can own an account."
                         : undefined
                 }
               >

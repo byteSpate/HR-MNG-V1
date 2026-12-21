@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "SalesRole" ADD VALUE 'SALES_MANAGER';

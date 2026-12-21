@@ -44,6 +44,7 @@ import { OpportunityHistoryPanel } from "@/components/sales/opportunities/opport
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 type DealTab = "workflow" | "status" | "products" | "money" | "project" | "documents" | "meetings" | "tasks" | "comments" | "timeline"
 
@@ -57,7 +58,7 @@ type DealTab = "workflow" | "status" | "products" | "money" | "project" | "docum
 export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId: string; initialTab: string | null }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isAdmin
   // A Sales Admin can switch single actions off for Sales Users. For looks
   // only: the server refuses the action either way.
   const { can } = useSalesPermissions()
@@ -223,7 +224,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                   <QuotesPanel deal={deal} canManage={canManage} />
                 </div>
               ) },
-              { value: "status", icon: RiFlagLine, label: "Status", content: <StatusPanel deal={deal} canManage={canManage && can("opportunity.change_status")} isSalesAdmin={isSalesAdmin} /> },
+              { value: "status", icon: RiFlagLine, label: "Status", content: <StatusPanel deal={deal} canManage={canManage && can("opportunity.change_status")} isSalesAdmin={isSalesAdmin} isSalesLead={salesRoleFlags(user).isLead} /> },
               { value: "products", icon: RiBox3Line, label: deal.track === "SOFTWARE_DEVELOPMENT" ? "Modules" : "Products", content: <LinesPanel deal={deal} canManage={canManage && can("opportunity.edit_products")} /> },
               // "Payments", once "Money" (owner, 2026-10-18). Sales Admins and
               // Super Admins also get the payments table above the money section.

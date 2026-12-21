@@ -27,6 +27,7 @@ import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /** How far back Past reaches, so it is recent history and not every meeting ever held. */
 const PAST_DAYS = 30
@@ -64,7 +65,7 @@ const TOGGLE_OFF =
 export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
   // A Sales Admin can switch creating Meetings off for Sales Users. For looks
   // only: the server refuses it either way.
   const { can } = useSalesPermissions()

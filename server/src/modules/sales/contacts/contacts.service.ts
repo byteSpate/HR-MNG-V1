@@ -1,8 +1,9 @@
 import prisma from "../../../config/prisma"
 import type { Prisma } from "../../../generated/prisma/client"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { accountScopeFor, employeeIdFor } from "../sales.access"
+import { accountScopeFor, canManageAccount, employeeIdFor } from "../sales.access"
 import type { ContactDirectoryPage, ContactDirectoryRow } from "../sales.types"
+import { liveContact } from "./contact.live"
 import type { ListContactsQuery } from "./contacts.validators"
 
 /**
@@ -15,7 +16,8 @@ export const CONTACTS_PAGE_SIZE = 50
 
 export const CONTACT_SELECT = {
   id: true, name: true, designation: true, phone: true, otherPhones: true, email: true, status: true, isPrimary: true,
-  salesAccount: { select: { id: true, name: true, industry: true } },
+  isChampion: true, isEconomicBuyer: true, note: true, verifiedAt: true,
+  salesAccount: { select: { id: true, name: true, industry: true, ownerEmployeeId: true, assignments: { select: { employeeId: true } } } },
 } as const
 
 /**
@@ -24,10 +26,10 @@ export const CONTACT_SELECT = {
  * letters, not wildcards.
  */
 export async function contactsWhere(
-  query: Pick<ListContactsQuery, "q" | "industry" | "status">,
+  query: Pick<ListContactsQuery, "q" | "industry" | "status" | "role" | "accountId">,
   actor: AccessTokenPayload,
 ): Promise<Prisma.SalesContactWhereInput> {
-  const { q, industry, status } = query
+  const { q, industry, status, role, accountId } = query
   const scope = accountScopeFor(actor, await employeeIdFor(actor))
   const text = { contains: q ?? "", mode: "insensitive" as const }
   const search: Prisma.SalesContactWhereInput = q
@@ -39,7 +41,9 @@ export async function contactsWhere(
     ? { salesAccount: { industry: { equals: industry, mode: "insensitive" } } }
     : {}
   const byStatus: Prisma.SalesContactWhereInput = status ? { status } : {}
-  return { AND: [{ salesAccount: scope }, search, byIndustry, byStatus] }
+  const byRole: Prisma.SalesContactWhereInput = role === "CHAMPION" ? { isChampion: true } : role === "ECONOMIC_BUYER" ? { isEconomicBuyer: true } : {}
+  const byAccount: Prisma.SalesContactWhereInput = accountId ? { salesAccountId: accountId } : {}
+  return { ...liveContact, AND: [{ salesAccount: scope }, search, byIndustry, byStatus, byRole, byAccount] }
 }
 
 export function contactsOrderBy(sort: ListContactsQuery["sort"], requested: ListContactsQuery["dir"]): Prisma.SalesContactOrderByWithRelationInput[] {
@@ -52,10 +56,13 @@ export function contactsOrderBy(sort: ListContactsQuery["sort"], requested: List
 
 type ContactRow = Prisma.SalesContactGetPayload<{ select: typeof CONTACT_SELECT }>
 
-export function presentContact(r: ContactRow): ContactDirectoryRow {
+export function presentContact(r: ContactRow, actor: AccessTokenPayload, employeeId: string | null): ContactDirectoryRow {
   return {
     id: r.id, name: r.name, designation: r.designation, phone: r.phone, otherPhones: r.otherPhones, email: r.email,
-    status: r.status, isPrimary: r.isPrimary, accountId: r.salesAccount.id, accountName: r.salesAccount.name,
+    status: r.status, isPrimary: r.isPrimary, isChampion: r.isChampion, isEconomicBuyer: r.isEconomicBuyer,
+    note: r.note, verifiedAt: r.verifiedAt?.toISOString() ?? null,
+    canManage: canManageAccount(actor, employeeId, r.salesAccount.ownerEmployeeId, r.salesAccount.assignments.map((a) => a.employeeId)),
+    accountId: r.salesAccount.id, accountName: r.salesAccount.name,
     accountIndustry: r.salesAccount.industry,
   }
 }
@@ -68,7 +75,7 @@ export function presentContact(r: ContactRow): ContactDirectoryRow {
 export async function visibleIndustries(actor: AccessTokenPayload): Promise<string[]> {
   const scope = accountScopeFor(actor, await employeeIdFor(actor))
   const rows = await prisma.salesAccount.findMany({
-    where: { AND: [scope, { industry: { not: null } }, { contacts: { some: {} } }] },
+    where: { AND: [scope, { industry: { not: null } }, { contacts: { some: liveContact } }] },
     distinct: ["industry"],
     orderBy: { industry: "asc" },
     select: { industry: true },
@@ -83,6 +90,7 @@ export async function visibleIndustries(actor: AccessTokenPayload): Promise<stri
 
 export async function listAllContacts(query: ListContactsQuery, actor: AccessTokenPayload): Promise<ContactDirectoryPage> {
   const where = await contactsWhere(query, actor)
+  const employeeId = await employeeIdFor(actor)
   const [rows, total, industries] = await Promise.all([
     prisma.salesContact.findMany({
       where,
@@ -94,5 +102,5 @@ export async function listAllContacts(query: ListContactsQuery, actor: AccessTok
     prisma.salesContact.count({ where }),
     visibleIndustries(actor),
   ])
-  return { rows: rows.map(presentContact), total, page: query.page, pageSize: CONTACTS_PAGE_SIZE, industries }
+  return { rows: rows.map((row) => presentContact(row, actor, employeeId)), total, page: query.page, pageSize: CONTACTS_PAGE_SIZE, industries }
 }

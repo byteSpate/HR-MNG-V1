@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const STATUSES = Object.keys(MINUTES_STATUS_LABEL) as SalesMinutesStatus[]
 /** A select's "any", since an empty value reads as nothing chosen at all. */
@@ -51,7 +52,7 @@ const dayWithYear = (iso: string) => `${shortDay(iso)} ${new Date(iso).getFullYe
 export function MinutesListPage({ initialMine }: { initialMine: boolean | null }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
 
   // A Sales User starts on their own; a Sales Admin on everybody's.
   const [mineChoice, setMine] = useState<boolean | null>(initialMine)

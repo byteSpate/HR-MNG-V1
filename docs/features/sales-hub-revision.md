@@ -2669,3 +2669,23 @@ go back to Product. Recorded work, deliveries or money can prevent a correction.
 Application projects have Overview, Scope, Plan, Changes, Daily Log and Support tabs.
 Plan groups tasks by milestone. Agreeing a change leaves the price, budget and finish
 date alone. Support records go-live, support end and next renewal dates.
+
+## 31. Contacts: Champion and Economic Buyer
+
+On the Contacts page you can add, see, edit and delete people. Mark each person as a
+**Champion**, an **Economic Buyer**, both or neither. Use **What do these roles mean?** to
+learn the two words. Filter the list by role or by account.
+
+Click a person to see everything about them. Deleting a person takes them off all lists.
+Old meetings still show their name. The account's Contacts tab shows a short list and a
+**Manage in Contacts** link.
+
+## 32. Sales Manager
+
+A Sales Manager sees all accounts and can change them. They can change owners, add and remove
+collaborators, run the Funnel meeting and set past Won dates. They can own accounts, have a
+target and write a Daily Log.
+
+They cannot change permission switches, correct a wrong Won, Lost or Cancelled, see the
+customer payments list, read or write Management Notes, set their own target, or open costing
+and BOQ links. HR gives the role from the employee page.

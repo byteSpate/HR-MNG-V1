@@ -3,7 +3,7 @@ import prisma from "../../../config/prisma"
 import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { isSalesAdmin } from "../sales.access"
+import { isSalesLead } from "../sales.access"
 import { lockAccountRow } from "./account.service"
 import { assertNoOngoingOpportunities } from "./removal.shared"
 import {
@@ -14,7 +14,7 @@ import {
 } from "./removal.service"
 import { ROW_INCLUDE } from "./collaborator.changes"
 
-const ONLY_ADMIN_DECIDES = "Only a Sales Admin can approve or refuse this request."
+const ONLY_ADMIN_DECIDES = "Only a Sales Manager or a Sales Admin can approve or refuse this request."
 
 /**
  * The Sales Account row is locked first, then the request is read, so a Sales
@@ -33,7 +33,7 @@ async function loadPending(tx: Prisma.TransactionClient, id: string) {
 }
 
 export async function approveRemoval(id: string, actor: AccessTokenPayload): Promise<RemovalRequestRow> {
-  if (!isSalesAdmin(actor)) throw new AppError(403, ONLY_ADMIN_DECIDES)
+  if (!isSalesLead(actor)) throw new AppError(403, ONLY_ADMIN_DECIDES)
 
   const row = await prisma.$transaction(async (tx) => {
     const current = await loadPending(tx, id)
@@ -74,7 +74,7 @@ export async function refuseRemoval(
   body: { reason: string },
   actor: AccessTokenPayload
 ): Promise<RemovalRequestRow> {
-  if (!isSalesAdmin(actor)) throw new AppError(403, ONLY_ADMIN_DECIDES)
+  if (!isSalesLead(actor)) throw new AppError(403, ONLY_ADMIN_DECIDES)
 
   const row = await prisma.$transaction(async (tx) => {
     await loadPending(tx, id)

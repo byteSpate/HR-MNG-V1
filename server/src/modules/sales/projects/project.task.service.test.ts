@@ -111,7 +111,7 @@ describe("Project Tasks", () => {
   it("refuses somebody who is on neither the team nor the Project", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-9" } } as any)
     await expect(addProjectTask("prj-1", { title: "X task", dueOn: "2026-10-02", assigneeEmployeeId: "emp-1" }, USER))
-      .rejects.toThrow("Only the Project Team, the Project Manager or a Sales Admin can add a task.")
+      .rejects.toThrow("Only the Project Team, the Project Manager, a Sales Manager or a Sales Admin can add a task.")
   })
 
   it("lets a Sales Admin add a task without being on the team", async () => {
@@ -201,7 +201,7 @@ describe("Project Tasks", () => {
   it("refuses a cancel from somebody who is only a team member", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-2" } } as any)
     await expect(cancelProjectTask("t1", { reason: "Not needed" }, USER))
-      .rejects.toThrow("Only the Project Manager or a Sales Admin can cancel a Project Task.")
+      .rejects.toThrow("Only the Project Manager, a Sales Manager or a Sales Admin can cancel a Project Task.")
   })
 
   it("refuses a cancel of a task that is not a Project Task", async () => {

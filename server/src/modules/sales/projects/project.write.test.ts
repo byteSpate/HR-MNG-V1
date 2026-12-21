@@ -71,7 +71,7 @@ describe("project writes", () => {
   it("refuses someone who is not the manager or a Sales Admin", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-2" } } as any)
     await expect(updateProject("prj-1", { name: "New" }, USER))
-      .rejects.toThrow("Only the Project Manager or a Sales Admin can change this Project.")
+      .rejects.toThrow("Only the Project Manager, a Sales Manager or a Sales Admin can change this Project.")
     expect(prisma.project.update).not.toHaveBeenCalled()
   })
 
@@ -226,7 +226,7 @@ describe("project writes", () => {
   it("refuses a tick from someone on neither the team nor the account", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-9" } } as any)
     await expect(tickLine("prj-1", "l1", USER))
-      .rejects.toThrow("Only the Project Team, the Project Manager or a Sales Admin can tick a line.")
+      .rejects.toThrow("Only the Project Team, the Project Manager, a Sales Manager or a Sales Admin can tick a line.")
     expect(prisma.projectLineDone.upsert).not.toHaveBeenCalled()
   })
 
@@ -280,7 +280,7 @@ describe("project writes", () => {
   it("refuses a milestone change from someone who cannot manage the Project", async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-9" } } as any)
     vi.mocked(prisma.projectMilestone.findUnique).mockResolvedValue({ id: "m1", projectId: "prj-1", title: "Delivery" } as any)
-    await expect(removeMilestone("m1", USER)).rejects.toThrow("Only the Project Manager or a Sales Admin can change this Project.")
+    await expect(removeMilestone("m1", USER)).rejects.toThrow("Only the Project Manager, a Sales Manager or a Sales Admin can change this Project.")
     expect(prisma.projectMilestone.delete).not.toHaveBeenCalled()
   })
 })

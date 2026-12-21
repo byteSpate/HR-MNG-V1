@@ -1,10 +1,10 @@
 import { AppError } from "../../../middleware/errorHandler"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { isSalesAdmin } from "../sales.access"
+import { isSalesLead } from "../sales.access"
 
 export const NO_EMPLOYEE_RECORD = "You have no employee record, so you cannot own a Sales Account. Ask HR."
 export const ONLY_FOR_YOURSELF =
-  "You can only create a Sales Account for yourself. Ask a Sales Admin to create it for someone else."
+  "You can only create a Sales Account for yourself. Ask a Sales Manager or a Sales Admin to create it for someone else."
 
 /**
  * Who will own the Sales Account a caller is creating.
@@ -20,7 +20,7 @@ export function resolveCreateOwner(
   actor: AccessTokenPayload,
   actorEmployeeId: string | null
 ): string {
-  if (isSalesAdmin(actor)) {
+  if (isSalesLead(actor)) {
     if (!ownerEmployeeId) throw new AppError(400, "Choose an owner")
     return ownerEmployeeId
   }

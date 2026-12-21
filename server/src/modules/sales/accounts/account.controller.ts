@@ -15,7 +15,7 @@ import { saveSalesAccount } from "./account.save"
 import { removeVisitingCard, setVisitingCard } from "./account.card"
 import { getAccountProfile, updateAccountProfile } from "./account.profile"
 import { updateAccountProfileSchema } from "./account.profile.validators"
-import { addContact, listContacts, setContactStatus, setPrimaryContact, updateContact } from "./contact.service"
+import { addContact, deleteContact, listContacts, setContactStatus, setPrimaryContact, updateContact } from "./contact.service"
 import { getAccountTimeline, logCommunication } from "./communication.service"
 import {
   createSalesAccountSchema,
@@ -149,6 +149,19 @@ export async function updateContactHandler(
   try {
     const body = updateSalesContactSchema.parse(req.body)
     return res.status(200).json(await updateContact(req.params.id, body, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function deleteContactHandler(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    await deleteContact(req.params.id, req.user!)
+    return res.status(204).end()
   } catch (err) {
     return next(err)
   }

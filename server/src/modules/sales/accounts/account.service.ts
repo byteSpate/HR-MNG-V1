@@ -11,7 +11,8 @@ import {
   ACCOUNT_NOT_VISIBLE,
   canManageAccount,
   employeeIdFor,
-  isSalesAdmin,
+  isSalesLead,
+  SELLER_ROLES,
   ownedScopeFor,
   requireAccountAccess,
   requireAccountVisible,
@@ -27,6 +28,7 @@ import { marginTotal, type MarginTotal } from "../sales.margin"
 import { resolveCreateOwner } from "./account.create-rules"
 import { assertMayChangeOwner } from "./account.owner-rules"
 import { closePendingRemovals } from "./removal.shared"
+import { liveContact } from "../contacts/contact.live"
 
 /**
  * How many History rows one read returns.
@@ -146,7 +148,7 @@ async function loadEligibleOwner(client: typeof prisma, employeeId: string) {
   if (!canBeAccountOwner(standingOf(owner))) {
     throw new AppError(
       400,
-      `${owner.fullName} is a Sales Admin. Sales Admins manage the hub rather than owning accounts in it — choose a Sales User as the owner.`
+      `${owner.fullName} is a Sales Admin. Sales Admins manage the hub rather than owning accounts in it — choose a Sales User or a Sales Manager as the owner.`
     )
   }
   return owner
@@ -361,7 +363,7 @@ export async function listSalesEligibleEmployees(): Promise<SalesEligibleEmploye
     // codebase — a current employee can have a disabled login — and a
     // deactivated login cannot authenticate at all, so offering them here
     // hands an account to somebody who can never open it.
-    where: { user: { salesRole: SalesRole.SALES_USER, isActive: true } },
+    where: { user: { salesRole: { in: SELLER_ROLES }, isActive: true } },
     select: {
       id: true,
       fullName: true,
@@ -458,7 +460,7 @@ function toSummary(
     // column, so a caller with no Employee row cannot log one however senior.
     canLogActivity: canManage && viewerEmployeeId !== null,
     // The Owner, or a Sales Admin. A collaborator may edit but not give it away.
-    canChangeOwner: isSalesAdmin(actor) || (viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId),
+    canChangeOwner: isSalesLead(actor) || (viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId),
     // Splits My Accounts into "I own" and "I am a collaborator" (owner, 2026-12-10).
     viewerIsOwner: viewerEmployeeId !== null && viewerEmployeeId === account.ownerEmployeeId,
     createdAt: account.createdAt.toISOString(),
@@ -480,7 +482,7 @@ export async function listSalesAccounts(
   const accounts = await prisma.salesAccount.findMany({
     where: {
       ...ownedScopeFor(employeeId),
-      ...(unverified ? { contacts: { none: { status: "VERIFIED" as const } } } : {}),
+      ...(unverified ? { contacts: { none: { status: "VERIFIED" as const, ...liveContact } } } : {}),
     },
     // Newest first (owner, 2026-11-10). The id breaks a tie so the order is stable.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -504,7 +506,7 @@ export async function listAllSalesAccounts(
   // id is not part of the query — it is only needed afterwards, to decide
   // `canManage` per row. Issued together rather than one after the other.
   const where = {
-    ...(unverified ? { contacts: { none: { status: "VERIFIED" as const } } } : {}),
+    ...(unverified ? { contacts: { none: { status: "VERIFIED" as const, ...liveContact } } } : {}),
     ...(ownerEmployeeId ? { ownerEmployeeId } : {}),
   }
   const [employeeId, accounts] = await Promise.all([
@@ -640,7 +642,7 @@ export async function updateSalesAccountIn(
   ) {
     throw new AppError(
       403,
-      "You can view this Sales Account, but only its owner, collaborators, or a Sales Admin can edit it"
+      "You can view this Sales Account, but only its owner, collaborators, a Sales Manager or a Sales Admin can edit it"
     )
   }
 

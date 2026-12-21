@@ -10,6 +10,7 @@ import type { ProjectSummary } from "@/lib/api/types"
 import { TONE } from "@/components/dashboard/record-kit"
 import { ProjectLogForm } from "@/components/sales/projects/project-log-form"
 import { Button } from "@/components/ui/button"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 function addDays(iso: string, days: number): string {
   const date = new Date(`${iso}T00:00:00.000Z`)
@@ -130,8 +131,8 @@ export function ProjectDailyLogTab({ project }: { project: ProjectSummary }) {
         </div>
       )}
 
-      {/* Only a Sales User writes a line, so the box is not offered to anybody else. */}
-      {user?.salesRole === "SALES_USER" ? (
+      {/* Only a Sales User or Sales Manager writes a line, so the box is not offered to anybody else. */}
+      {salesRoleFlags(user).isSeller ? (
         <ProjectLogForm projectId={project.id} />
       ) : (
         <p className={`text-caption ${TONE.muted}`}>Team members write one line a day for each Project in progress.</p>

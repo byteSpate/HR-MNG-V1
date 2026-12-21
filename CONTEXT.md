@@ -453,6 +453,17 @@ A proposed change to an Application Project. The team records the request, any e
 and days, and whether it was agreed or refused. Agreement leaves the sale value and finish
 date unchanged.
 
+**Champion**:
+A **Contact** who supports us inside the company and helps us win. It is for the whole company,
+not for one Opportunity. A person can be a Champion and an Economic Buyer.
+
+**Economic Buyer**:
+A **Contact** with the final say on spending the money.
+
+**Sales Manager**:
+The role between Sales User and Sales Admin. A Sales Manager sees and works every account and
+runs the team, but money, Management Notes and permission switches stay with the Sales Admin.
+
 **Project**:
 The work of delivering one Won **Opportunity**: who does it, what it covers, and how far it
 has got. Exactly one Opportunity per Project, and at most one Project per Opportunity. It starts when

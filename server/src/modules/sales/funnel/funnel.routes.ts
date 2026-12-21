@@ -55,37 +55,37 @@ router.patch("/cell", requireAuth, requireSales(), requireSalesPermission("funne
 
 // The literal "/meeting" paths before "/meeting/:id/...", so a fixed path is
 // never read as an id.
-router.get("/meeting", requireAuth, requireSales(SalesRole.SALES_ADMIN), getFunnelMeetingHandler)
-router.post("/meeting", requireAuth, requireSales(SalesRole.SALES_ADMIN), openFunnelMeetingHandler)
+router.get("/meeting", requireAuth, requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER), getFunnelMeetingHandler)
+router.post("/meeting", requireAuth, requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER), openFunnelMeetingHandler)
 
 router.put(
   "/meeting/:id/attendees",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   setMeetingAttendeesHandler
 )
 router.put(
   "/meeting/:id/reviewed",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   setPersonReviewedHandler
 )
 router.put(
   "/meeting/:id/note",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   setMeetingNoteHandler
 )
 router.post(
   "/meeting/:id/complete",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   completeMeetingHandler
 )
 router.post(
   "/meeting/:id/reopen",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   reopenMeetingHandler
 )
 
@@ -102,13 +102,13 @@ router.post(
 router.get(
   "/meeting/:id/actions",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   listMeetingActionsHandler
 )
 router.post(
   "/meeting/:id/actions",
   requireAuth,
-  requireSales(SalesRole.SALES_ADMIN),
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
   createFunnelActionHandler
 )
 
@@ -118,7 +118,7 @@ router.post(
 // own, or anybody's when the team switch is on.
 // One person's week for the Saturday page. Same read rule as the grid and the team list.
 router.get("/week", requireAuth, requireSales(), getPersonWeekHandler)
-router.post("/take-outs", requireAuth, requireSales(SalesRole.SALES_ADMIN), createTakeOutHandler)
+router.post("/take-outs", requireAuth, requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER), createTakeOutHandler)
 router.get("/take-outs", requireAuth, requireSales(), listTakeOutsHandler)
 
 export default router

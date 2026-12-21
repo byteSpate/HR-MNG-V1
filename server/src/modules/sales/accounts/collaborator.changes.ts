@@ -3,7 +3,7 @@ import type prisma from "../../../config/prisma"
 import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { ACCOUNT_NOT_VISIBLE, isSalesAdmin } from "../sales.access"
+import { ACCOUNT_NOT_VISIBLE, isSalesLead } from "../sales.access"
 import { canBeAccountOwner, employmentAllowsSales } from "../sales.eligibility"
 import { assertWorksAccount } from "./account.owner-rules"
 import { lockAccountRow, standingOf } from "./account.service"
@@ -16,7 +16,7 @@ import { assertNoOngoingOpportunities, closePendingRemovals } from "./removal.sh
  * one refusal undoes them all.
  */
 
-export const MAY_NOT_ADD_COLLABORATOR = "Only the Owner, a collaborator or a Sales Admin can add a collaborator."
+export const MAY_NOT_ADD_COLLABORATOR = "Only the Owner, a collaborator, a Sales Manager or a Sales Admin can add a collaborator."
 export const ONLY_PEOPLE_ON_IT_ASK = "Only the Owner or a collaborator can ask to remove a collaborator."
 
 /** Shared by every read of a removal request: one shape, one place. */
@@ -117,8 +117,8 @@ export async function removeCollaboratorIn(
   employeeId: string,
   actor: AccessTokenPayload
 ): Promise<{ id: string; fullName: string }> {
-  if (!isSalesAdmin(actor)) {
-    throw new AppError(403, "Only a Sales Admin can remove a collaborator at once. Ask a Sales Admin, or send a request.")
+  if (!isSalesLead(actor)) {
+    throw new AppError(403, "Only a Sales Manager or a Sales Admin can remove a collaborator at once. Ask one of them, or send a request.")
   }
   const account = await loadLocked(tx, accountId)
   if (!account.assignments.some((a) => a.employeeId === employeeId)) {
@@ -134,7 +134,7 @@ export async function removeCollaboratorIn(
     action: "DELETE",
     changedBy: actor.sub,
     before: { employeeId },
-    note: `${person?.fullName ?? "A collaborator"} removed by a Sales Admin`,
+    note: `${person?.fullName ?? "A collaborator"} removed by a Sales Manager or Sales Admin`,
   })
   await closePendingRemovals(tx, { salesAccountId: accountId, employeeId }, "APPROVED", actor.sub)
   return { id: employeeId, fullName: person?.fullName ?? "That person" }
@@ -152,8 +152,8 @@ export async function requestRemovalIn(
   actor: AccessTokenPayload,
   actorEmployeeId: string | null
 ) {
-  if (isSalesAdmin(actor)) {
-    throw new AppError(400, "A Sales Admin can remove a collaborator directly. No request is needed.")
+  if (isSalesLead(actor)) {
+    throw new AppError(400, "A Sales Manager or Sales Admin can remove a collaborator directly. No request is needed.")
   }
   const account = await loadLocked(tx, accountId)
   assertWorksAccount(actor, actorEmployeeId, account, ONLY_PEOPLE_ON_IT_ASK)

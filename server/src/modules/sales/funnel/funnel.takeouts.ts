@@ -14,7 +14,7 @@ import { AppError } from "../../../middleware/errorHandler"
 import { parseDateOnly } from "../../../utils/dates"
 import { officeDateOf } from "../../attendance/attendance.time"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { employeeIdFor, isSalesAdmin } from "../sales.access"
+import { employeeIdFor, isSalesLead } from "../sales.access"
 import type { SalesTaskSummary } from "../sales.types"
 import { presentTask } from "../tasks/task.present"
 import { dayRange, TASK_INCLUDE } from "../tasks/task.service"
@@ -22,7 +22,7 @@ import { giveTaskIn, type FunnelActionInput } from "./funnel.actions"
 import { nextSaturdayFrom } from "./funnel.dates"
 import { subjectOf } from "./funnel.service"
 
-export const TAKE_OUT_ADMIN_ONLY = "Only a Sales Admin can give a take-out"
+export const TAKE_OUT_ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can give a take-out"
 
 export type TakeOutInput = FunnelActionInput
 
@@ -35,7 +35,7 @@ export async function createTakeOut(
   actor: AccessTokenPayload,
   now: Date = new Date()
 ): Promise<SalesTaskSummary> {
-  if (!isSalesAdmin(actor)) throw new AppError(403, TAKE_OUT_ADMIN_ONLY)
+  if (!isSalesLead(actor)) throw new AppError(403, TAKE_OUT_ADMIN_ONLY)
 
   const assignerEmployeeId = await employeeIdFor(actor)
   // No Employee record (a Super Admin) is allowed: the audit row names the user.

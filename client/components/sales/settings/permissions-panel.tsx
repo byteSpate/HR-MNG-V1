@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { groupPermissions, lastChangeOf, pendingChanges, type PermissionDraft } from "./permission-draft"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
 
@@ -28,7 +29,7 @@ function Panel({ children }: { children: React.ReactNode }) {
 export function PermissionsPanel() {
   const { accessToken, status, user } = useSession()
   const queryClient = useQueryClient()
-  const canChange = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const canChange = salesRoleFlags(user).isAdmin
   const [draft, setDraft] = useState<PermissionDraft>({})
   const [saved, setSaved] = useState(false)
 
@@ -104,7 +105,7 @@ export function PermissionsPanel() {
         <Heading level="section">Who can do what</Heading>
         <p className={`mt-1 text-caption ${TONE.muted}`}>
           Tick what Sales Users can do. If you untick something, no Sales User can do it, even if it is their own
-          record. Sales Admins can always do everything.{" "}
+          record. Sales Admins can always do everything. Sales Managers can too, except set targets, which follows the switch below.{" "}
           {canChange ? "You can change these." : "Only a Sales Admin can change these."}
         </p>
 

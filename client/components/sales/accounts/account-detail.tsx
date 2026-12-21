@@ -44,6 +44,7 @@ import { AccountHistoryPanel } from "@/components/sales/accounts/account-history
 import { AccountTimelinePanel } from "@/components/sales/accounts/account-timeline-panel"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /**
  * The account page: a header card, then one tab per area (spec 2026-09-28
@@ -61,7 +62,7 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
 
   // Management notes are admin-only to write. The server refuses either way;
   // hiding the option keeps a control that cannot act off the screen.
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isAdmin
   // A Sales Admin can switch editing off for Sales Users. For looks only: the
   // server refuses the edit either way.
   const { can } = useSalesPermissions()

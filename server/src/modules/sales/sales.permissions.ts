@@ -2,7 +2,7 @@ import prisma from "../../config/prisma"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
 import type { AccessTokenPayload } from "../auth/auth.types"
-import { isSalesAdmin } from "./sales.access"
+import { isSalesAdmin, isSalesLead } from "./sales.access"
 
 /**
  * Permission switches: one Sales Hub action that a Sales Admin turns on or off
@@ -97,6 +97,8 @@ export async function getPermissionMap(client: typeof prisma = prisma): Promise<
 export async function canDo(actor: AccessTokenPayload, key: PermissionKey): Promise<boolean> {
   if (isSalesAdmin(actor)) return true
   if (!actor.salesRole) return false
+  // A Sales Manager has every power except setting targets, which follows the switch.
+  if (isSalesLead(actor) && key !== "target.set") return true
   return (await getPermissionMap())[key]
 }
 
@@ -109,7 +111,11 @@ export async function myPermissions(actor: AccessTokenPayload): Promise<Permissi
   if (!actor.salesRole) {
     return Object.fromEntries(Object.keys(all).map((k) => [k, false])) as PermissionMap
   }
-  return { ...(await getPermissionMap()) }
+  const map = await getPermissionMap()
+  if (isSalesLead(actor)) {
+    return Object.fromEntries(Object.entries(map).map(([k, v]) => [k, k === "target.set" ? v : true])) as PermissionMap
+  }
+  return { ...map }
 }
 
 export interface PermissionRow {

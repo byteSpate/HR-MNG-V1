@@ -16,10 +16,10 @@ import { formatDateOnly, parseDateOnly } from "../../../utils/dates"
 import { officeDateOf } from "../../attendance/attendance.time"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
-import { employeeIdFor, isSalesAdmin } from "../sales.access"
+import { employeeIdFor, isSalesLead } from "../sales.access"
 import { meetingSaturdayFor, weekReviewedBy } from "./funnel.dates"
 
-export const ADMIN_ONLY = "Only a Sales Admin can run a funnel meeting"
+export const ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can run a funnel meeting"
 export const MEETING_NOT_FOUND = "That funnel meeting does not exist"
 export const MEETING_CLOSED = "That funnel meeting is completed. Reopen it to make changes"
 export const UNKNOWN_PEOPLE = "One or more of those people do not exist"
@@ -91,7 +91,7 @@ function present(row: DetailRow): FunnelMeetingDetail {
 }
 
 function requireAdmin(actor: AccessTokenPayload) {
-  if (!isSalesAdmin(actor)) throw new AppError(403, ADMIN_ONLY)
+  if (!isSalesLead(actor)) throw new AppError(403, ADMIN_ONLY)
 }
 
 /**

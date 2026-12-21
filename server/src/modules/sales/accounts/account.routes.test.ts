@@ -182,7 +182,7 @@ describe("GET /api/sales/accounts", () => {
     expect(prisma.salesAccount.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: {
         ownerEmployeeId,
-        contacts: { none: { status: "VERIFIED" } },
+        contacts: { none: { status: "VERIFIED", deletedAt: null } },
       },
     }))
   })

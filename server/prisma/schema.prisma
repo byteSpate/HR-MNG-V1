@@ -69,6 +69,7 @@ enum Role {
 /// has no Employee row (see seed.ts).
 enum SalesRole {
   SALES_ADMIN
+  SALES_MANAGER
   SALES_USER
 }
 
@@ -2965,8 +2966,16 @@ model SalesContact {
   verifiedAt DateTime?
   verifiedBy String?
 
-  note      String?
-  createdBy String?
+  note String?
+  /// Champion: supports us inside the company. For the whole company, not one opportunity.
+  isChampion      Boolean   @default(false)
+  /// Economic Buyer: has the final say on spending the money.
+  isEconomicBuyer Boolean   @default(false)
+  /// Deleted contacts are kept so old meetings can still show the name.
+  /// Every reader must skip them (see contacts/contact.live.ts).
+  deletedAt       DateTime?
+  deletedBy       String?
+  createdBy       String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2974,6 +2983,7 @@ model SalesContact {
   meetingAttendances SalesMeetingAttendee[]
 
   @@index([salesAccountId, status])
+  @@index([salesAccountId, deletedAt])
 }
 
 enum SalesChannel {

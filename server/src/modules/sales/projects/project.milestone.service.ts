@@ -71,7 +71,7 @@ async function tickable(tx: Prisma.TransactionClient, projectId: string, lineId:
   const { row, employeeId } = await loadProjectRow(asClient(tx), projectId, actor)
   const onTeam = employeeId !== null && row.team.some((m) => m.employeeId === employeeId)
   if (!onTeam && !canManageProject(actor, employeeId, row.managerEmployeeId)) {
-    throw new AppError(403, "Only the Project Team, the Project Manager or a Sales Admin can tick a line.")
+    throw new AppError(403, "Only the Project Team, the Project Manager, a Sales Manager or a Sales Admin can tick a line.")
   }
   const line = await tx.opportunityLine.findFirst({ where: { id: lineId, opportunityId: row.opportunityId }, select: { id: true } })
   if (!line) throw new AppError(400, "That line is not on this Project's Opportunity.")

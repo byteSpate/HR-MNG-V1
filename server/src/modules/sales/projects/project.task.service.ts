@@ -51,7 +51,7 @@ export async function addProjectTask(
     const assigneeId = body.assigneeEmployeeId ?? employeeId
     if (!assigneeId) throw new AppError(403, "Only somebody with an employee record can be given a task.")
     const onTeam = employeeId !== null && row.team.some((m) => m.employeeId === employeeId)
-    if (!manages && !onTeam) throw new AppError(403, "Only the Project Team, the Project Manager or a Sales Admin can add a task.")
+    if (!manages && !onTeam) throw new AppError(403, "Only the Project Team, the Project Manager, a Sales Manager or a Sales Admin can add a task.")
     // A team member can take work on themselves, but handing work to somebody
     // else is the Project Manager's call.
     if (!manages && assigneeId !== employeeId) {
@@ -108,7 +108,7 @@ export async function cancelProjectTask(
     if (!task || !task.projectId) throw new AppError(404, TASK_NOT_FOUND)
     const { row, employeeId } = await loadProjectRow(asClient(tx), task.projectId, actor)
     if (!canManageProject(actor, employeeId, row.managerEmployeeId)) {
-      throw new AppError(403, "Only the Project Manager or a Sales Admin can cancel a Project Task.")
+      throw new AppError(403, "Only the Project Manager, a Sales Manager or a Sales Admin can cancel a Project Task.")
     }
     if (task.status !== "PENDING") throw new AppError(409, "Only a pending task can be cancelled.")
     const updated = await tx.salesTask.update({

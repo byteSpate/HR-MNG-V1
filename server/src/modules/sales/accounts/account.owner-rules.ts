@@ -1,10 +1,10 @@
 import { AppError } from "../../../middleware/errorHandler"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { canManageAccount, isSalesAdmin } from "../sales.access"
+import { canManageAccount, isSalesLead } from "../sales.access"
 
-export const MAY_NOT_CHANGE_OWNER = "Only the Owner or a Sales Admin can give this Sales Account to someone else."
+export const MAY_NOT_CHANGE_OWNER = "Only the Owner, a Sales Manager or a Sales Admin can give this Sales Account to someone else."
 export const OWNER_TO_COLLABORATOR_ONLY =
-  "You can give this Sales Account only to one of its collaborators. To give it to someone else, ask a Sales Admin."
+  "You can give this Sales Account only to one of its collaborators. To give it to someone else, ask a Sales Manager or a Sales Admin."
 
 /**
  * Who may change a Sales Account's Owner, and to whom.
@@ -25,7 +25,7 @@ export function assertMayChangeOwner(args: {
   collaboratorIds: string[]
   nextOwnerId: string
 }): void {
-  if (isSalesAdmin(args.actor)) return
+  if (isSalesLead(args.actor)) return
   if (args.actorEmployeeId === null || args.actorEmployeeId !== args.currentOwnerId) {
     throw new AppError(403, MAY_NOT_CHANGE_OWNER)
   }

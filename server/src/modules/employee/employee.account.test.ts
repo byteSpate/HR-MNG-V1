@@ -200,6 +200,20 @@ describe("setSalesRole", () => {
     expect(revokeAllUserTokens).toHaveBeenCalledWith("u-9")
   })
 
+  it.each([
+    ["SALES_ADMIN", "SALES_MANAGER", true],
+    ["SALES_MANAGER", "SALES_USER", true],
+    ["SALES_USER", "SALES_MANAGER", false],
+    ["SALES_MANAGER", "SALES_ADMIN", false],
+  ])("moving from %s to %s signs out: %s", async (before, after, signsOut) => {
+    transaction.employee.findUnique.mockResolvedValue({
+      id: "emp-1", fullName: "Rahim", employmentStatus: "ACTIVE", user: { id: "u-9", salesRole: before },
+    })
+    transaction.user.update.mockResolvedValue({ id: "u-9", salesRole: after })
+    await setSalesRole("emp-1", { salesRole: after as never }, HR_ADMIN)
+    expect(vi.mocked(revokeAllUserTokens).mock.calls.length > 0).toBe(signsOut)
+  })
+
   it("does not sign the user out when the role change rolls back", async () => {
     transaction.employee.findUnique.mockResolvedValue({
       id: "emp-1",

@@ -27,7 +27,8 @@ const closedDay = (closedAt: string) =>
  * are final: the box says so before it saves, and only a Sales Admin sees the
  * way to correct a mistake or a wrong date.
  */
-export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: OpportunityDetail; canManage: boolean; isSalesAdmin: boolean }) {
+/** `isSalesLead` may pick past dates; only `isSalesAdmin` corrects a status (spec 10.2). */
+export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead }: { deal: OpportunityDetail; canManage: boolean; isSalesAdmin: boolean; isSalesLead: boolean }) {
   const [saleType, setSaleType] = useState<SaleType>()
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
@@ -77,7 +78,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
           <span>
             {OPPORTUNITY_STATUS_LABEL[deal.status]} date: {closedDay(deal.closedAt)}
           </span>
-          {isSalesAdmin ? (
+          {isSalesLead ? (
             <Button type="button" variant="link" onClick={() => { setChangingDate(true); setDone(null) }} className="h-auto p-0 text-caption font-bold">
               Change the date
             </Button>
@@ -99,7 +100,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin }: { deal: Opportuni
         <CloseDialog
           deal={deal}
           status={closing}
-          canBackdate={isSalesAdmin}
+          canBackdate={isSalesLead}
           onClose={() => setClosing(null)}
           onDone={() => {
             setDone(`Marked as ${OPPORTUNITY_STATUS_LABEL[closing]}.`)

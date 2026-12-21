@@ -18,11 +18,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Heading } from "@/components/ds/heading"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 export function RemovalRequestsPanel() {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
-  const isAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isAdmin = salesRoleFlags(user).isLead
   const [refusing, setRefusing] = useState<string | null>(null)
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -59,7 +60,7 @@ export function RemovalRequestsPanel() {
       <Heading level="section">Removal requests</Heading>
       <p className={`mt-1 text-caption ${TONE.muted}`}>
         An Owner asked to take a collaborator off a Sales Account. The collaborator keeps their access until you
-        approve. Only Sales Admins can decide.
+        approve. Only Sales Managers and Sales Admins can decide.
       </p>
 
       {error ? <div className="mt-3"><PanelAlert>{error}</PanelAlert></div> : null}

@@ -37,6 +37,7 @@ import { SalesStatRow, type SalesStat } from "@/components/sales/shared/stat-row
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 const HEADERS = ["Account", "Opportunity", "Technical Stage", "Days in stage", "Expected quote date", "Next step", "Last activity", "Owner"]
 const COLS =
@@ -113,7 +114,7 @@ export function BeforeQuotationView({
 }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
 
   const [stage, setStage] = useState<OpportunityStage | "">("")
   const [mine, setMine] = useState(false)

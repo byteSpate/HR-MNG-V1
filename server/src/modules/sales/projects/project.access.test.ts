@@ -67,7 +67,7 @@ describe("canManageProject", () => {
   it("requireManage says the same thing in words", () => {
     expect(() => requireManage(USER, "emp-1", "emp-1")).not.toThrow()
     expect(() => requireManage(USER, "emp-2", "emp-1"))
-      .toThrow("Only the Project Manager or a Sales Admin can change this Project.")
+      .toThrow("Only the Project Manager, a Sales Manager or a Sales Admin can change this Project.")
   })
 })
 

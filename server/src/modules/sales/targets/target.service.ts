@@ -25,6 +25,7 @@ import { employeeIdFor } from "../sales.access"
 import { canDo } from "../sales.permissions"
 import { currentQuarter, quarterOf, quarterRange } from "./sales.quarters"
 import { phaseOf, planQuarters, quarterOfDate, type PlannedQuarter, type QuarterPhase, type TargetRange } from "./target.plan"
+import { isSalesAdmin } from "../sales.access"
 
 export interface SalesTargetQuarter {
   quarter: number
@@ -88,10 +89,6 @@ export interface WinRow {
 
 export const TARGET_NOT_ALLOWED = "You cannot set yearly Targets. Ask a Sales Admin."
 export const OWN_TARGET = "You cannot set your own yearly Target. Ask a Sales Admin."
-
-function isSalesAdmin(actor: AccessTokenPayload): boolean {
-  return actor.role === Role.SUPER_ADMIN || actor.salesRole === SalesRole.SALES_ADMIN
-}
 
 const moneyOrNull = (value: Money | null) => (value === null ? null : toMoneyString(value))
 

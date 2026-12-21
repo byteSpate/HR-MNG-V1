@@ -1,6 +1,7 @@
 import { EmploymentStatus, SalesRole } from "../../generated/prisma/client"
 import { formatDateOnly } from "../../utils/dates"
 import { officeDateOf } from "../attendance/attendance.time"
+import { SELLER_ROLES } from "./sales.access"
 
 /**
  * What the hub needs to know about one person's standing.
@@ -95,7 +96,7 @@ export function canWorkAccounts(standing: SalesStanding, now: Date = new Date())
 /**
  * Who may be named an owner or a collaborator on a Sales Account.
  *
- * Sales Users only. A Sales Admin administers the hub rather than carrying
+ * Sales Users and Sales Managers. A Sales Admin administers the hub rather than carrying
  * accounts inside it, so they are not offered by the pickers and are refused
  * by `createSalesAccount`.
  *
@@ -105,5 +106,5 @@ export function canWorkAccounts(standing: SalesStanding, now: Date = new Date())
  * satisfy the rule would cost more than it buys.
  */
 export function canBeAccountOwner(standing: SalesStanding, now: Date = new Date()): boolean {
-  return standing.salesRole === SalesRole.SALES_USER && canWorkAccounts(standing, now)
+  return standing.salesRole !== null && SELLER_ROLES.includes(standing.salesRole) && canWorkAccounts(standing, now)
 }

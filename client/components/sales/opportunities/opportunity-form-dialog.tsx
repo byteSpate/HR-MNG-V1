@@ -39,6 +39,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /** The server's own rule, checked here too so the answer arrives before a round trip. */
 const MONEY = /^\d{1,12}(\.\d{1,2})?$/
@@ -140,7 +141,7 @@ function OpportunityForm({
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   // Only a Sales Admin may list everybody who could own a deal. A Sales User
   // chooses among the people already on the account.
-  const isSalesAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const isSalesAdmin = salesRoleFlags(user).isLead
 
   const accountQuery = useQuery({
     queryKey: salesKeys.account(accountId),
@@ -499,7 +500,7 @@ function OpportunityFields({
         label="Owner"
         help={
           canAddPeople
-            ? "Runs this Opportunity. Usually the account's owner, so it starts with them. Sales Users only."
+            ? "Runs this Opportunity. Usually the account's owner, so it starts with them. Sales Users and Sales Managers only."
             : "Runs this Opportunity. Anybody already on this account can. To hand it to somebody else, a Sales Admin adds them to the account first."
         }
         hint={
@@ -509,7 +510,7 @@ function OpportunityFields({
               : `This list could not be loaded, so the Opportunity will go to ${account.ownerName}, the account's owner.`
             : employees.length === 0
               ? canAddPeople
-                ? "No Sales User is available. Hub access is granted from an employee's record."
+                ? "No Sales User or Sales Manager is available. Hub access is granted from an employee's record."
                 : NOBODY_ON_ACCOUNT
               : !deal && !accountOwnerCanRun
                 ? `${account.ownerName} can no longer run Opportunities, so choose who will.`

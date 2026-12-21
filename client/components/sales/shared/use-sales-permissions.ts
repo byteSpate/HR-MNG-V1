@@ -7,6 +7,7 @@ import { salesKeys } from "@/lib/api/sales/keys"
 import type { SalesPermissionKey } from "@/lib/api/types"
 import { useSession } from "@/lib/auth/session-context"
 import { permissionAllows } from "./permission-state"
+import { salesRoleFlags } from "@/lib/sales-role"
 
 /**
  * What the signed-in person may do in the Sales Hub right now.
@@ -18,7 +19,7 @@ import { permissionAllows } from "./permission-state"
  */
 export function useSalesPermissions() {
   const { accessToken, status, user } = useSession()
-  const isAdmin = !!user && (user.role === "SUPER_ADMIN" || user.salesRole === "SALES_ADMIN")
+  const { isAdmin, isLead } = salesRoleFlags(user)
   const query = useQuery({
     queryKey: salesKeys.myPermissions(),
     queryFn: () => getMySalesPermissions(accessToken!),
@@ -28,7 +29,9 @@ export function useSalesPermissions() {
   })
 
   return {
-    can: (key: SalesPermissionKey) => permissionAllows({ isAdmin, permissions: query.data?.permissions, key }),
+    // A Sales Manager has every power except `target.set`, which follows the switch.
+    can: (key: SalesPermissionKey) =>
+      permissionAllows({ isAdmin: isAdmin || (isLead && key !== "target.set"), permissions: query.data?.permissions, key }),
     /** False until the first answer, for a Sales User. A Sales Admin is ready at once. */
     ready: isAdmin || query.isSuccess,
   }

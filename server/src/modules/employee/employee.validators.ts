@@ -116,7 +116,7 @@ export const setAccountActiveSchema = z.object({
 export type SetAccountActiveBody = z.infer<typeof setAccountActiveSchema>
 
 export const setSalesRoleSchema = z.object({
-  salesRole: z.enum(["SALES_ADMIN", "SALES_USER"]).nullable(),
+  salesRole: z.enum(["SALES_ADMIN", "SALES_MANAGER", "SALES_USER"]).nullable(),
 })
 
 export type SetSalesRoleBody = z.infer<typeof setSalesRoleSchema>

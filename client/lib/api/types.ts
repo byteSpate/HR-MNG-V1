@@ -11,7 +11,7 @@ export interface UnresolvedKey { event: string; key: string }
 
 /** The second permission axis, held alongside `role` rather than instead of
     it. Null means no Sales Hub access at all. */
-export type SalesRole = "SALES_ADMIN" | "SALES_USER"
+export type SalesRole = "SALES_ADMIN" | "SALES_MANAGER" | "SALES_USER"
 
 export interface SetSalesRoleResult {
   salesRole: SalesRole | null
@@ -106,6 +106,8 @@ export interface SalesContactSummary {
   phone: string | null
   email: string | null
   isPrimary: boolean
+  isChampion: boolean
+  isEconomicBuyer: boolean
   status: SalesContactStatus
   /** ISO, or null when nobody has reached this person yet. */
   verifiedAt: string | null
@@ -120,6 +122,8 @@ export interface CreateSalesContactBody {
   phone?: string
   email?: string
   note?: string
+  isChampion?: boolean
+  isEconomicBuyer?: boolean
 }
 
 export interface SetContactStatusBody {
@@ -135,6 +139,8 @@ export interface UpdateSalesContactBody {
   phone?: string | null
   email?: string | null
   note?: string | null
+  isChampion?: boolean
+  isEconomicBuyer?: boolean
 }
 
 export type SalesChannel = "CALL" | "EMAIL" | "WHATSAPP" | "OTHER"
@@ -4086,6 +4092,12 @@ export interface ContactDirectoryRow {
   email: string | null
   status: SalesContactStatus
   isPrimary: boolean
+  isChampion: boolean
+  isEconomicBuyer: boolean
+  note: string | null
+  verifiedAt: string | null
+  /** Whether the viewer may edit or delete this person. */
+  canManage: boolean
   accountId: string
   accountName: string
   /** Typed on the account, so it can be blank. */

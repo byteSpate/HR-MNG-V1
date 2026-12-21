@@ -3,7 +3,7 @@ import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
-import { employeeIdFor, isSalesAdmin, ownedScopeFor } from "../sales.access"
+import { employeeIdFor, isSalesLead, ownedScopeFor } from "../sales.access"
 import { requestRemovalIn, ROW_INCLUDE } from "./collaborator.changes"
 
 export type RemovalStatus = "PENDING" | "APPROVED" | "REFUSED" | "CANCELLED"
@@ -115,7 +115,7 @@ export async function listRemovals(
     ...(query.accountId ? { salesAccountId: query.accountId } : {}),
     ...(query.status ? { status: query.status } : {}),
   }
-  if (!isSalesAdmin(actor)) {
+  if (!isSalesLead(actor)) {
     const own = await employeeIdFor(actor)
     if (!own) return []
     where.salesAccount = ownedScopeFor(own)
