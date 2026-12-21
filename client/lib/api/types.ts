@@ -11,7 +11,7 @@ export interface UnresolvedKey { event: string; key: string }
 
 /** The second permission axis, held alongside `role` rather than instead of
     it. Null means no Sales Hub access at all. */
-export type SalesRole = "SALES_ADMIN" | "SALES_USER"
+export type SalesRole = "SALES_ADMIN" | "SALES_MANAGER" | "SALES_USER"
 
 export interface SetSalesRoleResult {
   salesRole: SalesRole | null

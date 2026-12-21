@@ -8,7 +8,7 @@ import request from "supertest"
 
 import app from "../app"
 import prisma from "../config/prisma"
-import type { Role } from "../generated/prisma/client"
+import type { Role, SalesRole } from "../generated/prisma/client"
 import { signAccessToken } from "../modules/auth/auth.utils"
 
 const url = process.env.DATABASE_URL ?? ""
@@ -149,7 +149,7 @@ export interface Person {
 
 let serial = 0
 
-export async function person(role: Role, over: { structureId?: string; lastWorkingDay?: Date } = {}): Promise<Person> {
+export async function person(role: Role, over: { structureId?: string; lastWorkingDay?: Date; salesRole?: SalesRole } = {}): Promise<Person> {
   const n = ++serial
   const email = `person${n}@example.test`
   const department = await prisma.department.upsert({
@@ -162,6 +162,7 @@ export async function person(role: Role, over: { structureId?: string; lastWorki
       email,
       passwordHash: "not-a-real-hash",
       role,
+      salesRole: over.salesRole,
       employee: {
         create: {
           employeeCode: `RT-${String(n).padStart(5, "0")}`,
@@ -183,7 +184,7 @@ export async function person(role: Role, over: { structureId?: string; lastWorki
     userId: user.id,
     employeeId: user.employee!.id,
     email,
-    token: signAccessToken({ sub: user.id, role, email, mustChangePassword: false, salesRole: null }),
+    token: signAccessToken({ sub: user.id, role, email, mustChangePassword: false, salesRole: over.salesRole ?? null }),
   }
 }
 

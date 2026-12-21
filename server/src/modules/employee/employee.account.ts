@@ -20,6 +20,8 @@ import { revokeAllUserTokens } from "../auth/auth.service"
 import { resendInvite, type ResendInviteResult } from "../auth/auth.invite"
 import { employmentAllowsSales } from "../sales/sales.eligibility"
 
+const SALES_ROLE_RANK = { SALES_ADMIN: 3, SALES_MANAGER: 2, SALES_USER: 1 } as const
+
 export async function setAccountActive(
   employeeId: string,
   isActive: boolean
@@ -143,9 +145,10 @@ export async function setSalesRole(
       note: `Sales Hub access for ${employee.fullName}`,
     })
 
+    // A smaller role signs the person out, so the old power ends now.
     const narrowed =
       body.salesRole === null ||
-      (before === "SALES_ADMIN" && body.salesRole === "SALES_USER")
+      (before !== null && SALES_ROLE_RANK[body.salesRole] < SALES_ROLE_RANK[before])
 
     return {
       result: { salesRole: body.salesRole },

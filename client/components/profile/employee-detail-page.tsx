@@ -47,6 +47,7 @@ import { PanelNotice } from "@/components/dashboard/record-kit"
 const SALES_ROLE_LABEL: Record<"NONE" | SalesRole, string> = {
   NONE: "No access",
   SALES_USER: "Sales User",
+  SALES_MANAGER: "Sales Manager",
   SALES_ADMIN: "Sales Admin",
 }
 
@@ -342,6 +343,7 @@ export function EmployeeDetailPage({
                     <SelectContent>
                       <SelectItem value="NONE">No access</SelectItem>
                       <SelectItem value="SALES_USER">Sales User</SelectItem>
+                      <SelectItem value="SALES_MANAGER">Sales Manager</SelectItem>
                       <SelectItem value="SALES_ADMIN">Sales Admin</SelectItem>
                     </SelectContent>
                   </Select>

@@ -91,7 +91,9 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
       accessLabel={
         user?.salesRole === "SALES_ADMIN" || user?.role === "SUPER_ADMIN"
           ? "Sales Admin"
-          : user?.salesRole === "SALES_USER"
+          : user?.salesRole === "SALES_MANAGER"
+            ? "Sales Manager"
+            : user?.salesRole === "SALES_USER"
             ? "Sales User"
             : undefined
       }
