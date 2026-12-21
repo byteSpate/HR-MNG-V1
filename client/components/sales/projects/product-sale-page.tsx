@@ -14,6 +14,7 @@ import { useSession } from "@/lib/auth/session-context"
 import { officeDay, expiryLabel } from "@/lib/product-delivery"
 import { SaleActions } from "../opportunities/opportunity-project-panel"
 import { Panel, PanelHeading } from "../shared/panel"
+import { taka } from "../shared/sales-shared"
 import { useSalesPermissions } from "../shared/use-sales-permissions"
 
 function ProductRow({ line, editable }: { line: OpportunityLineSummary; editable: boolean }) {
@@ -37,8 +38,16 @@ function ProductRow({ line, editable }: { line: OpportunityLineSummary; editable
         <label className="flex items-center gap-2">
           <input type="checkbox" disabled={disabled} checked={!!line.deliveredOn} aria-label={`Delivered ${line.product}`}
             onChange={(e) => save.mutate({ delivered: e.target.checked })} />
-          {line.deliveredOn ?? "Pending"}
+          {line.deliveredOn ? "Delivered" : "Pending"}
         </label>
+        {line.deliveredOn && (
+          <Input type="date" max={today} aria-label={`Delivery date for ${line.product}`} disabled={disabled}
+            key={`${line.deliveredOn}-${save.isError}`} defaultValue={line.deliveredOn}
+            onBlur={(e) => {
+              const deliveredOn = e.target.value
+              if (deliveredOn && deliveredOn !== line.deliveredOn) save.mutate({ deliveredOn })
+            }} />
+        )}
         <span className="text-caption text-ink-muted">{line.deliveredByName}</span>
         {save.isError && <PanelAlert>{toMessage(save.error)}</PanelAlert>}
       </td>
@@ -90,7 +99,7 @@ export function ProductSalePage({ opportunityId }: { opportunityId: string }) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <PageHeader kicker={deal.serial} title={deal.name}
-        sub={`${deal.salesAccountName} · Owner ${deal.ownerName} · Won ${deal.closedAt ? officeDay(new Date(deal.closedAt)) : "—"} · ${deal.amount ? deal.currency + " " + deal.amount : "—"}`} />
+        sub={`${deal.salesAccountName} · Owner ${deal.ownerName} · Won ${deal.closedAt ? officeDay(new Date(deal.closedAt)) : "—"} · ${taka(deal.amount)}`} />
       <div className="flex flex-wrap items-center gap-3">
         <Tag label="Product" tone="neutral" />
         {link}

@@ -35,6 +35,7 @@ import {
 import { AppDialog } from "@/components/ds/app-dialog"
 import { Button } from "@/components/ui/button"
 import { SaleActions } from "../opportunities/opportunity-project-panel"
+import { taka } from "../shared/sales-shared"
 import { useSalesPermissions } from "../shared/use-sales-permissions"
 
 const HEALTHS: ProjectHealth[] = ["ON_TRACK", "AT_RISK", "LATE"]
@@ -52,7 +53,7 @@ function rowCells(row: WonSaleRow, choose: () => void): TableCell[] {
       : { node: <div><Tag label="Not sorted" tone="neutral" /><Button variant="link" className="block h-auto p-0 text-caption" onClick={choose}>Choose type</Button></div> },
     { text: p?.managerName ?? row.ownerName },
     { text: dayLabel(row.wonOn) },
-    { text: row.value ?? "—" },
+    { text: taka(row.value) },
   ]
   if (!p) {
     const progress = delivery ? { node: <span>{delivery.delivered} of {delivery.total} delivered</span> } : dash
