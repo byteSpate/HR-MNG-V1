@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("../../../config/prisma", () => ({
   default: {
+    $queryRaw: vi.fn(),
     $transaction: vi.fn(),
     idCounter: { upsert: vi.fn() },
     user: { findUnique: vi.fn(), findMany: vi.fn() },
     salesAccount: { findUnique: vi.fn() },
-    opportunity: { findFirst: vi.fn() },
+    opportunity: { findFirst: vi.fn(), update: vi.fn() },
     project: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
     projectMilestone: { createMany: vi.fn() },
     journalLine: { aggregate: vi.fn() },
@@ -28,7 +29,7 @@ const d = (v: string) => new Prisma.Decimal(v)
 
 const OPP = {
   id: "opp-1", serial: "BS-OPP-00001", name: "Core refresh", status: "WON", track: "NETWORKING",
-  salesAccountId: "acc-1", ownerEmployeeId: "emp-1", project: null,
+  salesAccountId: "acc-1", ownerEmployeeId: "emp-1", project: null, lines: [],
 }
 const projectRow = (o: Record<string, unknown> = {}) => ({
   id: "prj-1", serial: "BS-PRJ-00001", name: "Core refresh", opportunityId: "opp-1", salesAccountId: "acc-1",

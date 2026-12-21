@@ -14,6 +14,9 @@ import type { SalesTargetQuarter } from "./targets/target.service"
 import type { MinutesKind, SectionContent } from "./minutes/minutes.content"
 
 export interface OpportunityLineSummary {
+  deliveredOn: string | null
+  deliveredByName: string | null
+  warrantyEndsOn: string | null
   id: string
   opportunityId: string
   product: string
@@ -68,6 +71,7 @@ export interface OpportunitySummary {
   expectedQuoteOn: string | null
   offeredOn: string | null
   oemAccountManager: string | null
+  saleType: "PRODUCT" | "PROJECT" | null
   status: OpportunityStatus
   statusReason: string | null
   closedAt: string | null
@@ -402,6 +406,7 @@ export type SalesTaskType =
   | "OTHER"
 
 export interface SalesTaskSummary {
+  milestoneId: string | null
   id: string
   origin: "SELF" | "FUNNEL_MEETING" | "PROJECT" | "TAKE_OUT"
   type: SalesTaskType
@@ -592,6 +597,9 @@ export interface ProjectLineSummary {
 }
 
 export interface ProjectSummary {
+  goLiveOn: string | null
+  supportEndsOn: string | null
+  changes: { waiting: number; agreedCost: string | null; agreedDays: number }
   id: string
   serial: string
   name: string
@@ -877,4 +885,18 @@ export interface HeatmapListGroup {
 
 export interface HeatmapList {
   groups: HeatmapListGroup[]
+}
+
+export interface WonSaleRow {
+  opportunityId: string
+  serial: string
+  name: string
+  salesAccountName: string
+  track: string
+  saleType: "PRODUCT" | "PROJECT" | null
+  ownerName: string
+  wonOn: string | null
+  value: string | null
+  project: ProjectListRow | null
+  delivery: { delivered: number; total: number } | null
 }

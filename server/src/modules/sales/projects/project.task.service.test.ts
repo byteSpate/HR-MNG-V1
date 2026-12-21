@@ -222,3 +222,9 @@ describe("Project Tasks", () => {
       .rejects.toThrow("Only a pending task can be cancelled.")
   })
 })
+
+it("rejects a milestone outside the project", async () => {
+  await expect(addProjectTask("prj-1", { milestoneId: OUTSIDER, title: "Test", dueOn: "2027-01-01" }, USER))
+    .rejects.toMatchObject({ statusCode: 400 })
+  expect(prisma.salesTask.create).not.toHaveBeenCalled()
+})

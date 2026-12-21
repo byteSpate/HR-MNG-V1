@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { officeDateOf } from "../../attendance/attendance.time"
+import { formatDateOnly } from "../../../utils/dates"
 
 import { dateOnly, money, searchText } from "../sales.primitives"
 
@@ -14,6 +16,8 @@ export const listProjectSchema = z.object({
 })
 
 export const updateProjectSchema = z.object({
+  goLiveOn: z.iso.date().nullable().optional(),
+  supportEndsOn: z.iso.date().nullable().optional(),
   name: z.string().trim().min(2, "A Project needs a name").max(180).optional(),
   managerEmployeeId: z.string().uuid().optional(),
   startOn: dateOnly.nullable().optional(),
@@ -53,6 +57,7 @@ export const updateMilestoneSchema = z.object({
  * server does, so a person taking their own work sends nothing.
  */
 export const addProjectTaskSchema = z.object({
+  milestoneId: z.string().uuid().optional(),
   title: z.string().trim().min(2, "Say what needs to be done").max(180),
   dueOn: dateOnly,
   assigneeEmployeeId: z.string().uuid().optional(),
@@ -88,3 +93,16 @@ export const saveProjectLogSchema = z
     path: ["text"],
   })
 export type SaveProjectLogBody = z.infer<typeof saveProjectLogSchema>
+
+const pastOrToday = z.iso.date().refine((date) => date <= formatDateOnly(officeDateOf(new Date())), "Choose today or an earlier date")
+const changeFields = z.object({
+  title: z.string().trim().min(1).max(180),
+  detail: z.string().trim().max(2000).nullable().optional(),
+  extraCost: money.nullable().optional(),
+  extraDays: z.number().int().min(0).max(2147483647).nullable().optional(),
+})
+export const addChangeSchema = changeFields.extend({ askedOn: pastOrToday })
+export const updateChangeSchema = changeFields.partial().extend({
+  decision: z.enum(["WAITING", "AGREED", "REFUSED"]).optional(),
+  decidedOn: pastOrToday.optional(),
+}).refine((b) => Object.keys(b).length > 0, "Nothing was changed")

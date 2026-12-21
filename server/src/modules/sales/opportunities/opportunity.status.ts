@@ -1,3 +1,5 @@
+import { copyDeliveries, createProjectIn, deleteProjectIn, isUntouched } from "../projects/project.make"
+import { saleTypeFor } from "./sale-type"
 import prisma from "../../../config/prisma"
 import type { Prisma, SalesStage } from "../../../generated/prisma/client"
 import { lastSalesStageFor } from "../sales.stages"
@@ -6,8 +8,9 @@ import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
-import { isSalesAdmin } from "../sales.access"
-import { INCLUDE, loadForWrite, STATUS_WORD, supplierRuleApplies } from "./opportunity.service"
+import { employeeIdFor, isSalesAdmin } from "../sales.access"
+import { canDo, PERMISSION_OFF_MESSAGE } from "../sales.permissions"
+import { canManageDeal, INCLUDE, loadForWrite, STATUS_WORD, supplierRuleApplies } from "./opportunity.service"
 import { officeDateOf } from "../../attendance/attendance.time"
 import { closedAtFor, recordWonStage, undoWonStage } from "./closed-date"
 import { lockOpportunity } from "./quote.write"
@@ -15,20 +18,15 @@ import { presentOpportunity } from "./opportunity.present"
 import type { CorrectOpportunityStatusBody } from "./opportunity.validators"
 
 export const MONEY_OR_PROJECT =
-  "This Opportunity has money or a Project on it, so its status cannot be changed. Ask Finance for help."
+  "This sale has work or money recorded on it, so its status cannot be changed. Ask Finance for help."
+export const PROJECT_HAS_WORK = "This project already has work in it, so it cannot become a product sale."
 
-/**
- * Money or a live Project pins an Opportunity's status. A cancelled PO and a
- * cancelled Project leave nothing behind, so they do not count. Receipts and
- * supplier payments need an invoice or a bill first, so POs and bills cover them.
- */
-export async function hasMoneyOrLiveProject(tx: Prisma.TransactionClient, opportunityId: string): Promise<boolean> {
-  const [pos, bills, projects] = await Promise.all([
+export async function hasMoneyOrLiveProject(tx: Prisma.TransactionClient, opportunityId: string, projectId?: string): Promise<boolean> {
+  const [pos, bills] = await Promise.all([
     tx.customerPo.count({ where: { opportunityId, status: { not: "CANCELLED" } } }),
     tx.supplierBill.count({ where: { opportunityId } }),
-    tx.project.count({ where: { opportunityId, status: { not: "CANCELLED" } } }),
   ])
-  return pos > 0 || bills > 0 || projects > 0
+  return pos > 0 || bills > 0 || (!!projectId && !await isUntouched(tx, projectId))
 }
 
 /**
@@ -44,8 +42,13 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
     if (current.status === "ONGOING") {
       throw new AppError(409, "This Opportunity is still open. Use Mark Won, Mark Lost or Mark Cancelled.")
     }
+    const saleType = saleTypeFor(current.track, body)
     if (current.status === body.status) return presentOpportunity(current)
-    if (await hasMoneyOrLiveProject(tx, id)) throw new AppError(409, MONEY_OR_PROJECT)
+    // A project team member can untick Done but cannot erase the original delivery.
+    if (current.lines.some(line => line.deliveredOn) || await hasMoneyOrLiveProject(tx, id, current.project?.id)) {
+      throw new AppError(409, MONEY_OR_PROJECT)
+    }
+    if (current.project) await deleteProjectIn(tx, current.project.id, actor)
     if (body.status === "WON" && supplierRuleApplies(current.track)) {
       const missing = current.lines.filter((l) => !l.supplierId).map((l) => l.product)
       if (missing.length > 0) {
@@ -58,7 +61,7 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
     const closed = body.status === "ONGOING" || (body.closedOn === undefined && current.closedAt)
       ? null : closedAtFor(body.closedOn, actor, now)
     const data: Prisma.OpportunityUpdateInput = {
-      status: body.status,
+      saleType, status: body.status,
       lastActivityAt: now,
       statusReason: body.status === "LOST" || body.status === "CANCELLED" ? reason : null,
       ...(body.status === "ONGOING" ? { closedAt: null } : closed ? { closedAt: closed.at } : {}),
@@ -92,18 +95,49 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
       }
     }
     const updated = await tx.opportunity.update({ where: { id }, data, include: INCLUDE })
+    if (saleType === "PROJECT") updated.project = await createProjectIn(tx, current, actor)
     if (body.status === "WON") await ensureCustomerForAccount(tx, current.salesAccountId, "skip-on-conflict", actor.sub)
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
       before: { status: current.status, ...salesChange.before } as Prisma.InputJsonObject,
       after: { status: body.status, ...salesChange.after, ...(body.closedOn && closed ? { closedOn: body.closedOn } : {}) } as Prisma.InputJsonObject,
-      note: `Corrected: ${reason}`,
+      note: current.project ? `Removed project ${current.project.serial}. Corrected: ${reason}` : `Corrected: ${reason}`,
     })
     await emitEvent(tx, {
       type: "sales.opportunity.status_corrected", entity: "OPPORTUNITY", entityId: id,
       actorUserId: actor.sub, subjectEmployeeId: current.ownerEmployeeId, managerEmployeeId: null,
       title: `${current.serial} corrected from ${STATUS_WORD[current.status]} to ${STATUS_WORD[body.status]}`,
       meta: reason, href: `/opportunities/${id}`,
+    })
+    return presentOpportunity(updated)
+  })
+}
+
+export async function changeSaleType(id: string, saleType: "PRODUCT" | "PROJECT", actor: AccessTokenPayload) {
+  return prisma.$transaction(async tx => {
+    await lockOpportunity(tx, id)
+    const current = await loadForWrite(tx, id, actor)
+    if (!canManageDeal(current, actor, await employeeIdFor(actor, tx as typeof prisma))) {
+      throw new AppError(403, "You cannot change this sale.")
+    }
+    if (current.status !== "WON") throw new AppError(409, "Only a Won sale can have a sale type.")
+    saleTypeFor(current.track, { status: current.status, saleType })
+    if (current.saleType === saleType) return presentOpportunity(current)
+
+    if (saleType === "PROJECT") {
+      if (!await canDo(actor, "project.start")) throw new AppError(403, PERMISSION_OFF_MESSAGE)
+      const project = await createProjectIn(tx, current, actor)
+      await copyDeliveries(tx, project.id, current.lines)
+    } else if (current.project) {
+      if (!await isUntouched(tx, current.project.id)) throw new AppError(409, PROJECT_HAS_WORK)
+      await deleteProjectIn(tx, current.project.id, actor)
+    }
+
+    const updated = await tx.opportunity.update({ where: { id }, data: { saleType }, include: INCLUDE })
+    await writeAudit(tx, {
+      entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
+      before: { saleType: current.saleType }, after: { saleType },
+      note: current.project ? `Removed project ${current.project.serial}.` : null,
     })
     return presentOpportunity(updated)
   })

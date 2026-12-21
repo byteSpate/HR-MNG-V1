@@ -1,0 +1,127 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+
+import { afterAll, beforeEach, expect, it } from "vitest"
+
+import prisma from "../../../config/prisma"
+import { call, emptyDatabase, person, race, type Person } from "../../../test/db.testkit"
+
+let admin: Person
+let other: Person
+let accountId: string
+
+
+beforeEach(async () => {
+  await emptyDatabase()
+  admin = await person("SUPER_ADMIN")
+  other = await person("SUPER_ADMIN")
+  accountId = (await prisma.salesAccount.create({ data: { name: "Rising Group", ownerEmployeeId: admin.employeeId } })).id
+})
+afterAll(() => prisma.$disconnect())
+
+let serial = 0
+const opportunity = (over: object = {}) =>
+  prisma.opportunity.create({
+    data: {
+      serial: `BS-OPP-T${++serial}`, salesAccountId: accountId, name: "Core refresh", track: "NETWORKING",
+      stage: "ON_DECK", ownerEmployeeId: admin.employeeId, ...over,
+    },
+  })
+
+it("backfills only opportunities that have a project", async () => {
+  const won = await opportunity({ status: "WON" })
+  const old = await opportunity({ status: "WON" })
+  const open = await opportunity()
+  await prisma.project.create({ data: {
+    serial: "PRJ-1", name: won.name, opportunityId: won.id, salesAccountId: accountId, managerEmployeeId: admin.employeeId,
+  } })
+  const sql = readFileSync(join(__dirname, "../../../../prisma/migrations/20261221061914_won_sales/migration.sql"), "utf8")
+  await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('UPDATE "Opportunity"')))
+  for (const row of [won, old, open]) {
+    expect((await prisma.opportunity.findUniqueOrThrow({ where: { id: row.id } })).saleType).toBe(row === won ? "PROJECT" : null)
+  }
+})
+
+it("serializes competing product and project wins", async () => {
+  const opp = await opportunity()
+  const win = (who: Person, saleType: string) => () =>
+    call("patch", `/api/sales/opportunities/${opp.id}/status`, who, { status: "WON", saleType })
+  const result = await race("Opportunity", [opp.id], win(admin, "PRODUCT"), win(other, "PROJECT"))
+  expect(result.overlapped).toBe(2)
+  expect([result.first.status, result.second.status]).toEqual([200, 200])
+  const row = await prisma.opportunity.findUniqueOrThrow({ where: { id: opp.id }, include: { project: true } })
+  expect(row.saleType).toBe(row.project ? "PROJECT" : "PRODUCT")
+  expect(result.first.body.saleType).toBe(row.saleType)
+  expect(result.second.body.saleType).toBe(row.saleType)
+})
+
+it("lists only wins, filters the three types and records delivery without changing the warranty", async () => {
+  const product = await opportunity({ status: "WON", saleType: "PRODUCT", closedAt: new Date("2026-12-01T20:00:00Z") })
+  const old = await opportunity({ status: "WON" })
+  await opportunity()
+  const line = await prisma.opportunityLine.create({ data: { opportunityId: product.id, product: "Router" } })
+  const path = `/api/sales/lines/${line.id}/delivery`
+  const patch = (body: object) => call("patch", path, admin, body)
+  expect((await patch({ deliveredOn: "2999-01-01" })).status).toBe(400)
+  const tick = await patch({ delivered: true, warrantyEndsOn: "2030-01-01" })
+  expect(tick.status).toBe(200)
+  expect(tick.body.deliveredOn).toBeTruthy()
+  expect(tick.body.deliveredByName).toBeTruthy()
+  const list = async (filter: string) => (await call("get", "/api/sales/won-sales?" + filter, admin)).body.rows
+  expect(await list("")).toHaveLength(2)
+  expect(await list("type=NOT_SORTED")).toMatchObject([{ opportunityId: old.id }])
+  expect(await list("type=PROJECT")).toEqual([])
+  expect(await list("status=NOT_STARTED")).toEqual([])
+  expect(await list("track=SOFTWARE_DEVELOPMENT")).toEqual([])
+  for (const q of ["rising", "refresh", product.serial]) {
+    expect(await list("type=PRODUCT&q=" + q)).toMatchObject([{
+      opportunityId: product.id, wonOn: "2026-12-02", value: null, delivery: { delivered: 1, total: 1 },
+    }])
+  }
+  expect((await patch({ delivered: false })).body).toMatchObject({
+    deliveredOn: null, deliveredByName: null, warrantyEndsOn: "2030-01-01",
+  })
+  expect(await prisma.auditLog.count({ where: { entityId: line.id } })).toBe(2)
+  await prisma.opportunity.update({ where: { id: product.id }, data: { saleType: null } })
+  expect((await patch({ delivered: true })).status).toBe(409)
+})
+
+it("keeps the delivery day and person on conversion and protects the resulting work", async () => {
+  const product = await opportunity({ status: "WON", saleType: "PRODUCT" })
+  const line = await prisma.opportunityLine.create({ data: { opportunityId: product.id, product: "Switch" } })
+  const delivery = `/api/sales/lines/${line.id}/delivery`
+  const path = `/api/sales/opportunities/${product.id}`
+  expect((await call("patch", delivery, admin, { deliveredOn: "2026-02-29" })).status).toBe(400)
+  expect((await call("patch", delivery, admin, { deliveredOn: "2026-02-28" })).status).toBe(200)
+  const start = await call("patch", path + "/sale-type", other, { saleType: "PROJECT" })
+  expect(start.status).toBe(200)
+  const projectId = start.body.project.id
+  expect(await prisma.projectLineDone.findMany({ where: { projectId } })).toMatchObject([
+    { opportunityLineId: line.id, doneBy: admin.userId, doneAt: new Date("2026-02-28") },
+  ])
+  expect((await call("patch", path + "/sale-type", admin, { saleType: "PRODUCT" })).status).toBe(409)
+  expect((await call("post", path + "/correct-status", admin, { status: "ONGOING", reason: "Mistake" })).status).toBe(409)
+})
+
+it("starts Application work for the owner and only removes a project before work begins", async () => {
+  const opp = await opportunity({ track: "SOFTWARE_DEVELOPMENT" })
+  const path = `/api/sales/opportunities/${opp.id}`
+  const win = async () => {
+    const res = await call("patch", path + "/status", other, { status: "WON" })
+    expect(res.status).toBe(200)
+    return res.body.project.id as string
+  }
+  const undo = () => call("post", path + "/correct-status", admin, { status: "ONGOING", reason: "Mistake" })
+  const id = await win()
+  expect(await prisma.project.findUnique({ where: { id } })).toMatchObject({ managerEmployeeId: admin.employeeId })
+  expect(await prisma.projectMilestone.count({ where: { projectId: id } })).toBe(5)
+  expect((await undo()).body).toMatchObject({ status: "ONGOING", saleType: null, project: null })
+  expect(await prisma.project.findUnique({ where: { id } })).toBeNull()
+  const second = await win()
+  const changes = `/api/sales/projects/${second}/changes`
+  const added = await call("post", changes, admin, { title: "Reports", askedOn: "2026-01-01", extraDays: 2 })
+  expect(added.status).toBe(201)
+  const agreed = await call("patch", `/api/sales/project-changes/${added.body.id}`, admin, { decision: "AGREED" })
+  expect(agreed.body).toMatchObject({ decision: "AGREED", extraCost: null, extraDays: 2 })
+  expect((await undo()).status).toBe(409)
+})

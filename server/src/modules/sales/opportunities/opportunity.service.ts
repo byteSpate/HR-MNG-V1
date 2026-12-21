@@ -1,3 +1,5 @@
+import { createProjectIn } from "../projects/project.make"
+import { saleTypeFor } from "./sale-type"
 import { env } from "../../../config/env"
 import prisma from "../../../config/prisma"
 import { containsText } from "../sales.primitives"
@@ -19,7 +21,7 @@ import {
 } from "../sales.access"
 import { employmentAllowsSales } from "../sales.eligibility"
 import { nextOpportunitySerial } from "../sales.serial"
-import { presentOpportunity } from "./opportunity.present"
+import { deliveryNames, presentOpportunity } from "./opportunity.present"
 import { MEETING_MODE_LABEL, MEETING_STATUS_LABEL } from "../meetings/meeting.present"
 import { presentChanges, resolveNames } from "../accounts/history.present"
 import { createTaskIn } from "../tasks/task.service"
@@ -86,7 +88,7 @@ export const INCLUDE = {
 } as const
 
 /** Whether `actor` may write to this deal, decided from its parent account. */
-function canManageDeal(
+export function canManageDeal(
   row: { salesAccount: { ownerEmployeeId: string; assignments: { employeeId: string }[] } },
   actor: AccessTokenPayload,
   employeeId: string | null
@@ -272,8 +274,9 @@ export async function listOpportunities(query: ListOpportunityQuery, actor: Acce
   })
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit)
+  const names = await deliveryNames(page.flatMap((row) => row.lines ?? []))
   return {
-    items: page.map((row) => presentOpportunity(row, canManageDeal(row, actor, employeeId))),
+    items: page.map((row) => presentOpportunity(row, canManageDeal(row, actor, employeeId), names)),
     nextCursor: hasMore ? page.at(-1)!.id : null,
   }
 }
@@ -387,7 +390,7 @@ export async function getOpportunity(id: string, actor: AccessTokenPayload) {
   if (!row) throw new AppError(404, OPPORTUNITY_NOT_VISIBLE)
   // The day money starts being recorded, so the Won box can warn about an
   // earlier Won date without a copy of it in the browser.
-  return { ...presentOpportunity(row, canManageDeal(row, actor, employeeId)), salesGoLive: env.SALES_GO_LIVE }
+  return { ...presentOpportunity(row, canManageDeal(row, actor, employeeId), await deliveryNames(row.lines ?? [])), salesGoLive: env.SALES_GO_LIVE }
 }
 
 export async function loadForWrite(tx: Prisma.TransactionClient, id: string, actor: AccessTokenPayload) {
@@ -571,6 +574,7 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
   return prisma.$transaction(async (tx) => {
     await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)
+    const saleType = saleTypeFor(current.track, body)
     if (current.status === body.status) return presentOpportunity(current)
     // Won, Lost and Cancelled are final (spec 2026-09-28 §1.4). A Sales
     // Admin corrects a mistake through correctOpportunityStatus.
@@ -593,7 +597,7 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
     const closed = closedAtFor(body.closedOn, actor, now)
     if (body.status === "WON") await recordWonStage(tx, current, closed.day, actor.sub)
     const data: Prisma.OpportunityUpdateInput = {
-      status: body.status, lastActivityAt: now,
+      saleType, status: body.status, lastActivityAt: now,
       statusReason: body.status === "LOST" || body.status === "CANCELLED" ? body.statusReason!.trim() : null,
       closedAt: closed.at,
       // Won means the customer has ordered, so it is the last sales stage (spec 2026-11-05).
@@ -605,6 +609,7 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
     // Spec §2: a Customer exists from the day the account's first deal is
     // Won. Never blocks the Won: a name clash is resolved on Customers, and
     // Task 6's customerPo.service refuses a PO until it is.
+    if (saleType === "PROJECT") updated.project = await createProjectIn(tx, current, actor)
     if (body.status === "WON") await ensureCustomerForAccount(tx, current.salesAccountId, "skip-on-conflict", actor.sub)
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,

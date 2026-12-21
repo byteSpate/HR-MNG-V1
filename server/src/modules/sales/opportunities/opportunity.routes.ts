@@ -1,3 +1,4 @@
+import { deliverySchema, updateDelivery } from "./line.delivery"
 import { Router } from "express"
 
 import { SalesRole } from "../../../generated/prisma/client"
@@ -11,6 +12,7 @@ import {
   changeOpportunityNextStepHandler,
   changeOpportunityStageHandler,
   changeOpportunityStatusHandler,
+  changeSaleTypeHandler,
   correctOpportunityStatusHandler,
   createOpportunityHandler,
   deleteOpportunityLineHandler,
@@ -63,6 +65,7 @@ router.get("/opportunities/:id/documents", requireAuth, requireSales(), listDocu
 router.post("/opportunities/:id/documents", requireAuth, requireSales(), addDocumentLinkHandler)
 router.delete("/documents/:linkId", requireAuth, requireSales(), requireSalesPermission("opportunity.remove_document"), removeDocumentLinkHandler)
 // Won, Lost and Cancelled are final; a Sales Admin corrects a mistake here (spec 2026-09-28 §1.4).
+router.patch("/opportunities/:id/sale-type", requireAuth, requireSales(), changeSaleTypeHandler)
 router.post("/opportunities/:id/correct-status", requireAuth, requireSales(), correctOpportunityStatusHandler)
 router.patch("/opportunities/:id/next-step", requireAuth, requireSales(), changeOpportunityNextStepHandler)
 // The weekly report Application column, answered on the deal (§26.9).
@@ -75,5 +78,9 @@ router.put("/opportunities/:id/lines/reorder", requireAuth, requireSales(), requ
 router.patch("/lines/:lineId", requireAuth, requireSales(), requireSalesPermission("opportunity.edit_products"), updateOpportunityLineHandler)
 router.delete("/lines/:lineId", requireAuth, requireSales(), requireSalesPermission("opportunity.edit_products"), deleteOpportunityLineHandler)
 router.get("/suggestions/oem", requireAuth, requireSales(), suggestOpportunityLinesHandler)
+
+router.patch<{ lineId: string }>("/lines/:lineId/delivery", requireAuth, requireSales(), async (req, res) => {
+  res.json(await updateDelivery(req.params.lineId, deliverySchema.parse(req.body), req.user!))
+})
 
 export default router

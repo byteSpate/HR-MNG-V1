@@ -314,3 +314,17 @@ describe("next renewal date (owner, 2026-10-18)", () => {
     expect(p.nextRenewalOn).toBe("2027-01-31")
   })
 })
+
+it("saves support dates and totals agreed changes only", async () => {
+  const changes = [{ decision: "WAITING", extraCost: "50" }, { decision: "AGREED", extraCost: null, extraDays: 2 }]
+  vi.mocked(prisma.project.findFirst).mockResolvedValue(projectRow({ changes }) as any)
+  const result = await updateProject("prj-1", updateProjectSchema.parse({ goLiveOn: "2027-01-01", supportEndsOn: "2028-01-01" }), USER)
+  expect(prisma.project.update).toHaveBeenCalledWith({ where: { id: "prj-1" }, data: { goLiveOn: new Date("2027-01-01"), supportEndsOn: new Date("2028-01-01") } })
+  expect(result.changes).toEqual({ waiting: 1, agreedCost: null, agreedDays: 2 })
+})
+
+it("requires real support dates and accepts clearing either date", () => {
+  expect(updateProjectSchema.safeParse({ goLiveOn: "2027-02-29" }).success).toBe(false)
+  expect(updateProjectSchema.safeParse({ supportEndsOn: "2027-04-31" }).success).toBe(false)
+  expect(updateProjectSchema.parse({ goLiveOn: null, supportEndsOn: null })).toEqual({ goLiveOn: null, supportEndsOn: null })
+})
