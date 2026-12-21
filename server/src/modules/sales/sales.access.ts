@@ -17,8 +17,7 @@ export function accountScopeFor(
   actor: AccessTokenPayload,
   employeeId: string | null
 ): Prisma.SalesAccountWhereInput {
-  const isAdmin = actor.role === Role.SUPER_ADMIN || actor.salesRole === SalesRole.SALES_ADMIN
-  if (isAdmin) return {}
+  if (isSalesLead(actor)) return {}
   // No Employee row means nothing to own or be assigned to. A Super Admin has
   // already returned above, so this is the HR Admin granted SALES_USER, and
   // matching nothing is the honest answer — falling through to `{}` here
@@ -140,8 +139,7 @@ export function canManageAccount(
   ownerEmployeeId: string,
   assigneeIds: string[]
 ): boolean {
-  const isAdmin = actor.role === Role.SUPER_ADMIN || actor.salesRole === SalesRole.SALES_ADMIN
-  if (isAdmin) return true
+  if (isSalesLead(actor)) return true
   if (!employeeId) return false
   return employeeId === ownerEmployeeId || assigneeIds.includes(employeeId)
 }
@@ -172,6 +170,17 @@ export const requireOpportunityVisible = requireOpportunityAccess
 export function isSalesAdmin(actor: AccessTokenPayload): boolean {
   return actor.role === Role.SUPER_ADMIN || actor.salesRole === SalesRole.SALES_ADMIN
 }
+
+/**
+ * Super Admin, Sales Admin or Sales Manager: may see and work every account.
+ * Money, Management Notes and switches stay with `isSalesAdmin` (spec 10.2).
+ */
+export function isSalesLead(actor: AccessTokenPayload): boolean {
+  return isSalesAdmin(actor) || actor.salesRole === SalesRole.SALES_MANAGER
+}
+
+/** The roles that carry accounts and targets. */
+export const SELLER_ROLES: SalesRole[] = [SalesRole.SALES_USER, SalesRole.SALES_MANAGER]
 
 /**
  * Which comments a caller may read. A management note is where a manager says

@@ -8,16 +8,17 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { employeeIdFor } from "../sales.access"
 import { weekStartOf } from "../sales.week"
 import type { SaveProjectLogBody } from "./project.validators"
+import { SELLER_ROLES } from "../sales.access"
 
 const NOT_ON_TEAM = "That Project does not exist, or you are not on its team"
 const LOG_NOT_FOUND = "That line does not exist, or is not yours"
-const NOT_A_WRITER = "Only a Sales User writes a Daily Log"
+const NOT_A_WRITER = "Only a Sales User or a Sales Manager writes a Daily Log"
 const NO_EMPLOYEE = "A Daily Log belongs to an employee, and your login has no employee record"
 const FUTURE_DAY = "Choose a day that is today or earlier."
 
-/** The writer: a Sales User with an employee record, and nobody else. */
+/** The writer: a Sales User or Sales Manager with an employee record, and nobody else. */
 async function writerFor(actor: AccessTokenPayload): Promise<string> {
-  if (actor.salesRole !== SalesRole.SALES_USER) throw new AppError(403, NOT_A_WRITER)
+  if (!actor.salesRole || !SELLER_ROLES.includes(actor.salesRole)) throw new AppError(403, NOT_A_WRITER)
   const employeeId = await employeeIdFor(actor)
   if (!employeeId) throw new AppError(400, NO_EMPLOYEE)
   return employeeId

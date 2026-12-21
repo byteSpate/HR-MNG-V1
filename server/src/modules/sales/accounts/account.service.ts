@@ -12,6 +12,7 @@ import {
   canManageAccount,
   employeeIdFor,
   isSalesAdmin,
+  SELLER_ROLES,
   ownedScopeFor,
   requireAccountAccess,
   requireAccountVisible,
@@ -362,7 +363,7 @@ export async function listSalesEligibleEmployees(): Promise<SalesEligibleEmploye
     // codebase — a current employee can have a disabled login — and a
     // deactivated login cannot authenticate at all, so offering them here
     // hands an account to somebody who can never open it.
-    where: { user: { salesRole: SalesRole.SALES_USER, isActive: true } },
+    where: { user: { salesRole: { in: SELLER_ROLES }, isActive: true } },
     select: {
       id: true,
       fullName: true,

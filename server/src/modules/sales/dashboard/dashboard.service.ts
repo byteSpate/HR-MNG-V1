@@ -33,7 +33,7 @@ import { bdt } from "../../dashboard/dashboard.format"
 import { toneFor } from "../../dashboard/dashboard.tone"
 import type { DashboardStat } from "../../dashboard/dashboard.types"
 import { dec, sum, toMoneyString, type Money } from "../../payroll/payroll.money"
-import { employeeIdFor } from "../sales.access"
+import { employeeIdFor, SELLER_ROLES } from "../sales.access"
 import { canDo } from "../sales.permissions"
 import { removalActionRows } from "./removal.dashboard"
 import { marginTotal, type MarginTotal } from "../sales.margin"
@@ -265,7 +265,7 @@ async function actionRows(
     mine
       ? Promise.resolve(0)
       : prisma.employee.count({
-          where: { user: { salesRole: SalesRole.SALES_USER, isActive: true }, employmentStatus: "ACTIVE" },
+          where: { user: { salesRole: { in: SELLER_ROLES }, isActive: true }, employmentStatus: "ACTIVE" },
         }),
     // The funnel (§27.14). A writer is told how many of their own quoted
     // deals are still live; an admin is told how many people have not been
@@ -288,7 +288,7 @@ async function actionRows(
             // anybody in the team list, admins included, so counting them all
             // would let a reviewed admin cancel out an unreviewed writer.
             employee: {
-              user: { salesRole: SalesRole.SALES_USER, isActive: true },
+              user: { salesRole: { in: SELLER_ROLES }, isActive: true },
               employmentStatus: "ACTIVE",
             },
           },
@@ -774,7 +774,7 @@ export async function getSalesDashboard(
     }),
     winsInYear([employee.id], calendarYear),
     pipelineFor(subject, calendarYear, quarter),
-    actionRows(subject, now, actor.salesRole === SalesRole.SALES_USER ? employee.id : null),
+    actionRows(subject, now, actor.salesRole && SELLER_ROLES.includes(actor.salesRole) ? employee.id : null),
     accountsWorkedOn(subject, { gte: window.start, lt: window.end }),
     accountsWorkedOn(subject),
   ])

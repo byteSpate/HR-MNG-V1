@@ -593,7 +593,7 @@ describe("the funnel row for an admin", () => {
       employee: { user: { salesRole: string; isActive: boolean }; employmentStatus: string }
     }
     expect(where.employee).toEqual({
-      user: { salesRole: "SALES_USER", isActive: true },
+      user: { salesRole: { in: ["SALES_USER", "SALES_MANAGER"] }, isActive: true },
       employmentStatus: "ACTIVE",
     })
   })

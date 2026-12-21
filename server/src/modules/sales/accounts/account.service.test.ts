@@ -557,7 +557,7 @@ describe("listSalesEligibleEmployees", () => {
 
     expect(prisma.employee.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { user: { salesRole: "SALES_USER", isActive: true } },
+        where: { user: { salesRole: { in: ["SALES_USER", "SALES_MANAGER"] }, isActive: true } },
         orderBy: { fullName: "asc" },
       })
     )
