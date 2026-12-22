@@ -10,6 +10,7 @@ import {
   deletePeriodHandler,
   deleteScorecardHandler,
   getScorecardHandler,
+  lineEvidenceHandler,
   listMetricsHandler,
   listPeriodsHandler,
   listScorecardsHandler,
@@ -28,6 +29,7 @@ const setup = [requireAuth, requireRole(...KPI_SETUP_ROLES)]
 // Reading. Any signed-in person may ask; the service decides what they see.
 router.get("/me", requireAuth, myScorecardsHandler)
 router.get("/scorecards/:id/result", requireAuth, scorecardResultHandler)
+router.get("/scorecards/:id/lines/:lineId/evidence", requireAuth, lineEvidenceHandler)
 router.get("/team/periods", requireAuth, requireRole(Role.REPORTING_MANAGER), teamPeriodsHandler)
 router.get("/team", requireAuth, requireRole(Role.REPORTING_MANAGER), teamScorecardsHandler)
 

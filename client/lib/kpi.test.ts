@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import {
+  changedCount,
   changeKind,
   chooseMetric,
   dayLabel,
@@ -107,4 +108,9 @@ test("targets and results are said in words", () => {
   const none = { actual: null, attainmentPercent: null, earned: null, evidenceCount: null }
   assert.equal(resultText({ ...line, result: { state: "NO_RESULT_YET", ...none } }), "No result yet")
   assert.equal(resultText({ ...line, result: { state: "NOT_STARTED", ...none } }), "Not started")
+})
+
+test("the list says when the number changed after the page was opened", () => {
+  assert.equal(changedCount(8, 8), null)
+  assert.equal(changedCount(8, 7), "This number changed. It was 8 when you opened the page, and it is 7 now.")
 })

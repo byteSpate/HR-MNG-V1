@@ -97,6 +97,20 @@ export type KpiScorecardResult = Omit<KpiScorecard, "lines"> & {
   readAt: string
 }
 
+export interface KpiEvidenceDeal {
+  opportunityId: string
+  serial: string
+  /** YYYY-MM-DD, the day in Dhaka. */
+  wonOn: string
+  /** Null when the reader cannot open this deal in the Sales Hub. */
+  names: { deal: string; customer: string } | null
+}
+export interface KpiEvidence {
+  total: number
+  deals: KpiEvidenceDeal[]
+  readAt: string
+}
+
 export interface KpiLineInput {
   id: string | null
   title: string
@@ -115,6 +129,9 @@ const read = <T>(accessToken: string, path: string) => apiFetch<T>(`/api/kpi${pa
 
 export const listMyScorecards = (token: string) => read<KpiScorecardResult[]>(token, "/me")
 export const getScorecardResult = (token: string, id: string) => read<KpiScorecardResult>(token, `/scorecards/${id}/result`)
+
+export const getLineEvidence = (token: string, scorecardId: string, lineId: string) =>
+  read<KpiEvidence>(token, `/scorecards/${scorecardId}/lines/${lineId}/evidence`)
 
 export const listTeamPeriods = (token: string) => read<KpiPeriod[]>(token, "/team/periods")
 export const listTeamScorecards = (token: string, periodId: string) =>

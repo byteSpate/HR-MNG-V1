@@ -17,9 +17,11 @@ export interface KpiMetric {
   description: string
 }
 
+export const OPPORTUNITIES_WON = "OPPORTUNITIES_WON"
+
 export const KPI_METRICS: readonly KpiMetric[] = [
   {
-    key: "OPPORTUNITIES_WON",
+    key: OPPORTUNITIES_WON,
     version: 1,
     title: "Opportunities won",
     kind: "COUNT",

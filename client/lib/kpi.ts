@@ -169,3 +169,8 @@ export function resultText(line: KpiResultLine): string {
   if (line.result.actual !== null) return withUnit(line.result.actual, line)
   return line.result.state === "NOT_STARTED" ? "Not started" : "No result yet"
 }
+
+/** Sales can change between opening the page and opening the list. Null when it did not. */
+export function changedCount(shown: number, now: number): string | null {
+  return shown === now ? null : `This number changed. It was ${shown} when you opened the page, and it is ${now} now.`
+}

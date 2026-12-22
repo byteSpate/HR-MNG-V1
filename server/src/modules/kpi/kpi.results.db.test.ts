@@ -160,3 +160,85 @@ it("tells HR, and nobody else, about won deals that cannot be counted", async ()
   expect((await get(`/scorecards/${id}/result`, manager)).body.uncountedWins).toBeNull()
   expect((await get("/me", seller)).body[0].uncountedWins).toBeNull()
 })
+
+describe("the deals behind a number", () => {
+  const evidence = async (cardId: string, who: Person, line = 0) => {
+    const lineId = (await prisma.kpiLine.findMany({ where: { scorecardId: cardId }, orderBy: { position: "asc" } }))[line].id
+    return get(`/scorecards/${cardId}/lines/${lineId}/evidence`, who)
+  }
+
+  it("lists exactly the deals that were counted, and leaves out the rest", async () => {
+    const id = await card(seller)
+    await win(seller, 3)
+    await win(seller, 1, { closedAt: new Date("2026-10-31T18:00:00Z") }) // 1 November, 00:00 in Dhaka
+    await win(manager, 1)
+    await win(seller, 1, { status: "LOST" })
+    const res = await evidence(id, seller)
+    expect(res.status).toBe(200)
+    expect(res.body.total).toBe(3)
+    expect(res.body.deals).toHaveLength(3)
+    expect((await get("/me", seller)).body[0].lines[0].result.evidenceCount).toBe(3)
+  })
+
+  it("writes the win day in Dhaka time", async () => {
+    const id = await card(seller)
+    await win(seller, 1, { closedAt: new Date("2026-10-09T18:30:00Z") })
+    expect((await evidence(id, seller)).body.deals[0].wonOn).toBe("2026-10-10")
+  })
+
+  it("shows names to somebody who can open the deal in Sales, and never an amount", async () => {
+    const id = await card(seller)
+    await win(seller, 1, { amount: "500000" })
+    const [deal] = (await evidence(id, seller)).body.deals
+    expect(deal).toEqual({
+      opportunityId: expect.any(String), serial: expect.stringMatching(/^BS-OPP-/), wonOn: "2026-10-15",
+      names: { deal: "Deal", customer: "Example Ltd" },
+    })
+  })
+
+  it("hides the names from HR and from a manager with no Sales access, but keeps the count", async () => {
+    const id = await card(seller)
+    await win(seller, 2)
+    for (const reader of [hr, manager]) {
+      const { body } = await evidence(id, reader)
+      expect(body.total).toBe(2)
+      expect(body.deals.map((d: any) => d.names)).toEqual([null, null])
+      expect(JSON.stringify(body)).not.toContain("Example Ltd")
+    }
+  })
+
+  it("hides the names from the winner when the customer has moved to somebody else", async () => {
+    const id = await card(seller)
+    await win(seller, 1)
+    await prisma.salesAccount.update({ where: { id: accountId }, data: { ownerEmployeeId: manager.employeeId } })
+    const { body } = await evidence(id, seller)
+    expect(body).toMatchObject({ total: 1, deals: [{ names: null }] })
+  })
+
+  it("shows names to a Super Admin", async () => {
+    const id = await card(seller)
+    await win(seller, 1)
+    expect((await evidence(id, await person("SUPER_ADMIN"))).body.deals[0].names).toMatchObject({ customer: "Example Ltd" })
+  })
+
+  it("uses the same door as the scorecard", async () => {
+    const id = await card(seller)
+    expect((await evidence(id, await person("EMPLOYEE", { salesRole: "SALES_ADMIN" }))).status).toBe(403)
+    const draft = await card(await person("EMPLOYEE"), { started: false })
+    expect((await evidence(draft, manager)).status).toBe(403)
+  })
+
+  it("says so for a KPI kept by hand, and for a line of another scorecard", async () => {
+    const id = await card(seller)
+    const other = await card(await person("EMPLOYEE"))
+    expect((await evidence(id, seller, 1)).status).toBe(400)
+    const line = await prisma.kpiLine.findFirstOrThrow({ where: { scorecardId: other } })
+    expect((await get(`/scorecards/${id}/lines/${line.id}/evidence`, seller)).status).toBe(404)
+  })
+
+  it("lists nothing before the period starts", async () => {
+    const next = await period("Far away", "2099-01-01", "2099-01-31")
+    const id = await card(seller, { inPeriod: next })
+    expect((await evidence(id, seller)).body).toMatchObject({ total: 0, deals: [] })
+  })
+})

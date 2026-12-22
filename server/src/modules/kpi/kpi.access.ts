@@ -4,9 +4,12 @@
  * but cannot change them.
  */
 
+import prisma from "../../config/prisma"
 import { Role } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import type { AccessTokenPayload } from "../auth/auth.types"
+import { employeeIdFor } from "../sales/sales.access"
+import { employeeSelect, full, NOT_FOUND, type FullScorecard } from "./kpi.present"
 
 export const KPI_SETUP_ROLES = [Role.HR_ADMIN, Role.SUPER_ADMIN] as const
 
@@ -36,4 +39,16 @@ export function assertCanSee(
     actor.role === Role.REPORTING_MANAGER && ownEmployeeId !== null && card.employee.reportingManagerId === ownEmployeeId
   if (isOwn || isKpiAdmin(actor) || isDirectManager) return
   throw new AppError(403, "You cannot see this scorecard.")
+}
+
+/** The one way to open a scorecard with results or the deals behind it. */
+export async function visibleScorecard(id: string, actor: AccessTokenPayload): Promise<FullScorecard> {
+  const card = await prisma.kpiScorecard.findUnique({
+    where: { id },
+    include: { ...full, employee: { select: { ...employeeSelect.select, reportingManagerId: true } } },
+  })
+  if (!card) throw new AppError(404, NOT_FOUND)
+  assertCanSee(actor, await employeeIdFor(actor), card)
+  const { reportingManagerId: _hidden, ...employee } = card.employee
+  return { ...card, employee }
 }

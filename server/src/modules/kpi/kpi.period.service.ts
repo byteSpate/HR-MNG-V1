@@ -5,7 +5,7 @@ import { writeAudit } from "../../utils/audit"
 import { formatDateOnly, parseDateOnly } from "../../utils/dates"
 import { lockRow } from "../../utils/row-lock"
 import type { AccessTokenPayload } from "../auth/auth.types"
-import { kpiPeriod } from "./kpi.period"
+import { kpiPeriod, type KpiPeriodRange } from "./kpi.period"
 import type { PeriodBody } from "./kpi.validators"
 
 export const presentPeriod = (period: KpiPeriod) => ({
@@ -14,6 +14,10 @@ export const presentPeriod = (period: KpiPeriod) => ({
   from: formatDateOnly(period.startsOn),
   to: formatDateOnly(period.endsOn),
 })
+
+/** The exact moments a saved period starts and ends, in Dhaka time. */
+export const rangeOf = (period: Pick<KpiPeriod, "startsOn" | "endsOn">): KpiPeriodRange =>
+  kpiPeriod(formatDateOnly(period.startsOn), formatDateOnly(period.endsOn))
 
 const withCount = { _count: { select: { scorecards: true } } } as const
 

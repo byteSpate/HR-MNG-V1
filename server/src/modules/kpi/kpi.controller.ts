@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express"
 
+import { lineEvidence } from "./kpi.evidence.service"
 import { KPI_METRICS } from "./kpi.metrics"
 import { createPeriod, deletePeriod, listPeriods, updatePeriod } from "./kpi.period.service"
 import {
@@ -111,6 +112,14 @@ export async function myScorecardsHandler(req: Request, res: Response, next: Nex
 export async function scorecardResultHandler(req: RequestWithId, res: Response, next: NextFunction) {
   try {
     return res.json(await scorecardResult(req.params.id, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function lineEvidenceHandler(req: Request<{ id: string; lineId: string }>, res: Response, next: NextFunction) {
+  try {
+    return res.json(await lineEvidence(req.params.id, req.params.lineId, req.user!))
   } catch (err) {
     return next(err)
   }

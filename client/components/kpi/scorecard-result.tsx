@@ -1,5 +1,8 @@
 "use client"
 
+import { useState } from "react"
+
+import { EvidenceDialog } from "@/components/kpi/evidence-dialog"
 import { MiniStat } from "@/components/dashboard/page-header"
 import { PanelNotice, PanelTable } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
@@ -42,12 +45,28 @@ function NameCell({ line }: { line: KpiResultLine }) {
   )
 }
 
-function rowOf(line: KpiResultLine): TableCell[] {
+function ResultCell({ line, onOpen }: { line: KpiResultLine; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${resultText(line)}. See the deals for ${line.title}`}
+      className="cursor-pointer rounded-sm py-1 text-left text-body-sm font-semibold underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+    >
+      {resultText(line)}
+    </button>
+  )
+}
+
+function rowOf(line: KpiResultLine, onOpen: () => void): TableCell[] {
   const { earned, attainmentPercent } = line.result
   return [
     { node: <NameCell line={line} /> },
     { text: targetText(line) },
-    { text: resultText(line), weight: line.result.actual === null ? 400 : 600 },
+    // A zero has no deals behind it, so there is nothing to open.
+    line.result.evidenceCount
+      ? { node: <ResultCell line={line} onOpen={onOpen} /> }
+      : { text: resultText(line), weight: line.result.actual === null ? 400 : 600 },
     attainmentPercent === null ? { text: "Not yet" } : { node: <ReachedCell percent={attainmentPercent} /> },
     earned === null
       ? { text: "Not yet", sub: `of ${plainNumber(line.marks)}` }
@@ -58,6 +77,7 @@ function rowOf(line: KpiResultLine): TableCell[] {
 /** One person's targets and what they have reached. The same for the person, their manager and HR. */
 export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
   const { score } = card
+  const [openLine, setOpenLine] = useState<KpiResultLine | null>(null)
   const nothingMeasured = Number(score.measuredMarks) === 0
   return (
     <div className="space-y-4">
@@ -88,7 +108,7 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
       <PanelTable
         cols="2.4fr 1fr 1fr 1.1fr 0.7fr"
         headers={["KPI", "Target", "Result so far", "Reached", "Marks"]}
-        rows={card.lines.map(rowOf)}
+        rows={card.lines.map((line) => rowOf(line, () => setOpenLine(line)))}
         isLoading={false}
         isError={false}
         onRetry={() => {}}
@@ -97,9 +117,12 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
       />
 
       <Text variant="muted">
-        &quot;Counted by the app&quot; numbers come from the Sales Hub and are counted again each time you open this page. Results for KPIs
+        &quot;Counted by the app&quot; numbers come from the Sales Hub and are counted again each time you open this page.
+        Press an underlined result to see the deals behind it. Results for KPIs
         entered by hand cannot be added yet. That part is still being built.
       </Text>
+
+      {openLine ? <EvidenceDialog scorecardId={card.id} line={openLine} onClose={() => setOpenLine(null)} /> : null}
     </div>
   )
 }
