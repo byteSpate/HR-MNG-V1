@@ -6,7 +6,7 @@ import { AppError } from "../../middleware/errorHandler"
 import { formatDateOnly } from "../../utils/dates"
 import { officeDateOf } from "../attendance/attendance.time"
 import { measuredCards, type MeasuredCard } from "./kpi.list.service"
-import { isUnmeasured, presentScore } from "./kpi.measure"
+import { presentScore } from "./kpi.measure"
 import { KPI_METRICS } from "./kpi.metrics"
 import { kpiMonths, type KpiMonth } from "./kpi.period"
 import { atMonthEnd, measureCard, waitingIn } from "./kpi.snapshot"
@@ -65,7 +65,7 @@ export async function trend(scope: Prisma.KpiScorecardWhereInput, managerId: str
       people: people.length,
       without: people.filter((person) => !withCard.has(person.id)),
       kpis: measured.length,
-      kpisWithoutResult: measured.filter(isUnmeasured).length,
+      kpisWithoutResult: measured.filter((line) => line.state !== "COUNTED").length,
       waitingCount: waitingIn(measured),
     },
     readAt: now,

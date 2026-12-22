@@ -1,0 +1,50 @@
+# KPI
+
+Each person has a scorecard for a period. It holds targets that add up to 100 marks, and shows what
+they reached. Code: `server/src/modules/kpi/` and `client/components/kpi/`.
+
+## Who can do what
+
+| Person | Can do |
+|---|---|
+| HR Admin, Super Admin | Set targets, accept results, check months, save the final score. Never for themselves |
+| Super Admin | Also opens a final score again |
+| Reporting Manager | Reads the scorecards of the people who report to them now |
+| Everyone | Reads their own started scorecard, adds results by hand, answers a check |
+
+`kpi.access.ts` holds these rules. Every page, list and file goes through it.
+
+## The rules of the numbers
+
+- A period starts and ends at midnight in Dhaka. The end is not included.
+- One KPI never gives more than 100% of its marks.
+- No result is not 0. Marks without a result are never moved to another KPI.
+- A percentage is one total divided by another. Percentages are never averaged.
+- Work with due dates: on time 100%, 1 to 15 days late 70%, later 40%, nothing 0%.
+- Ratings start at exactly 90, 75, 60 and 40, so 89.6 is "Exceeds".
+
+## KPIs that the app counts
+
+`kpi.metrics.ts` lists them and `kpi.sources.ts` reads them. A source returns records, never a bare
+number, so the list behind a number always matches it.
+
+| KPI | What counts | The fact it reads, which later edits cannot move |
+|---|---|---|
+| Opportunities won | Deals that are Won now | `wonByEmployeeId`, `closedAt` |
+| New opportunities | Deals added, but not a hand-over copy | `firstOwnerEmployeeId`, `createdAt` |
+| Customer visits | Completed meetings at the customer. One customer on one day counts once | `completedMode`, `completedEmployeeIds`, `scheduledAt` |
+| Follow-ups on time | Customer tasks. Not Project tasks, cancelled tasks or "I did this" | `firstDueOn`, `doneMarkedAt` |
+
+Old rows got these facts from the audit log. A row without the fact stays empty and is not counted.
+HR sees how many there are. Do not fill them in from the current owner or `updatedAt`.
+
+To change how a KPI is counted, raise its `version`.
+
+## Final scores
+
+A check or a final score saves a full copy of the lines and the records behind them (`kpi.snapshot.ts`).
+A final score is read from that copy, so later changes in Sales do not move it.
+
+## Not connected on purpose
+
+KPI does not read quotations, attendance, leave, payroll or accounting. A rating changes no salary or bonus.

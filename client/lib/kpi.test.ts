@@ -222,11 +222,11 @@ test("a percentage shows the two numbers behind it", () => {
 })
 
 test("a team's percentage is one total divided by the other, and nothing due is not 0%", () => {
-  const rate = { kind: "RATE" as const, unit: "" }
+  const rate = { kind: "RATE" as const }
   assert.equal(totalText(rate, { counted: 18, total: 20 }), "90% (18 of 20)")
   assert.equal(totalText(rate, { counted: 1, total: 3 }), "33.33% (1 of 3)")
   assert.equal(totalText(rate, { counted: 0, total: 0 }), "None due")
-  assert.equal(totalText({ kind: "COUNT", unit: "wins" }, { counted: 0, total: 0 }), "0 wins")
+  assert.equal(totalText({ kind: "COUNT" }, { counted: 0, total: 0 }), "0")
 })
 
 test("a month with no result is not shown as 0 marks", () => {

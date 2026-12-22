@@ -85,6 +85,18 @@ describe("the team's progress", () => {
     expect(coverage).toMatchObject({ kpis: 2, kpisWithoutResult: 1, waitingCount: 0 })
   })
 
+  it("does not call a KPI empty when only its later due dates are missing", async () => {
+    const next = (await call("post", "/api/kpi/periods", hr, { name: "Long", from: "2026-08-01", to: "2099-12-31" })).body.id
+    const id = (await call("post", "/api/kpi/scorecards", hr, { periodId: next, employeeId: seller.employeeId })).body.id
+    const site = {
+      title: "Website", kind: "DELIVERABLE", marks: "100",
+      checkpoints: [{ label: "Design", dueOn: "2026-08-10", marks: "50" }, { label: "Live", dueOn: "2099-12-01", marks: "50" }],
+    }
+    await call("put", `/api/kpi/scorecards/${id}/lines`, hr, { revision: 1, lines: [site] })
+    await call("post", `/api/kpi/scorecards/${id}/start`, hr, { revision: 2 })
+    expect((await get(`/team/trend?periodId=${next}`, manager)).body.coverage).toMatchObject({ kpis: 1, kpisWithoutResult: 0 })
+  })
+
   it("shows a manager only their own people, and refuses an employee", async () => {
     await card(seller)
     await card(outsider)

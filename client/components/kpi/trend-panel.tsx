@@ -86,7 +86,7 @@ export function TrendPanel({ scope, periodId }: { scope: "team" | "all"; periodI
             <MiniStat
               label="KPIs with no result"
               value={`${data.coverage.kpisWithoutResult} of ${data.coverage.kpis}`}
-              sub="Their marks are not in the scores yet."
+              sub={data.coverage.kpisWithoutResult === 0 ? "Every KPI has a result." : "Their marks are not in the scores yet."}
             />
             <MiniStat label="Results to check" value={String(data.coverage.waitingCount)} sub="Added by hand, waiting for HR." />
           </div>

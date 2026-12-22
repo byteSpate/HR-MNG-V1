@@ -262,8 +262,9 @@ export function uncountedText({ metricKey, count }: { metricKey: string; count: 
 
 /* ---- the team's progress ---- */
 
-export function totalText({ kind, unit }: { kind: KpiLineKind; unit: string }, { counted, total }: KpiTotal): string {
-  if (kind !== "RATE") return `${plainNumber(String(counted))} ${unit}`.trim()
+/** No unit: the name of the KPI is beside it, and "1 wins" reads badly. */
+export function totalText({ kind }: { kind: KpiLineKind }, { counted, total }: KpiTotal): string {
+  if (kind !== "RATE") return plainNumber(String(counted))
   if (total === 0) return "None due"
   return `${plainNumber(((counted / total) * 100).toFixed(2))}% (${counted} of ${total})`
 }
