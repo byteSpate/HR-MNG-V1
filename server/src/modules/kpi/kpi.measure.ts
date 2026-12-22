@@ -12,8 +12,7 @@ import {
   type Attainment,
   type DueDateResult,
 } from "./kpi.calc"
-import { OPPORTUNITIES_WON } from "./kpi.metrics"
-import type { WinResult } from "./kpi.source.won"
+import type { EvidenceItem } from "./kpi.sources"
 
 type Money = Prisma.Decimal
 
@@ -46,6 +45,8 @@ export interface Measured {
   /** By due-date id. Empty for the other types. */
   dates: Map<string, DueDateResult & { earned: Money | null }>
   evidenceCount: number | null
+  /** For a percentage: 18 of 20. */
+  share: { part: number; whole: number } | null
   waitingCount: number
 }
 
@@ -54,7 +55,8 @@ export interface Sources {
   started: boolean
   /** The office day today. */
   today: Date
-  wins: WinResult | undefined
+  /** The records the app found for this line. Undefined when the app does not count it. */
+  evidence: readonly EvidenceItem[] | undefined
   /** This line's results, without the refused ones. */
   entries: readonly CountableEntry[]
 }
@@ -89,6 +91,7 @@ export function measure(line: MeasurableLine, source: Sources): Measured {
     parts: [{ marks: line.marks, attainment: null }],
     dates: new Map(),
     evidenceCount: null,
+    share: null,
     waitingCount: source.entries.length - accepted.length,
   }
   if (!source.started) return none
@@ -96,9 +99,17 @@ export function measure(line: MeasurableLine, source: Sources): Measured {
     ...none, state: "COUNTED", actual, parts: [{ marks: line.marks, attainment }], evidenceCount,
   })
 
-  if (line.metricKey === OPPORTUNITIES_WON && source.wins && line.target) {
-    const { count } = source.wins
-    return counted(dec(count), countAttainment({ actual: count, target: line.target }), count)
+  const rate = (part: number, whole: number, target: Money, evidenceCount: number): Measured => {
+    const attainment = rateAttainment({ numerator: part, denominator: whole, targetPercent: target })
+    if (attainment === NO_ELIGIBLE_RECORDS) return none
+    return { ...counted(attainmentPercent(dec(part).dividedBy(whole)), attainment, evidenceCount), share: { part, whole } }
+  }
+
+  if (line.metricKey) {
+    if (!source.evidence || !line.target) return none
+    const good = source.evidence.filter((item) => item.counted).length
+    if (line.kind === "RATE") return rate(good, source.evidence.length, line.target, source.evidence.length)
+    return counted(dec(good), countAttainment({ actual: good, target: line.target }), good)
   }
   if (line.kind === "DELIVERABLE") {
     const { parts, dates } = measureDates(line, source)
@@ -112,9 +123,7 @@ export function measure(line: MeasurableLine, source: Sources): Measured {
   }
   const numerator = accepted.reduce((total, entry) => total + (entry.part ?? 0), 0)
   const denominator = accepted.reduce((total, entry) => total + (entry.whole ?? 0), 0)
-  const attainment = rateAttainment({ numerator, denominator, targetPercent: line.target })
-  if (attainment === NO_ELIGIBLE_RECORDS) return none
-  return counted(attainmentPercent(dec(numerator).dividedBy(denominator)), attainment, accepted.length)
+  return rate(numerator, denominator, line.target, accepted.length)
 }
 
 const hasNoShare = (attainment: Attainment) => attainment === null || attainment === NO_ELIGIBLE_RECORDS
@@ -140,6 +149,7 @@ export function presentResult(measured: Measured) {
     attainmentPercent: earned && toMoneyString(attainmentPercent(percentShare(measured.parts, score.measuredMarks))),
     earned: earned && toMoneyString(earned),
     evidenceCount: measured.evidenceCount,
+    ...(measured.share ? { share: measured.share } : {}),
     waitingCount: measured.waitingCount,
   }
 }

@@ -4,21 +4,20 @@
  */
 
 import prisma from "../../config/prisma"
-import type { KpiReview, Prisma } from "../../generated/prisma/client"
+import type { KpiReview } from "../../generated/prisma/client"
 import { addDays, formatDateOnly, parseDateOnly } from "../../utils/dates"
 import { officeDateOf } from "../attendance/attendance.time"
 import { toMoneyString } from "../payroll/payroll.money"
 import { openEntriesByLine } from "./kpi.entry.read"
 import { measure, presentDate, presentResult, presentScore, type CountableEntry, type Measured } from "./kpi.measure"
-import { kpiPeriod, type KpiMonth } from "./kpi.period"
+import type { KpiMonth } from "./kpi.period"
 import { rangeOf } from "./kpi.period.service"
 import { presentLine, presentScorecard, type FullScorecard } from "./kpi.present"
-import { winsByEmployee, type WinResult } from "./kpi.source.won"
-
-type Db = Prisma.TransactionClient | typeof prisma
+import { OPPORTUNITIES_WON } from "./kpi.metrics"
+import { metricKeysOf, readEvidence, type Db, type EvidenceByMetric, type EvidenceItem } from "./kpi.sources"
 
 export interface CardSources {
-  wins: WinResult | undefined
+  evidence: EvidenceByMetric
   entries: Map<string, CountableEntry[]>
   /** False before the period starts. */
   started: boolean
@@ -29,18 +28,17 @@ export interface CardSources {
 export async function loadSources(card: FullScorecard, now: Date, db: Db = prisma): Promise<CardSources> {
   const period = rangeOf(card.period)
   // One after the other: inside a transaction there is only one connection.
-  const wins = await winsByEmployee({ employeeIds: [card.employeeId], period }, db)
+  const today = officeDateOf(now)
+  const evidence = await readEvidence({ employeeIds: [card.employeeId], metricKeys: metricKeysOf(card.lines), period, today }, db)
   const entries = await openEntriesByLine([card.id], db)
-  return { wins: wins.get(card.employeeId), entries, started: period.start <= now, today: officeDateOf(now) }
+  return { evidence: evidence.get(card.employeeId)!, entries, started: period.start <= now, today }
 }
 
-/** The same sources as they were when a month ended: later wins and results are left out. */
-export function atMonthEnd(sources: CardSources, card: FullScorecard, month: KpiMonth): CardSources {
-  const { end } = kpiPeriod(formatDateOnly(card.period.startsOn), month.to)
+/** The same sources as they were when a month ended: later deals and results are left out. */
+export function atMonthEnd(sources: CardSources, month: KpiMonth): CardSources {
   const lastDay = parseDateOnly(month.to)
-  const evidence = (sources.wins?.evidence ?? []).filter((win) => win.wonAt < end)
   return {
-    wins: { count: evidence.length, evidence },
+    evidence: new Map([...sources.evidence].map(([key, items]) => [key, items.filter((item) => item.on <= month.to)])),
     entries: new Map([...sources.entries].map(([id, rows]) => [id, rows.filter((row) => row.doneOn <= lastDay)])),
     started: true,
     today: addDays(lastDay, 1),
@@ -48,7 +46,12 @@ export function atMonthEnd(sources: CardSources, card: FullScorecard, month: Kpi
 }
 
 export const measureCard = (card: Pick<FullScorecard, "lines">, sources: CardSources): Measured[] =>
-  card.lines.map((line) => measure(line, { ...sources, entries: sources.entries.get(line.id) ?? [] }))
+  card.lines.map((line) => measure(line, {
+      ...sources,
+      evidence: line.metricKey ? sources.evidence.get(line.metricKey) : undefined,
+      entries: sources.entries.get(line.id) ?? [],
+    })
+  )
 
 export const waitingIn = (measured: readonly Measured[]) => measured.reduce((total, line) => total + line.waitingCount, 0)
 
@@ -71,16 +74,26 @@ export function snapshotOf(card: FullScorecard, measured: readonly Measured[], s
     managerName,
     lines: resultLines(card, measured),
     score: presentScore(measured),
-    wins: (sources.wins?.evidence ?? []).map((win) => ({
-      opportunityId: win.opportunityId,
-      serial: win.serial,
-      wonOn: formatDateOnly(officeDateOf(win.wonAt)),
-    })),
+    evidence: Object.fromEntries(sources.evidence) as Record<string, EvidenceItem[]>,
   }
 }
 export type KpiSnapshot = ReturnType<typeof snapshotOf>
 
-export const snapshotFrom = (review: Pick<KpiReview, "snapshot">) => review.snapshot as unknown as KpiSnapshot
+/** Scores saved before 23 December 2026 kept only the won deals, as `wins`. */
+interface OldSnapshot {
+  wins?: Array<{ opportunityId: string; serial: string; wonOn: string }>
+}
+
+export function snapshotFrom(review: Pick<KpiReview, "snapshot">): KpiSnapshot {
+  const { wins, ...saved } = review.snapshot as unknown as KpiSnapshot & OldSnapshot
+  if (!wins) return saved
+  return {
+    ...saved,
+    evidence: { [OPPORTUNITIES_WON]: wins.map((win) => ({ id: win.opportunityId, serial: win.serial, on: win.wonOn, counted: true })) },
+  }
+}
+
+export const evidenceFrom = (review: Pick<KpiReview, "snapshot">): EvidenceByMetric => new Map(Object.entries(snapshotFrom(review).evidence))
 
 export const presentReview = (review: Omit<KpiReview, "snapshot">) => ({
   id: review.id,

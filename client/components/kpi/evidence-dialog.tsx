@@ -5,25 +5,38 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { KPI_KEY } from "@/components/kpi/kpi-shared"
 import { PanelNotice, PanelTable } from "@/components/dashboard/record-kit"
+import type { TableCell } from "@/components/dashboard/types"
 import { AppDialog } from "@/components/ds/app-dialog"
 import { Text } from "@/components/ds/text"
-import { getLineEvidence, type KpiEvidenceDeal, type KpiResultLine } from "@/lib/api/kpi"
+import { getLineEvidence, type KpiEvidenceItem, type KpiResultLine } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
-import { changedCount, dayLabel } from "@/lib/kpi"
+import { changedCount, dayLabel, evidenceWords } from "@/lib/kpi"
 
-function DealCell({ deal }: { deal: KpiEvidenceDeal }) {
-  if (!deal.names) return <Text variant="muted">{deal.serial}</Text>
+function NameCell({ item }: { item: KpiEvidenceItem }) {
+  if (!item.names) return <Text variant="muted">{item.serial ?? "Hidden"}</Text>
   return (
     <div className="min-w-0 [overflow-wrap:anywhere]">
-      <Link href={`/sales/opportunities/${deal.opportunityId}`} className="text-body-sm font-semibold underline underline-offset-2">
-        {deal.names.deal}
-      </Link>
-      <Text variant="muted">{deal.serial}</Text>
+      {/* Only a deal has a number, and only a deal has a page of its own. */}
+      {item.serial ? (
+        <>
+          <Link href={`/sales/opportunities/${item.id}`} className="text-body-sm font-semibold underline underline-offset-2">
+            {item.names.title}
+          </Link>
+          <Text variant="muted">{item.serial}</Text>
+        </>
+      ) : (
+        <Text variant="small" className="font-semibold">{item.names.title}</Text>
+      )}
     </div>
   )
 }
 
-/** The deals that make one number. Mount it only while it is open. */
+function onTimeCell(item: KpiEvidenceItem): TableCell {
+  if (!item.doneOn) return { tag: "Not done", tone: "red" }
+  return item.counted ? { tag: "On time", tone: "green" } : { text: "Late", sub: `Done on ${dayLabel(item.doneOn)}` }
+}
+
+/** The records that make one number. Mount it only while it is open. */
 export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: string; line: KpiResultLine; onClose: () => void }) {
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
@@ -31,12 +44,17 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
     queryKey: [KPI_KEY, "evidence", scorecardId, line.id],
     queryFn: () => getLineEvidence(accessToken!, scorecardId, line.id),
     enabled: !!accessToken,
-    // Always the deals as they are now, never a list kept from before.
+    // Always the records as they are now, never a list kept from before.
     staleTime: 0,
     gcTime: 0,
   })
-  const deals = query.data?.deals ?? []
-  const changed = query.data ? changedCount(line.result.evidenceCount ?? 0, query.data.total) : null
+  const { data } = query
+  const words = evidenceWords(line.metricKey)
+  const isRate = line.kind === "RATE"
+  const items = data?.items ?? []
+  const changed = data
+    ? (changedCount(line.result.evidenceCount ?? 0, data.total) ?? changedCount(line.result.share?.part ?? data.counted, data.counted))
+    : null
 
   function close() {
     // The page behind still shows the old number, so read it again.
@@ -51,30 +69,33 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
       size="lg"
       title={line.title}
       description={
-        query.data
-          ? `${query.data.total} won ${query.data.total === 1 ? "deal" : "deals"} counted in this period.`
-          : "The won deals that are counted in this period."
+        !data
+          ? `The ${words.many} that are counted in this period.`
+          : isRate
+            ? `${data.counted} of ${data.total} ${data.total === 1 ? words.one : words.many} on time in this period.`
+            : `${data.total} ${data.total === 1 ? words.one : words.many} counted in this period.`
       }
     >
       <div className="space-y-3">
         {changed ? <PanelNotice>{changed}</PanelNotice> : null}
         <PanelTable
-          cols="1.6fr 1.4fr 0.8fr"
-          headers={["Deal", "Customer", "Won on"]}
-          rows={deals.map((deal) => [
-            { node: <DealCell deal={deal} /> },
-            { text: deal.names?.customer ?? "Hidden" },
-            { text: dayLabel(deal.wonOn) },
+          cols={isRate ? "1.6fr 1.2fr 0.8fr 0.9fr" : "1.6fr 1.4fr 0.8fr"}
+          headers={[words.name, "Customer", words.day, ...(isRate ? ["Result"] : [])]}
+          rows={items.map((item) => [
+            { node: <NameCell item={item} /> },
+            { text: item.names?.customer ?? "Hidden" },
+            { text: dayLabel(item.on) },
+            ...(isRate ? [onTimeCell(item)] : []),
           ])}
           isLoading={query.isPending}
           isError={query.isError}
           onRetry={() => query.refetch()}
-          emptyTitle="No won deals"
-          emptyBody="No deal is counted for this KPI now."
+          emptyTitle={`No ${words.many}`}
+          emptyBody="Nothing is counted for this KPI now."
         />
-        {deals.some((deal) => !deal.names) ? (
+        {items.some((item) => !item.names) ? (
           <Text variant="muted">
-            Some names are hidden, because you cannot open those deals in the Sales Hub. Use the deal number to ask a Sales Admin.
+            Some names are hidden, because you cannot open those records in the Sales Hub. Ask a Sales Admin if you need them.
           </Text>
         ) : null}
       </div>

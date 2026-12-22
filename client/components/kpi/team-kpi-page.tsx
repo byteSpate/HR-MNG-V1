@@ -4,6 +4,8 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { KPI_KEY, PeriodSelect, ScorecardsTable } from "@/components/kpi/kpi-shared"
+import { TrendPanel } from "@/components/kpi/trend-panel"
+import { ExportMenu } from "@/components/import-export/export-menu"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { listTeamPeriods, listTeamScorecards } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
@@ -35,7 +37,14 @@ export function TeamKpiPage() {
         kicker="KPI"
         title="Team KPI"
         sub="The people who report to you. HR sets the targets."
-        aside={periods.length > 0 ? <PeriodSelect periods={periods} value={periodId} onChange={setChosen} /> : null}
+        aside={
+          periods.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <PeriodSelect periods={periods} value={periodId} onChange={setChosen} />
+              <ExportMenu basePath="/api/kpi/team" fileName="team-kpi" params={{ periodId }} disabled={!rowsQuery.data?.length} />
+            </div>
+          ) : null
+        }
       />
       <ScorecardsTable
         rows={rowsQuery.data ?? []}
@@ -49,6 +58,7 @@ export function TeamKpiPage() {
         emptyTitle="No scorecards yet"
         emptyBody="You will see your team here after HR starts their scorecards."
       />
+      {periodId ? <TrendPanel scope="team" periodId={periodId} /> : null}
     </>
   )
 }

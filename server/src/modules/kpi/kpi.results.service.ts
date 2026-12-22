@@ -5,16 +5,14 @@
  */
 
 import prisma from "../../config/prisma"
-import type { KpiReview, Prisma } from "../../generated/prisma/client"
-import { officeDateOf } from "../attendance/attendance.time"
+import type { KpiReview } from "../../generated/prisma/client"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { employeeIdFor } from "../sales/sales.access"
 import { isKpiAdmin, visibleScorecard } from "./kpi.access"
-import { openEntriesByLine } from "./kpi.entry.read"
+import { everybody, ownTeam, scorecardRows, teamOf } from "./kpi.list.service"
 import { presentScore } from "./kpi.measure"
-import { OPPORTUNITIES_WON } from "./kpi.metrics"
 import { presentPeriod, rangeOf } from "./kpi.period.service"
-import { employeeSelect, full, presentScorecard, totalMarks, type FullScorecard } from "./kpi.present"
+import { full, presentScorecard, type FullScorecard } from "./kpi.present"
 import {
   finalReviews,
   loadSources,
@@ -22,11 +20,10 @@ import {
   presentReview,
   resultLines,
   snapshotFrom,
-  waitingIn,
   type CardSources,
   type KpiSnapshot,
 } from "./kpi.snapshot"
-import { countWinsWithMissingData, winsByEmployee } from "./kpi.source.won"
+import { countMissing, metricKeysOf } from "./kpi.sources"
 
 interface Reader {
   ownEmployeeId: string | null
@@ -72,72 +69,30 @@ export async function myScorecards(actor: AccessTokenPayload, now = new Date()) 
   return Promise.all(
     cards.map(async (card) => ({
       ...withResults(card, await loadSources(card, now), finals.get(card.id), reader, now),
-      uncountedWins: null,
+      uncounted: [],
     }))
   )
 }
 
 export async function scorecardResult(id: string, actor: AccessTokenPayload, now = new Date()) {
   const card = await visibleScorecard(id, actor)
-  const countsWins = card.lines.some((line) => line.metricKey === OPPORTUNITIES_WON)
-  const [sources, finals, ownEmployeeId, uncountedWins] = await Promise.all([
+  const [sources, finals, ownEmployeeId, uncounted] = await Promise.all([
     loadSources(card, now),
     finalReviews(card.finalizedAt ? [card.id] : []),
     employeeIdFor(actor),
-    countsWins && isKpiAdmin(actor) ? countWinsWithMissingData() : null,
+    isKpiAdmin(actor) ? countMissing(metricKeysOf(card.lines), card.employeeId, rangeOf(card.period)) : [],
   ])
   const reader = { ownEmployeeId, isAdmin: isKpiAdmin(actor) }
-  /** `uncountedWins`: won deals in the whole company with no winner or no date. Only HR is told. */
-  return { ...withResults(card, sources, finals.get(card.id), reader, now), uncountedWins }
+  /** `uncounted`: records in Sales that nobody gets credit for. Only HR is told. */
+  return { ...withResults(card, sources, finals.get(card.id), reader, now), uncounted }
 }
 
-/** Four queries at most, however many people there are. */
-async function rowsWithScores(where: Prisma.KpiScorecardWhereInput, periodId: string, now: Date) {
-  const cards = await prisma.kpiScorecard.findMany({
-    where: { ...where, periodId },
-    include: { period: true, employee: employeeSelect, lines: { include: { checkpoints: true } } },
-    orderBy: [{ employee: { fullName: "asc" } }, { id: "asc" }],
-  })
-  if (cards.length === 0) return []
-  const period = rangeOf(cards[0].period)
-  const active = cards.filter((card) => card.status === "ACTIVE")
-  const [wins, entries, finals] = await Promise.all([
-    winsByEmployee({ employeeIds: active.map((card) => card.employeeId), period }),
-    openEntriesByLine(active.map((card) => card.id)),
-    finalReviews(active.filter((card) => card.finalizedAt).map((card) => card.id)),
-  ])
-  const clock = { started: period.start <= now, today: officeDateOf(now) }
-  return cards.map((card) => {
-    const measured = measureCard(card, { wins: wins.get(card.employeeId), entries, ...clock })
-    const final = finals.get(card.id)
-    return {
-      id: card.id,
-      status: card.status,
-      employee: card.employee,
-      lineCount: card.lines.length,
-      totalMarks: totalMarks(card.lines),
-      score: card.status === "DRAFT" ? null : final ? snapshotFrom(final).score : presentScore(measured),
-      /** Null until the score is final. */
-      rating: final?.rating ?? null,
-      /** Results that HR has not checked yet. */
-      waitingCount: waitingIn(measured),
-    }
-  })
-}
-
-/** For HR: everybody, drafts included, but never the reader's own draft. */
 export async function listScorecards(periodId: string, actor: AccessTokenPayload, now = new Date()) {
-  const own = await employeeIdFor(actor)
-  return rowsWithScores(own ? { NOT: { employeeId: own, status: "DRAFT" } } : {}, periodId, now)
+  return scorecardRows(await everybody(actor), periodId, now)
 }
 
-const teamOf = (managerId: string) =>
-  ({ status: "ACTIVE", employee: { reportingManagerId: managerId } }) satisfies Prisma.KpiScorecardWhereInput
-
-/** For a manager: the people who report to them now. */
 export async function teamScorecards(periodId: string, actor: AccessTokenPayload, now = new Date()) {
-  const own = await employeeIdFor(actor)
-  return own ? rowsWithScores(teamOf(own), periodId, now) : []
+  return scorecardRows(await ownTeam(actor), periodId, now)
 }
 
 export async function teamPeriods(actor: AccessTokenPayload) {

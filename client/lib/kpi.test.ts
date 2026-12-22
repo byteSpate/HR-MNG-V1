@@ -16,6 +16,8 @@ import {
   firstProblem,
   marksTotal,
   monthLabel,
+  monthMarks,
+  nameList,
   monthStatus,
   pickPeriod,
   plainNumber,
@@ -24,6 +26,7 @@ import {
   targetText,
   toEntryInput,
   toLineInput,
+  totalText,
 } from "./kpi"
 import type { KpiReview } from "./api/kpi"
 
@@ -211,4 +214,27 @@ test("the final score says the first thing that is still to do", () => {
 test("a KPI that HR confirmed as nothing says so", () => {
   const result = { state: "NONE_CONFIRMED" as const, actual: null, attainmentPercent: "0.00", earned: "0.00", evidenceCount: 0, waitingCount: 0 }
   assert.equal(resultText({ ...line, checkpoints: [], result }), "No results")
+})
+
+test("a percentage shows the two numbers behind it", () => {
+  const result = { state: "COUNTED" as const, actual: "90.00", attainmentPercent: "90.00", earned: "36.00", evidenceCount: 20, share: { part: 18, whole: 20 }, waitingCount: 0 }
+  assert.equal(resultText({ ...line, kind: "RATE", unit: null, result } as never), "90% (18 of 20)")
+})
+
+test("a team's percentage is one total divided by the other, and nothing due is not 0%", () => {
+  const rate = { kind: "RATE" as const, unit: "" }
+  assert.equal(totalText(rate, { counted: 18, total: 20 }), "90% (18 of 20)")
+  assert.equal(totalText(rate, { counted: 1, total: 3 }), "33.33% (1 of 3)")
+  assert.equal(totalText(rate, { counted: 0, total: 0 }), "None due")
+  assert.equal(totalText({ kind: "COUNT", unit: "wins" }, { counted: 0, total: 0 }), "0 wins")
+})
+
+test("a month with no result is not shown as 0 marks", () => {
+  assert.deepEqual(monthMarks({ earned: "0.00", measuredMarks: "0.00" }), { text: "No result" })
+  assert.deepEqual(monthMarks({ earned: "15.00", measuredMarks: "60.00" }), { text: "15", sub: "of 60" })
+})
+
+test("a long list of names is cut, and says how many are left", () => {
+  assert.equal(nameList(["A", "B"], 3), "A, B")
+  assert.equal(nameList(["A", "B", "C", "D", "E"], 3), "A, B, C and 2 more")
 })

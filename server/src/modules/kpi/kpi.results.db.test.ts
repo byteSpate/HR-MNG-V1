@@ -156,9 +156,9 @@ describe("lists with scores", () => {
 it("tells HR, and nobody else, about won deals that cannot be counted", async () => {
   const id = await card(seller)
   await win(seller, 2, { wonByEmployeeId: null })
-  expect((await get(`/scorecards/${id}/result`, hr)).body.uncountedWins).toBe(2)
-  expect((await get(`/scorecards/${id}/result`, manager)).body.uncountedWins).toBeNull()
-  expect((await get("/me", seller)).body[0].uncountedWins).toBeNull()
+  expect((await get(`/scorecards/${id}/result`, hr)).body.uncounted).toEqual([{ metricKey: "OPPORTUNITIES_WON", count: 2 }])
+  expect((await get(`/scorecards/${id}/result`, manager)).body.uncounted).toEqual([])
+  expect((await get("/me", seller)).body[0].uncounted).toEqual([])
 })
 
 describe("the deals behind a number", () => {
@@ -176,23 +176,23 @@ describe("the deals behind a number", () => {
     const res = await evidence(id, seller)
     expect(res.status).toBe(200)
     expect(res.body.total).toBe(3)
-    expect(res.body.deals).toHaveLength(3)
+    expect(res.body.items).toHaveLength(3)
     expect((await get("/me", seller)).body[0].lines[0].result.evidenceCount).toBe(3)
   })
 
   it("writes the win day in Dhaka time", async () => {
     const id = await card(seller)
     await win(seller, 1, { closedAt: new Date("2026-10-09T18:30:00Z") })
-    expect((await evidence(id, seller)).body.deals[0].wonOn).toBe("2026-10-10")
+    expect((await evidence(id, seller)).body.items[0].on).toBe("2026-10-10")
   })
 
   it("shows names to somebody who can open the deal in Sales, and never an amount", async () => {
     const id = await card(seller)
     await win(seller, 1, { amount: "500000" })
-    const [deal] = (await evidence(id, seller)).body.deals
+    const [deal] = (await evidence(id, seller)).body.items
     expect(deal).toEqual({
-      opportunityId: expect.any(String), serial: expect.stringMatching(/^BS-OPP-/), wonOn: "2026-10-15",
-      names: { deal: "Deal", customer: "Example Ltd" },
+      id: expect.any(String), serial: expect.stringMatching(/^BS-OPP-/), on: "2026-10-15", counted: true,
+      names: { title: "Deal", customer: "Example Ltd" },
     })
   })
 
@@ -202,7 +202,7 @@ describe("the deals behind a number", () => {
     for (const reader of [hr, manager]) {
       const { body } = await evidence(id, reader)
       expect(body.total).toBe(2)
-      expect(body.deals.map((d: any) => d.names)).toEqual([null, null])
+      expect(body.items.map((d: any) => d.names)).toEqual([null, null])
       expect(JSON.stringify(body)).not.toContain("Example Ltd")
     }
   })
@@ -212,13 +212,13 @@ describe("the deals behind a number", () => {
     await win(seller, 1)
     await prisma.salesAccount.update({ where: { id: accountId }, data: { ownerEmployeeId: manager.employeeId } })
     const { body } = await evidence(id, seller)
-    expect(body).toMatchObject({ total: 1, deals: [{ names: null }] })
+    expect(body).toMatchObject({ total: 1, items: [{ names: null }] })
   })
 
   it("shows names to a Super Admin", async () => {
     const id = await card(seller)
     await win(seller, 1)
-    expect((await evidence(id, await person("SUPER_ADMIN"))).body.deals[0].names).toMatchObject({ customer: "Example Ltd" })
+    expect((await evidence(id, await person("SUPER_ADMIN"))).body.items[0].names).toMatchObject({ customer: "Example Ltd" })
   })
 
   it("uses the same door as the scorecard", async () => {
@@ -239,6 +239,6 @@ describe("the deals behind a number", () => {
   it("lists nothing before the period starts", async () => {
     const next = await period("Far away", "2099-01-01", "2099-01-31")
     const id = await card(seller, { inPeriod: next })
-    expect((await evidence(id, seller)).body).toMatchObject({ total: 0, deals: [] })
+    expect((await evidence(id, seller)).body).toMatchObject({ total: 0, items: [] })
   })
 })

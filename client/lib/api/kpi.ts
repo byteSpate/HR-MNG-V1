@@ -81,6 +81,8 @@ export interface KpiLineResult {
   attainmentPercent: string | null
   earned: string | null
   evidenceCount: number | null
+  /** For a percentage: 18 of 20. Missing for the other types. */
+  share?: { part: number; whole: number }
   /** Results added by hand that HR has not checked yet. */
   waitingCount: number
 }
@@ -115,8 +117,8 @@ export type KpiScorecardResult = Omit<KpiScorecard, "lines"> & {
   sourceChanged: boolean
   canAdd: boolean
   canDecide: boolean
-  /** Won deals with no winner or no date. Sent to HR only. */
-  uncountedWins: number | null
+  /** Records in Sales that nobody gets credit for, because something is missing. Sent to HR only. */
+  uncounted: Array<{ metricKey: string; count: number }>
   readAt: string
 }
 
@@ -205,17 +207,23 @@ export interface KpiEntryInput {
   note: string | null
 }
 
-export interface KpiEvidenceDeal {
-  opportunityId: string
-  serial: string
-  /** YYYY-MM-DD, the day in Dhaka. */
-  wonOn: string
-  /** Null when the reader cannot open this deal in the Sales Hub. */
-  names: { deal: string; customer: string } | null
+export interface KpiEvidenceItem {
+  id: string
+  /** The deal number, for a deal. */
+  serial: string | null
+  /** YYYY-MM-DD, the day in Dhaka that it counts for. */
+  on: string
+  /** For a percentage: false when it was not on time. */
+  counted: boolean
+  /** For a follow-up: the day "Done" was pressed. Null when it was not done. */
+  doneOn?: string | null
+  /** Null when the reader cannot open this record in the Sales Hub. */
+  names: { title: string; customer: string } | null
 }
 export interface KpiEvidence {
   total: number
-  deals: KpiEvidenceDeal[]
+  counted: number
+  items: KpiEvidenceItem[]
   readAt: string
 }
 
@@ -272,6 +280,29 @@ export const replyToKpiReview = (token: string, id: string, input: { agreed: boo
 export const listTeamPeriods = (token: string) => read<KpiPeriod[]>(token, "/team/periods")
 export const listTeamScorecards = (token: string, periodId: string) =>
   read<KpiScorecardRow[]>(token, `/team?periodId=${encodeURIComponent(periodId)}`)
+
+/** `counted` of `total`. The two are the same for a KPI that is a number. */
+export interface KpiTotal {
+  counted: number
+  total: number
+}
+export interface KpiTrend {
+  /** Like 2026-12. Only the months that have started. */
+  months: string[]
+  people: Array<{ scorecardId: string; employee: KpiPerson; marks: Array<{ earned: string; measuredMarks: string }> }>
+  metrics: Array<{ key: string; title: string; kind: KpiLineKind; unit: string; months: KpiTotal[]; all: KpiTotal }>
+  coverage: {
+    people: number
+    without: Array<{ id: string; fullName: string; employeeCode: string }>
+    kpis: number
+    kpisWithoutResult: number
+    waitingCount: number
+  }
+  readAt: string
+}
+/** `team` is the caller's own people. `all` is everybody, for HR. */
+export const getKpiTrend = (token: string, scope: "team" | "all", periodId: string) =>
+  read<KpiTrend>(token, `${scope === "team" ? "/team" : ""}/trend?periodId=${encodeURIComponent(periodId)}`)
 
 export const listKpiMetrics = (token: string) => read<KpiMetric[]>(token, "/metrics")
 export const listKpiPeriods = (token: string) => read<KpiPeriodRow[]>(token, "/periods")

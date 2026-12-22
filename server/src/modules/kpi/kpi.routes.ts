@@ -12,6 +12,9 @@ import {
   decideEntryHandler,
   deletePeriodHandler,
   deleteScorecardHandler,
+  exportScorecardHandler,
+  exportScorecardsHandler,
+  exportTeamHandler,
   getScorecardHandler,
   lineEvidenceHandler,
   getReviewHandler,
@@ -30,6 +33,8 @@ import {
   startScorecardHandler,
   teamPeriodsHandler,
   teamScorecardsHandler,
+  teamTrendHandler,
+  trendHandler,
   updatePeriodHandler,
 } from "./kpi.controller"
 
@@ -38,9 +43,12 @@ const setup = [requireAuth, requireRole(...KPI_SETUP_ROLES)]
 
 // Reading. Any signed-in person may ask; the service decides what they see.
 router.get("/me", requireAuth, myScorecardsHandler)
+router.get("/scorecards/:id/export", requireAuth, exportScorecardHandler)
 router.get("/scorecards/:id/result", requireAuth, scorecardResultHandler)
 router.get("/scorecards/:id/lines/:lineId/evidence", requireAuth, lineEvidenceHandler)
 router.get("/team/periods", requireAuth, requireRole(Role.REPORTING_MANAGER), teamPeriodsHandler)
+router.get("/team/trend", requireAuth, requireRole(Role.REPORTING_MANAGER), teamTrendHandler)
+router.get("/team/export", requireAuth, requireRole(Role.REPORTING_MANAGER), exportTeamHandler)
 router.get("/team", requireAuth, requireRole(Role.REPORTING_MANAGER), teamScorecardsHandler)
 
 // Results added by hand. The person adds and takes back; HR decides.
@@ -65,8 +73,11 @@ router.post("/periods", ...setup, createPeriodHandler)
 router.patch("/periods/:id", ...setup, updatePeriodHandler)
 router.delete("/periods/:id", ...setup, deletePeriodHandler)
 
+router.get("/trend", ...setup, trendHandler)
 router.get("/scorecards", ...setup, listScorecardsHandler)
 router.post("/scorecards", ...setup, createScorecardHandler)
+// Before `/scorecards/:id`, or "export" would be read as an id.
+router.get("/scorecards/export", ...setup, exportScorecardsHandler)
 router.get("/scorecards/:id", ...setup, getScorecardHandler)
 router.delete("/scorecards/:id", ...setup, deleteScorecardHandler)
 router.put("/scorecards/:id/lines", ...setup, saveLinesHandler)

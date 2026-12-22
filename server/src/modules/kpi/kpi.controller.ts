@@ -1,5 +1,13 @@
 import type { NextFunction, Request, Response } from "express"
 
+import { parseExportFormat, sendExport } from "../../utils/export/export.respond"
+import type { ExportFormat } from "../../utils/export/export.types"
+import type { AccessTokenPayload } from "../auth/auth.types"
+import { employeeIdFor } from "../sales/sales.access"
+import { visibleScorecard } from "./kpi.access"
+import { kpiExportSpec } from "./kpi.export"
+import { everybody, measuredCards, ownTeam, type MeasuredCard } from "./kpi.list.service"
+import { trend } from "./kpi.trend.service"
 import { lineEvidence } from "./kpi.evidence.service"
 import { addEntry, decideEntry, listEntries, removeEntry } from "./kpi.entry.service"
 import { checkMonth, getReview, listReviews, makeFinal, reopenFinal, replyToReview } from "./kpi.review.service"
@@ -234,5 +242,64 @@ export async function teamScorecardsHandler(req: Request, res: Response, next: N
     return res.json(await teamScorecards(listScorecardsQuery.parse(req.query).periodId, req.user!))
   } catch (err) {
     return next(err)
+  }
+}
+
+export async function trendHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { periodId } = listScorecardsQuery.parse(req.query)
+    return res.json(await trend({}, null, periodId))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function teamTrendHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { periodId } = listScorecardsQuery.parse(req.query)
+    const managerId = (await employeeIdFor(req.user!)) ?? "__none__"
+    return res.json(await trend(await ownTeam(req.user!), managerId, periodId))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+const sendFile = (
+  res: Response,
+  actor: AccessTokenPayload,
+  rows: MeasuredCard[],
+  file: { format: ExportFormat; list: string; baseName: string; filter: Record<string, unknown> }
+) => sendExport({ res, actor, spec: kpiExportSpec(rows, rows[0]?.card.period.name ?? "No scorecards"), ...file })
+
+export async function exportScorecardsHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const format = parseExportFormat(req.query.format)
+    const { periodId } = listScorecardsQuery.parse(req.query)
+    const rows = await measuredCards(await everybody(req.user!), periodId, new Date())
+    await sendFile(res, req.user!, rows, { format, list: "KPI_SCORECARDS", baseName: "kpi-scorecards", filter: { periodId } })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function exportTeamHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const format = parseExportFormat(req.query.format)
+    const { periodId } = listScorecardsQuery.parse(req.query)
+    const rows = await measuredCards(await ownTeam(req.user!), periodId, new Date())
+    await sendFile(res, req.user!, rows, { format, list: "KPI_TEAM", baseName: "team-kpi", filter: { periodId } })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function exportScorecardHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    const format = parseExportFormat(req.query.format)
+    const card = await visibleScorecard(req.params.id, req.user!)
+    const rows = await measuredCards({ id: card.id }, card.periodId, new Date())
+    await sendFile(res, req.user!, rows, { format, list: "KPI_SCORECARD", baseName: "kpi", filter: { scorecardId: card.id } })
+  } catch (err) {
+    next(err)
   }
 }

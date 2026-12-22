@@ -8,6 +8,8 @@ import { RiAddLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react"
 import { AddPersonDialog } from "@/components/kpi/add-person-dialog"
 import { KPI_KEY, PeriodSelect, ScorecardsTable } from "@/components/kpi/kpi-shared"
 import { PeriodDialog } from "@/components/kpi/period-dialog"
+import { TrendPanel } from "@/components/kpi/trend-panel"
+import { ExportMenu } from "@/components/import-export/export-menu"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { ConfirmDeleteDialog, PanelAlert, PanelTable, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
@@ -85,6 +87,9 @@ export function KpiSetupPage({ base }: { base: string }) {
                 Delete period
               </Button>
             ) : null}
+            <div className="ml-auto">
+              <ExportMenu basePath="/api/kpi/scorecards" fileName="kpi-scorecards" params={{ periodId: period.id }} disabled={cards.length === 0} />
+            </div>
           </div>
           <ScorecardsTable
             rows={cards}
@@ -95,6 +100,7 @@ export function KpiSetupPage({ base }: { base: string }) {
             emptyTitle="Nobody is in this period yet"
             emptyBody="Press Add a person to write the first scorecard."
           />
+          {cards.length > 0 ? <TrendPanel scope="all" periodId={period.id} /> : null}
         </>
       ) : (
         <PanelTable

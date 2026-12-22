@@ -214,7 +214,7 @@ describe("the final score", () => {
     expect(card.lines.find((l: any) => l.title === "Wins").result.actual).toBe("3.00")
     const deals = (await call("get", `/api/kpi/scorecards/${cardId}/lines/${line.Wins}/evidence`, hr)).body
     expect(deals.total).toBe(3)
-    expect(deals.deals.map((d: any) => d.serial)).toContain(deal.serial)
+    expect(deals.items.map((d: any) => d.serial)).toContain(deal.serial)
     const { snapshot } = (await call("get", `/api/kpi/reviews/${card.final.id}`, hr)).body
     expect(snapshot.managerName).toMatch(/^Test Person/)
     const [row] = (await call("get", `/api/kpi/scorecards?periodId=${card.period.id}`, hr)).body

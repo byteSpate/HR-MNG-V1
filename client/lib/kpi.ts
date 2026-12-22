@@ -12,6 +12,7 @@ import type {
   KpiResultLine,
   KpiReviewMonth,
   KpiReviews,
+  KpiTotal,
 } from "@/lib/api/kpi"
 
 export const KIND_LABEL: Record<KpiLineKind, string> = {
@@ -195,7 +196,10 @@ export function targetText(line: Omit<KpiLine, "checkpoints"> & { checkpoints: r
 }
 
 export function resultText(line: KpiResultLine): string {
-  if (line.result.actual !== null) return withUnit(line.result.actual, line)
+  if (line.result.actual !== null) {
+    const { share } = line.result
+    return withUnit(line.result.actual, line) + (share ? ` (${share.part} of ${share.whole})` : "")
+  }
   if (line.kind === "DELIVERABLE" && line.result.state === "COUNTED") {
     const done = line.checkpoints.filter((point) => point.result?.state === "ON_TIME" || point.result?.state === "LATE")
     return `${done.length} of ${line.checkpoints.length} done`
@@ -221,6 +225,54 @@ export function dateResultText(point: KpiResultCheckpoint): string | null {
     case "LATE": return `${daysLate} ${daysLate === 1 ? "day" : "days"} late: ${marks}`
   }
 }
+
+/** The words for the list behind each KPI that the app counts. */
+export interface EvidenceWords {
+  one: string
+  many: string
+  /** Column names. */
+  name: string
+  day: string
+}
+const EVIDENCE_WORDS: Record<string, EvidenceWords> = {
+  OPPORTUNITIES_WON: { one: "won deal", many: "won deals", name: "Deal", day: "Won on" },
+  OPPORTUNITIES_OPENED: { one: "new deal", many: "new deals", name: "Deal", day: "Added on" },
+  CUSTOMER_VISITS: { one: "visit", many: "visits", name: "Visit", day: "Visited on" },
+  FOLLOW_UPS_ON_TIME: { one: "follow-up", many: "follow-ups", name: "Follow-up", day: "First due on" },
+}
+export const evidenceWords = (metricKey: string | null): EvidenceWords =>
+  EVIDENCE_WORDS[metricKey ?? ""] ?? { one: "record", many: "records", name: "Record", day: "Day" }
+
+/** What HR reads about records in Sales that nobody gets credit for. */
+export function uncountedText({ metricKey, count }: { metricKey: string; count: number }): string {
+  const one = count === 1
+  switch (metricKey) {
+    case "OPPORTUNITIES_WON":
+      return `${count} won ${one ? "deal in Sales has" : "deals in Sales have"} no winner or no win date, so nobody gets the credit. Ask a Sales Admin to correct ${one ? "it" : "them"}.`
+    case "CUSTOMER_VISITS":
+      return `${count} completed ${one ? "visit is" : "visits are"} not counted for this person. The app does not know who was there when ${one ? "it was" : "they were"} completed.`
+    case "FOLLOW_UPS_ON_TIME":
+      return `${count} ${one ? "follow-up is" : "follow-ups are"} not counted for this person. The app does not know the first due date or the day it was marked done.`
+    default:
+      return `${count} ${one ? "record is" : "records are"} not counted, because something is missing.`
+  }
+}
+
+/* ---- the team's progress ---- */
+
+export function totalText({ kind, unit }: { kind: KpiLineKind; unit: string }, { counted, total }: KpiTotal): string {
+  if (kind !== "RATE") return `${plainNumber(String(counted))} ${unit}`.trim()
+  if (total === 0) return "None due"
+  return `${plainNumber(((counted / total) * 100).toFixed(2))}% (${counted} of ${total})`
+}
+
+export function monthMarks(marks: { earned: string; measuredMarks: string }): { text: string; sub?: string } {
+  if (Number(marks.measuredMarks) === 0) return { text: "No result" }
+  return { text: plainNumber(marks.earned), sub: `of ${plainNumber(marks.measuredMarks)}` }
+}
+
+export const nameList = (names: readonly string[], most: number): string =>
+  names.length <= most ? names.join(", ") : `${names.slice(0, most).join(", ")} and ${names.length - most} more`
 
 /* ---- results added by hand ---- */
 

@@ -76,7 +76,7 @@ export async function listReviews(scorecardId: string, actor: AccessTokenPayload
   return {
     months: monthsOf(card).map((month) => {
       const isFinished = isOver(month.to, now)
-      const measured = isFinished ? measureCard(card, atMonthEnd(sources, card, month)) : null
+      const measured = isFinished ? measureCard(card, atMonthEnd(sources, month)) : null
       const score = measured && presentScore(measured)
       const saved = latest.get(month.month)
       return {
@@ -209,7 +209,7 @@ export async function checkMonth(scorecardId: string, body: CheckMonthBody, acto
     if (latest && !body.reason) {
       throw new AppError(409, `${label} is already checked. To check it again, write a reason.`)
     }
-    const sources = atMonthEnd(await loadSources(card, now, tx), card, month)
+    const sources = atMonthEnd(await loadSources(card, now, tx), month)
     const measured = measureCard(card, sources)
     const waiting = waitingIn(measured)
     if (waiting > 0) throw new AppError(409, waitingText(waiting))

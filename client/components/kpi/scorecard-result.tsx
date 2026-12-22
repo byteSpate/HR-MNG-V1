@@ -5,6 +5,7 @@ import { useState } from "react"
 import { EntriesDialog } from "@/components/kpi/entries-dialog"
 import { EvidenceDialog } from "@/components/kpi/evidence-dialog"
 import { ReviewPanel } from "@/components/kpi/review-panel"
+import { ExportMenu } from "@/components/import-export/export-menu"
 import { MiniStat } from "@/components/dashboard/page-header"
 import { PanelNotice, PanelTable } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
@@ -12,7 +13,7 @@ import type { TableCell } from "@/components/dashboard/types"
 import { Text } from "@/components/ds/text"
 import { Button } from "@/components/ui/button"
 import type { KpiResultLine, KpiScorecardResult } from "@/lib/api/kpi"
-import { dateResultText, dayLabel, plainNumber, resultText, targetText } from "@/lib/kpi"
+import { dateResultText, dayLabel, evidenceWords, plainNumber, resultText, targetText, uncountedText } from "@/lib/kpi"
 
 /** How full the bar is. Beside the number, never instead of it. */
 function ReachedCell({ percent }: { percent: string }) {
@@ -49,17 +50,17 @@ function NameCell({ line }: { line: KpiResultLine }) {
   )
 }
 
-/** A number counted by the app opens its deals. A KPI by hand has a button that says what the reader can do. */
+/** A number counted by the app opens its records. A KPI by hand has a button that says what the reader can do. */
 function ResultCell({ line, card, onOpen }: { line: KpiResultLine; card: KpiScorecardResult; onOpen: () => void }) {
   const { waitingCount, evidenceCount, state } = line.result
   if (line.metricKey) {
-    // A zero has no deals behind it, so there is nothing to open.
+    // A zero has nothing behind it, so there is nothing to open.
     if (!evidenceCount) return <span className="text-body-sm">{resultText(line)}</span>
     return (
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${resultText(line)}. See the deals for ${line.title}`}
+        aria-label={`${resultText(line)}. See the ${evidenceWords(line.metricKey).many} behind ${line.title}`}
         className="cursor-pointer rounded-sm py-1 text-left text-body-sm font-semibold underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
       >
         {resultText(line)}
@@ -100,6 +101,9 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
   const nothingMeasured = Number(score.measuredMarks) === 0
   return (
     <div className="space-y-4">
+      <div className="flex justify-end">
+        <ExportMenu basePath={`/api/kpi/scorecards/${card.id}`} fileName="kpi" />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {card.final ? (
           <>
@@ -128,17 +132,12 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
 
       {card.sourceChanged ? (
         <PanelNotice>
-          The deals in Sales changed after this score became final. The final score stays the same. A Super Admin can open it
+          The records in Sales changed after this score became final. The final score stays the same. A Super Admin can open it
           again if it must change.
         </PanelNotice>
       ) : null}
 
-      {card.uncountedWins && !card.final ? (
-        <PanelNotice>
-          {card.uncountedWins} won {card.uncountedWins === 1 ? "deal in Sales has" : "deals in Sales have"} no winner or no win date, so
-          nobody gets the credit. Ask a Sales Admin to correct {card.uncountedWins === 1 ? "it" : "them"}.
-        </PanelNotice>
-      ) : null}
+      {card.final ? null : card.uncounted.map((row) => <PanelNotice key={row.metricKey}>{uncountedText(row)}</PanelNotice>)}
 
       <PanelTable
         cols="2.4fr 1fr 1fr 1.1fr 0.7fr"
@@ -153,8 +152,8 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
 
       <Text variant="muted">
         {card.final
-          ? "These are the saved numbers of the final score. Press an underlined result to see the deals behind it."
-          : "\"Counted by the app\" numbers come from the Sales Hub and are counted again each time you open this page. Press an underlined result to see the deals behind it. Results entered by hand count after HR accepts them."}
+          ? "These are the saved numbers of the final score. Press an underlined result to see the records behind it."
+          : "\"Counted by the app\" numbers come from the Sales Hub and are counted again each time you open this page. Press an underlined result to see the records behind it. Results entered by hand count after HR accepts them."}
       </Text>
 
       <ReviewPanel card={card} />
