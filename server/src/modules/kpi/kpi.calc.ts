@@ -6,6 +6,7 @@
  */
 
 import { AppError } from "../../middleware/errorHandler"
+import { MS_PER_DAY } from "../../utils/dates"
 import { dec, ONE, round2, sum, type Money as Decimal, type MoneyInput as DecimalInput } from "../payroll/payroll.money"
 
 export const NO_ELIGIBLE_RECORDS = "NO_ELIGIBLE_RECORDS" as const
@@ -72,4 +73,27 @@ export function scoreLines(lines: ReadonlyArray<{ marks: DecimalInput; attainmen
     totalMarks: round2(sum(rows.map((row) => row.marks))),
     complete: rows.length > 0 && measured.length === rows.length,
   }
+}
+
+/** From the company's KPI files: on time 100%, 1 to 15 days late 70%, later than that 40%. */
+const LATE_SHARES = { short: dec("0.7"), long: dec("0.4"), shortUpToDays: 15 }
+
+export interface DueDateResult {
+  state: "NOT_DUE" | "WAITING" | "MISSING" | "ON_TIME" | "LATE"
+  daysLate: number
+  attainment: Attainment
+}
+
+/** All dates are UTC midnights of office days. `doneOn` is the day of the accepted result. */
+export function dueDateResult(input: { dueOn: Date; doneOn: Date | null; waiting: boolean; today: Date }): DueDateResult {
+  const { dueOn, doneOn, waiting, today } = input
+  if (doneOn) {
+    const daysLate = Math.round((doneOn.getTime() - dueOn.getTime()) / MS_PER_DAY)
+    if (daysLate <= 0) return { state: "ON_TIME", daysLate: 0, attainment: ONE }
+    return { state: "LATE", daysLate, attainment: daysLate <= LATE_SHARES.shortUpToDays ? LATE_SHARES.short : LATE_SHARES.long }
+  }
+  // HR has not looked yet, so it is neither done nor missed.
+  if (waiting) return { state: "WAITING", daysLate: 0, attainment: null }
+  if (today > dueOn) return { state: "MISSING", daysLate: 0, attainment: dec(0) }
+  return { state: "NOT_DUE", daysLate: 0, attainment: null }
 }

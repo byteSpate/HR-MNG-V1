@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { attainmentPercent, countAttainment, NO_ELIGIBLE_RECORDS, rateAttainment, scoreLines } from "./kpi.calc"
+import { attainmentPercent, countAttainment, dueDateResult, NO_ELIGIBLE_RECORDS, rateAttainment, scoreLines } from "./kpi.calc"
 
 describe("countAttainment", () => {
   it("is the actual divided by the target", () => {
@@ -110,4 +110,38 @@ describe("scoreLines", () => {
 it("writes attainment as a percentage with 2 places", () => {
   expect(attainmentPercent(countAttainment({ actual: 8, target: 10 })).toFixed(2)).toBe("80.00")
   expect(attainmentPercent(countAttainment({ actual: 1, target: 3 })).toFixed(2)).toBe("33.33")
+})
+
+describe("dueDateResult", () => {
+  const day = (value: string) => new Date(`${value}T00:00:00Z`)
+  const due = { dueOn: day("2026-12-31"), today: day("2027-02-28") }
+  const done = (value: string) => dueDateResult({ ...due, doneOn: day(value), waiting: false })
+
+  it.each([
+    ["2026-12-20", "ON_TIME", 0, "1"],
+    ["2026-12-31", "ON_TIME", 0, "1"],
+    ["2027-01-01", "LATE", 1, "0.7"],
+    ["2027-01-15", "LATE", 15, "0.7"],
+    ["2027-01-16", "LATE", 16, "0.4"],
+  ])("done on %s is %s by %d days and gives %s of the marks", (doneOn, state, daysLate, share) => {
+    const result = done(doneOn)
+    expect(result).toMatchObject({ state, daysLate })
+    expect(String(result.attainment)).toBe(share)
+  })
+
+  it("is not measured before or on the due day", () => {
+    for (const today of ["2026-12-01", "2026-12-31"]) {
+      expect(dueDateResult({ ...due, today: day(today), doneOn: null, waiting: false })).toMatchObject({ state: "NOT_DUE", attainment: null })
+    }
+  })
+
+  it("gives nothing when the day has passed and nothing was added", () => {
+    const result = dueDateResult({ ...due, doneOn: null, waiting: false })
+    expect(result.state).toBe("MISSING")
+    expect(String(result.attainment)).toBe("0")
+  })
+
+  it("does not punish somebody whose result is waiting for HR", () => {
+    expect(dueDateResult({ ...due, doneOn: null, waiting: true })).toMatchObject({ state: "WAITING", attainment: null })
+  })
 })

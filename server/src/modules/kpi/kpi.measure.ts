@@ -1,0 +1,151 @@
+/** Turns one line and its results into numbers for a page. Pure: no database and no clock. */
+
+import type { KpiEntry, Prisma } from "../../generated/prisma/client"
+import { dec, sum, toMoneyString } from "../payroll/payroll.money"
+import {
+  attainmentPercent,
+  countAttainment,
+  dueDateResult,
+  NO_ELIGIBLE_RECORDS,
+  rateAttainment,
+  scoreLines,
+  type Attainment,
+  type DueDateResult,
+} from "./kpi.calc"
+import { OPPORTUNITIES_WON } from "./kpi.metrics"
+import type { WinResult } from "./kpi.source.won"
+
+type Money = Prisma.Decimal
+
+/** COUNTED includes a real zero. The other two mean that there is no number to show. */
+type ResultState = "COUNTED" | "NO_RESULT_YET" | "NOT_STARTED"
+
+export type CountableEntry = Pick<KpiEntry, "lineId" | "checkpointId" | "status" | "doneOn" | "quantity" | "part" | "whole">
+
+export interface MeasurableLine {
+  kind: "COUNT" | "RATE" | "DELIVERABLE"
+  marks: Money
+  target: Money | null
+  metricKey: string | null
+  checkpoints: ReadonlyArray<{ id: string; dueOn: Date; marks: Money | null }>
+}
+
+/** Marks that are scored together. A line with due dates has one part for each date. */
+interface Part {
+  marks: Money
+  attainment: Attainment
+}
+
+export interface Measured {
+  state: ResultState
+  actual: Money | null
+  parts: Part[]
+  /** By due-date id. Empty for the other types. */
+  dates: Map<string, DueDateResult & { earned: Money | null }>
+  evidenceCount: number | null
+  waitingCount: number
+}
+
+export interface Sources {
+  /** False before the period starts. */
+  started: boolean
+  /** The office day today. */
+  today: Date
+  wins: WinResult | undefined
+  /** This line's results, without the refused ones. */
+  entries: readonly CountableEntry[]
+}
+
+const earnedOf = (parts: readonly Part[]): Money | null => {
+  const score = scoreLines(parts)
+  return score.measuredMarks.isZero() ? null : score.earned
+}
+
+function measureDates(line: MeasurableLine, source: Sources) {
+  const dates: Measured["dates"] = new Map()
+  const parts = line.checkpoints.map((point) => {
+    const own = source.entries.filter((entry) => entry.checkpointId === point.id)
+    const result = dueDateResult({
+      dueOn: point.dueOn,
+      doneOn: own.find((entry) => entry.status === "ACCEPTED")?.doneOn ?? null,
+      waiting: own.some((entry) => entry.status === "WAITING"),
+      today: source.today,
+    })
+    const part = { marks: point.marks!, attainment: result.attainment }
+    dates.set(point.id, { ...result, earned: earnedOf([part]) })
+    return part
+  })
+  return { parts, dates }
+}
+
+export function measure(line: MeasurableLine, source: Sources): Measured {
+  const accepted = source.entries.filter((entry) => entry.status === "ACCEPTED")
+  const none: Measured = {
+    state: source.started ? "NO_RESULT_YET" : "NOT_STARTED",
+    actual: null,
+    parts: [{ marks: line.marks, attainment: null }],
+    dates: new Map(),
+    evidenceCount: null,
+    waitingCount: source.entries.length - accepted.length,
+  }
+  if (!source.started) return none
+  const counted = (actual: Money, attainment: Attainment, evidenceCount: number): Measured => ({
+    ...none, state: "COUNTED", actual, parts: [{ marks: line.marks, attainment }], evidenceCount,
+  })
+
+  if (line.metricKey === OPPORTUNITIES_WON && source.wins && line.target) {
+    const { count } = source.wins
+    return counted(dec(count), countAttainment({ actual: count, target: line.target }), count)
+  }
+  if (line.kind === "DELIVERABLE") {
+    const { parts, dates } = measureDates(line, source)
+    const isMeasured = parts.some((part) => part.attainment !== null)
+    return { ...none, state: isMeasured ? "COUNTED" : "NO_RESULT_YET", parts, dates, evidenceCount: accepted.length }
+  }
+  if (accepted.length === 0 || !line.target) return none
+  if (line.kind === "COUNT") {
+    const actual = sum(accepted.map((entry) => entry.quantity ?? dec(0)))
+    return counted(actual, countAttainment({ actual, target: line.target }), accepted.length)
+  }
+  const numerator = accepted.reduce((total, entry) => total + (entry.part ?? 0), 0)
+  const denominator = accepted.reduce((total, entry) => total + (entry.whole ?? 0), 0)
+  const attainment = rateAttainment({ numerator, denominator, targetPercent: line.target })
+  if (attainment === NO_ELIGIBLE_RECORDS) return none
+  return counted(attainmentPercent(dec(numerator).dividedBy(denominator)), attainment, accepted.length)
+}
+
+export function presentResult(measured: Measured) {
+  const score = scoreLines(measured.parts)
+  const earned = earnedOf(measured.parts)
+  return {
+    state: measured.state,
+    actual: measured.actual && toMoneyString(measured.actual),
+    /** Of the marks that have a result, so a date still to come does not pull it down. */
+    attainmentPercent: earned && toMoneyString(attainmentPercent(percentShare(measured.parts, score.measuredMarks))),
+    earned: earned && toMoneyString(earned),
+    evidenceCount: measured.evidenceCount,
+    waitingCount: measured.waitingCount,
+  }
+}
+
+const percentShare = (parts: readonly Part[], measuredMarks: Money): Money =>
+  sum(
+    parts.flatMap(({ marks, attainment }) =>
+      attainment === null || attainment === NO_ELIGIBLE_RECORDS ? [] : [marks.times(attainment)]
+    )
+  ).dividedBy(measuredMarks)
+
+export function presentDate(measured: Measured, checkpointId: string) {
+  const date = measured.dates.get(checkpointId)
+  return date ? { state: date.state, daysLate: date.daysLate, earned: date.earned && toMoneyString(date.earned) } : null
+}
+
+export function presentScore(lines: readonly Measured[]) {
+  const score = scoreLines(lines.flatMap((line) => line.parts))
+  return {
+    earned: toMoneyString(score.earned),
+    measuredMarks: toMoneyString(score.measuredMarks),
+    totalMarks: toMoneyString(score.totalMarks),
+    complete: score.complete,
+  }
+}

@@ -66,13 +66,14 @@ export function ScorecardsTable({
 }) {
   return (
     <PanelTable
-      cols="1.6fr 0.8fr 0.9fr 1.2fr"
-      headers={["Employee", "KPIs", "Status", "Score so far"]}
+      cols="1.5fr 1fr 0.7fr 1.2fr 0.8fr"
+      headers={["Employee", "KPIs", "Status", "Score so far", "To check"]}
       rows={rows.map((row) => [
         { text: row.employee.fullName, sub: `${row.employee.employeeCode} · ${row.employee.designation}`, weight: 600 },
         { text: String(row.lineCount), sub: `${plainNumber(row.totalMarks)} of 100 marks set` },
         row.status === "DRAFT" ? { tag: "Draft", tone: "yellow" } : { tag: "Started", tone: "green" },
         scoreCell(row),
+        row.waitingCount > 0 ? { tag: `${row.waitingCount} waiting`, tone: "yellow" } : { text: "None" },
       ])}
       rowHrefs={rows.map(hrefFor)}
       isLoading={isLoading}

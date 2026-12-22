@@ -1,6 +1,16 @@
 /** The KPI pages' logic, with no React in it, so it can be tested. */
 
-import type { KpiLine, KpiLineInput, KpiLineKind, KpiMetric, KpiPeriod, KpiResultLine } from "@/lib/api/kpi"
+import type {
+  KpiEntry,
+  KpiEntryInput,
+  KpiLine,
+  KpiLineInput,
+  KpiLineKind,
+  KpiMetric,
+  KpiPeriod,
+  KpiResultCheckpoint,
+  KpiResultLine,
+} from "@/lib/api/kpi"
 
 export const KIND_LABEL: Record<KpiLineKind, string> = {
   COUNT: "A number, like 10 wins",
@@ -132,9 +142,24 @@ const hundredths = (value: string) => {
   return Number(whole) * 100 + Number(decimals.padEnd(2, "0"))
 }
 
+const fromHundredths = (total: number) => plainNumber(`${Math.floor(total / 100)}.${String(total % 100).padStart(2, "0")}`)
+
 export function marksTotal(drafts: readonly DraftLine[]): string {
-  const total = drafts.reduce((sum, draft) => sum + hundredths(draft.marks), 0)
-  return plainNumber(`${Math.floor(total / 100)}.${String(total % 100).padStart(2, "0")}`)
+  return fromHundredths(drafts.reduce((sum, draft) => sum + hundredths(draft.marks), 0))
+}
+
+/**
+ * One KPI with two targets becomes two KPIs with half of the marks each
+ * (owner, 2026-12-22). HR writes the second target in the new one.
+ */
+export function splitLine(draft: DraftLine): [DraftLine, DraftLine] {
+  const total = hundredths(draft.marks)
+  const half = Math.floor(total / 2)
+  const marks = (value: number) => (total === 0 ? draft.marks : fromHundredths(value))
+  return [
+    { ...draft, marks: marks(total - half) },
+    { ...emptyLine(), kind: draft.kind, title: `${draft.title.trim()} (part 2)`, marks: marks(half) },
+  ]
 }
 
 /** Only what is empty or not a number. The server checks the rest and says why. */
@@ -157,20 +182,84 @@ export function firstProblem(drafts: readonly DraftLine[]): string | null {
 
 /* ---- the words on a scorecard ---- */
 
-const withUnit = (value: string, line: KpiLine) =>
+type NamedLine = Pick<KpiLine, "id" | "kind" | "unit"> & { checkpoints: ReadonlyArray<{ id: string; label: string }> }
+
+const withUnit = (value: string, line: Pick<KpiLine, "kind" | "unit">) =>
   line.kind === "RATE" ? `${plainNumber(value)}%` : `${plainNumber(value)} ${line.unit ?? ""}`.trim()
 
-export function targetText(line: KpiLine): string {
+export function targetText(line: Omit<KpiLine, "checkpoints"> & { checkpoints: readonly unknown[] }): string {
   if (line.target !== null) return withUnit(line.target, line)
   return `${line.checkpoints.length} due ${line.checkpoints.length === 1 ? "date" : "dates"}`
 }
 
 export function resultText(line: KpiResultLine): string {
   if (line.result.actual !== null) return withUnit(line.result.actual, line)
+  if (line.kind === "DELIVERABLE" && line.result.state === "COUNTED") {
+    const done = line.checkpoints.filter((point) => point.result?.state === "ON_TIME" || point.result?.state === "LATE")
+    return `${done.length} of ${line.checkpoints.length} done`
+  }
   return line.result.state === "NOT_STARTED" ? "Not started" : "No result yet"
 }
 
 /** Sales can change between opening the page and opening the list. Null when it did not. */
 export function changedCount(shown: number, now: number): string | null {
   return shown === now ? null : `This number changed. It was ${shown} when you opened the page, and it is ${now} now.`
+}
+
+export function dateResultText(point: KpiResultCheckpoint): string | null {
+  if (!point.result) return null
+  const { state, daysLate, earned } = point.result
+  const marks = `${plainNumber(earned ?? "0")} of ${plainNumber(point.marks ?? "0")} marks`
+  switch (state) {
+    case "NOT_DUE": return "Not due yet"
+    case "WAITING": return "Waiting for HR"
+    case "MISSING": return `Late, no result: ${marks}`
+    case "ON_TIME": return `On time: ${marks}`
+    case "LATE": return `${daysLate} ${daysLate === 1 ? "day" : "days"} late: ${marks}`
+  }
+}
+
+/* ---- results added by hand ---- */
+
+export interface EntryForm {
+  checkpointId: string
+  doneOn: string
+  quantity: string
+  part: string
+  whole: string
+  proofUrl: string
+  note: string
+}
+
+export const emptyEntry = (): EntryForm => ({ checkpointId: "", doneOn: "", quantity: "", part: "", whole: "", proofUrl: "", note: "" })
+
+const isWhole = (value: string) => /^\d+$/.test(value.trim())
+
+/** Only what is empty or not a number. The server checks the rest and says why. */
+export function entryProblem(line: NamedLine, form: EntryForm): string | null {
+  if (line.kind === "COUNT" && !isNumber(form.quantity)) return `Write how many ${line.unit ?? ""} you did.`
+  if (line.kind === "RATE" && !(isWhole(form.part) && isWhole(form.whole))) return "Write both whole numbers, like 18 of 20."
+  if (line.kind === "DELIVERABLE" && !form.checkpointId) return "Choose which due date you finished."
+  if (!form.doneOn) return "Choose the day you did it."
+  if (!/^https?:\/\//i.test(form.proofUrl.trim())) return "Paste a link to your proof. It must start with https://."
+  return null
+}
+
+export function toEntryInput(line: NamedLine, form: EntryForm): KpiEntryInput {
+  return {
+    lineId: line.id,
+    checkpointId: line.kind === "DELIVERABLE" ? form.checkpointId : null,
+    doneOn: form.doneOn,
+    quantity: line.kind === "COUNT" ? form.quantity.trim() : null,
+    part: line.kind === "RATE" ? Number(form.part) : null,
+    whole: line.kind === "RATE" ? Number(form.whole) : null,
+    proofUrl: form.proofUrl.trim(),
+    note: form.note.trim() || null,
+  }
+}
+
+export function entryText(line: NamedLine, entry: Pick<KpiEntry, "quantity" | "part" | "whole" | "checkpointId">): string {
+  if (entry.quantity !== null) return withUnit(entry.quantity, line)
+  if (entry.part !== null) return `${entry.part} of ${entry.whole}`
+  return line.checkpoints.find((point) => point.id === entry.checkpointId)?.label ?? "Due date"
 }

@@ -118,6 +118,7 @@ export type AuditEntity =
   // reason, and the reason is the note on the row.
   | "KPI_PERIOD"
   | "KPI_SCORECARD"
+  | "KPI_ENTRY"
 
 export type AuditAction =
   | "CREATE"

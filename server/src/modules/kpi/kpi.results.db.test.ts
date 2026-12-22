@@ -58,8 +58,8 @@ describe("a person's own scorecard", () => {
     expect(res.status).toBe(200)
     expect(res.body).toHaveLength(1)
     const [mine] = res.body
-    expect(mine.lines[0].result).toEqual({ state: "COUNTED", actual: "8.00", attainmentPercent: "80.00", earned: "48.00", evidenceCount: 8 })
-    expect(mine.lines[1].result).toEqual({ state: "NO_RESULT_YET", actual: null, attainmentPercent: null, earned: null, evidenceCount: null })
+    expect(mine.lines[0].result).toEqual({ state: "COUNTED", actual: "8.00", attainmentPercent: "80.00", earned: "48.00", evidenceCount: 8, waitingCount: 0 })
+    expect(mine.lines[1].result).toEqual({ state: "NO_RESULT_YET", actual: null, attainmentPercent: null, earned: null, evidenceCount: null, waitingCount: 0 })
     expect(mine.score).toEqual({ earned: "48.00", measuredMarks: "60.00", totalMarks: "100.00", complete: false })
     expect(mine.readAt).toBeTruthy()
   })

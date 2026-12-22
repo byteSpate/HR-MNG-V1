@@ -5,68 +5,53 @@
 
 import prisma from "../../config/prisma"
 import type { Prisma } from "../../generated/prisma/client"
+import { officeDateOf } from "../attendance/attendance.time"
 import type { AccessTokenPayload } from "../auth/auth.types"
-import { toMoneyString } from "../payroll/payroll.money"
 import { employeeIdFor } from "../sales/sales.access"
 import { isKpiAdmin, visibleScorecard } from "./kpi.access"
-import { attainmentPercent, countAttainment, scoreLines, type Attainment } from "./kpi.calc"
+import { openEntriesByLine } from "./kpi.entry.service"
+import { measure, presentDate, presentResult, presentScore, type CountableEntry, type MeasurableLine } from "./kpi.measure"
 import { OPPORTUNITIES_WON } from "./kpi.metrics"
 import type { KpiPeriodRange } from "./kpi.period"
 import { presentPeriod, rangeOf } from "./kpi.period.service"
-import { employeeSelect, full, presentLine, presentScorecard, totalMarks, type FullLine, type FullScorecard } from "./kpi.present"
+import { employeeSelect, full, presentLine, presentScorecard, totalMarks, type FullScorecard } from "./kpi.present"
 import { countWinsWithMissingData, winsByEmployee, type WinResult } from "./kpi.source.won"
 
-/** COUNTED includes a real zero. The other two mean that there is no number to show. */
-type ResultState = "COUNTED" | "NO_RESULT_YET" | "NOT_STARTED"
-
-interface Measured {
-  state: ResultState
-  actual: number | null
-  attainment: Attainment
+interface CardSources {
+  wins: WinResult | undefined
+  entries: Map<string, CountableEntry[]>
+  now: Date
 }
 
-type ScorableLine = Pick<FullLine, "marks" | "target" | "metricKey">
-
-function measure(line: ScorableLine, wins: WinResult | undefined, started: boolean): Measured {
-  if (!started) return { state: "NOT_STARTED", actual: null, attainment: null }
-  if (line.metricKey === OPPORTUNITIES_WON && wins && line.target) {
-    return { state: "COUNTED", actual: wins.count, attainment: countAttainment({ actual: wins.count, target: line.target }) }
-  }
-  return { state: "NO_RESULT_YET", actual: null, attainment: null }
+function measureLine(line: MeasurableLine & { id: string }, period: KpiPeriodRange, { wins, entries, now }: CardSources) {
+  return measure(line, { started: period.start <= now, today: officeDateOf(now), wins, entries: entries.get(line.id) ?? [] })
 }
 
-function presentScore(lines: ReadonlyArray<{ marks: Prisma.Decimal; attainment: Attainment }>) {
-  const score = scoreLines(lines)
-  return {
-    earned: toMoneyString(score.earned),
-    measuredMarks: toMoneyString(score.measuredMarks),
-    totalMarks: toMoneyString(score.totalMarks),
-    complete: score.complete,
-  }
+interface Reader {
+  ownEmployeeId: string | null
+  isAdmin: boolean
 }
 
-function presentResult(line: ScorableLine, measured: Measured) {
-  const { state, actual, attainment } = measured
-  const isNumber = attainment !== null && typeof attainment !== "string"
-  return {
-    state,
-    actual: actual === null ? null : actual.toFixed(2),
-    attainmentPercent: isNumber ? toMoneyString(attainmentPercent(attainment)) : null,
-    earned: isNumber ? toMoneyString(scoreLines([{ marks: line.marks, attainment }]).earned) : null,
-    evidenceCount: actual,
-  }
-}
-
-function withResults(card: FullScorecard, wins: WinResult | undefined, uncountedWins: number | null, now: Date) {
-  const started = rangeOf(card.period).start <= now
-  const measured = card.lines.map((line) => measure(line, wins, started))
+function withResults(card: FullScorecard, sources: CardSources, uncountedWins: number | null, reader: Reader) {
+  const measured = card.lines.map((line) => measureLine(line, rangeOf(card.period), sources))
+  const isOwn = reader.ownEmployeeId === card.employeeId
   return {
     ...presentScorecard(card),
-    lines: card.lines.map((line, i) => ({ ...presentLine(line), result: presentResult(line, measured[i]) })),
-    score: presentScore(card.lines.map((line, i) => ({ marks: line.marks, attainment: measured[i].attainment }))),
+    lines: card.lines.map((line, i) => {
+      const { checkpoints, ...rest } = presentLine(line)
+      return {
+        ...rest,
+        checkpoints: checkpoints.map((point) => ({ ...point, result: presentDate(measured[i], point.id) })),
+        result: presentResult(measured[i]),
+      }
+    }),
+    score: presentScore(measured),
+    /** For showing the right buttons. The server checks again on every action. */
+    canAdd: isOwn && card.status === "ACTIVE",
+    canDecide: reader.isAdmin && !isOwn,
     /** Won deals in the whole company with no winner or no date. Only HR is told. */
     uncountedWins,
-    readAt: now,
+    readAt: sources.now,
   }
 }
 
@@ -82,49 +67,53 @@ export async function myScorecards(actor: AccessTokenPayload, now = new Date()) 
     include: full,
     orderBy: { period: { startsOn: "desc" } },
   })
+  const entries = await openEntriesByLine(cards.map((card) => card.id))
+  const reader = { ownEmployeeId: own, isAdmin: isKpiAdmin(actor) }
   // One query per period of one person: a few a year, each on an index.
-  return Promise.all(cards.map(async (card) => withResults(card, await winsFor(own, rangeOf(card.period)), null, now)))
+  return Promise.all(
+    cards.map(async (card) => withResults(card, { wins: await winsFor(own, rangeOf(card.period)), entries, now }, null, reader))
+  )
 }
 
 export async function scorecardResult(id: string, actor: AccessTokenPayload, now = new Date()) {
   const card = await visibleScorecard(id, actor)
   const countsWins = card.lines.some((line) => line.metricKey === OPPORTUNITIES_WON)
-  const [wins, uncounted] = await Promise.all([
+  const [wins, entries, ownEmployeeId, uncounted] = await Promise.all([
     winsFor(card.employeeId, rangeOf(card.period)),
+    openEntriesByLine([card.id]),
+    employeeIdFor(actor),
     countsWins && isKpiAdmin(actor) ? countWinsWithMissingData() : null,
   ])
-  return withResults(card, wins, uncounted, now)
+  return withResults(card, { wins, entries, now }, uncounted, { ownEmployeeId, isAdmin: isKpiAdmin(actor) })
 }
 
-/** One query for the scorecards and one for everybody's wins, however many people there are. */
+/** Three queries: the scorecards, everybody's wins and everybody's results, however many people there are. */
 async function rowsWithScores(where: Prisma.KpiScorecardWhereInput, periodId: string, now: Date) {
   const cards = await prisma.kpiScorecard.findMany({
     where: { ...where, periodId },
-    include: { period: true, employee: employeeSelect, lines: { select: { marks: true, target: true, metricKey: true } } },
+    include: { period: true, employee: employeeSelect, lines: { include: { checkpoints: true } } },
     orderBy: [{ employee: { fullName: "asc" } }, { id: "asc" }],
   })
   if (cards.length === 0) return []
   const period = rangeOf(cards[0].period)
-  const wins = await winsByEmployee({
-    employeeIds: cards.filter((card) => card.status === "ACTIVE").map((card) => card.employeeId),
-    period,
+  const active = cards.filter((card) => card.status === "ACTIVE")
+  const [wins, entries] = await Promise.all([
+    winsByEmployee({ employeeIds: active.map((card) => card.employeeId), period }),
+    openEntriesByLine(active.map((card) => card.id)),
+  ])
+  return cards.map((card) => {
+    const measured = card.lines.map((line) => measureLine(line, period, { wins: wins.get(card.employeeId), entries, now }))
+    return {
+      id: card.id,
+      status: card.status,
+      employee: card.employee,
+      lineCount: card.lines.length,
+      totalMarks: totalMarks(card.lines),
+      score: card.status === "DRAFT" ? null : presentScore(measured),
+      /** Results that HR has not checked yet. */
+      waitingCount: measured.reduce((total, line) => total + line.waitingCount, 0),
+    }
   })
-  return cards.map((card) => ({
-    id: card.id,
-    status: card.status,
-    employee: card.employee,
-    lineCount: card.lines.length,
-    totalMarks: totalMarks(card.lines),
-    score:
-      card.status === "DRAFT"
-        ? null
-        : presentScore(
-            card.lines.map((line) => ({
-              marks: line.marks,
-              attainment: measure(line, wins.get(card.employeeId), period.start <= now).attainment,
-            }))
-          ),
-  }))
 }
 
 /** For HR: everybody, drafts included, but never the reader's own draft. */

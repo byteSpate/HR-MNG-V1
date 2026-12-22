@@ -97,6 +97,25 @@ function assertKnownIds(lines: readonly LineInput[], current: readonly FullLine[
   }
 }
 
+/** Results belong to a KPI and a due date, so HR cannot remove or retype one under them. */
+async function assertResultsKept(tx: Tx, card: FullScorecard, lines: readonly LineInput[]): Promise<void> {
+  const open = await tx.kpiEntry.findMany({
+    where: { line: { scorecardId: card.id }, status: { not: "REFUSED" } },
+    select: { lineId: true, checkpointId: true },
+  })
+  for (const { lineId, checkpointId } of open) {
+    const before = card.lines.find((line) => line.id === lineId)!
+    const after = lines.find((line) => line.id === lineId)
+    if (!after) throw new AppError(409, `"${before.title}" already has results, so you cannot remove it. Refuse its results first.`)
+    if (after.kind !== before.kind || (after.metricKey ?? null) !== before.metricKey) {
+      throw new AppError(409, `"${before.title}" already has results, so you cannot change its type. Refuse its results first.`)
+    }
+    if (checkpointId && !after.checkpoints.some((point) => point.id === checkpointId)) {
+      throw new AppError(409, `"${before.title}": a due date you removed already has a result. Refuse the result first.`)
+    }
+  }
+}
+
 const checkpointData = (point: LineInput["checkpoints"][number]) => ({
   label: point.label,
   dueOn: parseDateOnly(point.dueOn),
@@ -134,6 +153,7 @@ export async function saveLines(id: string, body: SaveLinesBody, actor: AccessTo
     }
     assertKnownIds(body.lines, card.lines)
     checkLines(body.lines, card.period)
+    await assertResultsKept(tx, card, body.lines)
     if (card.status === "ACTIVE") checkReadyToStart(body.lines)
 
     const keptLines = body.lines.flatMap((line) => (line.id ? [line.id] : []))

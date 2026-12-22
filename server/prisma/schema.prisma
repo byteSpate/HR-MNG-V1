@@ -4161,6 +4161,7 @@ model KpiLine {
   metricVersion Int?
 
   checkpoints KpiCheckpoint[]
+  entries     KpiEntry[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -4179,5 +4180,46 @@ model KpiCheckpoint {
   planned Decimal? @db.Decimal(14, 2)
   marks   Decimal? @db.Decimal(5, 2)
 
+  entries KpiEntry[]
+
   @@index([lineId, dueOn])
+}
+
+enum KpiEntryStatus {
+  WAITING
+  /// Only these count.
+  ACCEPTED
+  REFUSED
+}
+
+/// One result a person added by hand, with proof. HR accepts or refuses it.
+model KpiEntry {
+  id           String         @id @default(uuid())
+  lineId       String
+  line         KpiLine        @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  /// Only for DELIVERABLE: which due date this finishes.
+  checkpointId String?
+  checkpoint   KpiCheckpoint? @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+
+  /// The day the work was done, not the day it was typed.
+  doneOn   DateTime @db.Date
+  /// Only for COUNT.
+  quantity Decimal? @db.Decimal(14, 2)
+  /// Only for RATE: 18 (part) of 20 (whole).
+  part     Int?
+  whole    Int?
+  proofUrl String
+  note     String?
+
+  status         KpiEntryStatus @default(WAITING)
+  decidedBy      String?
+  decidedAt      DateTime?
+  decisionReason String?
+
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lineId, status])
+  @@index([checkpointId])
 }

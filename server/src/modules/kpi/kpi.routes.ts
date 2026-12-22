@@ -5,16 +5,20 @@ import { requireAuth } from "../../middleware/requireAuth"
 import { requireRole } from "../../middleware/requireRole"
 import { KPI_SETUP_ROLES } from "./kpi.access"
 import {
+  addEntryHandler,
   createPeriodHandler,
   createScorecardHandler,
+  decideEntryHandler,
   deletePeriodHandler,
   deleteScorecardHandler,
   getScorecardHandler,
   lineEvidenceHandler,
+  listEntriesHandler,
   listMetricsHandler,
   listPeriodsHandler,
   listScorecardsHandler,
   myScorecardsHandler,
+  removeEntryHandler,
   saveLinesHandler,
   scorecardResultHandler,
   startScorecardHandler,
@@ -32,6 +36,12 @@ router.get("/scorecards/:id/result", requireAuth, scorecardResultHandler)
 router.get("/scorecards/:id/lines/:lineId/evidence", requireAuth, lineEvidenceHandler)
 router.get("/team/periods", requireAuth, requireRole(Role.REPORTING_MANAGER), teamPeriodsHandler)
 router.get("/team", requireAuth, requireRole(Role.REPORTING_MANAGER), teamScorecardsHandler)
+
+// Results added by hand. The person adds and takes back; HR decides.
+router.get("/scorecards/:id/lines/:lineId/entries", requireAuth, listEntriesHandler)
+router.post("/scorecards/:id/entries", requireAuth, addEntryHandler)
+router.delete("/entries/:id", requireAuth, removeEntryHandler)
+router.post("/entries/:id/decision", ...setup, decideEntryHandler)
 
 // Setting up. HR only.
 router.get("/metrics", ...setup, listMetricsHandler)

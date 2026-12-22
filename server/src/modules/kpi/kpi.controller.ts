@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express"
 
 import { lineEvidence } from "./kpi.evidence.service"
+import { addEntry, decideEntry, listEntries, removeEntry } from "./kpi.entry.service"
 import { KPI_METRICS } from "./kpi.metrics"
 import { createPeriod, deletePeriod, listPeriods, updatePeriod } from "./kpi.period.service"
 import {
@@ -11,7 +12,15 @@ import {
   startScorecard,
 } from "./kpi.setup.service"
 import { listScorecards, myScorecards, scorecardResult, teamPeriods, teamScorecards } from "./kpi.results.service"
-import { createScorecardSchema, listScorecardsQuery, periodSchema, saveLinesSchema, startSchema } from "./kpi.validators"
+import {
+  createScorecardSchema,
+  decideEntrySchema,
+  listScorecardsQuery,
+  newEntrySchema,
+  periodSchema,
+  saveLinesSchema,
+  startSchema,
+} from "./kpi.validators"
 
 type RequestWithId = Request<{ id: string }>
 
@@ -120,6 +129,39 @@ export async function scorecardResultHandler(req: RequestWithId, res: Response, 
 export async function lineEvidenceHandler(req: Request<{ id: string; lineId: string }>, res: Response, next: NextFunction) {
   try {
     return res.json(await lineEvidence(req.params.id, req.params.lineId, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function listEntriesHandler(req: Request<{ id: string; lineId: string }>, res: Response, next: NextFunction) {
+  try {
+    return res.json(await listEntries(req.params.id, req.params.lineId, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function addEntryHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.status(201).json(await addEntry(req.params.id, newEntrySchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function decideEntryHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await decideEntry(req.params.id, decideEntrySchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function removeEntryHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    await removeEntry(req.params.id, req.user!)
+    return res.status(204).send()
   } catch (err) {
     return next(err)
   }

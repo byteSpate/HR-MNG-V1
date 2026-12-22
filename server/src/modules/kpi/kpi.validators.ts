@@ -52,9 +52,31 @@ export const saveLinesSchema = z.object({
 
 export const startSchema = z.object({ revision })
 
+const isWebAddress = (value: string) => /^https?:\/\//i.test(value) && URL.canParse(value)
+
+export const newEntrySchema = z.object({
+  lineId: z.string().min(1),
+  checkpointId: z.string().nullish(),
+  doneOn: dateOnly,
+  quantity: decimal(12).nullish(),
+  part: z.number().int().min(0).max(1_000_000).nullish(),
+  whole: z.number().int().min(0).max(1_000_000).nullish(),
+  proofUrl: z.string().trim().max(2000).refine(isWebAddress, "Paste a link to your proof. It must start with https://."),
+  note: z.string().trim().max(500).nullish(),
+})
+
+export const decideEntrySchema = z.object({
+  /** What the page showed, so a decision from an old page is refused. */
+  from: z.enum(["WAITING", "ACCEPTED", "REFUSED"]),
+  to: z.enum(["ACCEPTED", "REFUSED"]),
+  reason: z.string().trim().max(500).nullish(),
+})
+
 export const listScorecardsQuery = z.object({ periodId: z.string().min(1, "Choose a KPI period.") })
 
 export type PeriodBody = z.infer<typeof periodSchema>
 export type LineInput = z.infer<typeof lineSchema>
 export type CreateScorecardBody = z.infer<typeof createScorecardSchema>
+export type NewEntryBody = z.infer<typeof newEntrySchema>
+export type DecideEntryBody = z.infer<typeof decideEntrySchema>
 export type SaveLinesBody = z.infer<typeof saveLinesSchema>

@@ -1,6 +1,6 @@
 "use client"
 
-import { RiAddLine, RiDeleteBinLine } from "@remixicon/react"
+import { RiAddLine, RiDeleteBinLine, RiSplitCellsHorizontal } from "@remixicon/react"
 
 import { Field } from "@/components/dashboard/record-kit"
 import { Heading } from "@/components/ds/heading"
@@ -79,6 +79,7 @@ export function LineEditor({
   period,
   onChange,
   onRemove,
+  onSplit,
 }: {
   index: number
   draft: DraftLine
@@ -86,6 +87,8 @@ export function LineEditor({
   period: KpiPeriod
   onChange: (next: DraftLine) => void
   onRemove: () => void
+  /** For one KPI with two targets. */
+  onSplit: () => void
 }) {
   const set = (part: Partial<DraftLine>) => onChange({ ...draft, ...part })
   const id = (name: string) => `${draft.key}-${name}`
@@ -97,10 +100,18 @@ export function LineEditor({
     <section aria-label={`KPI ${index + 1}`} className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <Heading level="card">KPI {index + 1}</Heading>
-        <Button variant="ghost" size="sm" className={cn(FILL.dangerQuiet)} onClick={onRemove}>
-          <RiDeleteBinLine className="size-4" aria-hidden />
-          Remove
-        </Button>
+        <div className="flex flex-wrap justify-end gap-1">
+          {byDates ? null : (
+            <Button variant="ghost" size="sm" title="Makes a second KPI and gives each half of the marks" onClick={onSplit}>
+              <RiSplitCellsHorizontal className="size-4" aria-hidden />
+              Split in two
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className={cn(FILL.dangerQuiet)} onClick={onRemove}>
+            <RiDeleteBinLine className="size-4" aria-hidden />
+            Remove
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -119,7 +130,7 @@ export function LineEditor({
         </Field>
 
         {choices.length > 0 ? (
-          <Field label="Who counts it" hint={metric ? metric.description : "Adding results by hand is still being built."}>
+          <Field label="Who counts it" hint={metric ? metric.description : "The person adds results with a proof link. HR accepts them."}>
             <Select
               value={metric ? metric.key : BY_HAND}
               onValueChange={(key) => onChange(chooseMetric(draft, choices.find((m) => m.key === key) ?? null))}

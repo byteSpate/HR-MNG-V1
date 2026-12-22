@@ -44,6 +44,8 @@ export interface KpiScorecardRow {
   totalMarks: string
   /** Null for a draft. */
   score: KpiScore | null
+  /** Results added by hand that HR has not checked yet. */
+  waitingCount: number
 }
 
 export interface KpiCheckpoint {
@@ -74,7 +76,17 @@ export interface KpiLineResult {
   attainmentPercent: string | null
   earned: string | null
   evidenceCount: number | null
+  /** Results added by hand that HR has not checked yet. */
+  waitingCount: number
 }
+
+export interface KpiDateResult {
+  state: "NOT_DUE" | "WAITING" | "MISSING" | "ON_TIME" | "LATE"
+  daysLate: number
+  earned: string | null
+}
+/** `result` is null for a planned number, and before the period starts. */
+export type KpiResultCheckpoint = KpiCheckpoint & { result: KpiDateResult | null }
 
 export interface KpiScorecard {
   id: string
@@ -87,14 +99,45 @@ export interface KpiScorecard {
   lines: KpiLine[]
 }
 
-export type KpiResultLine = KpiLine & { result: KpiLineResult }
+export type KpiResultLine = Omit<KpiLine, "checkpoints"> & { checkpoints: KpiResultCheckpoint[]; result: KpiLineResult }
 
 export type KpiScorecardResult = Omit<KpiScorecard, "lines"> & {
   lines: KpiResultLine[]
   score: KpiScore
+  canAdd: boolean
+  canDecide: boolean
   /** Won deals with no winner or no date. Sent to HR only. */
   uncountedWins: number | null
   readAt: string
+}
+
+export type KpiEntryStatus = "WAITING" | "ACCEPTED" | "REFUSED"
+
+/** One result added by hand. */
+export interface KpiEntry {
+  id: string
+  checkpointId: string | null
+  doneOn: string
+  quantity: string | null
+  part: number | null
+  whole: number | null
+  proofUrl: string
+  note: string | null
+  status: KpiEntryStatus
+  decidedAt: string | null
+  decisionReason: string | null
+  createdAt: string
+}
+
+export interface KpiEntryInput {
+  lineId: string
+  checkpointId: string | null
+  doneOn: string
+  quantity: string | null
+  part: number | null
+  whole: number | null
+  proofUrl: string
+  note: string | null
 }
 
 export interface KpiEvidenceDeal {
@@ -132,6 +175,17 @@ export const getScorecardResult = (token: string, id: string) => read<KpiScoreca
 
 export const getLineEvidence = (token: string, scorecardId: string, lineId: string) =>
   read<KpiEvidence>(token, `/scorecards/${scorecardId}/lines/${lineId}/evidence`)
+
+export const listKpiEntries = (token: string, scorecardId: string, lineId: string) =>
+  read<{ entries: KpiEntry[] }>(token, `/scorecards/${scorecardId}/lines/${lineId}/entries`)
+export const addKpiEntry = (token: string, scorecardId: string, input: KpiEntryInput) =>
+  send<KpiEntry>(token, `/scorecards/${scorecardId}/entries`, "POST", input)
+export const removeKpiEntry = (token: string, id: string) => send<void>(token, `/entries/${id}`, "DELETE")
+export const decideKpiEntry = (
+  token: string,
+  id: string,
+  input: { from: KpiEntryStatus; to: "ACCEPTED" | "REFUSED"; reason: string | null }
+) => send<KpiEntry>(token, `/entries/${id}/decision`, "POST", input)
 
 export const listTeamPeriods = (token: string) => read<KpiPeriod[]>(token, "/team/periods")
 export const listTeamScorecards = (token: string, periodId: string) =>

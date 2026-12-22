@@ -5,15 +5,21 @@ import {
   changedCount,
   changeKind,
   chooseMetric,
+  dateResultText,
   dayLabel,
   draftOf,
+  emptyEntry,
   emptyLine,
+  entryProblem,
+  entryText,
   firstProblem,
   marksTotal,
   pickPeriod,
   plainNumber,
   resultText,
+  splitLine,
   targetText,
+  toEntryInput,
   toLineInput,
 } from "./kpi"
 
@@ -103,14 +109,70 @@ test("targets and results are said in words", () => {
   assert.equal(targetText(line), "6 visits")
   assert.equal(targetText({ ...line, kind: "RATE", unit: "%", target: "90.00" }), "90%")
   assert.equal(targetText(site), "1 due date")
-  const counted = { state: "COUNTED" as const, actual: "0.00", attainmentPercent: "0.00", earned: "0.00", evidenceCount: 0 }
-  assert.equal(resultText({ ...line, result: counted }), "0 visits")
-  const none = { actual: null, attainmentPercent: null, earned: null, evidenceCount: null }
-  assert.equal(resultText({ ...line, result: { state: "NO_RESULT_YET", ...none } }), "No result yet")
-  assert.equal(resultText({ ...line, result: { state: "NOT_STARTED", ...none } }), "Not started")
+  const counted = { state: "COUNTED" as const, actual: "0.00", attainmentPercent: "0.00", earned: "0.00", evidenceCount: 0, waitingCount: 0 }
+  assert.equal(resultText({ ...line, checkpoints: [], result: counted }), "0 visits")
+  const none = { actual: null, attainmentPercent: null, earned: null, evidenceCount: null, waitingCount: 0 }
+  assert.equal(resultText({ ...line, checkpoints: [], result: { state: "NO_RESULT_YET", ...none } }), "No result yet")
+  assert.equal(resultText({ ...line, checkpoints: [], result: { state: "NOT_STARTED", ...none } }), "Not started")
 })
 
 test("the list says when the number changed after the page was opened", () => {
   assert.equal(changedCount(8, 8), null)
   assert.equal(changedCount(8, 7), "This number changed. It was 8 when you opened the page, and it is 7 now.")
+})
+
+test("splitting a KPI gives each half of the marks, and loses none", () => {
+  const [first, second] = splitLine({ ...draftOf(line), marks: "20" })
+  assert.deepEqual([first.marks, second.marks], ["10", "10"])
+  assert.equal(first.id, "l1")
+  assert.equal(second.id, undefined)
+  assert.notEqual(first.key, second.key)
+  assert.deepEqual([second.title, second.target, second.metricKey, second.checkpoints], ["Visits (part 2)", "", "", []])
+  const odd = splitLine({ ...draftOf(line), marks: "5.01" })
+  assert.deepEqual([odd[0].marks, odd[1].marks], ["2.51", "2.5"])
+  assert.equal(splitLine({ ...draftOf(line), marks: "" })[1].marks, "")
+})
+
+const dated = (state: "NOT_DUE" | "WAITING" | "MISSING" | "ON_TIME" | "LATE", daysLate = 0, earned: string | null = null) => ({
+  id: state, label: state, dueOn: "2026-12-31", planned: null, marks: "20.00", result: { state, daysLate, earned },
+})
+
+test("each due date says what happened to it", () => {
+  assert.equal(dateResultText(dated("NOT_DUE")), "Not due yet")
+  assert.equal(dateResultText(dated("WAITING")), "Waiting for HR")
+  assert.equal(dateResultText(dated("MISSING", 0, "0.00")), "Late, no result: 0 of 20 marks")
+  assert.equal(dateResultText(dated("ON_TIME", 0, "20.00")), "On time: 20 of 20 marks")
+  assert.equal(dateResultText(dated("LATE", 1, "14.00")), "1 day late: 14 of 20 marks")
+  assert.equal(dateResultText(dated("LATE", 21, "8.00")), "21 days late: 8 of 20 marks")
+})
+
+test("work with due dates says how many dates are done", () => {
+  const result = { state: "COUNTED" as const, actual: null, attainmentPercent: "70.00", earned: "14.00", evidenceCount: 1, waitingCount: 0 }
+  assert.equal(resultText({ ...site, checkpoints: [dated("LATE", 1, "14.00"), dated("MISSING")], result }), "1 of 2 done")
+})
+
+test("the form sends only the numbers its type needs", () => {
+  const form = { ...emptyEntry(), doneOn: "2026-12-10", proofUrl: " https://example.test ", quantity: "3", part: "18", whole: "20", checkpointId: "c2", note: " " }
+  const base = { doneOn: "2026-12-10", proofUrl: "https://example.test", note: null }
+  const none = { quantity: null, part: null, whole: null, checkpointId: null }
+  assert.deepEqual(toEntryInput(line, form), { ...none, ...base, lineId: "l1", quantity: "3" })
+  assert.deepEqual(toEntryInput({ ...line, kind: "RATE" }, form), { ...none, ...base, lineId: "l1", part: 18, whole: 20 })
+  assert.deepEqual(toEntryInput(site, form), { ...none, ...base, lineId: "l2", checkpointId: "c2" })
+})
+
+test("the form says what is missing", () => {
+  const good = { ...emptyEntry(), doneOn: "2026-12-10", proofUrl: "https://example.test", quantity: "3" }
+  assert.equal(entryProblem(line, good), null)
+  assert.match(entryProblem(line, { ...good, quantity: "" })!, /how many visits/)
+  assert.match(entryProblem({ ...line, kind: "RATE" }, { ...good, part: "1.5", whole: "2" })!, /whole numbers/)
+  assert.match(entryProblem(site, good)!, /due date/)
+  assert.match(entryProblem(line, { ...good, doneOn: "" })!, /day/)
+  assert.match(entryProblem(line, { ...good, proofUrl: "my file" })!, /https:/)
+})
+
+test("a result is said in words", () => {
+  const entry = { quantity: "3.00", part: null, whole: null, checkpointId: null }
+  assert.equal(entryText(line, entry), "3 visits")
+  assert.equal(entryText({ ...line, kind: "RATE" }, { ...entry, quantity: null, part: 18, whole: 20 }), "18 of 20")
+  assert.equal(entryText(site, { ...entry, quantity: null, checkpointId: "c2" }), "Live")
 })

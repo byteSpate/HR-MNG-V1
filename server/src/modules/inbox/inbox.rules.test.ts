@@ -32,6 +32,16 @@ describe("deliveriesFor", () => {
     ])
   })
 
+  it("sends a KPI result to HR, and HR's answer only to the person", () => {
+    expect(deliveriesFor(ev("kpi.result.added"))).toEqual([
+      { tab: "IMPORTANT", audience: { kind: "roles", roles: ["HR_ADMIN", "SUPER_ADMIN"] } },
+    ])
+    for (const type of ["kpi.result.accepted", "kpi.result.refused"]) {
+      expect(deliveriesFor(ev(type))).toEqual([{ tab: "PRIMARY", audience: { kind: "subject" } }])
+      expect(closeTargetFor(ev(type))).toMatchObject({ entityIds: ["x-1"] })
+    }
+  })
+
   it("sends an attendance fix request to the manager, or HR when there is none", () => {
     expect(deliveriesFor(ev("attendance.regularised"))).toEqual([
       { tab: "IMPORTANT", audience: { kind: "managerOrHr" } },

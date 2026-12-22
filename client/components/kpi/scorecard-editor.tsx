@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { saveScorecardLines, startScorecard, type KpiMetric, type KpiScorecard } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
 import { FILL } from "@/lib/design/fills"
-import { draftOf, emptyLine, firstProblem, marksTotal, toLineInput, type DraftLine } from "@/lib/kpi"
+import { draftOf, emptyLine, firstProblem, marksTotal, splitLine, toLineInput, type DraftLine } from "@/lib/kpi"
 
 const linesText = (drafts: readonly DraftLine[]) => JSON.stringify(drafts.map(toLineInput))
 
@@ -74,6 +74,7 @@ export function ScorecardEditor({
           metrics={metrics}
           period={card.period}
           onChange={(next) => setDrafts(drafts.map((old) => (old.key === draft.key ? next : old)))}
+          onSplit={() => setDrafts(drafts.flatMap((old) => (old.key === draft.key ? splitLine(old) : [old])))}
           onRemove={() => setDrafts(drafts.filter((old) => old.key !== draft.key))}
         />
       ))}
