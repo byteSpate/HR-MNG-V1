@@ -1,0 +1,101 @@
+import type { NextFunction, Request, Response } from "express"
+
+import { KPI_METRICS } from "./kpi.metrics"
+import { createPeriod, deletePeriod, listPeriods, updatePeriod } from "./kpi.period.service"
+import {
+  createScorecard,
+  deleteScorecard,
+  getScorecard,
+  listScorecards,
+  saveLines,
+  startScorecard,
+} from "./kpi.setup.service"
+import { createScorecardSchema, listScorecardsQuery, periodSchema, saveLinesSchema, startSchema } from "./kpi.validators"
+
+type RequestWithId = Request<{ id: string }>
+
+export function listMetricsHandler(_req: Request, res: Response) {
+  return res.json(KPI_METRICS)
+}
+
+export async function listPeriodsHandler(_req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.json(await listPeriods())
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function createPeriodHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.status(201).json(await createPeriod(periodSchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function updatePeriodHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await updatePeriod(req.params.id, periodSchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function deletePeriodHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    await deletePeriod(req.params.id, req.user!)
+    return res.status(204).send()
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function listScorecardsHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.json(await listScorecards(listScorecardsQuery.parse(req.query).periodId, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function getScorecardHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await getScorecard(req.params.id, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function createScorecardHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.status(201).json(await createScorecard(createScorecardSchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function saveLinesHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await saveLines(req.params.id, saveLinesSchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function startScorecardHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await startScorecard(req.params.id, startSchema.parse(req.body).revision, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function deleteScorecardHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    await deleteScorecard(req.params.id, req.user!)
+    return res.status(204).send()
+  } catch (err) {
+    return next(err)
+  }
+}

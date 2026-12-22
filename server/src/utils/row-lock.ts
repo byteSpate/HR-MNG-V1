@@ -23,6 +23,8 @@ export type LockableTable =
   | "Employee"
   | "EmployeeChangeRequest"
   | "ExpenseClaim"
+  | "KpiPeriod"
+  | "KpiScorecard"
   | "LeaveRequest"
   | "PayrollAdjustment"
   | "PayrollRun"

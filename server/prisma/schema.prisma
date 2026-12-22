@@ -308,6 +308,8 @@ model Employee {
   // are genuinely different: running a Project, and being on its Team.
   managedProjects          Project[]                  @relation("ProjectManager")
   projectTeams             ProjectTeamMember[]        @relation("ProjectTeamMember")
+
+  kpiScorecards KpiScorecard[]
 }
 
 enum EmployeeChangeField {
@@ -4082,4 +4084,100 @@ model ProjectChange {
   updatedAt DateTime              @updatedAt
 
   @@index([projectId, askedOn])
+}
+
+/// A stretch of time that people are measured over, such as 1 December to
+/// 31 March. Both days are included. `kpi.period.ts` turns them into instants.
+model KpiPeriod {
+  id       String   @id @default(uuid())
+  name     String   @unique
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+
+  scorecards KpiScorecard[]
+
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum KpiScorecardStatus {
+  /// HR is still writing the targets. The employee cannot see it.
+  DRAFT
+  /// The lines add up to 100 marks and the employee can see them.
+  ACTIVE
+}
+
+/// One person's targets for one period. A person never has two scorecards for
+/// periods that overlap; the service checks that while it holds the employee row.
+model KpiScorecard {
+  id         String             @id @default(uuid())
+  periodId   String
+  period     KpiPeriod          @relation(fields: [periodId], references: [id])
+  employeeId String
+  employee   Employee           @relation(fields: [employeeId], references: [id])
+  status     KpiScorecardStatus @default(DRAFT)
+  /// Goes up by one on every change, so a save from an old page is refused.
+  revision   Int                @default(1)
+
+  lines KpiLine[]
+
+  startedAt DateTime?
+  startedBy String?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([periodId, employeeId])
+  @@index([employeeId])
+}
+
+enum KpiLineKind {
+  /// So many of something: 10 wins.
+  COUNT
+  /// A part of a whole: 90% on time.
+  RATE
+  /// Something to hand over by a day.
+  DELIVERABLE
+}
+
+model KpiLine {
+  id          String       @id @default(uuid())
+  scorecardId String
+  scorecard   KpiScorecard @relation(fields: [scorecardId], references: [id], onDelete: Cascade)
+  position    Int
+  title       String
+  description String?
+  kind        KpiLineKind
+  /// "wins", "visits". Always "%" for RATE and null for DELIVERABLE.
+  unit        String?
+  /// Null for DELIVERABLE, whose target is its checkpoints.
+  target      Decimal?     @db.Decimal(14, 2)
+  marks       Decimal      @db.Decimal(5, 2)
+
+  /// A key from `kpi.metrics.ts` when the app counts it. Null means by hand.
+  metricKey     String?
+  /// Which version of the counting rule this line was set with.
+  metricVersion Int?
+
+  checkpoints KpiCheckpoint[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([scorecardId, position])
+}
+
+/// A day inside a line. For DELIVERABLE it carries part of the line's marks.
+/// For COUNT it is the number planned by that day.
+model KpiCheckpoint {
+  id      String   @id @default(uuid())
+  lineId  String
+  line    KpiLine  @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  label   String
+  dueOn   DateTime @db.Date
+  planned Decimal? @db.Decimal(14, 2)
+  marks   Decimal? @db.Decimal(5, 2)
+
+  @@index([lineId, dueOn])
 }

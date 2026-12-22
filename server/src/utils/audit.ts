@@ -114,6 +114,10 @@ export type AuditEntity =
   | "DATA_EXPORT"
   // The holiday calendar, written by the bulk import.
   | "HOLIDAY"
+  // KPI targets. A change to a target that a person can already see needs a
+  // reason, and the reason is the note on the row.
+  | "KPI_PERIOD"
+  | "KPI_SCORECARD"
 
 export type AuditAction =
   | "CREATE"
@@ -147,6 +151,8 @@ export type AuditAction =
   | "SEND"
   // A list was downloaded as Excel, CSV or PDF.
   | "EXPORT"
+  // A KPI scorecard was started, so the employee can see it.
+  | "START"
 
 export interface AuditEntry {
   entity: AuditEntity
