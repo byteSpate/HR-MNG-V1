@@ -1,69 +1,22 @@
 /** HR writes one person's targets, then starts them. See kpi.access.ts for who may. */
 
 import prisma from "../../config/prisma"
-import { Prisma } from "../../generated/prisma/client"
+import type { Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
-import { formatDateOnly, longDate, parseDateOnly } from "../../utils/dates"
+import { longDate, parseDateOnly } from "../../utils/dates"
 import { requireRevision } from "../../utils/revision"
 import { lockRow } from "../../utils/row-lock"
 import type { AccessTokenPayload } from "../auth/auth.types"
-import { sum, toMoneyString } from "../payroll/payroll.money"
 import { employeeIdFor } from "../sales/sales.access"
 import { assertNotOwn } from "./kpi.access"
 import { checkLines, checkReadyToStart } from "./kpi.lines"
 import { findMetric } from "./kpi.metrics"
-import { lockPeriod, presentPeriod } from "./kpi.period.service"
+import { lockPeriod } from "./kpi.period.service"
+import { full, NOT_FOUND, presentLine, presentScorecard, type FullLine, type FullScorecard } from "./kpi.present"
 import type { CreateScorecardBody, LineInput, SaveLinesBody } from "./kpi.validators"
 
 type Tx = Prisma.TransactionClient
-
-const employeeSelect = { select: { id: true, fullName: true, employeeCode: true, designation: true } } as const
-
-const full = {
-  period: true,
-  employee: employeeSelect,
-  lines: { orderBy: { position: "asc" }, include: { checkpoints: { orderBy: [{ dueOn: "asc" }, { id: "asc" }] } } },
-} satisfies Prisma.KpiScorecardInclude
-
-type FullScorecard = Prisma.KpiScorecardGetPayload<{ include: typeof full }>
-type FullLine = FullScorecard["lines"][number]
-
-const twoPlaces = (value: Prisma.Decimal | null) => (value === null ? null : toMoneyString(value))
-
-const presentLine = (line: FullLine) => ({
-  id: line.id,
-  title: line.title,
-  description: line.description,
-  kind: line.kind,
-  unit: line.unit,
-  target: twoPlaces(line.target),
-  marks: toMoneyString(line.marks),
-  metricKey: line.metricKey,
-  metricVersion: line.metricVersion,
-  checkpoints: line.checkpoints.map((point) => ({
-    id: point.id,
-    label: point.label,
-    dueOn: formatDateOnly(point.dueOn),
-    planned: twoPlaces(point.planned),
-    marks: twoPlaces(point.marks),
-  })),
-})
-
-const totalMarks = (lines: ReadonlyArray<{ marks: Prisma.Decimal }>) => toMoneyString(sum(lines.map((line) => line.marks)))
-
-const presentScorecard = (card: FullScorecard) => ({
-  id: card.id,
-  status: card.status,
-  revision: card.revision,
-  startedAt: card.startedAt,
-  period: presentPeriod(card.period),
-  employee: card.employee,
-  totalMarks: totalMarks(card.lines),
-  lines: card.lines.map(presentLine),
-})
-
-const NOT_FOUND = "We could not find this scorecard."
 
 /** Locks the scorecard, reads it again, and refuses the person it belongs to. */
 async function lockForWrite(tx: Tx, id: string, actor: AccessTokenPayload): Promise<FullScorecard> {
@@ -72,23 +25,6 @@ async function lockForWrite(tx: Tx, id: string, actor: AccessTokenPayload): Prom
   if (!card) throw new AppError(404, NOT_FOUND)
   assertNotOwn(await employeeIdFor(actor, tx as typeof prisma), card.employeeId)
   return card
-}
-
-export async function listScorecards(periodId: string, actor: AccessTokenPayload) {
-  const own = await employeeIdFor(actor)
-  const rows = await prisma.kpiScorecard.findMany({
-    // Nobody sees their own targets before they are started, HR included.
-    where: { periodId, ...(own ? { NOT: { employeeId: own, status: "DRAFT" } } : {}) },
-    include: { employee: employeeSelect, lines: { select: { marks: true } } },
-    orderBy: [{ employee: { fullName: "asc" } }, { id: "asc" }],
-  })
-  return rows.map((row) => ({
-    id: row.id,
-    status: row.status,
-    employee: row.employee,
-    lineCount: row.lines.length,
-    totalMarks: totalMarks(row.lines),
-  }))
 }
 
 export async function getScorecard(id: string, actor: AccessTokenPayload) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { countAttainment, NO_ELIGIBLE_RECORDS, rateAttainment, scoreLines } from "./kpi.calc"
+import { attainmentPercent, countAttainment, NO_ELIGIBLE_RECORDS, rateAttainment, scoreLines } from "./kpi.calc"
 
 describe("countAttainment", () => {
   it("is the actual divided by the target", () => {
@@ -105,4 +105,9 @@ describe("scoreLines", () => {
   it("refuses a line with no marks", () => {
     expect(() => scoreLines([{ marks: 0, attainment: wins }])).toThrow("Marks must be more than 0")
   })
+})
+
+it("writes attainment as a percentage with 2 places", () => {
+  expect(attainmentPercent(countAttainment({ actual: 8, target: 10 })).toFixed(2)).toBe("80.00")
+  expect(attainmentPercent(countAttainment({ actual: 1, target: 3 })).toFixed(2)).toBe("33.33")
 })

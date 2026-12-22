@@ -41,6 +41,15 @@ export function rateAttainment(input: {
   return capAtFull(dec(numerator).times(100).dividedBy(target.times(denominator)))
 }
 
+/**
+ * A repeating division leaves 0.62499999999999999999 where the answer is
+ * 0.625. Ten places removes that before the one real rounding.
+ */
+const roundOnce = (value: Decimal): Decimal => round2(value.toDecimalPlaces(10))
+
+/** 0.8 becomes 80. For showing only; scores are worked out from the fraction. */
+export const attainmentPercent = (attainment: Decimal): Decimal => roundOnce(attainment.times(100))
+
 export interface KpiScore {
   earned: Decimal
   /** Marks of the lines that have a result. The rest are never moved to other lines. */
@@ -58,9 +67,7 @@ export function scoreLines(lines: ReadonlyArray<{ marks: DecimalInput; attainmen
   )
   const earned = sum(measured.map(({ marks, attainment }) => marks.times(attainment)))
   return {
-    // A repeating division leaves 0.62499999999999999999 where the answer is
-    // 0.625. Ten places removes that before the one real rounding.
-    earned: round2(earned.toDecimalPlaces(10)),
+    earned: roundOnce(earned),
     measuredMarks: round2(sum(measured.map((row) => row.marks))),
     totalMarks: round2(sum(rows.map((row) => row.marks))),
     complete: rows.length > 0 && measured.length === rows.length,

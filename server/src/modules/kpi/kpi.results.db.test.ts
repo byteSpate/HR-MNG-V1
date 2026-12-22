@@ -1,0 +1,162 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+
+import prisma from "../../config/prisma"
+import type { Role } from "../../generated/prisma/client"
+import { call, emptyDatabase, person, type Person } from "../../test/db.testkit"
+
+let hr: Person
+let manager: Person
+let seller: Person
+let accountId: string
+let periodId: string
+let serial = 0
+
+beforeEach(async () => {
+  await emptyDatabase()
+  hr = await person("HR_ADMIN")
+  manager = await person("REPORTING_MANAGER")
+  seller = await person("EMPLOYEE", { salesRole: "SALES_USER" })
+  await reportsTo(seller, manager)
+  accountId = (await prisma.salesAccount.create({ data: { name: "Example Ltd", ownerEmployeeId: seller.employeeId } })).id
+  // Always already started, whatever day the tests run on.
+  periodId = await period("Past month", "2026-10-01", "2026-10-31")
+})
+afterAll(() => prisma.$disconnect())
+
+const reportsTo = (who: Person, boss: Person) =>
+  prisma.employee.update({ where: { id: who.employeeId }, data: { reportingManagerId: boss.employeeId } })
+const period = async (name: string, from: string, to: string) =>
+  (await call("post", "/api/kpi/periods", hr, { name, from, to })).body.id as string
+const get = (path: string, who: Person) => call("get", `/api/kpi${path}`, who)
+
+const wins = { title: "Opportunities won", kind: "COUNT", unit: "wins", target: "10", marks: "60", metricKey: "OPPORTUNITIES_WON" }
+const visits = { title: "Visits", kind: "COUNT", unit: "visits", target: "6", marks: "40" }
+
+async function card(who: Person, { started = true, lines = [wins, visits] as object[], inPeriod = periodId } = {}): Promise<string> {
+  const id = (await call("post", "/api/kpi/scorecards", hr, { periodId: inPeriod, employeeId: who.employeeId })).body.id
+  await call("put", `/api/kpi/scorecards/${id}/lines`, hr, { revision: 1, lines })
+  if (started) expect((await call("post", `/api/kpi/scorecards/${id}/start`, hr, { revision: 2 })).status).toBe(200)
+  return id
+}
+
+async function win(who: Person, times: number, over: object = {}) {
+  for (let i = 0; i < times; i++) {
+    await prisma.opportunity.create({
+      data: {
+        serial: `BS-OPP-R${++serial}`, salesAccountId: accountId, name: "Deal", track: "NETWORKING", stage: "ON_DECK",
+        ownerEmployeeId: who.employeeId, wonByEmployeeId: who.employeeId, status: "WON", closedAt: new Date("2026-10-15T06:00:00Z"), ...over,
+      },
+    })
+  }
+}
+
+describe("a person's own scorecard", () => {
+  it("counts wins by itself and does not invent a result for the KPI kept by hand", async () => {
+    await card(seller)
+    await win(seller, 8)
+    const res = await get("/me", seller)
+    expect(res.status).toBe(200)
+    expect(res.body).toHaveLength(1)
+    const [mine] = res.body
+    expect(mine.lines[0].result).toEqual({ state: "COUNTED", actual: "8.00", attainmentPercent: "80.00", earned: "48.00", evidenceCount: 8 })
+    expect(mine.lines[1].result).toEqual({ state: "NO_RESULT_YET", actual: null, attainmentPercent: null, earned: null, evidenceCount: null })
+    expect(mine.score).toEqual({ earned: "48.00", measuredMarks: "60.00", totalMarks: "100.00", complete: false })
+    expect(mine.readAt).toBeTruthy()
+  })
+
+  it("shows a real zero when Sales has no wins", async () => {
+    await card(seller)
+    const [mine] = (await get("/me", seller)).body
+    expect(mine.lines[0].result).toMatchObject({ state: "COUNTED", actual: "0.00", earned: "0.00" })
+  })
+
+  it("shows no result before the period starts", async () => {
+    const next = await period("Far away", "2099-01-01", "2099-01-31")
+    await card(seller, { inPeriod: next })
+    const [mine] = (await get("/me", seller)).body
+    expect(mine.lines[0].result).toMatchObject({ state: "NOT_STARTED", actual: null })
+    expect(mine.score.measuredMarks).toBe("0.00")
+  })
+
+  it("does not show a draft", async () => {
+    const id = await card(seller, { started: false })
+    expect((await get("/me", seller)).body).toEqual([])
+    expect((await get(`/scorecards/${id}/result`, seller)).status).toBe(403)
+  })
+
+  it("is an empty list for an account with no employee record", async () => {
+    const admin = await person("SUPER_ADMIN")
+    await prisma.employee.delete({ where: { id: admin.employeeId } })
+    expect((await get("/me", admin)).body).toEqual([])
+  })
+})
+
+describe("who can see somebody else's scorecard", () => {
+  it.each([
+    ["EMPLOYEE", 403],
+    ["FINANCE_OFFICER", 403],
+    ["REPORTING_MANAGER", 403],
+    ["SUPER_ADMIN", 200],
+    ["HR_ADMIN", 200],
+  ] as Array<[Role, number]>)("answers %s, who is not the direct manager, with %d", async (role, status) => {
+    const id = await card(seller)
+    expect((await get(`/scorecards/${id}/result`, await person(role))).status).toBe(status)
+  })
+
+  it("lets the direct manager see it, and stops when the person moves to another manager", async () => {
+    const id = await card(seller)
+    expect((await get(`/scorecards/${id}/result`, manager)).status).toBe(200)
+    await reportsTo(seller, await person("REPORTING_MANAGER"))
+    expect((await get(`/scorecards/${id}/result`, manager)).status).toBe(403)
+    expect((await get(`/team?periodId=${periodId}`, manager)).body).toEqual([])
+  })
+
+  it("does not show the direct manager a draft", async () => {
+    const id = await card(seller, { started: false })
+    expect((await get(`/scorecards/${id}/result`, manager)).status).toBe(403)
+    expect((await get(`/team?periodId=${periodId}`, manager)).body).toEqual([])
+    expect((await get("/team/periods", manager)).body).toEqual([])
+  })
+
+  it("does not give an employee team rights from the manager link alone", async () => {
+    const id = await card(seller)
+    const lead = await person("EMPLOYEE")
+    await reportsTo(seller, lead)
+    expect((await get(`/scorecards/${id}/result`, lead)).status).toBe(403)
+    expect((await get(`/team?periodId=${periodId}`, lead)).status).toBe(403)
+  })
+})
+
+describe("lists with scores", () => {
+  it("gives a manager only their own people, and only the periods they have", async () => {
+    const outsider = await person("EMPLOYEE")
+    await card(seller)
+    await card(outsider)
+    await win(seller, 5)
+    await win(outsider, 9)
+    await period("Unused", "2026-11-01", "2026-11-30")
+    expect((await get("/team/periods", manager)).body).toMatchObject([{ id: periodId, name: "Past month" }])
+    const rows = (await get(`/team?periodId=${periodId}`, manager)).body
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ employee: { id: seller.employeeId }, status: "ACTIVE", score: { earned: "30.00", measuredMarks: "60.00" } })
+  })
+
+  it("gives HR everybody, with no score for a draft", async () => {
+    const other = await person("EMPLOYEE")
+    await card(seller)
+    await card(other, { started: false })
+    await win(seller, 10)
+    const rows = (await get(`/scorecards?periodId=${periodId}`, hr)).body
+    const scoreOf = (who: Person) => rows.find((r: any) => r.employee.id === who.employeeId).score
+    expect(scoreOf(seller)).toMatchObject({ earned: "60.00" })
+    expect(scoreOf(other)).toBeNull()
+  })
+})
+
+it("tells HR, and nobody else, about won deals that cannot be counted", async () => {
+  const id = await card(seller)
+  await win(seller, 2, { wonByEmployeeId: null })
+  expect((await get(`/scorecards/${id}/result`, hr)).body.uncountedWins).toBe(2)
+  expect((await get(`/scorecards/${id}/result`, manager)).body.uncountedWins).toBeNull()
+  expect((await get("/me", seller)).body[0].uncountedWins).toBeNull()
+})

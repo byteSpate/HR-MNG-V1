@@ -8,6 +8,7 @@ export const navGroups: NavGroup[] = [
       { label: "Team", href: "/manager/team", icon: "RiTeamLine" },
       { label: "Attendance", href: "/manager/attendance", icon: "RiTimeLine", children: [{ label: "My attendance", href: "/manager/attendance" }, { label: "Approvals", href: "/manager/attendance/approvals" }] },
       { label: "Leave", href: "/manager/leave", icon: "RiCalendarEventLine", children: [{ label: "My leave", href: "/manager/leave" }, { label: "My team", href: "/manager/leave/team" }] },
+      { label: "KPI", href: "/manager/kpi", icon: "RiFocus3Line", children: [{ label: "My KPI", href: "/manager/kpi" }, { label: "Team KPI", href: "/manager/kpi/team" }] },
       { label: "Assets", href: "/manager/assets", icon: "RiComputerLine", children: [{ label: "My assets", href: "/manager/assets" }, { label: "My team's assets", href: "/manager/assets/team" }, { label: "Approvals", href: "/manager/assets/approvals" }] },
     ],
   },

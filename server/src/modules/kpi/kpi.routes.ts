@@ -1,5 +1,6 @@
 import { Router } from "express"
 
+import { Role } from "../../generated/prisma/client"
 import { requireAuth } from "../../middleware/requireAuth"
 import { requireRole } from "../../middleware/requireRole"
 import { KPI_SETUP_ROLES } from "./kpi.access"
@@ -12,14 +13,25 @@ import {
   listMetricsHandler,
   listPeriodsHandler,
   listScorecardsHandler,
+  myScorecardsHandler,
   saveLinesHandler,
+  scorecardResultHandler,
   startScorecardHandler,
+  teamPeriodsHandler,
+  teamScorecardsHandler,
   updatePeriodHandler,
 } from "./kpi.controller"
 
 const router = Router()
 const setup = [requireAuth, requireRole(...KPI_SETUP_ROLES)]
 
+// Reading. Any signed-in person may ask; the service decides what they see.
+router.get("/me", requireAuth, myScorecardsHandler)
+router.get("/scorecards/:id/result", requireAuth, scorecardResultHandler)
+router.get("/team/periods", requireAuth, requireRole(Role.REPORTING_MANAGER), teamPeriodsHandler)
+router.get("/team", requireAuth, requireRole(Role.REPORTING_MANAGER), teamScorecardsHandler)
+
+// Setting up. HR only.
 router.get("/metrics", ...setup, listMetricsHandler)
 
 router.get("/periods", ...setup, listPeriodsHandler)

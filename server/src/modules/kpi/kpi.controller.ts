@@ -6,10 +6,10 @@ import {
   createScorecard,
   deleteScorecard,
   getScorecard,
-  listScorecards,
   saveLines,
   startScorecard,
 } from "./kpi.setup.service"
+import { listScorecards, myScorecards, scorecardResult, teamPeriods, teamScorecards } from "./kpi.results.service"
 import { createScorecardSchema, listScorecardsQuery, periodSchema, saveLinesSchema, startSchema } from "./kpi.validators"
 
 type RequestWithId = Request<{ id: string }>
@@ -95,6 +95,38 @@ export async function deleteScorecardHandler(req: RequestWithId, res: Response, 
   try {
     await deleteScorecard(req.params.id, req.user!)
     return res.status(204).send()
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function myScorecardsHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.json(await myScorecards(req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function scorecardResultHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await scorecardResult(req.params.id, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function teamPeriodsHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.json(await teamPeriods(req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function teamScorecardsHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.json(await teamScorecards(listScorecardsQuery.parse(req.query).periodId, req.user!))
   } catch (err) {
     return next(err)
   }
