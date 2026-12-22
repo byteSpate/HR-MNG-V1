@@ -18,6 +18,9 @@ export interface KpiMetric {
 }
 
 export const OPPORTUNITIES_WON = "OPPORTUNITIES_WON"
+export const OPPORTUNITIES_OPENED = "OPPORTUNITIES_OPENED"
+export const CUSTOMER_VISITS = "CUSTOMER_VISITS"
+export const FOLLOW_UPS_ON_TIME = "FOLLOW_UPS_ON_TIME"
 
 export const KPI_METRICS: readonly KpiMetric[] = [
   {
@@ -27,6 +30,32 @@ export const KPI_METRICS: readonly KpiMetric[] = [
     kind: "COUNT",
     unit: "wins",
     description: "Deals marked Won in the Sales Hub. The credit goes to the person who owned the deal when it was won.",
+  },
+  {
+    key: OPPORTUNITIES_OPENED,
+    version: 1,
+    title: "New opportunities",
+    kind: "COUNT",
+    unit: "opportunities",
+    description: "New deals added in the Sales Hub. The credit goes to the first owner. It counts every new deal, whatever its value.",
+  },
+  {
+    key: CUSTOMER_VISITS,
+    version: 1,
+    title: "Customer visits",
+    kind: "COUNT",
+    unit: "visits",
+    description:
+      "Completed meetings at the customer's office, for everybody of ours who was there. One customer on one day counts once.",
+  },
+  {
+    key: FOLLOW_UPS_ON_TIME,
+    version: 1,
+    title: "Follow-ups on time",
+    kind: "RATE",
+    unit: "",
+    description:
+      "Customer tasks marked Done on or before their first due day. Moving the date does not help. Cancelled tasks and \"I did this\" are left out.",
   },
 ]
 

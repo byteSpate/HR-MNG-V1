@@ -40,7 +40,7 @@ function checkLine(line: LineInput): void {
   if (line.metricKey) {
     const metric = findMetric(line.metricKey)
     if (!metric) refuse(`${name}: the app cannot count this KPI. Choose one from the list, or enter it by hand.`)
-    else if (metric.kind !== line.kind) refuse(`${name}: "${metric.title}" is counted as a number. Choose the type Count.`)
+    else if (metric.kind !== line.kind) refuse(`${name}: "${metric.title}" is counted as a ${metric.kind === "RATE" ? "percentage" : "number"}. Choose that type.`)
   }
 
   if (line.kind === "DELIVERABLE") {

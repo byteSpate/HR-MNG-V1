@@ -97,7 +97,7 @@ export async function handOverToSoftware(opportunityId: string, body: HandOverBo
         data: {
           serial, salesAccountId: source.salesAccountId, name, track: "SOFTWARE_DEVELOPMENT",
           stage: firstStageFor("SOFTWARE_DEVELOPMENT"), status: "ONGOING", stageChangedAt: now, lastActivityAt: now,
-          ownerEmployeeId: owner.id, handedOverFromId: source.id, createdBy: actor.sub,
+          ownerEmployeeId: owner.id, firstOwnerEmployeeId: owner.id, handedOverFromId: source.id, createdBy: actor.sub,
         },
         include: INCLUDE,
       })

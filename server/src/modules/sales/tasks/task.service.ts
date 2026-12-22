@@ -163,6 +163,8 @@ export async function createTaskIn(tx: Prisma.TransactionClient, input: NewTask,
       title: input.title,
       detail: input.detail ?? null,
       dueOn: input.dueOn,
+      firstDueOn: input.dueOn,
+      loggedDone: !!input.completed,
       priority,
       assignedToEmployeeId: employeeId,
       assignedByEmployeeId: null,
@@ -361,10 +363,10 @@ export async function changeTaskStatus(
       if (doneOn.getTime() > officeDateOf(now).getTime()) throw new AppError(400, "Choose a day that is today or earlier.")
       completedAt = officeInstantOf(doneOn, "00:00")
     }
-    const cleared = { outcome: null, cancelReason: null, completedAt: null, completedBy: null }
+    const cleared = { outcome: null, cancelReason: null, completedAt: null, completedBy: null, doneMarkedAt: null }
     const data: Prisma.SalesTaskUncheckedUpdateInput =
       body.status === "DONE"
-        ? { ...cleared, status: "DONE", outcome: body.outcome ?? null, completedAt, completedBy: actor.sub }
+        ? { ...cleared, status: "DONE", outcome: body.outcome ?? null, completedAt, completedBy: actor.sub, doneMarkedAt: now }
         : body.status === "CANCELLED"
           ? { ...cleared, status: "CANCELLED", cancelReason: body.reason }
           : { ...cleared, status: "PENDING" }

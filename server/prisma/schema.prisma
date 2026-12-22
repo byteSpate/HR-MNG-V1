@@ -295,6 +295,7 @@ model Employee {
   opportunitiesOwned       Opportunity[]              @relation("OpportunityOwner")
   weeklyReports            WeeklyReport[]
   opportunitiesWon         Opportunity[]              @relation("OpportunityWonBy")
+  opportunitiesFirstOwned  Opportunity[]              @relation("OpportunityFirstOwner")
   salesComments            SalesComment[]
   salesTargets             SalesTarget[]
   salesMeetingAttendances  SalesMeetingAttendee[]
@@ -3238,6 +3239,12 @@ model Opportunity {
   wonByEmployeeId String?
   wonBy           Employee? @relation("OpportunityWonBy", fields: [wonByEmployeeId], references: [id], onDelete: Restrict)
 
+  /// Who owned it on the day it was added. Never moves, so a later owner does
+  /// not take the credit for a new deal (KPI "New opportunities"). Null for an
+  /// old deal whose first owner is not in the audit log.
+  firstOwnerEmployeeId String?
+  firstOwner           Employee? @relation("OpportunityFirstOwner", fields: [firstOwnerEmployeeId], references: [id], onDelete: Restrict)
+
   lastActivityAt DateTime @default(now())
   createdBy      String?
   createdAt      DateTime @default(now())
@@ -3272,6 +3279,8 @@ model Opportunity {
   @@index([status, stage])
   /// The quarterly achievement query.
   @@index([wonByEmployeeId, closedAt])
+  /// The "New opportunities" KPI.
+  @@index([firstOwnerEmployeeId, createdAt])
   /// The funnel's own query, and the only one it runs per person: the deals
   /// this employee has quoted, newest offer first (§27.6). Equality column
   /// first, range/sort column second. Added with the query rather than on
@@ -3648,6 +3657,11 @@ model SalesMeeting {
   /// A short note on how it went. Full minutes arrive in phase 4.
   outcome      String?
   completedAt  DateTime?
+  /// Where it was and who from our side was there, saved when it was completed.
+  /// The KPI "Customer visits" reads these, because the attendees and the mode
+  /// can still be edited later. Null mode: an old meeting we cannot be sure of.
+  completedMode        SalesMeetingMode?
+  completedEmployeeIds String[]
 
   createdBy String?
   createdAt DateTime @default(now())
@@ -3771,11 +3785,22 @@ model SalesTask {
   completedAt  DateTime?
   completedBy  String?
 
+  /// The KPI "Follow-ups on time" reads the next three. `dueOn` can be moved
+  /// and `completedAt` is a day the person picks, so neither can prove that
+  /// something was on time.
+  /// The due day it was made with. Never moves. Null: an old task, not known.
+  firstDueOn   DateTime?
+  /// The moment Done was pressed. Cleared when the task is opened again.
+  doneMarkedAt DateTime?
+  /// Made with "I did this", so it never had a due day to keep.
+  loggedDone   Boolean   @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, dueOn])
   @@index([assignedToEmployeeId, status, dueOn])
+  @@index([assignedToEmployeeId, firstDueOn])
   @@index([funnelMeetingId])
   @@index([salesAccountId, status])
   @@index([projectId, status])

@@ -79,7 +79,7 @@ export async function addProjectTask(
     const created = await tx.salesTask.create({
       data: {
         origin: "PROJECT", projectId, salesAccountId: row.salesAccountId, opportunityId: row.opportunityId,
-        title: body.title, dueOn, priority: "NORMAL",
+        title: body.title, dueOn, firstDueOn: dueOn, priority: "NORMAL",
         milestoneId: body.milestoneId,
         assignedToEmployeeId: assigneeId,
         // A task somebody took for themselves was given by nobody.

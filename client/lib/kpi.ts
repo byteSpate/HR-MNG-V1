@@ -249,6 +249,8 @@ export function uncountedText({ metricKey, count }: { metricKey: string; count: 
   switch (metricKey) {
     case "OPPORTUNITIES_WON":
       return `${count} won ${one ? "deal in Sales has" : "deals in Sales have"} no winner or no win date, so nobody gets the credit. Ask a Sales Admin to correct ${one ? "it" : "them"}.`
+    case "OPPORTUNITIES_OPENED":
+      return `${count} new ${one ? "deal in Sales has" : "deals in Sales have"} no first owner, so nobody gets the credit.`
     case "CUSTOMER_VISITS":
       return `${count} completed ${one ? "visit is" : "visits are"} not counted for this person. The app does not know who was there when ${one ? "it was" : "they were"} completed.`
     case "FOLLOW_UPS_ON_TIME":
