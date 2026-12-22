@@ -44,6 +44,8 @@ export interface KpiScorecardRow {
   totalMarks: string
   /** Null for a draft. */
   score: KpiScore | null
+  /** Null until the score is final. */
+  rating: string | null
   /** Results added by hand that HR has not checked yet. */
   waitingCount: number
 }
@@ -70,8 +72,11 @@ export interface KpiLine {
 }
 
 export interface KpiLineResult {
-  /** COUNTED includes a real zero. The others mean there is no number to show. */
-  state: "COUNTED" | "NO_RESULT_YET" | "NOT_STARTED"
+  /**
+   * COUNTED includes a real zero. NONE_CONFIRMED is HR saying, at the final
+   * score, that there was nothing. The others mean there is no number to show.
+   */
+  state: "COUNTED" | "NO_RESULT_YET" | "NOT_STARTED" | "NONE_CONFIRMED"
   actual: string | null
   attainmentPercent: string | null
   earned: string | null
@@ -104,11 +109,71 @@ export type KpiResultLine = Omit<KpiLine, "checkpoints"> & { checkpoints: KpiRes
 export type KpiScorecardResult = Omit<KpiScorecard, "lines"> & {
   lines: KpiResultLine[]
   score: KpiScore
+  /** Null until HR saves the final score. The lines and the score are the saved ones then. */
+  final: KpiReview | null
+  /** Sales changed after the score became final. */
+  sourceChanged: boolean
   canAdd: boolean
   canDecide: boolean
   /** Won deals with no winner or no date. Sent to HR only. */
   uncountedWins: number | null
   readAt: string
+}
+
+/** One saved score: a month, or the final one. It never changes. */
+export interface KpiReview {
+  id: string
+  kind: "MONTHLY" | "FINAL"
+  /** Like 2026-12. */
+  month: string
+  version: number
+  score: string
+  measuredMarks: string
+  rating: string | null
+  comment: string | null
+  reason: string | null
+  reviewerName: string
+  createdAt: string
+  /** Null until the person answers. */
+  agreed: boolean | null
+  reply: string | null
+  repliedAt: string | null
+  reopenedAt: string | null
+  reopenReason: string | null
+}
+
+export type KpiReviewDetail = KpiReview & {
+  snapshot: { managerName: string | null; lines: KpiResultLine[]; score: KpiScore }
+}
+
+export interface KpiReviewMonth {
+  month: string
+  from: string
+  to: string
+  isFinished: boolean
+  checkBy: string
+  waitingCount: number
+  /** What a check would save now. Null until the month is over. */
+  score: KpiScore | null
+  latest: KpiReview | null
+  /** The numbers moved after the last check. */
+  changed: boolean
+}
+
+export interface KpiReviews {
+  months: KpiReviewMonth[]
+  final: {
+    isPeriodOver: boolean
+    score: KpiScore
+    waitingCount: number
+    noResultLines: { id: string; title: string; marks: string }[]
+    saved: KpiReview | null
+  }
+  /** Every saved version, newest first. */
+  history: KpiReview[]
+  canReview: boolean
+  canReopen: boolean
+  canReply: boolean
 }
 
 export type KpiEntryStatus = "WAITING" | "ACCEPTED" | "REFUSED"
@@ -186,6 +251,23 @@ export const decideKpiEntry = (
   id: string,
   input: { from: KpiEntryStatus; to: "ACCEPTED" | "REFUSED"; reason: string | null }
 ) => send<KpiEntry>(token, `/entries/${id}/decision`, "POST", input)
+
+export const listKpiReviews = (token: string, scorecardId: string) => read<KpiReviews>(token, `/scorecards/${scorecardId}/reviews`)
+export const getKpiReview = (token: string, id: string) => read<KpiReviewDetail>(token, `/reviews/${id}`)
+export const checkKpiMonth = (
+  token: string,
+  scorecardId: string,
+  input: { month: string; seenScore: string; comment: string | null; reason: string | null }
+) => send<KpiReview>(token, `/scorecards/${scorecardId}/reviews`, "POST", input)
+export const saveFinalScore = (
+  token: string,
+  scorecardId: string,
+  input: { seenScore: string; noResultLineIds: string[]; comment: string | null }
+) => send<KpiReview>(token, `/scorecards/${scorecardId}/final`, "POST", input)
+export const reopenFinalScore = (token: string, scorecardId: string, reason: string) =>
+  send<{ ok: true }>(token, `/scorecards/${scorecardId}/reopen`, "POST", { reason })
+export const replyToKpiReview = (token: string, id: string, input: { agreed: boolean; reply: string | null }) =>
+  send<KpiReview>(token, `/reviews/${id}/reply`, "POST", input)
 
 export const listTeamPeriods = (token: string) => read<KpiPeriod[]>(token, "/team/periods")
 export const listTeamScorecards = (token: string, periodId: string) =>

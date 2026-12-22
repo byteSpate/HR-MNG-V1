@@ -9,15 +9,13 @@ import type { KpiEntry, Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
 import { formatDateOnly, longDate, parseDateOnly } from "../../utils/dates"
-import { lockRow } from "../../utils/row-lock"
 import { officeDateOf } from "../attendance/attendance.time"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { emitEvent } from "../event/event.emit"
 import { dec, toMoneyString } from "../payroll/payroll.money"
 import { employeeIdFor } from "../sales/sales.access"
-import { visibleScorecard } from "./kpi.access"
-import type { CountableEntry } from "./kpi.measure"
-import { full, NOT_FOUND, type FullLine, type FullScorecard } from "./kpi.present"
+import { assertNotFinal, lockCard, ownHref, visibleScorecard } from "./kpi.access"
+import type { FullLine, FullScorecard } from "./kpi.present"
 import type { DecideEntryBody, NewEntryBody } from "./kpi.validators"
 
 type Tx = Prisma.TransactionClient
@@ -40,29 +38,11 @@ const present = (entry: KpiEntry) => ({
   createdAt: entry.createdAt,
 })
 
-/** Waiting and accepted results, by line. One query, however many scorecards there are. */
-export async function openEntriesByLine(scorecardIds: string[]): Promise<Map<string, CountableEntry[]>> {
-  const rows = await prisma.kpiEntry.findMany({
-    where: { line: { scorecardId: { in: scorecardIds } }, status: { not: "REFUSED" } },
-    select: { lineId: true, checkpointId: true, status: true, doneOn: true, quantity: true, part: true, whole: true },
-  })
-  const byLine = new Map<string, CountableEntry[]>()
-  for (const row of rows) byLine.set(row.lineId, [...(byLine.get(row.lineId) ?? []), row])
-  return byLine
-}
-
 export async function listEntries(scorecardId: string, lineId: string, actor: AccessTokenPayload) {
   const card = await visibleScorecard(scorecardId, actor)
   if (!card.lines.some((line) => line.id === lineId)) throw new AppError(404, LINE_NOT_FOUND)
   const entries = await prisma.kpiEntry.findMany({ where: { lineId }, orderBy: [{ doneOn: "desc" }, { createdAt: "desc" }] })
   return { entries: entries.map(present) }
-}
-
-async function lockCard(tx: Tx, id: string): Promise<FullScorecard> {
-  await lockRow(tx, "KpiScorecard", id)
-  const card = await tx.kpiScorecard.findUnique({ where: { id }, include: full })
-  if (!card) throw new AppError(404, NOT_FOUND)
-  return card
 }
 
 /** The numbers this type of KPI needs, and nothing left over from another type. */
@@ -116,6 +96,7 @@ export async function addEntry(scorecardId: string, body: NewEntryBody, actor: A
       throw new AppError(403, "You can add results only to your own KPI.")
     }
     if (card.status !== "ACTIVE") throw new AppError(403, "Your KPI targets are not ready yet. You can add results when they are started.")
+    assertNotFinal(card)
     const line = card.lines.find((l) => l.id === body.lineId)
     if (!line) throw new AppError(404, LINE_NOT_FOUND)
     if (line.metricKey) throw new AppError(400, "The app counts this KPI by itself. You do not need to add results.")
@@ -158,6 +139,7 @@ export async function decideEntry(id: string, body: DecideEntryBody, actor: Acce
     if (card.employeeId === (await employeeIdFor(actor, tx as typeof prisma))) {
       throw new AppError(403, "You cannot check your own KPI results. Ask another HR Admin or the Super Admin.")
     }
+    assertNotFinal(card)
     if (entry.status !== body.from) {
       throw new AppError(409, "Somebody already changed this result. Refresh the page to see it.")
     }
@@ -181,11 +163,11 @@ export async function decideEntry(id: string, body: DecideEntryBody, actor: Acce
       severity: accepted ? "INFO" : "WARNING",
       actorUserId: actor.sub, entity: "KPI_ENTRY", entityId: id,
       subjectEmployeeId: card.employeeId,
-      // `/kpi` is the reader's own page, so a manager would open the wrong one.
+      // The link is for the person, so a manager would open the wrong page.
       managerEmployeeId: null,
       title: accepted ? "HR accepted your KPI result" : "HR refused your KPI result",
       meta: accepted ? line.title : `${line.title}: ${body.reason}`,
-      href: "/kpi",
+      href: await ownHref(tx, card),
     })
     return present(saved)
   })

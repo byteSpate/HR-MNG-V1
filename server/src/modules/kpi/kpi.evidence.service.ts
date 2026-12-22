@@ -13,6 +13,8 @@ import { accountScopeFor, employeeIdFor } from "../sales/sales.access"
 import { visibleScorecard } from "./kpi.access"
 import { rangeOf } from "./kpi.period.service"
 import { OPPORTUNITIES_WON } from "./kpi.metrics"
+import type { FullScorecard } from "./kpi.present"
+import { finalReviews, snapshotFrom } from "./kpi.snapshot"
 import { winsByEmployee } from "./kpi.source.won"
 
 /**
@@ -29,6 +31,16 @@ async function namesFor(opportunityIds: string[], actor: AccessTokenPayload) {
   return new Map(rows.map((row) => [row.id, { deal: row.name, customer: row.salesAccount.name }]))
 }
 
+/** The saved deals when the score is final, so the list still matches the number. */
+async function winsOf(card: FullScorecard, now: Date) {
+  const final = card.finalizedAt ? (await finalReviews([card.id])).get(card.id) : undefined
+  if (final) return snapshotFrom(final).wins
+  const period = rangeOf(card.period)
+  if (period.start > now) return []
+  const wins = (await winsByEmployee({ employeeIds: [card.employeeId], period })).get(card.employeeId)
+  return (wins?.evidence ?? []).map((win) => ({ ...win, wonOn: formatDateOnly(officeDateOf(win.wonAt)) }))
+}
+
 export async function lineEvidence(scorecardId: string, lineId: string, actor: AccessTokenPayload, now = new Date()) {
   const card = await visibleScorecard(scorecardId, actor)
   const line = card.lines.find((l) => l.id === lineId)
@@ -37,17 +49,14 @@ export async function lineEvidence(scorecardId: string, lineId: string, actor: A
     throw new AppError(400, "The app does not count this KPI, so there is no list of deals for it.")
   }
 
-  const period = rangeOf(card.period)
-  const wins =
-    period.start <= now ? (await winsByEmployee({ employeeIds: [card.employeeId], period })).get(card.employeeId) : undefined
-  const evidence = wins?.evidence ?? []
+  const evidence = await winsOf(card, now)
   const names = await namesFor(evidence.map((win) => win.opportunityId), actor)
   return {
     total: evidence.length,
     deals: evidence.map((win) => ({
       opportunityId: win.opportunityId,
       serial: win.serial,
-      wonOn: formatDateOnly(officeDateOf(win.wonAt)),
+      wonOn: win.wonOn,
       /** Null when this reader cannot open the deal in the Sales Hub. */
       names: names.get(win.opportunityId) ?? null,
     })),

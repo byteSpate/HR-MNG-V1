@@ -97,3 +97,14 @@ export function dueDateResult(input: { dueOn: Date; doneOn: Date | null; waiting
   if (today > dueOn) return { state: "MISSING", daysLate: 0, attainment: dec(0) }
   return { state: "NOT_DUE", daysLate: 0, attainment: null }
 }
+
+/** From the company's KPI files. A band starts at exactly its number, so 89.6 is still "Exceeds" (owner, 2026-12-22). */
+const RATINGS = [
+  { from: 90, name: "Outstanding" },
+  { from: 75, name: "Exceeds" },
+  { from: 60, name: "Meets" },
+  { from: 40, name: "Needs improvement" },
+] as const
+
+export const ratingOf = (score: DecimalInput): string =>
+  RATINGS.find((band) => dec(score).greaterThanOrEqualTo(band.from))?.name ?? "Unsatisfactory"

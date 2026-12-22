@@ -17,8 +17,11 @@ import type { WinResult } from "./kpi.source.won"
 
 type Money = Prisma.Decimal
 
-/** COUNTED includes a real zero. The other two mean that there is no number to show. */
-type ResultState = "COUNTED" | "NO_RESULT_YET" | "NOT_STARTED"
+/**
+ * COUNTED includes a real zero. NONE_CONFIRMED is HR saying, at the final score,
+ * that there was nothing. The other two mean that there is no number to show.
+ */
+type ResultState = "COUNTED" | "NO_RESULT_YET" | "NOT_STARTED" | "NONE_CONFIRMED"
 
 export type CountableEntry = Pick<KpiEntry, "lineId" | "checkpointId" | "status" | "doneOn" | "quantity" | "part" | "whole">
 
@@ -113,6 +116,19 @@ export function measure(line: MeasurableLine, source: Sources): Measured {
   if (attainment === NO_ELIGIBLE_RECORDS) return none
   return counted(attainmentPercent(dec(numerator).dividedBy(denominator)), attainment, accepted.length)
 }
+
+const hasNoShare = (attainment: Attainment) => attainment === null || attainment === NO_ELIGIBLE_RECORDS
+
+/** True when some of its marks have no result. */
+export const isUnmeasured = (measured: Measured): boolean => measured.parts.some((part) => hasNoShare(part.attainment))
+
+/** Gives 0 to the marks without a result. Only for a line that HR confirmed. */
+export const confirmNone = (measured: Measured): Measured => ({
+  ...measured,
+  state: "NONE_CONFIRMED",
+  parts: measured.parts.map((part) => (hasNoShare(part.attainment) ? { ...part, attainment: dec(0) } : part)),
+  evidenceCount: 0,
+})
 
 export function presentResult(measured: Measured) {
   const score = scoreLines(measured.parts)

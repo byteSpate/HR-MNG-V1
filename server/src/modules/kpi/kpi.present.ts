@@ -46,6 +46,7 @@ export const presentScorecard = (card: FullScorecard) => ({
   status: card.status,
   revision: card.revision,
   startedAt: card.startedAt,
+  finalizedAt: card.finalizedAt,
   period: presentPeriod(card.period),
   employee: card.employee,
   totalMarks: totalMarks(card.lines),

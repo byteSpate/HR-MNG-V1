@@ -64,7 +64,7 @@ export function ScorecardPage({ id, backHref, canEdit }: { id: string; backHref:
   const isDraft = card.status === "DRAFT"
   // The server refuses this too. Here it only stops a button that cannot work.
   const isOwn = !!user?.employeeCode && user.employeeCode === card.employee.employeeCode
-  const showEditor = canEdit && !isOwn && (isDraft || editing)
+  const showEditor = canEdit && !isOwn && !card.final && (isDraft || editing)
 
   return (
     <>
@@ -74,7 +74,7 @@ export function ScorecardPage({ id, backHref, canEdit }: { id: string; backHref:
         title={card.employee.fullName}
         sub={`${card.employee.designation} · ${card.period.name}, ${periodLabel(card.period)}`}
         aside={
-          !canEdit || isOwn || editing ? null : isDraft ? (
+          !canEdit || isOwn || editing || card.final ? null : isDraft ? (
             <Button variant="ghost" className={cn(FILL.dangerQuiet)} onClick={() => setDeleting(true)}>
               <RiDeleteBinLine className="size-4" aria-hidden />
               Delete draft

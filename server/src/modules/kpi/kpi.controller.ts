@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express"
 
 import { lineEvidence } from "./kpi.evidence.service"
 import { addEntry, decideEntry, listEntries, removeEntry } from "./kpi.entry.service"
+import { checkMonth, getReview, listReviews, makeFinal, reopenFinal, replyToReview } from "./kpi.review.service"
 import { KPI_METRICS } from "./kpi.metrics"
 import { createPeriod, deletePeriod, listPeriods, updatePeriod } from "./kpi.period.service"
 import {
@@ -13,11 +14,15 @@ import {
 } from "./kpi.setup.service"
 import { listScorecards, myScorecards, scorecardResult, teamPeriods, teamScorecards } from "./kpi.results.service"
 import {
+  checkMonthSchema,
   createScorecardSchema,
   decideEntrySchema,
+  finalSchema,
   listScorecardsQuery,
   newEntrySchema,
   periodSchema,
+  reopenSchema,
+  replySchema,
   saveLinesSchema,
   startSchema,
 } from "./kpi.validators"
@@ -162,6 +167,55 @@ export async function removeEntryHandler(req: RequestWithId, res: Response, next
   try {
     await removeEntry(req.params.id, req.user!)
     return res.status(204).send()
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function listReviewsHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await listReviews(req.params.id, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function checkMonthHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.status(201).json(await checkMonth(req.params.id, checkMonthSchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function makeFinalHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.status(201).json(await makeFinal(req.params.id, finalSchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function reopenFinalHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    await reopenFinal(req.params.id, reopenSchema.parse(req.body).reason, req.user!)
+    return res.json({ ok: true })
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function getReviewHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await getReview(req.params.id, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function replyToReviewHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await replyToReview(req.params.id, replySchema.parse(req.body), req.user!))
   } catch (err) {
     return next(err)
   }

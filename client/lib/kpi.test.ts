@@ -12,8 +12,11 @@ import {
   emptyLine,
   entryProblem,
   entryText,
+  finalStep,
   firstProblem,
   marksTotal,
+  monthLabel,
+  monthStatus,
   pickPeriod,
   plainNumber,
   resultText,
@@ -22,6 +25,7 @@ import {
   toEntryInput,
   toLineInput,
 } from "./kpi"
+import type { KpiReview } from "./api/kpi"
 
 const line = {
   id: "l1", title: "Visits", description: null, kind: "COUNT" as const, unit: "visits", target: "6.00", marks: "40.00",
@@ -175,4 +179,36 @@ test("a result is said in words", () => {
   assert.equal(entryText(line, entry), "3 visits")
   assert.equal(entryText({ ...line, kind: "RATE" }, { ...entry, quantity: null, part: 18, whole: 20 }), "18 of 20")
   assert.equal(entryText(site, { ...entry, quantity: null, checkpointId: "c2" }), "Live")
+})
+
+const score = { earned: "34.00", measuredMarks: "100.00", totalMarks: "100.00", complete: true }
+const saved = { id: "r1", version: 1 } as KpiReview
+const month = { month: "2026-12", from: "2026-12-01", to: "2026-12-31", isFinished: true, checkBy: "2027-01-05", waitingCount: 0, score, latest: null, changed: false }
+
+test("a month has a name", () => {
+  assert.equal(monthLabel("2026-12"), "December 2026")
+})
+
+test("each month says where its check stands", () => {
+  const today = "2027-01-04"
+  assert.deepEqual(monthStatus({ ...month, isFinished: false, score: null }, today), { label: "Not finished yet", tone: "neutral" })
+  assert.deepEqual(monthStatus(month, today), { label: "Check by 5 Jan 2027", tone: "yellow" })
+  assert.deepEqual(monthStatus(month, "2027-01-05"), { label: "Check by 5 Jan 2027", tone: "yellow" })
+  assert.deepEqual(monthStatus(month, "2027-01-06"), { label: "Late to check", tone: "red" })
+  assert.deepEqual(monthStatus({ ...month, latest: saved }, today), { label: "Checked", tone: "green" })
+  assert.deepEqual(monthStatus({ ...month, latest: saved, changed: true }, today), { label: "Changed after check", tone: "yellow" })
+})
+
+test("the final score says the first thing that is still to do", () => {
+  const period = { id: "p", name: "", from: "2026-12-01", to: "2026-12-31" }
+  const final = { isPeriodOver: true, score, waitingCount: 0, noResultLines: [], saved: null }
+  assert.equal(finalStep({ months: [{ ...month, latest: saved }], final }, period), null)
+  assert.match(finalStep({ months: [month], final: { ...final, isPeriodOver: false } }, period)!, /after 31 Dec 2026/)
+  assert.match(finalStep({ months: [month], final: { ...final, waitingCount: 2 } }, period)!, /December 2026/)
+  assert.match(finalStep({ months: [{ ...month, latest: saved }], final: { ...final, waitingCount: 2 } }, period)!, /2 results/)
+})
+
+test("a KPI that HR confirmed as nothing says so", () => {
+  const result = { state: "NONE_CONFIRMED" as const, actual: null, attainmentPercent: "0.00", earned: "0.00", evidenceCount: 0, waitingCount: 0 }
+  assert.equal(resultText({ ...line, checkpoints: [], result }), "No results")
 })

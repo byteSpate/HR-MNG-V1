@@ -6,6 +6,7 @@ import { requireRole } from "../../middleware/requireRole"
 import { KPI_SETUP_ROLES } from "./kpi.access"
 import {
   addEntryHandler,
+  checkMonthHandler,
   createPeriodHandler,
   createScorecardHandler,
   decideEntryHandler,
@@ -13,12 +14,17 @@ import {
   deleteScorecardHandler,
   getScorecardHandler,
   lineEvidenceHandler,
+  getReviewHandler,
   listEntriesHandler,
   listMetricsHandler,
+  listReviewsHandler,
+  makeFinalHandler,
   listPeriodsHandler,
   listScorecardsHandler,
   myScorecardsHandler,
   removeEntryHandler,
+  reopenFinalHandler,
+  replyToReviewHandler,
   saveLinesHandler,
   scorecardResultHandler,
   startScorecardHandler,
@@ -42,6 +48,14 @@ router.get("/scorecards/:id/lines/:lineId/entries", requireAuth, listEntriesHand
 router.post("/scorecards/:id/entries", requireAuth, addEntryHandler)
 router.delete("/entries/:id", requireAuth, removeEntryHandler)
 router.post("/entries/:id/decision", ...setup, decideEntryHandler)
+
+// Monthly checks and the final score. HR makes them; only a Super Admin opens a final score again.
+router.get("/scorecards/:id/reviews", requireAuth, listReviewsHandler)
+router.post("/scorecards/:id/reviews", ...setup, checkMonthHandler)
+router.post("/scorecards/:id/final", ...setup, makeFinalHandler)
+router.post("/scorecards/:id/reopen", requireAuth, requireRole(Role.SUPER_ADMIN), reopenFinalHandler)
+router.get("/reviews/:id", requireAuth, getReviewHandler)
+router.post("/reviews/:id/reply", requireAuth, replyToReviewHandler)
 
 // Setting up. HR only.
 router.get("/metrics", ...setup, listMetricsHandler)

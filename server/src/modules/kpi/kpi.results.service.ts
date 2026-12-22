@@ -1,62 +1,61 @@
 /**
  * Scorecards with their live results. Everything is counted when the page asks,
- * so a correction in Sales shows at once and nothing here can go stale.
+ * so a correction in Sales shows at once. A final score is the exception: it is
+ * read from its saved copy.
  */
 
 import prisma from "../../config/prisma"
-import type { Prisma } from "../../generated/prisma/client"
+import type { KpiReview, Prisma } from "../../generated/prisma/client"
 import { officeDateOf } from "../attendance/attendance.time"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { employeeIdFor } from "../sales/sales.access"
 import { isKpiAdmin, visibleScorecard } from "./kpi.access"
-import { openEntriesByLine } from "./kpi.entry.service"
-import { measure, presentDate, presentResult, presentScore, type CountableEntry, type MeasurableLine } from "./kpi.measure"
+import { openEntriesByLine } from "./kpi.entry.read"
+import { presentScore } from "./kpi.measure"
 import { OPPORTUNITIES_WON } from "./kpi.metrics"
-import type { KpiPeriodRange } from "./kpi.period"
 import { presentPeriod, rangeOf } from "./kpi.period.service"
-import { employeeSelect, full, presentLine, presentScorecard, totalMarks, type FullScorecard } from "./kpi.present"
-import { countWinsWithMissingData, winsByEmployee, type WinResult } from "./kpi.source.won"
-
-interface CardSources {
-  wins: WinResult | undefined
-  entries: Map<string, CountableEntry[]>
-  now: Date
-}
-
-function measureLine(line: MeasurableLine & { id: string }, period: KpiPeriodRange, { wins, entries, now }: CardSources) {
-  return measure(line, { started: period.start <= now, today: officeDateOf(now), wins, entries: entries.get(line.id) ?? [] })
-}
+import { employeeSelect, full, presentScorecard, totalMarks, type FullScorecard } from "./kpi.present"
+import {
+  finalReviews,
+  loadSources,
+  measureCard,
+  presentReview,
+  resultLines,
+  snapshotFrom,
+  waitingIn,
+  type CardSources,
+  type KpiSnapshot,
+} from "./kpi.snapshot"
+import { countWinsWithMissingData, winsByEmployee } from "./kpi.source.won"
 
 interface Reader {
   ownEmployeeId: string | null
   isAdmin: boolean
 }
 
-function withResults(card: FullScorecard, sources: CardSources, uncountedWins: number | null, reader: Reader) {
-  const measured = card.lines.map((line) => measureLine(line, rangeOf(card.period), sources))
+/** What Sales says now against what was saved. Results by hand are locked, so only the app's own counts can move. */
+const hasMoved = (saved: KpiSnapshot, live: KpiSnapshot["lines"]) =>
+  saved.lines.some((line) => line.metricKey !== null && line.result.actual !== live.find((l) => l.id === line.id)?.result.actual)
+
+/** Shows the saved lines and score when the score is final, and live ones until then. */
+function withResults(card: FullScorecard, sources: CardSources, final: KpiReview | undefined, reader: Reader, now: Date) {
+  const measured = measureCard(card, sources)
+  const live = resultLines(card, measured)
+  const saved = final && snapshotFrom(final)
   const isOwn = reader.ownEmployeeId === card.employeeId
   return {
     ...presentScorecard(card),
-    lines: card.lines.map((line, i) => {
-      const { checkpoints, ...rest } = presentLine(line)
-      return {
-        ...rest,
-        checkpoints: checkpoints.map((point) => ({ ...point, result: presentDate(measured[i], point.id) })),
-        result: presentResult(measured[i]),
-      }
-    }),
-    score: presentScore(measured),
+    lines: saved?.lines ?? live,
+    score: saved?.score ?? presentScore(measured),
+    final: final ? presentReview(final) : null,
+    /** Sales changed after the score became final. The final score stays. */
+    sourceChanged: !!saved && hasMoved(saved, live),
     /** For showing the right buttons. The server checks again on every action. */
-    canAdd: isOwn && card.status === "ACTIVE",
-    canDecide: reader.isAdmin && !isOwn,
-    /** Won deals in the whole company with no winner or no date. Only HR is told. */
-    uncountedWins,
-    readAt: sources.now,
+    canAdd: isOwn && card.status === "ACTIVE" && !final,
+    canDecide: reader.isAdmin && !isOwn && !final,
+    readAt: now,
   }
 }
-
-const winsFor = async (employeeId: string, period: KpiPeriodRange) =>
-  (await winsByEmployee({ employeeIds: [employeeId], period })).get(employeeId)
 
 /** The caller's own started scorecards, newest period first. */
 export async function myScorecards(actor: AccessTokenPayload, now = new Date()) {
@@ -67,27 +66,32 @@ export async function myScorecards(actor: AccessTokenPayload, now = new Date()) 
     include: full,
     orderBy: { period: { startsOn: "desc" } },
   })
-  const entries = await openEntriesByLine(cards.map((card) => card.id))
+  const finals = await finalReviews(cards.map((card) => card.id))
   const reader = { ownEmployeeId: own, isAdmin: isKpiAdmin(actor) }
-  // One query per period of one person: a few a year, each on an index.
+  // Two small queries for each period of one person: a few a year, each on an index.
   return Promise.all(
-    cards.map(async (card) => withResults(card, { wins: await winsFor(own, rangeOf(card.period)), entries, now }, null, reader))
+    cards.map(async (card) => ({
+      ...withResults(card, await loadSources(card, now), finals.get(card.id), reader, now),
+      uncountedWins: null,
+    }))
   )
 }
 
 export async function scorecardResult(id: string, actor: AccessTokenPayload, now = new Date()) {
   const card = await visibleScorecard(id, actor)
   const countsWins = card.lines.some((line) => line.metricKey === OPPORTUNITIES_WON)
-  const [wins, entries, ownEmployeeId, uncounted] = await Promise.all([
-    winsFor(card.employeeId, rangeOf(card.period)),
-    openEntriesByLine([card.id]),
+  const [sources, finals, ownEmployeeId, uncountedWins] = await Promise.all([
+    loadSources(card, now),
+    finalReviews(card.finalizedAt ? [card.id] : []),
     employeeIdFor(actor),
     countsWins && isKpiAdmin(actor) ? countWinsWithMissingData() : null,
   ])
-  return withResults(card, { wins, entries, now }, uncounted, { ownEmployeeId, isAdmin: isKpiAdmin(actor) })
+  const reader = { ownEmployeeId, isAdmin: isKpiAdmin(actor) }
+  /** `uncountedWins`: won deals in the whole company with no winner or no date. Only HR is told. */
+  return { ...withResults(card, sources, finals.get(card.id), reader, now), uncountedWins }
 }
 
-/** Three queries: the scorecards, everybody's wins and everybody's results, however many people there are. */
+/** Four queries at most, however many people there are. */
 async function rowsWithScores(where: Prisma.KpiScorecardWhereInput, periodId: string, now: Date) {
   const cards = await prisma.kpiScorecard.findMany({
     where: { ...where, periodId },
@@ -97,21 +101,26 @@ async function rowsWithScores(where: Prisma.KpiScorecardWhereInput, periodId: st
   if (cards.length === 0) return []
   const period = rangeOf(cards[0].period)
   const active = cards.filter((card) => card.status === "ACTIVE")
-  const [wins, entries] = await Promise.all([
+  const [wins, entries, finals] = await Promise.all([
     winsByEmployee({ employeeIds: active.map((card) => card.employeeId), period }),
     openEntriesByLine(active.map((card) => card.id)),
+    finalReviews(active.filter((card) => card.finalizedAt).map((card) => card.id)),
   ])
+  const clock = { started: period.start <= now, today: officeDateOf(now) }
   return cards.map((card) => {
-    const measured = card.lines.map((line) => measureLine(line, period, { wins: wins.get(card.employeeId), entries, now }))
+    const measured = measureCard(card, { wins: wins.get(card.employeeId), entries, ...clock })
+    const final = finals.get(card.id)
     return {
       id: card.id,
       status: card.status,
       employee: card.employee,
       lineCount: card.lines.length,
       totalMarks: totalMarks(card.lines),
-      score: card.status === "DRAFT" ? null : presentScore(measured),
+      score: card.status === "DRAFT" ? null : final ? snapshotFrom(final).score : presentScore(measured),
+      /** Null until the score is final. */
+      rating: final?.rating ?? null,
       /** Results that HR has not checked yet. */
-      waitingCount: measured.reduce((total, line) => total + line.waitingCount, 0),
+      waitingCount: waitingIn(measured),
     }
   })
 }

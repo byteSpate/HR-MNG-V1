@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 
 import { KPI_KEY, MessageBox, PeriodSelect } from "@/components/kpi/kpi-shared"
@@ -14,9 +15,12 @@ import { useSession } from "@/lib/auth/session-context"
 import { periodLabel, pickPeriod } from "@/lib/kpi"
 import { toDateString } from "@/lib/utils"
 
-export function MyKpiPage() {
+function MyKpi() {
   const { accessToken, status } = useSession()
-  const [chosen, setChosen] = useState("")
+  // The period is in the address, so a notice can open the right one.
+  const chosen = useSearchParams().get("period")
+  const router = useRouter()
+  const pathname = usePathname()
   const query = useQuery({
     queryKey: [KPI_KEY, "me"],
     queryFn: () => listMyScorecards(accessToken!),
@@ -25,7 +29,7 @@ export function MyKpiPage() {
 
   const cards = query.data ?? []
   const periods = cards.map((card) => card.period)
-  const periodId = chosen || pickPeriod(periods, toDateString(new Date()))
+  const periodId = periods.find((p) => p.id === chosen)?.id ?? pickPeriod(periods, toDateString(new Date()))
   const card = cards.find((c) => c.period.id === periodId)
 
   return (
@@ -34,7 +38,7 @@ export function MyKpiPage() {
         kicker="KPI"
         title="My KPI"
         sub={card ? `${card.period.name}, ${periodLabel(card.period)}` : "Your targets, and what you have reached"}
-        aside={periods.length > 1 ? <PeriodSelect periods={periods} value={periodId} onChange={setChosen} /> : null}
+        aside={periods.length > 1 ? <PeriodSelect periods={periods} value={periodId} onChange={(id) => router.replace(`${pathname}?period=${id}`, { scroll: false })} /> : null}
       />
       {query.isError ? (
         <div className="space-y-3">
@@ -49,5 +53,14 @@ export function MyKpiPage() {
         <MessageBox>You have no KPI targets yet. You will see them here after HR starts your scorecard.</MessageBox>
       )}
     </>
+  )
+}
+
+export function MyKpiPage() {
+  // useSearchParams needs a Suspense boundary above it.
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <MyKpi />
+    </Suspense>
   )
 }

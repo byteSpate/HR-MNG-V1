@@ -9,7 +9,7 @@ import { requireRevision } from "../../utils/revision"
 import { lockRow } from "../../utils/row-lock"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { employeeIdFor } from "../sales/sales.access"
-import { assertNotOwn } from "./kpi.access"
+import { assertNotFinal, assertNotOwn, lockCard } from "./kpi.access"
 import { checkLines, checkReadyToStart } from "./kpi.lines"
 import { findMetric } from "./kpi.metrics"
 import { lockPeriod } from "./kpi.period.service"
@@ -20,10 +20,9 @@ type Tx = Prisma.TransactionClient
 
 /** Locks the scorecard, reads it again, and refuses the person it belongs to. */
 async function lockForWrite(tx: Tx, id: string, actor: AccessTokenPayload): Promise<FullScorecard> {
-  await lockRow(tx, "KpiScorecard", id)
-  const card = await tx.kpiScorecard.findUnique({ where: { id }, include: full })
-  if (!card) throw new AppError(404, NOT_FOUND)
+  const card = await lockCard(tx, id)
   assertNotOwn(await employeeIdFor(actor, tx as typeof prisma), card.employeeId)
+  assertNotFinal(card)
   return card
 }
 

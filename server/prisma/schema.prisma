@@ -4120,9 +4120,12 @@ model KpiScorecard {
   /// Goes up by one on every change, so a save from an old page is refused.
   revision   Int                @default(1)
 
-  lines KpiLine[]
+  lines   KpiLine[]
+  reviews KpiReview[]
 
-  startedAt DateTime?
+  startedAt   DateTime?
+  /// Set while the score is final. Nothing on the scorecard can change then.
+  finalizedAt DateTime?
   startedBy String?
   createdBy String?
   createdAt DateTime  @default(now())
@@ -4130,6 +4133,50 @@ model KpiScorecard {
 
   @@unique([periodId, employeeId])
   @@index([employeeId])
+}
+
+enum KpiReviewKind {
+  /// The score as it was at the end of one month.
+  MONTHLY
+  FINAL
+}
+
+/// A saved score. It never changes: a new check, or a new final score after
+/// reopening, is a new version, and the old one stays.
+model KpiReview {
+  id          String        @id @default(uuid())
+  scorecardId String
+  scorecard   KpiScorecard  @relation(fields: [scorecardId], references: [id], onDelete: Cascade)
+  kind        KpiReviewKind
+  /// First day of the month. A final score uses the last month of its period.
+  month       DateTime      @db.Date
+  version     Int
+
+  score         Decimal @db.Decimal(5, 2)
+  measuredMarks Decimal @db.Decimal(5, 2)
+  /// Only for FINAL.
+  rating        String?
+  /// Every target, result and deal as they were. See kpi.review.service.ts.
+  snapshot      Json
+  comment       String?
+  /// Why the month was checked again.
+  reason        String?
+
+  reviewedBy   String
+  reviewerName String
+  createdAt    DateTime @default(now())
+
+  /// The person's own answer. They can give it once for each version.
+  agreed    Boolean?
+  reply     String?
+  repliedAt DateTime?
+
+  /// Only for FINAL: when a Super Admin opened the scorecard again.
+  reopenedAt   DateTime?
+  reopenedBy   String?
+  reopenReason String?
+
+  @@unique([scorecardId, kind, month, version])
 }
 
 enum KpiLineKind {

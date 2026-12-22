@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { EntriesDialog } from "@/components/kpi/entries-dialog"
 import { EvidenceDialog } from "@/components/kpi/evidence-dialog"
+import { ReviewPanel } from "@/components/kpi/review-panel"
 import { MiniStat } from "@/components/dashboard/page-header"
 import { PanelNotice, PanelTable } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
@@ -100,23 +101,39 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <MiniStat
-          label="Marks so far"
-          value={nothingMeasured ? "No result yet" : plainNumber(score.earned)}
-          sub={
-            nothingMeasured
-              ? "Marks show here when a KPI has a result."
-              : `out of ${plainNumber(score.measuredMarks)} marks that have a result`
-          }
-        />
-        <MiniStat
-          label="KPIs with a result"
-          value={`${card.lines.filter((line) => line.result.earned !== null).length} of ${card.lines.length}`}
-          sub={score.complete ? "Every KPI has a result." : "The score is not complete yet."}
-        />
+        {card.final ? (
+          <>
+            <MiniStat label="Final score" value={plainNumber(card.final.score)} sub="out of 100 marks" />
+            <MiniStat label="Rating" value={card.final.rating ?? ""} sub={`Saved by ${card.final.reviewerName}. Nothing can change now.`} />
+          </>
+        ) : (
+          <>
+            <MiniStat
+              label="Marks so far"
+              value={nothingMeasured ? "No result yet" : plainNumber(score.earned)}
+              sub={
+                nothingMeasured
+                  ? "Marks show here when a KPI has a result."
+                  : `out of ${plainNumber(score.measuredMarks)} marks that have a result`
+              }
+            />
+            <MiniStat
+              label="KPIs with a result"
+              value={`${card.lines.filter((line) => line.result.earned !== null).length} of ${card.lines.length}`}
+              sub={score.complete ? "Every KPI has a result." : "The score is not complete yet."}
+            />
+          </>
+        )}
       </div>
 
-      {card.uncountedWins ? (
+      {card.sourceChanged ? (
+        <PanelNotice>
+          The deals in Sales changed after this score became final. The final score stays the same. A Super Admin can open it
+          again if it must change.
+        </PanelNotice>
+      ) : null}
+
+      {card.uncountedWins && !card.final ? (
         <PanelNotice>
           {card.uncountedWins} won {card.uncountedWins === 1 ? "deal in Sales has" : "deals in Sales have"} no winner or no win date, so
           nobody gets the credit. Ask a Sales Admin to correct {card.uncountedWins === 1 ? "it" : "them"}.
@@ -125,7 +142,7 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
 
       <PanelTable
         cols="2.4fr 1fr 1fr 1.1fr 0.7fr"
-        headers={["KPI", "Target", "Result so far", "Reached", "Marks"]}
+        headers={["KPI", "Target", card.final ? "Result" : "Result so far", "Reached", "Marks"]}
         rows={card.lines.map((line) => rowOf(line, card, () => setOpenLineId(line.id)))}
         isLoading={false}
         isError={false}
@@ -135,10 +152,12 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
       />
 
       <Text variant="muted">
-        &quot;Counted by the app&quot; numbers come from the Sales Hub and are counted again each time you open this page.
-        Press an underlined result to see the deals behind it. Results
-        entered by hand count after HR accepts them.
+        {card.final
+          ? "These are the saved numbers of the final score. Press an underlined result to see the deals behind it."
+          : "\"Counted by the app\" numbers come from the Sales Hub and are counted again each time you open this page. Press an underlined result to see the deals behind it. Results entered by hand count after HR accepts them."}
       </Text>
+
+      <ReviewPanel card={card} />
 
       {openLine?.metricKey ? <EvidenceDialog scorecardId={card.id} line={openLine} onClose={() => setOpenLineId(null)} /> : null}
       {openLine && !openLine.metricKey ? <EntriesDialog card={card} line={openLine} onClose={() => setOpenLineId(null)} /> : null}

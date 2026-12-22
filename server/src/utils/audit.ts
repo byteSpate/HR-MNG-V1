@@ -119,6 +119,7 @@ export type AuditEntity =
   | "KPI_PERIOD"
   | "KPI_SCORECARD"
   | "KPI_ENTRY"
+  | "KPI_REVIEW"
 
 export type AuditAction =
   | "CREATE"

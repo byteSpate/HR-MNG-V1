@@ -7,7 +7,7 @@
  */
 
 import prisma from "../../config/prisma"
-import type { SalesTrack } from "../../generated/prisma/client"
+import type { Prisma, SalesTrack } from "../../generated/prisma/client"
 import type { KpiPeriodRange } from "./kpi.period"
 
 export interface WinEvidence {
@@ -26,11 +26,11 @@ export async function winsByEmployee(input: {
   employeeIds: string[]
   period: KpiPeriodRange
   track?: SalesTrack
-}): Promise<Map<string, WinResult>> {
+}, db: Prisma.TransactionClient | typeof prisma = prisma): Promise<Map<string, WinResult>> {
   const results = new Map<string, WinResult>(input.employeeIds.map((id) => [id, { count: 0, evidence: [] }]))
   if (results.size === 0) return results
 
-  const rows = await prisma.opportunity.findMany({
+  const rows = await db.opportunity.findMany({
     where: {
       status: "WON",
       wonByEmployeeId: { in: [...results.keys()] },

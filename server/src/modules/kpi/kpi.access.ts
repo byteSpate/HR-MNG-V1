@@ -5,8 +5,9 @@
  */
 
 import prisma from "../../config/prisma"
-import { Role } from "../../generated/prisma/client"
+import { Role, type Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
+import { lockRow } from "../../utils/row-lock"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { employeeIdFor } from "../sales/sales.access"
 import { employeeSelect, full, NOT_FOUND, type FullScorecard } from "./kpi.present"
@@ -17,6 +18,32 @@ export function assertNotOwn(ownEmployeeId: string | null, employeeId: string): 
   if (ownEmployeeId === employeeId) {
     throw new AppError(403, "You cannot set your own KPI targets. Ask another HR Admin or the Super Admin.")
   }
+}
+
+/** Holds the scorecard until the transaction ends, and reads it again. */
+export async function lockCard(tx: Prisma.TransactionClient, id: string): Promise<FullScorecard> {
+  await lockRow(tx, "KpiScorecard", id)
+  const card = await tx.kpiScorecard.findUnique({ where: { id }, include: full })
+  if (!card) throw new AppError(404, NOT_FOUND)
+  return card
+}
+
+/**
+ * Where a person reads this scorecard. `/kpi` is their own page, opened on the
+ * right period. For HR and Super Admin `/kpi` is everybody's list, so they get
+ * the scorecard itself.
+ */
+export async function ownHref(tx: Prisma.TransactionClient, card: Pick<FullScorecard, "id" | "periodId" | "employeeId">): Promise<string> {
+  const { user } = await tx.employee.findUniqueOrThrow({
+    where: { id: card.employeeId },
+    select: { user: { select: { role: true } } },
+  })
+  const isHr = KPI_SETUP_ROLES.some((role) => role === user?.role)
+  return isHr ? `/kpi/${card.id}` : `/kpi?period=${card.periodId}`
+}
+
+export function assertNotFinal(card: { finalizedAt: Date | null }): void {
+  if (card.finalizedAt) throw new AppError(409, "This score is final, so nothing can change. Ask a Super Admin to open it again.")
 }
 
 export const isKpiAdmin = (actor: AccessTokenPayload): boolean =>

@@ -251,7 +251,8 @@ describe("notices", () => {
     expect(await notices(manager)).toEqual([])
     await decide(id, "REFUSED", { reason: "Wrong month" })
     const [told] = await notices(worker)
-    expect(told).toMatchObject({ tab: "PRIMARY", href: "/kpi" })
+    const { periodId } = await prisma.kpiScorecard.findUniqueOrThrow({ where: { id: cardId } })
+    expect(told).toMatchObject({ tab: "PRIMARY", href: `/kpi?period=${periodId}` })
   })
 })
 

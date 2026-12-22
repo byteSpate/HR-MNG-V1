@@ -72,11 +72,36 @@ export const decideEntrySchema = z.object({
   reason: z.string().trim().max(500).nullish(),
 })
 
+const comment = z.string().trim().max(1000).nullish()
+
+export const checkMonthSchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a month."),
+  /** The marks that the page showed, so nobody saves a score they did not see. */
+  seenScore: decimal(3),
+  comment,
+  /** Needed when the month was checked before. */
+  reason: z.string().trim().max(500).nullish(),
+})
+
+export const finalSchema = z.object({
+  seenScore: decimal(3),
+  /** The KPIs without a result that HR confirms as 0 marks. */
+  noResultLineIds: z.array(z.string()).max(100),
+  comment,
+})
+
+export const reopenSchema = z.object({ reason: z.string().trim().min(1, "Write a reason.").max(500) })
+
+export const replySchema = z.object({ agreed: z.boolean(), reply: comment })
+
 export const listScorecardsQuery = z.object({ periodId: z.string().min(1, "Choose a KPI period.") })
 
 export type PeriodBody = z.infer<typeof periodSchema>
 export type LineInput = z.infer<typeof lineSchema>
 export type CreateScorecardBody = z.infer<typeof createScorecardSchema>
+export type CheckMonthBody = z.infer<typeof checkMonthSchema>
+export type FinalBody = z.infer<typeof finalSchema>
+export type ReplyBody = z.infer<typeof replySchema>
 export type NewEntryBody = z.infer<typeof newEntrySchema>
 export type DecideEntryBody = z.infer<typeof decideEntrySchema>
 export type SaveLinesBody = z.infer<typeof saveLinesSchema>

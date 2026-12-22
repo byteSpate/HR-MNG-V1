@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { kpiPeriod } from "./kpi.period"
+import { kpiMonths, kpiPeriod } from "./kpi.period"
 
 describe("kpiPeriod", () => {
   it("runs from Dhaka midnight on the first day to Dhaka midnight after the last day", () => {
@@ -26,5 +26,23 @@ describe("kpiPeriod", () => {
   it.each(["2026-02-30", "01-12-2026", ""])("refuses the bad date %j", (bad) => {
     expect(() => kpiPeriod(bad, "2026-12-31")).toThrow("not a real date")
     expect(() => kpiPeriod("2026-12-01", bad)).toThrow("not a real date")
+  })
+})
+
+describe("kpiMonths", () => {
+  it("gives every month of the period, with its last day", () => {
+    expect(kpiMonths("2026-12-01", "2027-03-31")).toEqual([
+      { month: "2026-12", from: "2026-12-01", to: "2026-12-31" },
+      { month: "2027-01", from: "2027-01-01", to: "2027-01-31" },
+      { month: "2027-02", from: "2027-02-01", to: "2027-02-28" },
+      { month: "2027-03", from: "2027-03-01", to: "2027-03-31" },
+    ])
+  })
+
+  it("cuts the first and the last month at the edges of the period", () => {
+    expect(kpiMonths("2026-12-10", "2027-01-15")).toEqual([
+      { month: "2026-12", from: "2026-12-10", to: "2026-12-31" },
+      { month: "2027-01", from: "2027-01-01", to: "2027-01-15" },
+    ])
   })
 })

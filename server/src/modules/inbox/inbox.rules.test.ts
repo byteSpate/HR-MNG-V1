@@ -42,6 +42,15 @@ describe("deliveriesFor", () => {
     }
   })
 
+  it("tells the person about their KPI score, and HR about the answer", () => {
+    for (const type of ["kpi.month.checked", "kpi.final.saved", "kpi.final.reopened"]) {
+      expect(deliveriesFor(ev(type))).toEqual([{ tab: "PRIMARY", audience: { kind: "subject" } }])
+    }
+    expect(deliveriesFor(ev("kpi.review.answered"))).toEqual([
+      { tab: "PRIMARY", audience: { kind: "roles", roles: ["HR_ADMIN", "SUPER_ADMIN"] } },
+    ])
+  })
+
   it("sends an attendance fix request to the manager, or HR when there is none", () => {
     expect(deliveriesFor(ev("attendance.regularised"))).toEqual([
       { tab: "IMPORTANT", audience: { kind: "managerOrHr" } },

@@ -10,6 +10,8 @@ import type {
   KpiPeriod,
   KpiResultCheckpoint,
   KpiResultLine,
+  KpiReviewMonth,
+  KpiReviews,
 } from "@/lib/api/kpi"
 
 export const KIND_LABEL: Record<KpiLineKind, string> = {
@@ -198,6 +200,7 @@ export function resultText(line: KpiResultLine): string {
     const done = line.checkpoints.filter((point) => point.result?.state === "ON_TIME" || point.result?.state === "LATE")
     return `${done.length} of ${line.checkpoints.length} done`
   }
+  if (line.result.state === "NONE_CONFIRMED") return "No results"
   return line.result.state === "NOT_STARTED" ? "Not started" : "No result yet"
 }
 
@@ -262,4 +265,35 @@ export function entryText(line: NamedLine, entry: Pick<KpiEntry, "quantity" | "p
   if (entry.quantity !== null) return withUnit(entry.quantity, line)
   if (entry.part !== null) return `${entry.part} of ${entry.whole}`
   return line.checkpoints.find((point) => point.id === entry.checkpointId)?.label ?? "Due date"
+}
+
+/* ---- monthly checks and the final score ---- */
+
+const LONG_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]
+
+/** "2026-12" is "December 2026". */
+export function monthLabel(month: string): string {
+  const [year, number] = month.split("-").map(Number)
+  return `${LONG_MONTHS[number - 1]} ${year}`
+}
+
+/** `today` is a day like 2027-01-04. */
+export function monthStatus(month: KpiReviewMonth, today: string): { label: string; tone: "neutral" | "yellow" | "red" | "green" } {
+  if (month.latest) return month.changed ? { label: "Changed after check", tone: "yellow" } : { label: "Checked", tone: "green" }
+  if (!month.isFinished) return { label: "Not finished yet", tone: "neutral" }
+  return today > month.checkBy ? { label: "Late to check", tone: "red" } : { label: `Check by ${dayLabel(month.checkBy)}`, tone: "yellow" }
+}
+
+/** The first thing to do before the final score. Null when HR can save it. */
+export function finalStep({ months, final }: Pick<KpiReviews, "months" | "final">, period: KpiPeriod): string | null {
+  if (!final.isPeriodOver) return `You can save the final score after ${dayLabel(period.to)}, when every month is checked.`
+  const unchecked = months.filter((month) => !month.latest).map((month) => monthLabel(month.month))
+  if (unchecked.length > 0) return `Check every month first. Not checked yet: ${unchecked.join(", ")}.`
+  if (final.waitingCount > 0) {
+    return `${final.waitingCount} ${final.waitingCount === 1 ? "result is" : "results are"} still waiting for HR. Accept or refuse ${final.waitingCount === 1 ? "it" : "them"} first.`
+  }
+  return null
 }

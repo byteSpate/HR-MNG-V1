@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { attainmentPercent, countAttainment, dueDateResult, NO_ELIGIBLE_RECORDS, rateAttainment, scoreLines } from "./kpi.calc"
+import { attainmentPercent, countAttainment, dueDateResult, NO_ELIGIBLE_RECORDS, rateAttainment, ratingOf, scoreLines } from "./kpi.calc"
 
 describe("countAttainment", () => {
   it("is the actual divided by the target", () => {
@@ -143,5 +143,23 @@ describe("dueDateResult", () => {
 
   it("does not punish somebody whose result is waiting for HR", () => {
     expect(dueDateResult({ ...due, doneOn: null, waiting: true })).toMatchObject({ state: "WAITING", attainment: null })
+  })
+})
+
+describe("ratingOf", () => {
+  it.each([
+    ["100", "Outstanding"],
+    ["90", "Outstanding"],
+    ["89.99", "Exceeds"],
+    ["89.6", "Exceeds"],
+    ["75", "Exceeds"],
+    ["74.99", "Meets"],
+    ["60", "Meets"],
+    ["59.99", "Needs improvement"],
+    ["40", "Needs improvement"],
+    ["39.99", "Unsatisfactory"],
+    ["0", "Unsatisfactory"],
+  ])("rates %s as %s", (score, rating) => {
+    expect(ratingOf(score)).toBe(rating)
   })
 })

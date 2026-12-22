@@ -42,7 +42,7 @@ function scoreCell(row: KpiScorecardRow): TableCell {
   if (Number(row.score.measuredMarks) === 0) return { text: "No result yet" }
   return {
     text: `${plainNumber(row.score.earned)} marks`,
-    sub: `of ${plainNumber(row.score.measuredMarks)} that have a result`,
+    sub: row.rating ?? `of ${plainNumber(row.score.measuredMarks)} that have a result`,
     weight: 700,
   }
 }
@@ -71,7 +71,11 @@ export function ScorecardsTable({
       rows={rows.map((row) => [
         { text: row.employee.fullName, sub: `${row.employee.employeeCode} · ${row.employee.designation}`, weight: 600 },
         { text: String(row.lineCount), sub: `${plainNumber(row.totalMarks)} of 100 marks set` },
-        row.status === "DRAFT" ? { tag: "Draft", tone: "yellow" } : { tag: "Started", tone: "green" },
+        row.status === "DRAFT"
+          ? { tag: "Draft", tone: "yellow" }
+          : row.rating
+            ? { tag: "Final", tone: "neutral" }
+            : { tag: "Started", tone: "green" },
         scoreCell(row),
         row.waitingCount > 0 ? { tag: `${row.waitingCount} waiting`, tone: "yellow" } : { text: "None" },
       ])}
