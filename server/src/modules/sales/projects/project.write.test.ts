@@ -122,13 +122,13 @@ describe("project writes", () => {
 
   it("refuses a finish date before the start date", async () => {
     await expect(updateProject("prj-1", { startOn: "2026-10-10", dueOn: "2026-10-01" }, USER))
-      .rejects.toThrow("The finish date cannot be before the start date.")
+      .rejects.toThrow("The target date cannot be before the start date.")
   })
 
   it("refuses a finish date before a start date already on the Project", async () => {
     vi.mocked(prisma.project.findFirst).mockResolvedValue(projectRow({ startOn: new Date("2026-10-10T00:00:00.000Z") }) as any)
     await expect(updateProject("prj-1", { dueOn: "2026-10-01" }, USER))
-      .rejects.toThrow("The finish date cannot be before the start date.")
+      .rejects.toThrow("The target date cannot be before the start date.")
   })
 
   it("saves only the fields that changed, and audits them", async () => {
@@ -199,7 +199,7 @@ describe("project writes", () => {
     vi.mocked(prisma.projectMilestone.create).mockResolvedValue({ id: "m1", title: "Delivery" } as any)
     await addMilestone("prj-1", { title: "Delivery", dueOn: "2026-10-05" }, USER)
     expect(prisma.projectMilestone.create).toHaveBeenCalledWith({
-      data: { projectId: "prj-1", title: "Delivery", dueOn: new Date("2026-10-05T00:00:00.000Z"), order: 2 },
+      data: { projectId: "prj-1", title: "Delivery", dueOn: new Date("2026-10-05T00:00:00.000Z"), order: 2, opportunityLineId: null },
     })
   })
 
@@ -208,7 +208,7 @@ describe("project writes", () => {
     vi.mocked(prisma.projectMilestone.create).mockResolvedValue({ id: "m1", title: "Delivery" } as any)
     await addMilestone("prj-1", { title: "Delivery" }, USER)
     expect(prisma.projectMilestone.create).toHaveBeenCalledWith({
-      data: { projectId: "prj-1", title: "Delivery", dueOn: null, order: 0 },
+      data: { projectId: "prj-1", title: "Delivery", dueOn: null, order: 0, opportunityLineId: null },
     })
   })
 

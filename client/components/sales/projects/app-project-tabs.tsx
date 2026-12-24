@@ -7,17 +7,17 @@ import { Field, PanelAlert, toMessage } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
 import { Button } from "@/components/ui/button"
 import { AppDialog } from "@/components/ds/app-dialog"
-import { Heading } from "@/components/ds/heading"
 import { Input } from "@/components/ui/input"
 import { RecordTabs } from "../shared/record-tabs"
 import { Panel, PanelHeading } from "../shared/panel"
 import { useSalesPermissions } from "../shared/use-sales-permissions"
-import { STAGE_LABEL, taka } from "../shared/sales-shared"
+import { taka } from "../shared/sales-shared"
 import { useSession } from "@/lib/auth/session-context"
 import { salesKeys } from "@/lib/api/sales/keys"
-import { listDocumentLinks } from "@/lib/api/sales/opportunities"
+import { dayText } from "@/lib/day"
 import { addChange, listChanges, updateChange, updateProject, type NewChange } from "@/lib/api/sales/projects"
 import type { ProjectSummary } from "@/lib/api/types"
+import { DocumentsPanel } from "../opportunities/documents-panel"
 import { ProjectOverviewTab } from "./project-overview-tab"
 import { ProjectActivityPanel } from "./project-activity-panel"
 import { ProjectDetailsTab } from "./project-details-tab"
@@ -50,9 +50,10 @@ export function ApplicationActions({ project, onSaved }: Props) {
 }
 
 export function ApplicationTabs({ project, onSaved, initialTab }: Props & { initialTab: string | null }) {
+  const { can } = useSalesPermissions()
   const overview = (
     <div className="grid gap-4">
-      <ProjectOverviewTab project={project} />
+      <ProjectOverviewTab project={project} onSaved={project.canManage && can("project.edit") ? onSaved : undefined} />
       <Panel>
         <PanelHeading title="Activity" />
         <ProjectActivityPanel projectId={project.id} />
@@ -62,7 +63,7 @@ export function ApplicationTabs({ project, onSaved, initialTab }: Props & { init
   const scope = (
     <div className="grid gap-4">
       <ProjectProductsTab project={project} onSaved={onSaved} />
-      <Documents id={project.opportunity.id} />
+      <DocumentsPanel opportunityId={project.opportunity.id} canManage canRemoveLinks={can("opportunity.remove_document")} />
     </div>
   )
   return <RecordTabs initialTab={applicationTab(initialTab)} tabs={[
@@ -73,30 +74,6 @@ export function ApplicationTabs({ project, onSaved, initialTab }: Props & { init
     { value: "daily-log", icon: RiBookOpenLine, label: "Daily Log", content: <ProjectDailyLogTab project={project} /> },
     { value: "support", icon: RiCustomerServiceLine, label: "Support", content: <Support key={project.updatedAt} project={project} onSaved={onSaved} /> },
   ]} />
-}
-
-function Documents({ id }: { id: string }) {
-  const { accessToken } = useSession()
-  const docs = useQuery({
-    queryKey: salesKeys.opportunityDocuments(id),
-    queryFn: () => listDocumentLinks(accessToken!, id),
-    enabled: !!accessToken,
-  })
-  const links = docs.data?.filter((d) => d.kind === "GENERAL" && !d.locked && d.url) ?? []
-  return (
-    <Panel>
-      <PanelHeading title="Documents" />
-      {docs.isPending ? <p>Loading documents…</p> : docs.isError ? <PanelAlert>{toMessage(docs.error)}</PanelAlert>
-        : !links.length ? <p>No documents yet.</p> : Array.from(new Set(links.map((d) => d.stage))).map((stage) => (
-          <section key={stage} className="mt-3 grid gap-1 text-body-sm">
-            <Heading level="card">{STAGE_LABEL[stage]}</Heading>
-            {links.filter((d) => d.stage === stage).map((d) => (
-              <a key={d.id} href={d.url!} rel="noreferrer" target="_blank" className="break-words underline">{d.name}</a>
-            ))}
-          </section>
-        ))}
-    </Panel>
-  )
 }
 
 type Decision = { id: string; decision: "AGREED" | "REFUSED" }
@@ -126,7 +103,7 @@ function Changes({ project }: Pick<Props, "project">) {
     <Panel>
       <PanelHeading title="Changes" action={mayEdit && !adding ? <Button onClick={() => setAdding(true)}>Add</Button> : undefined} />
       <p className="text-body-sm font-semibold">{waiting} waiting · Agreed cost {agreedCost === null ? "not set" : taka(agreedCost)} · {agreedDays} extra days</p>
-      <p className="mt-1 text-caption text-ink-muted">Agreed changes do not change the sale value or the finish date. Change those yourself if needed.</p>
+      <p className="mt-1 text-caption text-ink-muted">Agreed changes do not change the sale value or our target date. Change those yourself if needed.</p>
       {save.isError && <PanelAlert>{toMessage(save.error)}</PanelAlert>}
       {adding && mayEdit && (
         <form className="my-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => {
@@ -157,7 +134,7 @@ function Changes({ project }: Pick<Props, "project">) {
               <Tag label={{ AGREED: "Agreed", REFUSED: "Refused", WAITING: "Waiting" }[c.decision]} tone={c.decision === "AGREED" ? "green" : "neutral"} />
             </div>
             {c.detail && <p className="break-words">{c.detail}</p>}
-            <p className="text-caption text-ink-muted">Asked {c.askedOn}{c.decidedOn && ` · Decided ${c.decidedOn}`} · Extra cost {c.extraCost === null ? "not set" : taka(c.extraCost)} · Extra days {c.extraDays ?? "not set"}</p>
+            <p className="text-caption text-ink-muted">Asked {dayText(c.askedOn)}{c.decidedOn && ` · Decided ${dayText(c.decidedOn)}`} · Extra cost {c.extraCost === null ? "not set" : taka(c.extraCost)} · Extra days {c.extraDays ?? "not set"}</p>
             {mayEdit && c.decision === "WAITING" && (
               <div className="flex gap-2">
                 <Button disabled={save.isPending} onClick={() => save.mutate({ id: c.id, decision: "AGREED" })}>Agree</Button>
@@ -187,7 +164,7 @@ function Support({ project, onSaved }: Props) {
         {dates.map(([key, label]) => (
           <Field key={key} label={label} htmlFor={key}>
             {mayEdit ? <Input type="date" id={key} value={draft[key] ?? ""} onChange={(e) => setDraft({ ...draft, [key]: e.target.value || null })} />
-              : <span>{project[key] ?? "Not set"}</span>}
+              : <span>{dayText(project[key])}</span>}
           </Field>
         ))}
       </div>

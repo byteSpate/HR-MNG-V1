@@ -9,7 +9,7 @@ import { ImportPreviewEmpty, issuesCell, previewRowNumbers } from "@/components/
 import { ImportGuide } from "@/components/import-export/import-guide"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DOCUMENT_MAX_BYTES, FileUpload } from "@/components/ui/file-upload"
+import { SPREADSHEET_MAX_BYTES, FileUpload } from "@/components/ui/file-upload"
 import { ApiError } from "@/lib/api/client"
 import {
   commitImportFile,
@@ -180,7 +180,7 @@ export function ImportDialog({
               <div className="flex justify-center">
                 <FileUpload
                   accept={IMPORT_ACCEPT}
-                  maxBytes={DOCUMENT_MAX_BYTES}
+                  maxBytes={SPREADSHEET_MAX_BYTES}
                   label="Choose file"
                   onSelect={(selected) => {
                     setUploadError(null)

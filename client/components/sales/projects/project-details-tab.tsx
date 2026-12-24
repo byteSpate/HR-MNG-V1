@@ -3,21 +3,18 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 
-import { setProjectTeam, updateProject } from "@/lib/api/sales/projects"
+import { updateProject } from "@/lib/api/sales/projects"
 import { useSession } from "@/lib/auth/session-context"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
-import { getSalesAccount } from "@/lib/api/sales/accounts"
-import { useQuery } from "@tanstack/react-query"
 import type { ProjectSummary } from "@/lib/api/types"
-import { DialogActions, Field, FormError, PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
+import { Field, PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
+import { dayText } from "@/lib/day"
+import { TeamButton, useAccountPeople } from "@/components/sales/projects/project-team"
 import { taka } from "@/components/sales/shared/sales-shared"
 import { PRIORITY_LABEL } from "@/components/sales/projects/project-shared"
 import { Panel, PanelHeading } from "@/components/sales/shared/panel"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
-import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 
 const PRIORITIES = ["LOW", "NORMAL", "HIGH"] as const
 
@@ -43,12 +40,6 @@ function draftOf(p: ProjectSummary): Draft {
   }
 }
 
-function onDate(value: string | null): string {
-  if (!value) return "Not set"
-  const [year, month, day] = value.slice(0, 10).split("-")
-  return `${day}/${month}/${year}`
-}
-
 /**
  * The Project's own details and money (spec §1.7). Read-only unless the viewer
  * can manage the Project, and only the fields that actually changed are sent,
@@ -62,21 +53,10 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
   const mayEdit = project.canManage && can("project.edit")
   const [draft, setDraft] = useState<Draft>(() => draftOf(project))
   const [error, setError] = useState<string | null>(null)
-  const [editingTeam, setEditingTeam] = useState(false)
 
   // The Project Manager can only be somebody on the account: the account's
   // Owner plus its collaborators, exactly the pool the Team is drawn from.
-  const accountQuery = useQuery({
-    queryKey: ["sales", "accounts", project.salesAccount.id],
-    queryFn: () => getSalesAccount(accessToken!, project.salesAccount.id),
-    enabled: !!accessToken,
-  })
-  const people = accountQuery.data
-    ? [
-        { id: accountQuery.data.ownerEmployeeId, fullName: accountQuery.data.ownerName },
-        ...accountQuery.data.assignees.filter((a) => a.id !== accountQuery.data!.ownerEmployeeId),
-      ]
-    : []
+  const { people } = useAccountPeople(project.salesAccount.id)
 
   const save = useMutation({
     mutationFn: () => {
@@ -130,7 +110,7 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
             <Field label="Start date" htmlFor="prj-start">
               <Input id="prj-start" type="date" value={draft.startOn} onChange={(e) => setDraft({ ...draft, startOn: e.target.value })} />
             </Field>
-            <Field label="Finish date" htmlFor="prj-due">
+            <Field label="Our target date" htmlFor="prj-due" help="Our own plan. The date promised to the client is on the Overview.">
               <Input id="prj-due" type="date" value={draft.dueOn} onChange={(e) => setDraft({ ...draft, dueOn: e.target.value })} />
             </Field>
             <Field label="Next renewal" htmlFor="prj-renewal" hint="Optional." help="Only for projects that are subscription only.">
@@ -166,9 +146,9 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-body-sm sm:grid-cols-3">
             <div><dt className={TONE.muted}>Name</dt><dd>{project.name}</dd></div>
             <div><dt className={TONE.muted}>Project Manager</dt><dd>{project.manager.fullName}</dd></div>
-            <div><dt className={TONE.muted}>Start date</dt><dd>{onDate(project.startOn)}</dd></div>
-            <div><dt className={TONE.muted}>Finish date</dt><dd>{onDate(project.dueOn)}</dd></div>
-            <div><dt className={TONE.muted}>Next renewal</dt><dd>{onDate(project.nextRenewalOn)}</dd></div>
+            <div><dt className={TONE.muted}>Start date</dt><dd>{dayText(project.startOn)}</dd></div>
+            <div><dt className={TONE.muted}>Our target date</dt><dd>{dayText(project.dueOn)}</dd></div>
+            <div><dt className={TONE.muted}>Next renewal</dt><dd>{dayText(project.nextRenewalOn)}</dd></div>
             <div><dt className={TONE.muted}>Priority</dt><dd>{PRIORITY_LABEL[project.priority]}</dd></div>
           </dl>
         )}
@@ -191,11 +171,7 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
         <PanelHeading
           title="Project Team"
           action={
-            mayEdit ? (
-              <Button type="button" variant="outline" onClick={() => setEditingTeam(true)} className="h-8 text-caption font-bold">
-                Edit team
-              </Button>
-            ) : null
+            mayEdit ? <TeamButton project={project} onSaved={onSaved} label="Edit team" /> : null
           }
         />
         {project.team.length === 0 ? (
@@ -214,100 +190,6 @@ export function ProjectDetailsTab({ project, onSaved }: { project: ProjectSummar
           </ul>
         )}
       </Panel>
-
-      {editingTeam ? (
-        <TeamDialog project={project} people={people} onClose={() => setEditingTeam(false)} onSaved={(p) => { setEditingTeam(false); onSaved(p) }} />
-      ) : null}
     </div>
-  )
-}
-
-/**
- * The Team is picked only from the account's people, so nobody outside the
- * account can be added and the server's refusal is never reached from here.
- */
-function TeamDialog({
-  project,
-  people,
-  onClose,
-  onSaved,
-}: {
-  project: ProjectSummary
-  people: { id: string; fullName: string }[]
-  onClose: () => void
-  onSaved: (p: ProjectSummary) => void
-}) {
-  const { accessToken } = useSession()
-  const [picked, setPicked] = useState<Record<string, { on: boolean; responsibility: string }>>(() => {
-    const map: Record<string, { on: boolean; responsibility: string }> = {}
-    for (const person of people) map[person.id] = { on: false, responsibility: "" }
-    for (const m of project.team) map[m.employeeId] = { on: true, responsibility: m.responsibility ?? "" }
-    return map
-  })
-  const [error, setError] = useState<string | null>(null)
-
-  const save = useMutation({
-    mutationFn: () =>
-      setProjectTeam(
-        accessToken!,
-        project.id,
-        people
-          .filter((p) => picked[p.id]?.on)
-          .map((p) => ({ employeeId: p.id, responsibility: picked[p.id].responsibility.trim() || null }))
-      ),
-    onSuccess: onSaved,
-    onError: (err) => setError(toMessage(err)),
-  })
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className={dialogWidthClass("lg")}>
-        <DialogHeader>
-          <DialogTitle>Edit the Project Team</DialogTitle>
-          <DialogDescription>
-            {`Only the ${project.salesAccount.name} account's Owner and collaborators can be on the team.`}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
-          {people.length === 0 ? (
-            <p className={`text-caption ${TONE.muted}`}>
-              This account has no Owner or collaborators yet, so there is nobody to add. A Sales Admin can add them to the
-              account first.
-            </p>
-          ) : null}
-          {people.map((person) => (
-            <div key={person.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-2">
-              <Checkbox
-                id={`team-${person.id}`}
-                checked={picked[person.id]?.on ?? false}
-                onCheckedChange={(v) =>
-                  setPicked((all) => ({ ...all, [person.id]: { on: v === true, responsibility: all[person.id]?.responsibility ?? "" } }))
-                }
-              />
-              <label htmlFor={`team-${person.id}`} className="text-body-sm font-semibold">
-                {person.fullName}
-              </label>
-              <Input
-                aria-label={`${person.fullName}'s responsibility`}
-                value={picked[person.id]?.responsibility ?? ""}
-                onChange={(e) => setPicked((all) => ({ ...all, [person.id]: { on: all[person.id]?.on ?? false, responsibility: e.target.value } }))}
-                placeholder="What are they doing?"
-                disabled={!picked[person.id]?.on}
-              />
-            </div>
-          ))}
-          {error ? <FormError>{error}</FormError> : null}
-        </div>
-        <DialogFooter>
-          <DialogActions
-            pending={save.isPending}
-            disabled={false}
-            submitLabel="Save team"
-            onCancel={onClose}
-            onSubmit={() => save.mutate()}
-          />
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

@@ -27,9 +27,13 @@ export const PROJECT_INCLUDE = {
   },
   team: { include: { employee: { select: { id: true, fullName: true } } }, orderBy: { employee: { fullName: "asc" as const } } },
   milestones: { orderBy: [{ order: "asc" as const }, { dueOn: "asc" as const }] },
+  // The newest promise first: it is the one that counts today.
+  promises: { orderBy: { createdAt: "desc" as const } },
+  // Still waiting first, then what already came.
+  clientItems: { orderBy: [{ receivedOn: { sort: "asc" as const, nulls: "first" as const } }, { neededOn: "asc" as const }] },
   // Enough of each task to work out progress, per-person counts, health and
   // the last update (spec §2.3, 2026-09-30). Nothing more.
-  tasks: { select: { status: true, dueOn: true, assignedToEmployeeId: true, updatedAt: true } },
+  tasks: { select: { status: true, dueOn: true, assignedToEmployeeId: true, updatedAt: true, milestoneId: true, opportunityLineId: true } },
   // The Daily Log line written most recently: shown on the Overview tab, and
   // one of the things that count as an update.
   dailyLogs: {

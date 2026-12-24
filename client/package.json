@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint && npm run check:design",
-    "test": "tsx --test \"lib/**/*.test.ts\" \"components/**/*.test.ts\" \"tools/**/*.test.ts\" \"proxy.test.ts\"",
+    "test": "tsx --test \"lib/**/*.test.ts\" \"components/**/*.test.ts\" \"components/**/*.test.tsx\" \"tools/**/*.test.ts\" \"proxy.test.ts\"",
     "check:design": "node tools/design-ratchet.mjs",
     "audit:mobile": "node tools/mobile-audit.mjs"
   },

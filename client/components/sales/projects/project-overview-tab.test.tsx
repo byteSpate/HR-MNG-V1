@@ -18,7 +18,8 @@ const summary = (o: Partial<ProjectSummary> = {}): ProjectSummary => ({
   milestones: [],
   progress: null,
   people: [],
-  health: "ON_TRACK",
+  health: "ON_TRACK", healthReason: null,
+  promisedOn: null, promises: [], clientItems: [],
   daysLeft: 7, quietDays: null, lastUpdateAt: "2026-09-27T10:00:00.000Z",
   latestLog: null,
   openTaskCount: 0,
@@ -30,7 +31,7 @@ const summary = (o: Partial<ProjectSummary> = {}): ProjectSummary => ({
 
 const line = (o: Partial<ProjectLineSummary> = {}): ProjectLineSummary => ({
   id: "l1", product: "Firewall", oemBrand: null, model: null, partNo: null, quantity: 1,
-  supplierName: null, lineValue: null, marginPercent: null, description: null, done: null, ...o,
+  supplierName: null, lineValue: null, marginPercent: null, description: null, done: null, taskProgress: null, ...o,
 })
 
 const html = (p: ProjectSummary) => renderToStaticMarkup(<ProjectOverviewTab project={p} />)
@@ -57,10 +58,10 @@ test("says a passed finish date is late, and no health means a dash rather than 
   assert.match(html(summary({ daysLeft: -3 })), />3 days late/)
   assert.match(html(summary({ daysLeft: 0 })), />Due today/)
   assert.match(html(summary({ daysLeft: 7 })), />7 days left/)
-  assert.match(html(summary({ daysLeft: null })), />No finish date/)
+  assert.match(html(summary({ daysLeft: null })), />No target date/)
   assert.match(html(summary({ daysLeft: null, status: "COMPLETED" })), />Finished/)
   // The finish date itself is shown as a calendar day, read as written.
-  assert.match(html(summary()), /Finish date 05\/10\/2026/)
+  assert.match(html(summary()), /Our target date 05\/10\/2026/)
 })
 
 test("warns a quiet Project in plain words, and stays quiet about a Project that is not (Review Focus 2)", () => {
@@ -71,7 +72,7 @@ test("warns a quiet Project in plain words, and stays quiet about a Project that
 })
 
 test("shows no Spent so far row at all to a viewer who may not see cost (Review Focus 4)", () => {
-  const hidden = html(summary({ canSeeCost: false, spentSoFar: null }))
+  const hidden = html(summary({ canSeeCost: false, spentSoFar: null, startOn: "2026-09-01", promisedOn: "2026-10-10" }))
   assert.doesNotMatch(hidden, /Spent so far/)
   // Not even a placeholder that hints at a number somebody else can see.
   assert.doesNotMatch(hidden, /Not set/)
@@ -125,13 +126,13 @@ test("calls a Software Opportunity's lines Modules, and a Networking one's Produ
   assert.match(html(summary({ lines: [] })), /The Opportunity has no products yet\./)
 })
 
-test("says 'No finish date' once, without a second 'Finish date Not set' beside it", () => {
+test("says 'No target date' once, without a second 'Finish date Not set' beside it", () => {
   const none = html(summary({ dueOn: null, daysLeft: null } as Partial<ProjectSummary>))
-  assert.match(none, /No finish date/)
+  assert.match(none, /No target date/)
   assert.doesNotMatch(none, /Finish date\s*(<!-- -->)?\s*Not set/)
   assert.doesNotMatch(none, /Not set<\/span>/)
   // With a date, the date is shown next to the days left, as before.
-  assert.match(html(summary()), /Finish date 05\/10\/2026/)
+  assert.match(html(summary()), /Our target date 05\/10\/2026/)
 })
 
 test("says 1 task and 1 product, not 1 tasks and 1 products", () => {
@@ -153,4 +154,33 @@ test("says 1 task and 1 product, not 1 tasks and 1 products", () => {
   assert.match(many, /1 of 2 tasks done \(50%\)/)
   assert.match(many, />2 open tasks</)
   assert.match(many, /0 of 2 products done/)
+})
+
+test("says why a Project is at risk", () => {
+  assert.match(html(summary({ health: "AT_RISK", healthReason: "2 tasks due today, project not started" })), /2 tasks due today, project not started/)
+})
+
+test("shows our target beside the promised date, and that the client has not approved a change", () => {
+  const promise = { id: "p", promisedOn: "2026-10-20", reason: "More modules", approvedBy: null, approvedOn: null, isChange: true, createdAt: "x" }
+  const first = { ...promise, id: "q", promisedOn: "2026-10-01", reason: null, isChange: false }
+  const waiting = html(summary({ promisedOn: "2026-10-20", promises: [promise, first] }))
+  assert.match(waiting, /Promised to the client.*20\/10\/2026/)
+  assert.match(waiting, /Client has not approved yet/)
+  assert.match(waiting, /Earlier promised dates/)
+  const approved = html(summary({ promisedOn: "2026-10-20", promises: [{ ...promise, approvedBy: "Mr Hasan", approvedOn: "2026-10-02" }, first] }))
+  assert.match(approved, /Approved by Mr Hasan on 02\/10\/2026/)
+  assert.doesNotMatch(approved, /Client has not approved yet/)
+  // A first promise is not a change, so there is nothing for the client to approve.
+  assert.doesNotMatch(html(summary({ promisedOn: "2026-10-01", promises: [first] })), /approved/)
+  assert.match(html(summary({ promisedOn: "2026-10-01" })), /Our target date is after the date promised/)
+})
+
+test("shows what we wait for from the client, and no buttons to somebody who may only read", () => {
+  const out = html(summary({ clientItems: [
+    { id: "a", item: "Logo files", neededOn: "2026-10-01", receivedOn: null, late: true },
+    { id: "b", item: "Server login", neededOn: "2026-10-01", receivedOn: "2026-09-30", late: false },
+  ] }))
+  assert.match(out, /Waiting for client \(1\)/)
+  assert.match(out, /Received 30\/09\/2026/)
+  assert.doesNotMatch(out, /<button/)
 })

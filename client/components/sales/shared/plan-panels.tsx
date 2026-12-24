@@ -6,6 +6,7 @@
  * side you act on (revision §23, page layout).
  */
 
+import { openFirst } from "@/lib/project-plan"
 import { useState } from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
@@ -411,7 +412,7 @@ function TaskItem({ task, actions, delayMs }: { task: SalesTaskSummary; actions:
             <TASK_ICON className="size-3" aria-hidden />
           </span>
           <div className="min-w-0">
-            <div className="truncate text-body-sm font-semibold text-ink-body">{task.title}</div>
+            <div className="text-body-sm font-semibold text-ink-body [overflow-wrap:anywhere]">{task.title}</div>
             <div className="mt-0.5 text-caption text-ink-muted">
               {[`Due ${onDay(task.dueOn)}`, task.canManage ? null : task.assignedToName, task.opportunitySerial]
                 .filter(Boolean)
@@ -453,11 +454,12 @@ export function TasksPanel({
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<SalesTaskSummary | null>(null)
   const [ending, setEnding] = useState<{ task: SalesTaskSummary; action: "DONE" | "CANCELLED" } | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const reopen = useTaskStatus()
 
   const filters = {
-    ...(opportunityId ? { opportunityId } : { salesAccountId: accountId }),
-    status: "PENDING" as const,
+    // An Opportunity asks for all of its tasks, so "Show all" has them ready.
+    ...(opportunityId ? { opportunityId } : { salesAccountId: accountId, status: "PENDING" as const }),
   }
   const query = useQuery({
     queryKey: salesKeys.tasks(filters),
@@ -480,8 +482,9 @@ export function TasksPanel({
   if (query.isPending) return <PanelLoading title="Tasks" />
   if (query.isError) return <PanelBroken title="Tasks" onRetry={() => query.refetch()} />
 
-  const tasks = query.data.items
-  const shown = tasks.slice(0, PANEL_ROWS)
+  const tasks = openFirst(query.data.items)
+  const open = tasks.filter((t) => t.status === "PENDING")
+  const shown = showAll ? tasks : open.slice(0, PANEL_ROWS)
 
   return (
     <Panel>
@@ -495,7 +498,7 @@ export function TasksPanel({
           ) : undefined
         }
       />
-      {tasks.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="text-caption leading-relaxed text-ink-muted">
           Nothing open. A task is one thing somebody must do by a date, like calling back or sending a quote, and it
           arrives in their morning email.
@@ -517,13 +520,23 @@ export function TasksPanel({
           ))}
         </ul>
       )}
+      {opportunityId && tasks.length > Math.min(open.length, PANEL_ROWS) ? (
+        <Button
+          type="button"
+          variant="link"
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-2 mr-4 h-auto p-0 text-caption font-bold underline pointer-coarse:py-2"
+        >
+          {showAll ? "Show only open tasks" : `Show all ${tasks.length} tasks for this Opportunity`}
+        </Button>
+      ) : null}
       {/* Scoped to the viewer's own tasks, so "All my tasks" stays true for a
           Sales Admin, whose /sales/tasks opens on the whole team. */}
       <Link
         href="/sales/tasks?mine=true"
         className="mt-2 inline-flex items-center gap-1 text-caption font-bold text-ink-muted hover:underline"
       >
-        {tasks.length > shown.length ? `Showing ${shown.length} of ${tasks.length}. All my tasks` : "All my tasks"}
+        {!opportunityId && tasks.length > shown.length ? `Showing ${shown.length} of ${tasks.length}. All my tasks` : "All my tasks"}
         <RiArrowRightLine className="size-3.5" aria-hidden />
       </Link>
 

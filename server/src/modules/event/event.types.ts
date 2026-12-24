@@ -52,6 +52,7 @@ export type EventType =
   | "sales.account.status_changed"
   | "sales.contact.verified"
   | "sales.opportunity.created"
+  | "sales.opportunity.deleted"
   | "sales.opportunity.stage_changed"
   | "sales.opportunity.next_step_changed"
   // The weekly report Application column, answered on the deal (§26.9).

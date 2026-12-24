@@ -6,12 +6,14 @@ vi.mock("../../../config/prisma", () => ({
     user: { findUnique: vi.fn(), findMany: vi.fn() },
     project: { findFirst: vi.fn() },
     auditLog: { findMany: vi.fn() },
+    salesTask: { findMany: vi.fn() },
+    employee: { findMany: vi.fn() },
   },
 }))
 vi.mock("../../dealMoney/dealMoney.cost", () => ({ dealCostLineWhere: vi.fn().mockResolvedValue({}) }))
 
 import prisma from "../../../config/prisma"
-import { listProjectActivity } from "./project.activity"
+import { activityText, listProjectActivity } from "./project.activity"
 
 const USER = { sub: "user-1", role: "EMPLOYEE", salesRole: "SALES_USER" } as any
 const NOW = new Date("2026-09-28T10:00:00.000Z")
@@ -19,7 +21,7 @@ const LATER = new Date("2026-09-29T10:00:00.000Z")
 
 const projectRow = {
   id: "prj-1", serial: "BS-PRJ-00001", name: "Core refresh", status: "IN_PROGRESS",
-  managerEmployeeId: "emp-1", team: [], milestones: [],
+  managerEmployeeId: "emp-1", team: [], milestones: [], opportunity: { lines: [] },
 }
 
 const MILESTONE_ROW = {
@@ -37,6 +39,8 @@ beforeEach(() => {
   vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: { id: "emp-1" } } as any)
   vi.mocked(prisma.project.findFirst).mockResolvedValue(projectRow as any)
   vi.mocked(prisma.auditLog.findMany).mockResolvedValue([MILESTONE_ROW, STATUS_ROW] as any)
+  vi.mocked(prisma.salesTask.findMany).mockResolvedValue([{ id: "t1", title: "Rack the firewall" }] as any)
+  vi.mocked(prisma.employee.findMany).mockResolvedValue([] as any)
   vi.mocked(prisma.user.findMany).mockResolvedValue([
     { id: "user-1", displayName: "rahim", email: "rahim@example.com", employee: { fullName: "Rahim" } },
   ] as any)
@@ -50,12 +54,15 @@ describe("Project activity", () => {
     ])
   })
 
-  it("reads only this Project's own audit rows, and asks for no more than fifty", async () => {
+  it("reads the rows of this Project and of its own tasks, and no more than a hundred", async () => {
     await listProjectActivity("prj-1", USER)
     expect(prisma.auditLog.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { entity: "PROJECT", entityId: "prj-1" },
+      where: { OR: [
+        { entity: "PROJECT", entityId: "prj-1" },
+        expect.objectContaining({ entity: "SALES_TASK", entityId: { in: ["t1"] } }),
+      ] },
       orderBy: { changedAt: "desc" },
-      take: 50,
+      take: 100,
     }))
   })
 
@@ -109,7 +116,15 @@ describe("Project activity", () => {
     expect(prisma.user.findMany).not.toHaveBeenCalled()
   })
 
-  it("falls back to the display name, then the email, when there is no employee", async () => {
+  it("never shows an email: an admin with no name is a Super Admin", async () => {
+    vi.mocked(prisma.user.findMany).mockResolvedValue([
+      { id: "user-1", displayName: null, email: "admin@example.com", role: "SUPER_ADMIN", employee: null },
+    ] as any)
+    const rows = await listProjectActivity("prj-1", USER)
+    expect(rows.map((r) => r.byName)).toEqual(["Super Admin", "Super Admin"])
+  })
+
+  it("falls back to the display name when there is no employee", async () => {
     vi.mocked(prisma.user.findMany).mockResolvedValue([
       { id: "user-1", displayName: "rahim", email: "rahim@example.com", employee: null },
     ] as any)
@@ -137,4 +152,36 @@ describe("Project activity", () => {
     await expect(listProjectActivity("prj-1", USER)).rejects.toThrow("That Project does not exist, or is not yours")
     expect(prisma.auditLog.findMany).not.toHaveBeenCalled()
   })
+})
+
+describe("one row as one sentence", () => {
+  const names = {
+    employees: new Map([["e1", "Rahim"], ["e2", "Karim"]]), milestones: new Map([["m1", "Design"]]),
+    modules: new Map([["l1", "Login"]]), tasks: new Map([["t1", "Draw the screens"]]),
+  }
+  const text = (row: object) => activityText({ entity: "PROJECT", entityId: "p1", action: "UPDATE", before: null, after: null, note: null, ...row }, names)
+  const task = (row: object) => text({ entity: "SALES_TASK", entityId: "t1", ...row })
+
+  it.each([
+    [{ before: { milestone: "Design", done: false, dueOn: "2026-12-25" }, after: { title: "Design", dueOn: "2027-01-05", tasksMoved: 3 }, note: "Milestone changed" },
+      "Milestone changed: Design (date 25/12/2026 to 05/01/2027, 3 open tasks moved too)"],
+    [{ before: { milestone: "Design", done: false, dueOn: null }, after: { dueOn: "2027-01-05" }, note: "Milestone changed" },
+      "Milestone changed: Design (date no date to 05/01/2027)"],
+    [{ before: { dueOn: "2026-12-25T00:00:00.000Z" }, after: { dueOn: null } }, "Our target date: 25/12/2026 to no date"],
+    [{ before: { managerEmployeeId: "e1" }, after: { managerEmployeeId: "e2" } }, "Project Manager: Rahim to Karim"],
+    [{ before: { team: ["e1"] }, after: { team: ["e2"] }, note: "Project Team changed" }, "Project Team changed: added Karim, removed Rahim"],
+    [{ before: { promisedOn: "2026-12-25" }, after: { promisedOn: "2027-01-05", reason: "More modules", approvedBy: null }, note: "Promised date changed" },
+      "Promised date: 25/12/2026 to 05/01/2027 (More modules)"],
+    [{ after: { promisedOn: "2027-01-05", approvedBy: "Mr Hasan" } }, "Client approved 05/01/2027: Mr Hasan"],
+    [{ after: { clientItem: "Logo files", neededOn: "2026-12-30" }, note: "Waiting for client" }, "Waiting for client: Logo files"],
+    [{ before: { task: "Old task" }, note: "Task deleted" }, "Task deleted: Old task"],
+    [{ after: { lineId: "l1", done: true }, note: "Line marked done" }, "Line marked done: Login"],
+  ])("project row %#", (row, expected) => expect(text(row)).toBe(expected))
+
+  it.each([
+    [{ action: "CREATE", after: { title: "Draw", dueOn: "2026-12-25", assignedToEmployeeId: "e2" } }, "Task added: Draw (due 25/12/2026, Karim)"],
+    [{ before: { dueOn: "2026-12-25", assignedToEmployeeId: "e1", milestoneId: null }, after: { dueOn: "2026-12-28", assignedToEmployeeId: "e2", milestoneId: "m1" } },
+      "Task changed: Draw the screens (date 25/12/2026 to 28/12/2026, person Rahim to Karim, milestone none to Design)"],
+    [{ before: { status: "PENDING" }, after: { status: "DONE" } }, "Task Draw the screens: Done"],
+  ])("task row %#", (row, expected) => expect(task(row)).toBe(expected))
 })

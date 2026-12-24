@@ -5,6 +5,11 @@ vi.mock("./target.service", () => ({
   getTargetYear: vi.fn(), setSalesTarget: vi.fn(),
 }))
 vi.mock("../dashboard/dashboard.service", () => ({ getSalesDashboard: vi.fn() }))
+// The permission gate reads the switch table. Without this the test reaches
+// whatever database DATABASE_URL names. No rows: every switch keeps its default.
+vi.mock("../../../config/prisma", () => ({
+  default: { salesPermission: { findMany: vi.fn(async () => []) } },
+}))
 
 import app from "../../../app"
 import { signAccessToken } from "../../auth/auth.utils"

@@ -18,7 +18,7 @@ test("puts the noun in step with the number: 1 task, 0 tasks, 2 tasks", () => {
 })
 
 test("shows the finish date under the days left only when there is one", () => {
-  // "No finish date" already says it, so a second "Not set" under it is noise.
+  // "No target date" already says it, so a second "Not set" under it is noise.
   assert.equal(finishDateLine(null), null)
   assert.equal(finishDateLine("2026-10-05"), "05/10/2026")
   assert.equal(finishDateLine("2026-10-05T00:00:00.000Z"), "05/10/2026")
@@ -33,7 +33,7 @@ test("says days left in easy words, late ones as late", () => {
 })
 
 test("says so when there is no finish date, and calls a finished Project finished", () => {
-  assert.equal(daysLeftText(null, "IN_PROGRESS"), "No finish date")
+  assert.equal(daysLeftText(null, "IN_PROGRESS"), "No target date")
   assert.equal(daysLeftText(null, "COMPLETED"), "Finished")
   assert.equal(daysLeftText(null, "CANCELLED"), "Finished")
 })

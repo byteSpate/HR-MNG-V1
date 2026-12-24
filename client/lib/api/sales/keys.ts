@@ -80,6 +80,8 @@ export const salesKeys = {
   /** Document links on one Opportunity. */
   opportunityDocuments: (id: string) => ["sales", "opportunities", id, "documents"] as const,
 
+  moduleTemplates: () => ["sales", "module-templates"] as const,
+
   // ── projects (2026-09-28) ───────────────────────────────────────────────
   wonSales: (filters: Record<string, unknown>) => ["sales", "projects", "won-sales", filters] as const,
   projects: (filters: Record<string, unknown> = {}) => ["sales", "projects", filters] as const,

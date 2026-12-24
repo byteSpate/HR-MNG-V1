@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiExternalLinkLine } from "@remixicon/react"
@@ -107,7 +108,7 @@ export function StageLinks({ deal, canManage }: { deal: OpportunitySummary; canM
                 {d.name} <RiExternalLinkLine className="size-3.5" aria-hidden />
               </a>
               <span className={`text-caption ${TONE.muted}`}>
-                {d.createdByName ?? "Someone"} · {new Date(d.createdAt).toLocaleDateString()}
+                {d.createdByName ?? "Someone"} · {dayOfMoment(d.createdAt)}
               </span>
             </li>
           ))}

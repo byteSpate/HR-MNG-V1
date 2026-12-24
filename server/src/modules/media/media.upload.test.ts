@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   AVATAR_LIMITS,
-  DOCUMENT_LIMITS,
+  DOCUMENT_LIMITS, SALES_DOCUMENT_LIMITS,
   SPREADSHEET_LIMITS,
   extensionOf,
 } from "./media.upload"
@@ -22,9 +22,13 @@ describe("extensionOf", () => {
 })
 
 describe("limits", () => {
-  it("caps avatars at 5 MB and documents at 15 MB", () => {
+  it("caps avatars at 5 MB and documents at 10 MB, the most the file store takes", () => {
     expect(AVATAR_LIMITS.maxBytes).toBe(5 * 1024 * 1024)
-    expect(DOCUMENT_LIMITS.maxBytes).toBe(15 * 1024 * 1024)
+    expect(DOCUMENT_LIMITS.maxBytes).toBe(10 * 1024 * 1024)
+  })
+
+  it("caps sales documents at 10 MB, the most the file store takes", () => {
+    expect(SALES_DOCUMENT_LIMITS.maxBytes).toBe(10 * 1024 * 1024)
   })
 
   it("allows only image formats for avatars", () => {
@@ -49,7 +53,7 @@ describe("SPREADSHEET_LIMITS", () => {
     expect(SPREADSHEET_LIMITS.allowedFormats).not.toContain("png")
   })
 
-  it("caps at 15 MB, matching the client's DOCUMENT_MAX_BYTES", () => {
+  it("caps at 15 MB, matching the client's SPREADSHEET_MAX_BYTES", () => {
     expect(SPREADSHEET_LIMITS.maxBytes).toBe(15 * 1024 * 1024)
   })
 })

@@ -58,6 +58,14 @@ npm run lint    # eslint
 
 There is no root-level package.json — always `cd server` or `cd client` first (or use `npm --prefix`).
 
+### CI
+
+`.github/workflows/ci.yml` runs on every PR and on `main`: server build and tests, database
+tests on a throwaway PostgreSQL, and client lint, tests and build. Unit tests get their
+settings from `server/vitest.config.ts`, so they need no `.env` and cannot reach a real database.
+On macOS a random route test sometimes fails (another request's status code, or
+`ECONNRESET`). Run that file again before you look for a bug.
+
 ### Deployment
 
 ```bash
@@ -232,9 +240,10 @@ nav labels, route slugs or form field names without asking (rule 6 above still a
 
 Also write to the owner in easy English: in chat, in plans, and in summaries.
 
-There is **no browser automation in this environment** — `WebFetch` returns markdown with no
-viewport and no session. Frontend changes can be compiled, linted and reasoned about, but
-not seen. Say so rather than implying a visual check happened.
+**Check user-facing changes in a real browser** with the `verify` skill
+(`.claude/skills/verify/`). It starts the app on a throwaway local database, never the one in
+`server/.env`. If a session has no browser tool, say the change was not seen. Never imply a
+visual check happened.
 
 ## Current state (as of 2026-08-05)
 
@@ -304,7 +313,8 @@ The four rules that matter most:
 - **An agent asks permission before it touches production.** That means any `heroku`
   command, any deploy, and any production query. The agent says what it will run and
   why, then waits for a yes. One yes covers that one action. The owner can also run the
-  step by hand.
+  step by hand. When the owner types `/release`, that is the yes for one merge and one
+  deploy of the branch it was typed on, inside the limits in `.claude/skills/release/`.
 - **Measure before and after, the same way.** Trust query counts and ratios. Local timing
   is a laptop talking to Seoul. Production is Virginia talking to Tokyo.
 - **Payroll is money.** A payroll change needs a parity check (same payslips as before)

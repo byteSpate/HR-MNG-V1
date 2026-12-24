@@ -1,4 +1,7 @@
 import type { Tone } from "@/components/dashboard/types"
+import { dayText } from "@/lib/day"
+
+export { dayText }
 
 /**
  * The words and counts behind the Projects page and the Overview tab (spec
@@ -21,9 +24,9 @@ export const HEALTH_TONE: Record<ProjectHealth, Tone> = {
   LATE: "red",
 }
 
-/** "7 days left", "Due today", "3 days late", "No finish date", or "Finished". */
+/** "7 days left", "Due today", "3 days late", "No target date", or "Finished". */
 export function daysLeftText(daysLeft: number | null, status: string): string {
-  if (daysLeft === null) return status === "COMPLETED" || status === "CANCELLED" ? "Finished" : "No finish date"
+  if (daysLeft === null) return status === "COMPLETED" || status === "CANCELLED" ? "Finished" : "No target date"
   if (daysLeft === 0) return "Due today"
   const n = Math.abs(daysLeft)
   const unit = n === 1 ? "day" : "days"
@@ -35,16 +38,9 @@ export function quietText(quietDays: number | null): string | null {
   return quietDays === null ? null : `No update for ${quietDays} days`
 }
 
-/** A date as day/month/year, read as written. A finish date is a calendar day, not an instant. */
-export function dayText(value: string | null): string {
-  if (!value) return "Not set"
-  const [year, month, day] = value.slice(0, 10).split("-")
-  return `${day}/${month}/${year}`
-}
-
 /**
  * The finish date shown under "7 days left", or null when there is none. With
- * no date the line above already says "No finish date", so a second "Not set"
+ * no date the line above already says "No target date", so a second "Not set"
  * under it would only repeat it.
  */
 export function finishDateLine(dueOn: string | null): string | null {

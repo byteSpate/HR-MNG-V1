@@ -85,14 +85,14 @@ describe("document links", () => {
 
   it("lets only the person who added it, or a Sales Admin, remove it", async () => {
     vi.mocked(prisma.opportunityDocumentLink.findUnique).mockResolvedValue(link() as any)
-    await expect(removeDocumentLink("doc-1", OTHER)).rejects.toThrow("Only the person who added this link, or a Sales Admin, can remove it.")
+    await expect(removeDocumentLink("doc-1", OTHER)).rejects.toThrow("Only the person who added this document, or a Sales Admin, can remove it.")
     await removeDocumentLink("doc-1", ADMIN)
     expect(prisma.opportunityDocumentLink.delete).toHaveBeenCalledWith({ where: { id: "doc-1" } })
   })
 
   it("says a link that does not exist is not theirs", async () => {
     vi.mocked(prisma.opportunityDocumentLink.findUnique).mockResolvedValue(null as any)
-    await expect(removeDocumentLink("doc-9", USER)).rejects.toThrow("That link does not exist, or is not yours")
+    await expect(removeDocumentLink("doc-9", USER)).rejects.toThrow("That document does not exist, or is not yours")
   })
 
   it("writes nothing when the removal is refused", async () => {

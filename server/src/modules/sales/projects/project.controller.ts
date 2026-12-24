@@ -8,8 +8,14 @@ import { removeProjectLog, saveProjectLog } from "./project.log"
 import { changeProjectStatus, getProject, listProjects, setProjectTeam, startProject, updateProject } from "./project.service"
 import { addMilestone, removeMilestone, tickLine, untickLine, updateMilestone } from "./project.milestone.service"
 import {
+  addClientItemSchema,
   addMilestoneSchema,
+  addPromiseSchema,
   addProjectTaskSchema,
+  addProjectTasksSchema,
+  approvePromiseSchema,
+  updateClientItemSchema,
+  updateProjectTaskSchema,
   cancelProjectTaskSchema,
   changeProjectStatusSchema,
   listProjectSchema,
@@ -18,7 +24,10 @@ import {
   updateMilestoneSchema,
   updateProjectSchema,
 } from "./project.validators"
-import { addProjectTask, cancelProjectTask, listProjectTasks } from "./project.task.service"
+import { addProjectTask, addProjectTasks, cancelProjectTask, deleteProjectTask, listProjectTasks, updateProjectTask } from "./project.task.service"
+import { readTaskFile } from "./project.task.file"
+import { addClientItem, addPromise, approvePromise, removeClientItem, updateClientItem } from "./project.promise"
+import { AppError } from "../../../middleware/errorHandler"
 import { listProjectActivity } from "./project.activity"
 import { getProjectDailyLog } from "./project.dailylog"
 
@@ -133,4 +142,45 @@ export async function addChangeHandler(req: Request<{ id: string }>, res: Respon
 
 export async function updateChangeHandler(req: Request<{ id: string }>, res: Response) {
   res.json(await updateChange(req.params.id, updateChangeSchema.parse(req.body), req.user!))
+}
+
+type ById = Request<{ id: string }>
+type ByTask = Request<{ taskId: string }>
+
+export async function addProjectTasksHandler(req: ById, res: Response) {
+  res.status(201).json(await addProjectTasks(req.params.id, addProjectTasksSchema.parse(req.body), req.user!))
+}
+
+export async function readTaskFileHandler(req: ById, res: Response) {
+  if (!req.file) throw new AppError(400, "Choose an Excel (.xlsx) or CSV file.")
+  res.json(await readTaskFile(req.params.id, req.file, req.user!))
+}
+
+export async function updateProjectTaskHandler(req: ByTask, res: Response) {
+  res.json(await updateProjectTask(req.params.taskId, updateProjectTaskSchema.parse(req.body), req.user!))
+}
+
+export async function deleteProjectTaskHandler(req: ByTask, res: Response) {
+  await deleteProjectTask(req.params.taskId, req.user!)
+  res.status(204).send()
+}
+
+export async function addPromiseHandler(req: ById, res: Response) {
+  res.status(201).json(await addPromise(req.params.id, addPromiseSchema.parse(req.body), req.user!))
+}
+
+export async function approvePromiseHandler(req: ById, res: Response) {
+  res.json(await approvePromise(req.params.id, approvePromiseSchema.parse(req.body), req.user!))
+}
+
+export async function addClientItemHandler(req: ById, res: Response) {
+  res.status(201).json(await addClientItem(req.params.id, addClientItemSchema.parse(req.body), req.user!))
+}
+
+export async function updateClientItemHandler(req: ById, res: Response) {
+  res.json(await updateClientItem(req.params.id, updateClientItemSchema.parse(req.body), req.user!))
+}
+
+export async function removeClientItemHandler(req: ById, res: Response) {
+  res.json(await removeClientItem(req.params.id, req.user!))
 }

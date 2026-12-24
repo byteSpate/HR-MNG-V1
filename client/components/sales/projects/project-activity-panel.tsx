@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import { useQuery } from "@tanstack/react-query"
 
 import { listProjectActivity } from "@/lib/api/sales/projects"
@@ -7,10 +8,6 @@ import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import { PanelTable } from "@/components/dashboard/record-kit"
 import { Skeleton } from "@/components/ui/skeleton"
-
-function at(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-}
 
 /**
  * What has happened on this Project, newest first (spec §1.7).
@@ -46,9 +43,9 @@ export function ProjectActivityPanel({ projectId }: { projectId: string }) {
   }
 
   const rows = (activity.data ?? []).map((row) => [
-    { node: <span>{row.text}</span> },
+    { node: <span className="[overflow-wrap:anywhere]">{row.text}</span> },
     { node: <span>{row.byName ?? "Nobody"}</span> },
-    { node: <span>{at(row.at)}</span> },
+    { node: <span>{dayOfMoment(row.at)}</span> },
   ])
 
   if (rows.length === 0) {

@@ -1,4 +1,5 @@
 import type { QuoteBody } from "@/lib/api/types"
+import { dayText } from "@/lib/day"
 
 /**
  * Small rules for the quote forms (owner, 2026-10-13). The server checks all
@@ -10,13 +11,8 @@ export function quoteTitle(index: number, total: number): string {
   return `Quote ${total - index}`
 }
 
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-/** "8 Oct 2026", from "2026-10-08". Read as text, so no time zone moves the day. */
-export function longDay(dateOnly: string): string {
-  const [y, m, d] = dateOnly.slice(0, 10).split("-").map(Number)
-  return `${d} ${SHORT_MONTHS[m - 1]} ${y}`
-}
+/** "08/10/2026", from "2026-10-08", like every other day in the Sales Hub. */
+export const longDay = (dateOnly: string): string => dayText(dateOnly)
 
 /** Today in the viewer's calendar, as YYYY-MM-DD. */
 export function todayIso(): string {

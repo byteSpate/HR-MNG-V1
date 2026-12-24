@@ -1,5 +1,6 @@
 "use client"
 
+import { dayText } from "@/lib/day"
 import { useMemo, useState } from "react"
 import {
   RiAlarmWarningLine,
@@ -103,11 +104,7 @@ function rowCells(row: WonSaleRow, choose: () => void): TableCell[] {
   ]
 }
 
-/** "31 Jan 2027", or a dash for missing dates. */
-function dayLabel(day: string | null): string {
-  if (!day) return "—"
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
-}
+const dayLabel = (day: string | null) => dayText(day, "—")
 
 export function WonSalesPage() {
   const { accessToken } = useSession()
@@ -149,7 +146,7 @@ export function WonSalesPage() {
       { label: "Late", value: String(c.late), sub: "Past a date they owed", icon: RiAlarmWarningLine },
       { label: "At risk", value: String(c.atRisk), sub: "A task is due within 3 days", icon: RiErrorWarningLine },
       { label: "Blocked", value: String(c.blocked), sub: "Waiting on something", icon: RiPauseCircleLine },
-      { label: "Due this week", value: String(c.dueThisWeek), sub: "Finish date in the next 7 days", icon: RiCalendar2Line },
+      { label: "Due this week", value: String(c.dueThisWeek), sub: "Our target date in the next 7 days", icon: RiCalendar2Line },
     ]
   }, [rows, loaded.length])
 

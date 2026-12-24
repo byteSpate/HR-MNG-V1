@@ -49,7 +49,9 @@ docs/superpowers/*
 
 # Agent scaffolding — accumulated tool permissions with machine-local absolute
 # paths, and design scratch. Same class as .superpowers/ above.
-.claude/
+# The shared skills are the one exception: they hold no local paths or secrets.
+.claude/*
+!.claude/skills/
 .codex/
 .impeccable/
 .playwright-mcp/

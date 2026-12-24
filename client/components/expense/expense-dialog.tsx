@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { DOCUMENT_MAX_BYTES } from "@/components/ui/file-upload"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -94,7 +95,9 @@ export function ExpenseDialog({
   const selected = categories.find((c) => c.id === categoryId) ?? null
   const hasRoute = !!selected && ROUTE_CATEGORY_CODES.includes(selected.code.toUpperCase())
 
-  const canSubmit = !!name.trim() && Number(amount) > 0 && !!expenseDate && !!categoryId
+  // Checked here because the claim is saved before the file is sent.
+  const receiptTooBig = !!receipt && receipt.size > DOCUMENT_MAX_BYTES
+  const canSubmit = !!name.trim() && Number(amount) > 0 && !!expenseDate && !!categoryId && !receiptTooBig
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -250,9 +253,14 @@ export function ExpenseDialog({
               {/* Said plainly, because the claim is created first and the file
                   attached to it — a failure at that second step needs to be
                   recognisable as "the claim is fine, the file is not". */}
-              PDF or image, up to 15MB. The claim is saved first, then the file
+              PDF or image, up to 10 MB. The claim is saved first, then the file
               attached to it.
             </p>
+            {receiptTooBig ? (
+              <p role="alert" className="mt-1.5 text-caption font-semibold text-danger">
+                This file is larger than 10 MB. Choose a smaller file.
+              </p>
+            ) : null}
           </div>
 
           {error ? <div className="text-caption text-danger">{error}</div> : null}

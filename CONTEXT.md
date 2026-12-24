@@ -159,6 +159,9 @@ anything once the Status is settled, but it is kept, because losing at On Deck a
 after Bid & Submission are different failures.
 Won, Lost and Canceled are final: nobody reopens an Opportunity. A Status set by mistake is
 **corrected**, by a Sales Admin or the Super Admin, with a reason kept in its History.
+An Opportunity added by mistake is **deleted**. Anyone who works the Sales Account may delete an
+Ongoing one; only a Sales Admin or the Super Admin may delete a closed one. Nobody can delete one
+with money, a delivered product, project work or a Hand-over to the Software team on it.
 The Networking list: **On Deck**, **Discovery & Qualification**, **Solutioning**, **Demo /
 POC**, **Bid & Submission**, **Technical Win**, **Technical Loss**.
 The Software Development list: **On Deck**, **Requirement Gathering**, **BRD & SRS**, **Demo

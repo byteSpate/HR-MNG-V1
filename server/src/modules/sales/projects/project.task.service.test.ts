@@ -10,8 +10,8 @@ vi.mock("../../../config/prisma", () => ({
     opportunity: { findFirst: vi.fn() },
     project: { findFirst: vi.fn() },
     projectTeamMember: { findFirst: vi.fn() },
-    salesTask: { findMany: vi.fn(), create: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-    auditLog: { create: vi.fn() },
+    salesTask: { findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+    auditLog: { create: vi.fn(), createMany: vi.fn() },
     event: { create: vi.fn() },
   },
 }))
@@ -19,7 +19,7 @@ vi.mock("../../dealMoney/dealMoney.cost", () => ({ dealCostLineWhere: vi.fn().mo
 
 import prisma from "../../../config/prisma"
 import { closeRequest } from "../../inbox/inbox.fanout"
-import { addProjectTask, cancelProjectTask, listProjectTasks } from "./project.task.service"
+import { addProjectTask, addProjectTasks, cancelProjectTask, listProjectTasks } from "./project.task.service"
 
 const USER = { sub: "user-1", role: "EMPLOYEE", salesRole: "SALES_USER" } as any
 const ADMIN = { sub: "user-9", role: "EMPLOYEE", salesRole: "SALES_ADMIN" } as any
@@ -86,6 +86,16 @@ describe("Project Tasks", () => {
     await addProjectTask("prj-1", { title: "Rack the firewall", dueOn: "2026-10-02", assigneeEmployeeId: "emp-2" }, USER)
     const data = vi.mocked(prisma.salesTask.create).mock.calls[0][0].data as any
     expect(data.dueOn.toISOString()).toBe("2026-10-02T00:00:00.000Z")
+  })
+
+  // The KPI counts work done on time against this day, and it never moves.
+  it("keeps the first due date, for one task and for many added at once", async () => {
+    const task = { title: "Rack the firewall", dueOn: "2026-10-02", assigneeEmployeeId: "emp-2" }
+    await addProjectTask("prj-1", task, USER)
+    await addProjectTasks("prj-1", { tasks: [task, task] }, USER)
+    const one = vi.mocked(prisma.salesTask.create).mock.calls[0][0].data as any
+    const many = vi.mocked(prisma.salesTask.createMany).mock.calls[0][0]!.data as any[]
+    expect([one, ...many].map((t) => t.firstDueOn?.toISOString())).toEqual(Array(3).fill("2026-10-02T00:00:00.000Z"))
   })
 
   it("refuses someone outside the Project Team (Review Focus 5)", async () => {

@@ -1,6 +1,7 @@
 import { listWonSales, wonSalesSchema } from "./won-sales"
 import { Router } from "express"
 
+import { spreadsheetUpload } from "../../media/media.upload"
 import { requireAuth } from "../../../middleware/requireAuth"
 import { requireSales } from "../../../middleware/requireSales"
 import { requireSalesPermission } from "../../../middleware/requireSalesPermission"
@@ -9,6 +10,8 @@ import {
   addMilestoneHandler, addProjectTaskHandler, cancelProjectTaskHandler, changeProjectStatusHandler,
   getProjectDailyLogHandler, getProjectHandler, removeProjectLogHandler, saveProjectLogHandler, listProjectActivityHandler, listProjectsHandler, listProjectTasksHandler,
   removeMilestoneHandler, setProjectTeamHandler, startProjectHandler, tickLineHandler,
+  addClientItemHandler, addProjectTasksHandler, addPromiseHandler, approvePromiseHandler, deleteProjectTaskHandler,
+  readTaskFileHandler, removeClientItemHandler, updateClientItemHandler, updateProjectTaskHandler,
   untickLineHandler, updateMilestoneHandler, updateProjectHandler,
 } from "./project.controller"
 
@@ -29,6 +32,17 @@ router.delete("/project-milestones/:milestoneId", requireAuth, requireSales(), r
 // Project Tasks (spec §2.1). Same rule as milestones: the task's own cancel
 // lives at `/project-tasks/:taskId`, so it can never be read as a Project id.
 router.post("/project-tasks/:taskId/cancel", requireAuth, requireSales(), cancelProjectTaskHandler)
+router.patch("/project-tasks/:taskId", requireAuth, requireSales(), updateProjectTaskHandler)
+router.delete("/project-tasks/:taskId", requireAuth, requireSales(), deleteProjectTaskHandler)
+// Many tasks at once: read a file into rows first, then save the rows.
+router.post("/projects/:id/tasks/read-file", requireAuth, requireSales(), spreadsheetUpload, readTaskFileHandler)
+router.post("/projects/:id/tasks/many", requireAuth, requireSales(), addProjectTasksHandler)
+// The date promised to the client, and what we wait for from them.
+router.post("/projects/:id/promises", requireAuth, requireSales(), requireSalesPermission("project.edit"), addPromiseHandler)
+router.patch("/project-promises/:id", requireAuth, requireSales(), requireSalesPermission("project.edit"), approvePromiseHandler)
+router.post("/projects/:id/client-items", requireAuth, requireSales(), requireSalesPermission("project.edit"), addClientItemHandler)
+router.patch("/project-client-items/:id", requireAuth, requireSales(), requireSalesPermission("project.edit"), updateClientItemHandler)
+router.delete("/project-client-items/:id", requireAuth, requireSales(), requireSalesPermission("project.edit"), removeClientItemHandler)
 router.get("/projects/:id", requireAuth, requireSales(), getProjectHandler)
 router.patch("/projects/:id", requireAuth, requireSales(), requireSalesPermission("project.edit"), updateProjectHandler)
 router.put("/projects/:id/team", requireAuth, requireSales(), requireSalesPermission("project.edit"), setProjectTeamHandler)
