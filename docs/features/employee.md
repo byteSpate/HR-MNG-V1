@@ -111,7 +111,7 @@ Two architectural facts matter more than the rest:
 | --- | --- | --- |
 | FR-40 | Listing documents is self-or-HR; uploading and deleting are HR-only | `assertSelfOrHr` / `assertHrOnly` |
 | FR-41 | `requireRole` runs **before** multer on the upload route, so a non-HR caller's file is never buffered | `employee.routes.ts:75-87` |
-| FR-42 | Documents accept `pdf, jpg, jpeg, png`, max 15 MB, exactly one file per request | `DOCUMENT_LIMITS`, `files: 1` |
+| FR-42 | Documents accept `pdf, jpg, jpeg, png`, max 10 MB, exactly one file per request | `DOCUMENT_LIMITS`, `files: 1` |
 | FR-43 | The extension check takes the **last** dot, so `contract.pdf.exe` reads as `exe` | `extensionOf` |
 | FR-44 | `bytes` and `format` come from Cloudinary's response, never the client's multipart headers | `uploadDocument` |
 | FR-45 | The employee is verified to exist **before** the upload, so a stale id costs no upload | `uploadDocument:81` |
@@ -311,7 +311,7 @@ PATCH /api/employees/:id
 ```text
 POST /api/employees/:id/documents        (multipart)
   → requireAuth → requireRole(SUPER_ADMIN, HR_ADMIN)   ← BEFORE multer
-  → documentUpload (multer, memoryStorage, 15 MB, files: 1, extension filter)
+  → documentUpload (multer, memoryStorage, 10 MB, files: 1, extension filter)
         MulterError translated: LIMIT_FILE_SIZE → 413 naming the ceiling
   → assertHrOnly (defence in depth)
   → documentTypeSchema.safeParse(req.body.type)
@@ -574,7 +574,7 @@ Every field optional; at least one required. `undefined` = leave alone, `null` =
 | --- | --- |
 | `PATCH /:id/salary-structure` | `{ salaryStructureId: string \| null }` — the key is mandatory even when null |
 | `PATCH /:id/exit` | `{ lastWorkingDay: YYYY-MM-DD, exitReason: ExitReason, exitNote?: ≤1000 }` |
-| `POST /:id/documents` | multipart: `file` (pdf/jpg/jpeg/png, ≤15 MB, exactly one) + `type` text field |
+| `POST /:id/documents` | multipart: `file` (pdf/jpg/jpeg/png, ≤10 MB, exactly one) + `type` text field |
 | `PATCH /:id/avatar` | multipart: `file` (jpg/jpeg/png/webp, ≤5 MB, exactly one) |
 
 ### Configuration
@@ -920,7 +920,7 @@ server/src/modules/employee/
 | --- | --- | --- |
 | `INSIGHTS_MONTHS` | 6 | `employee.insights.ts:29` |
 | `AVATAR_LIMITS.maxBytes` | 5 MB | `media.upload.ts:18` |
-| `DOCUMENT_LIMITS.maxBytes` | 15 MB | `media.upload.ts:23` |
+| `DOCUMENT_LIMITS.maxBytes` | 10 MB | `media.upload.ts:23` |
 | Multer `files` | 1 | `media.upload.ts:38` |
 | Document URL TTL | 5 minutes | `media.service.ts` |
 | Employee code format | `BS-<EMP\|MNG>-<5 digits>` | `employee.service.ts:79` |
@@ -1116,7 +1116,7 @@ Insights are fetched in their own query so a slow aggregation never delays the f
 - [ ] An unknown document type returns `400`
 - [ ] A disallowed format is rejected before reaching the service
 - [ ] `contract.pdf.exe` is rejected
-- [ ] A file over 15 MB returns `413` naming the ceiling
+- [ ] A file over 10 MB returns `413` naming the ceiling
 - [ ] Two files in one request return `400`
 - [ ] The upload uses a public id scoped to the employee
 - [ ] `bytes` and `format` come from Cloudinary, not the client's claim

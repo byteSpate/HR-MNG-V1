@@ -19,8 +19,11 @@ export const AVATAR_LIMITS: MediaLimits = {
   allowedFormats: ["jpg", "jpeg", "png", "webp"],
 }
 
+/** The most the file store takes for one file. A bigger one passes here and then fails there. */
+export const STORE_MAX_BYTES = 10 * 1024 * 1024
+
 export const DOCUMENT_LIMITS: MediaLimits = {
-  maxBytes: 15 * 1024 * 1024,
+  maxBytes: STORE_MAX_BYTES,
   allowedFormats: ["pdf", "jpg", "jpeg", "png"],
 }
 
@@ -29,18 +32,18 @@ export const DOCUMENT_LIMITS: MediaLimits = {
  *
  * `parseSheet` (utils/import/import.parse.ts) reads xlsx and csv and nothing
  * else, so a third format here would be a file multer waves through and the
- * parser then rejects with a worse message. The ceiling matches
- * DOCUMENT_LIMITS deliberately — a register export is the same size class as
- * a scanned contract, and the client already sends DOCUMENT_MAX_BYTES.
+ * parser then rejects with a worse message. The ceiling is higher than
+ * STORE_MAX_BYTES because a sheet is read in memory and never stored. The
+ * client has the same number in SPREADSHEET_MAX_BYTES.
  */
 export const SPREADSHEET_LIMITS: MediaLimits = {
   maxBytes: 15 * 1024 * 1024,
   allowedFormats: ["xlsx", "csv"],
 }
 
-/** Files kept on an Opportunity and its Project (owner, 2026-12-24). The file store refuses anything over 10 MB. */
+/** Files kept on an Opportunity and its Project (owner, 2026-12-24). */
 export const SALES_DOCUMENT_LIMITS: MediaLimits = {
-  maxBytes: 10 * 1024 * 1024,
+  maxBytes: STORE_MAX_BYTES,
   allowedFormats: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"],
 }
 
@@ -79,7 +82,7 @@ function withErrorTranslation(handler: RequestHandler, limits: MediaLimits): Req
       if (err instanceof MulterError) {
         if (err.code === "LIMIT_FILE_SIZE") {
           const mb = Math.round(limits.maxBytes / 1024 / 1024)
-          return next(new AppError(413, `That file is larger than ${mb} MB`))
+          return next(new AppError(413, `That file is larger than ${mb} MB. Choose a smaller file.`))
         }
         if (err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE") {
           return next(new AppError(400, "Send exactly one file, in a `file` field"))
