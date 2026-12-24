@@ -4186,6 +4186,7 @@ export type SalesPermissionKey =
   | "account.create"
   | "account.edit"
   | "opportunity.create"
+  | "opportunity.delete"
   | "opportunity.change_stage"
   | "opportunity.skip_quote"
   | "opportunity.change_status"

@@ -8,7 +8,7 @@ vi.mock("../../../config/prisma", () => ({
     user: { findUnique: vi.fn(), findMany: vi.fn() },
     salesAccount: { findUnique: vi.fn() },
     opportunity: { findFirst: vi.fn(), update: vi.fn() },
-    project: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    project: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     projectMilestone: { createMany: vi.fn() },
     journalLine: { aggregate: vi.fn() },
     auditLog: { create: vi.fn() },
@@ -19,11 +19,14 @@ vi.mock("../../dealMoney/dealMoney.cost", () => ({ dealCostLineWhere: vi.fn().mo
 
 import prisma from "../../../config/prisma"
 import { Prisma } from "../../../generated/prisma/client"
-import { getProject, listProjects, startProject } from "./project.service"
+import { AppError } from "../../../middleware/errorHandler"
+import { dealCostLineWhere } from "../../dealMoney/dealMoney.cost"
+import { getProject, listProjects, startProject, updateProject } from "./project.service"
 import { plannedCostOf } from "./project.present"
 
 const USER = { sub: "user-1", role: "EMPLOYEE", salesRole: "SALES_USER" } as any
 const FINANCE = { sub: "user-9", role: "FINANCE_OFFICER", salesRole: "SALES_ADMIN" } as any
+const SUPER = { sub: "user-4", role: "SUPER_ADMIN", salesRole: null } as any
 const NOW = new Date("2026-09-28T10:00:00.000Z")
 const d = (v: string) => new Prisma.Decimal(v)
 
@@ -309,5 +312,32 @@ describe("searching the Projects list (owner, 2026-11-10)", () => {
       { salesAccount: { name: { contains: "PRJ-12", mode: "insensitive" } } },
     ])
     expect(where.salesAccount).toBeDefined()
+  })
+})
+
+// The spend is worked out for Finance and Super Admin only, so a missing
+// accounting setting used to lock them, and nobody else, out of every Project.
+describe("a Super Admin when the exchange posting rules are not set up", () => {
+  const noRule = () => new AppError(409, "No posting rule for FX / LOSS.", { event: "FX", key: "LOSS" })
+
+  beforeEach(() => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: null } as any)
+  })
+
+  it("still opens the Project, and says the spend is not known rather than zero", async () => {
+    vi.mocked(dealCostLineWhere).mockRejectedValueOnce(noRule())
+    const p = await getProject("prj-1", SUPER)
+    expect(p).toMatchObject({ id: "prj-1", canManage: true, canSeeCost: true, spentSoFar: null })
+  })
+
+  it("still saves a change", async () => {
+    vi.mocked(dealCostLineWhere).mockRejectedValueOnce(noRule())
+    await updateProject("prj-1", { name: "New name" } as any, SUPER)
+    expect(prisma.project.update).toHaveBeenCalledWith({ where: { id: "prj-1" }, data: { name: "New name" } })
+  })
+
+  it("does not hide any other failure", async () => {
+    vi.mocked(dealCostLineWhere).mockRejectedValueOnce(new Error("database is down"))
+    await expect(getProject("prj-1", SUPER)).rejects.toThrow("database is down")
   })
 })

@@ -179,6 +179,20 @@ export function isSalesLead(actor: AccessTokenPayload): boolean {
   return isSalesAdmin(actor) || actor.salesRole === SalesRole.SALES_MANAGER
 }
 
+/**
+ * Who may change or close a task: the person it belongs to, and a Super Admin
+ * when it is Project work (owner, 2026-12-24: a Super Admin edits everything on
+ * a Won Project). A person's own tasks stay theirs alone.
+ */
+export function canWorkTask(
+  actor: AccessTokenPayload,
+  employeeId: string | null,
+  task: { origin: string; assignedToEmployeeId: string }
+): boolean {
+  if (actor.role === Role.SUPER_ADMIN && task.origin === "PROJECT") return true
+  return employeeId !== null && task.assignedToEmployeeId === employeeId
+}
+
 /** The roles that carry accounts and targets. */
 export const SELLER_ROLES: SalesRole[] = [SalesRole.SALES_USER, SalesRole.SALES_MANAGER]
 

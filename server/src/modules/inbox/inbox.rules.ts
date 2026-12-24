@@ -87,6 +87,8 @@ const RULES: Record<string, Rule> = {
   // The subject of these is the new owner.
   "sales.account.assigned": toSubject("PRIMARY"),
   "sales.account.reassigned": toSubject("PRIMARY"),
+  // Tells the Opportunity Owner when somebody else deleted their deal.
+  "sales.opportunity.deleted": toSubject("PRIMARY"),
   "sales.meeting.scheduled": toMeeting,
   "sales.meeting.rescheduled": toMeeting,
   "sales.meeting.cancelled": toMeeting,

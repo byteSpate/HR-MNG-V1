@@ -15,6 +15,7 @@ import {
   opportunityForecast,
   updateOpportunity,
 } from "./opportunity.service"
+import { deleteOpportunity } from "./opportunity.delete"
 import {
   addOpportunityLine,
   deleteOpportunityLine,
@@ -77,6 +78,13 @@ export async function beforeQuotationSummaryHandler(req: Request, res: Response,
 export async function getOpportunityHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
   try { return res.status(200).json(await getOpportunity(req.params.id, req.user!)) }
   catch (err) { return next(err) }
+}
+
+export async function deleteOpportunityHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  try {
+    await deleteOpportunity(req.params.id, req.user!)
+    return res.status(204).end()
+  } catch (err) { return next(err) }
 }
 
 export async function updateOpportunityHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {

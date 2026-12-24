@@ -15,6 +15,7 @@ import {
   changeSaleTypeHandler,
   correctOpportunityStatusHandler,
   createOpportunityHandler,
+  deleteOpportunityHandler,
   deleteOpportunityLineHandler,
   getOpportunityHandler,
   getOpportunityHistoryHandler,
@@ -48,6 +49,7 @@ router.get("/opportunities/forecast", requireAuth, requireSales(), opportunityFo
 router.get("/opportunities/before-quotation/summary", requireAuth, requireSales(), beforeQuotationSummaryHandler)
 router.get("/opportunities/:id", requireAuth, requireSales(), getOpportunityHandler)
 router.patch("/opportunities/:id", requireAuth, requireSales(), updateOpportunityHandler)
+router.delete("/opportunities/:id", requireAuth, requireSales(), requireSalesPermission("opportunity.delete"), deleteOpportunityHandler)
 router.patch("/opportunities/:id/stage", requireAuth, requireSales(), requireSalesPermission("opportunity.change_stage"), changeOpportunityStageHandler)
 router.get("/opportunities/:id/stage-dates", requireAuth, requireSales(), listStageDatesHandler)
 router.post("/opportunities/:id/stage-dates", requireAuth, requireSales(), requireSalesPermission("opportunity.change_stage"), addMissedStageHandler)

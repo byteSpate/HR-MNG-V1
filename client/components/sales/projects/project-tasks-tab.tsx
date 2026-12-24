@@ -116,7 +116,7 @@ export function ProjectTasksTab({ project, onSaved }: { project: ProjectSummary;
     {
       node: (
         <span className="flex flex-wrap items-center gap-2">
-          {/* The assignee closes their own task; the Manager cancels one. */}
+          {/* The assignee (or a Super Admin) closes a task; the Manager cancels one. */}
           {(() => {
             const choices = projectTaskChoices(task, project.canManage)
             return (

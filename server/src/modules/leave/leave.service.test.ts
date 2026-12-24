@@ -480,6 +480,17 @@ describe("applyForLeave validation", () => {
     return d.toISOString().slice(0, 10)
   }
 
+  // The clock stops on 1 June. Counted from the real today, a range a few days
+  // ahead crosses into the next year in late December, and the app rightly
+  // refuses that. Only Date is frozen, so promises still run.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-06-01T06:00:00.000Z"))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     vi.mocked(prisma.employee.findUnique).mockResolvedValue(employee as any)
     vi.mocked(prisma.leaveType.findUnique).mockResolvedValue(casual as any)
