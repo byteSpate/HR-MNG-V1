@@ -18,6 +18,7 @@ export function presentTask(row: any, canManage: boolean, today: Date): SalesTas
   return {
     id: row.id,
     milestoneId: row.milestoneId ?? null,
+    moduleId: row.opportunityLineId ?? null,
     origin: row.origin,
     type: row.type ?? "OTHER",
     givenByName: given ? (row.assignedBy?.fullName ?? "Super Admin") : null,

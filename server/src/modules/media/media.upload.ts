@@ -38,6 +38,12 @@ export const SPREADSHEET_LIMITS: MediaLimits = {
   allowedFormats: ["xlsx", "csv"],
 }
 
+/** Files kept on an Opportunity and its Project (owner, 2026-12-24). */
+export const SALES_DOCUMENT_LIMITS: MediaLimits = {
+  maxBytes: 15 * 1024 * 1024,
+  allowedFormats: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"],
+}
+
 /** Last dot wins, so `contract.pdf.exe` reads as `exe` rather than `pdf`. */
 export function extensionOf(fileName: string): string {
   const dot = fileName.lastIndexOf(".")
@@ -90,6 +96,7 @@ export const avatarUpload = withErrorTranslation(build(AVATAR_LIMITS), AVATAR_LI
 // its 5 MB ceiling. No fourth limit constant.
 export const cardUpload = withErrorTranslation(build(AVATAR_LIMITS), AVATAR_LIMITS)
 export const documentUpload = withErrorTranslation(build(DOCUMENT_LIMITS), DOCUMENT_LIMITS)
+export const salesDocumentUpload = withErrorTranslation(build(SALES_DOCUMENT_LIMITS), SALES_DOCUMENT_LIMITS)
 // An asset photo is the same size class as a scanned contract, and a second
 // limit constant is a second thing to keep in step.
 export const assetUpload = withErrorTranslation(build(DOCUMENT_LIMITS), DOCUMENT_LIMITS)

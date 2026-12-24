@@ -6,6 +6,11 @@ import type { UploadedAsset } from "./media.types"
 
 export const DOCUMENT_URL_TTL_SECONDS = 300
 
+/** What Cloudinary calls a file: pictures and PDFs are `image`, anything else is `raw`. */
+export type ResourceType = "image" | "raw"
+export const OFFICE_FORMATS = ["doc", "docx", "xls", "xlsx"]
+export const resourceTypeOf = (format: string): ResourceType => (OFFICE_FORMATS.includes(format.toLowerCase()) ? "raw" : "image")
+
 /**
  * Stable per employee, so a new photo replaces the old one and no orphaned
  * assets accumulate.
@@ -55,6 +60,22 @@ export function journalPublicId(journalId: string): string {
 }
 
 /**
+ * A Sales document. The last part is the file's own name, because the store
+ * names a download after it: "proposal-v2.docx", not a random id. Word and
+ * Excel files are `raw` to Cloudinary and keep their ending in the id.
+ */
+export function salesDocumentPublicId(opportunityId: string, fileName: string): { publicId: string; resourceType: ResourceType } {
+  const dot = fileName.lastIndexOf(".")
+  const ext = fileName.slice(dot + 1).toLowerCase()
+  const base = fileName.slice(0, dot).normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "document"
+  const resourceType: ResourceType = OFFICE_FORMATS.includes(ext) ? "raw" : "image"
+  return {
+    publicId: `hr/sales/documents/${opportunityId}/${randomUUID()}/${base}${resourceType === "raw" ? `.${ext}` : ""}`,
+    resourceType,
+  }
+}
+
+/**
  * Condition photos are stored under the **asset's** folder, not the
  * assignment's: an assignment is a moment and an asset is the thing, so
  * grouping by asset keeps every photograph of one laptop together.
@@ -75,13 +96,14 @@ export function assetPublicId(assetId: string): string {
  * `folder: "hr/avatars"` alongside `public_id: "hr/avatars/emp-1"` would store
  * the asset at `hr/avatars/hr/avatars/emp-1`.
  *
- * `resource_type: "image"` is pinned rather than left as `auto`. Every format
- * this API accepts — pdf, jpg, jpeg, png, webp — is an `image` resource to
- * Cloudinary, and pinning it keeps upload and delivery in agreement:
+ * The resource type is pinned rather than left as `auto`. Every format this API
+ * accepts — pdf, jpg, jpeg, png, webp — is an `image` resource to Cloudinary,
+ * except the Word and Excel files of a Sales document, whose caller says `raw`.
+ * Pinning it keeps upload and delivery in agreement:
  * `private_download_url` defaults to `image`, so an `auto` upload that
  * classified something as `raw` would produce a download URL that 404s.
  */
-export function uploadBuffer(buffer: Buffer, publicId: string): Promise<UploadedAsset> {
+export function uploadBuffer(buffer: Buffer, publicId: string, resourceType: ResourceType = "image"): Promise<UploadedAsset> {
   const cloudinary = getCloudinary()
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -90,7 +112,7 @@ export function uploadBuffer(buffer: Buffer, publicId: string): Promise<Uploaded
         // No default in the SDK. Omitting this yields a permanently public
         // CDN URL — for an NID scan, that is a data breach.
         type: "authenticated",
-        resource_type: "image",
+        resource_type: resourceType,
         overwrite: true,
         invalidate: true,
       },
@@ -144,13 +166,14 @@ export function signedAvatarUrl(publicId: string, version?: number): string {
  */
 export function signedDocumentUrl(
   publicId: string,
-  format: string
+  format: string,
+  resourceType: ResourceType = "image"
 ): { url: string; expiresAt: string } {
   const cloudinary = getCloudinary()
   const expiresAtSeconds = Math.floor(Date.now() / 1000) + DOCUMENT_URL_TTL_SECONDS
-  const url = cloudinary.utils.private_download_url(publicId, format, {
+  const url = cloudinary.utils.private_download_url(publicId, resourceType === "raw" ? "" : format, {
     type: "authenticated",
-    resource_type: "image",
+    resource_type: resourceType,
     expires_at: expiresAtSeconds,
   })
   return { url, expiresAt: new Date(expiresAtSeconds * 1000).toISOString() }
@@ -164,12 +187,12 @@ export function signedDocumentUrl(
  * pointing at a destroyed asset, which the URL endpoint surfaces as a clean
  * 404. A dangling row is recoverable, a dangling asset is invisible.
  */
-export async function destroyAsset(publicId: string): Promise<void> {
+export async function destroyAsset(publicId: string, resourceType: ResourceType = "image"): Promise<void> {
   const cloudinary = getCloudinary()
   try {
     await cloudinary.uploader.destroy(publicId, {
       type: "authenticated",
-      resource_type: "image",
+      resource_type: resourceType,
       invalidate: true,
     })
   } catch (err) {

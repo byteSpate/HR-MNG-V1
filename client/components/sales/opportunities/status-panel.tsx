@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
@@ -19,8 +20,7 @@ import { Input } from "@/components/ui/input"
 
 const CLOSING: Closing[] = ["WON", "LOST", "CANCELLED"]
 
-const closedDay = (closedAt: string) =>
-  new Date(closedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" })
+const closedDay = dayOfMoment
 
 /**
  * Won, Lost and Cancelled, and the reason (spec 2026-09-28 §1.2, §1.4). They

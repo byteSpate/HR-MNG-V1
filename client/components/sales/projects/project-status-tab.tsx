@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { RiAddLine } from "@remixicon/react"
 
-import { addMilestone, changeProjectStatus, removeMilestone, updateMilestone } from "@/lib/api/sales/projects"
+import { addMilestone, changeProjectStatus, listProjectTasks, removeMilestone, updateMilestone } from "@/lib/api/sales/projects"
 import { useSession } from "@/lib/auth/session-context"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
 import type { ProjectStatus, ProjectSummary } from "@/lib/api/types"
@@ -18,15 +18,14 @@ import { Panel, PanelHeading } from "@/components/sales/shared/panel"
 import {
   PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE, PROJECT_STATUSES, REASON_NEEDED,
 } from "@/components/sales/projects/project-shared"
+import { ModuleSelect } from "@/components/sales/projects/project-task-forms"
+import { salesKeys } from "@/lib/api/sales/keys"
+import { dayOfMoment, dayText } from "@/lib/day"
+import { daysBetween } from "@/lib/project-plan"
+import { AppDialog } from "@/components/ds/app-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-
-function onDate(value: string | null): string {
-  if (!value) return "No date"
-  const [year, month, day] = value.slice(0, 10).split("-")
-  return `${day}/${month}/${year}`
-}
 
 /**
  * The Project's own status, and the milestones that make it progress
@@ -48,7 +47,7 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
   const [newTitle, setNewTitle] = useState("")
   const [newDueOn, setNewDueOn] = useState("")
   const [removing, setRemoving] = useState<string | null>(null)
-  const [editing, setEditing] = useState<{ id: string; title: string; dueOn: string } | null>(null)
+  const [editing, setEditing] = useState<ProjectSummary["milestones"][number] | null>(null)
 
   const open = project.milestones.filter((m) => m.doneAt === null).length
   const needsReason = REASON_NEEDED[chosen]
@@ -79,11 +78,10 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
     onError: (err) => setMilestoneError(toMessage(err)),
   })
 
-  const edit = useMutation({
-    mutationFn: () => updateMilestone(accessToken!, editing!.id, { title: editing!.title.trim(), dueOn: editing!.dueOn || null }),
-    onSuccess: (p) => { setEditing(null); setMilestoneError(null); onSaved(p) },
-    onError: (err) => setMilestoneError(toMessage(err)),
-  })
+  const moduleName = (id: string | null) => {
+    const line = project.lines.find((l) => l.id === id)
+    return line ? ` · Module: ${line.product}` : ""
+  }
 
   const remove = useMutation({
     mutationFn: (id: string) => removeMilestone(accessToken!, id),
@@ -106,6 +104,7 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
         <PanelHeading title="How it is going" />
         <div className="flex flex-wrap items-center gap-2">
           {health ? <Tag label={health.label} tone={health.tone} /> : null}
+          {project.healthReason ? <span className="text-body-sm font-semibold">{project.healthReason}</span> : null}
           <span className={project.progress ? "text-body-sm" : "text-body-sm text-ink-muted"}>
             {project.progress
               ? `${project.progress.done} of ${project.progress.total} tasks done (${project.progress.percent}%)`
@@ -139,7 +138,7 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
         ) : null}
 
         <p className={`mt-3 text-caption ${TONE.muted}`}>
-          At risk means a task is due in the next 3 days. Late means a task or the finish date has passed.
+          At risk means a task is due in the next 3 days. Late means a task date or our target date has passed.
         </p>
       </Panel>
 
@@ -152,7 +151,7 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
           {project.statusReason ? <span className="text-caption text-ink-muted">{project.statusReason}</span> : null}
           {project.completedAt ? (
             <span className={`text-caption ${TONE.muted}`}>
-              Completed on {new Date(project.completedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+              Completed on {dayOfMoment(project.completedAt)}
             </span>
           ) : null}
         </div>
@@ -209,14 +208,14 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
                     onCheckedChange={(v) => toggle.mutate({ id: m.id, done: v === true })}
                   />
                 ) : null}
-                <span className={`text-body-sm ${m.doneAt ? TONE.muted : "font-semibold"}`}>{m.title}</span>
-                <span className={`text-caption ${TONE.muted}`}>{onDate(m.dueOn)}</span>
+                <span className={`min-w-0 basis-4/5 text-body-sm [overflow-wrap:anywhere] sm:basis-auto ${m.doneAt ? TONE.muted : "font-semibold"}`}>{m.title}</span>
+                <span className={`text-caption ${TONE.muted}`}>{dayText(m.dueOn, "No date")}{moduleName(m.moduleId)}</span>
                 {mayEditMilestones ? (
                   <span className="ml-auto flex items-center gap-1">
                     <Button
                       type="button"
                       variant="link"
-                      onClick={() => setEditing({ id: m.id, title: m.title, dueOn: m.dueOn ?? "" })}
+                      onClick={() => { setMilestoneError(null); setEditing(m) }}
                       className="h-auto p-0 text-caption font-bold text-ink-muted"
                     >
                       Edit
@@ -231,7 +230,7 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
                     </Button>
                   </span>
                 ) : null}
-                {renderTasks && <div className="w-full">{renderTasks(m.id)}</div>}
+                {renderTasks && <div className="w-full min-w-0 border-l-2 border-line pl-3">{renderTasks(m.id)}</div>}
               </li>
             ))}
           </ol>
@@ -292,53 +291,89 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
 
       {editing ? (
         <EditMilestone
-          value={editing}
-          pending={edit.isPending}
-          error={milestoneError}
-          onChange={setEditing}
+          key={editing.id}
+          project={project}
+          milestone={editing}
           onClose={() => setEditing(null)}
-          onSave={() => edit.mutate()}
+          onSaved={(p) => { setEditing(null); onSaved(p) }}
         />
       ) : null}
     </div>
   )
 }
 
+/** A dialog, because a form under the list opens out of sight and Edit looks broken. */
 function EditMilestone({
-  value,
-  pending,
-  error,
-  onChange,
-  onClose,
-  onSave,
+  project, milestone, onClose, onSaved,
 }: {
-  value: { id: string; title: string; dueOn: string }
-  pending: boolean
-  error: string | null
-  onChange: (v: { id: string; title: string; dueOn: string }) => void
+  project: ProjectSummary
+  milestone: ProjectSummary["milestones"][number]
   onClose: () => void
-  onSave: () => void
+  onSaved: (p: ProjectSummary) => void
 }) {
+  const { accessToken } = useSession()
+  const start = { title: milestone.title, dueOn: milestone.dueOn?.slice(0, 10) ?? "", moduleId: milestone.moduleId ?? "" }
+  const [draft, setDraft] = useState(start)
+  const [moveTasks, setMoveTasks] = useState(false)
+  const tasks = useQuery({
+    queryKey: salesKeys.projectTasks(project.id),
+    queryFn: () => listProjectTasks(accessToken!, project.id),
+    enabled: !!accessToken,
+  })
+  const open = (tasks.data ?? []).filter((t) => t.milestoneId === milestone.id && t.status === "PENDING")
+  // Without an old date there is no number of days to move them by.
+  const days = start.dueOn && draft.dueOn ? daysBetween(start.dueOn, draft.dueOn) : 0
+  const canMove = days !== 0 && open.length > 0
+  const move = canMove && moveTasks
+  const left = draft.dueOn && !move ? open.filter((t) => t.dueOn > draft.dueOn).length : 0
+  const taskWord = (n: number) => `${n} open ${n === 1 ? "task" : "tasks"}`
+
+  const save = useMutation({
+    mutationFn: () => updateMilestone(accessToken!, milestone.id, {
+      title: draft.title.trim(),
+      dueOn: draft.dueOn || null,
+      ...(draft.moduleId !== start.moduleId ? { moduleId: draft.moduleId || null } : {}),
+      ...(move ? { moveTasks: true } : {}),
+    }),
+    onSuccess: onSaved,
+  })
+
   return (
-    <div className="rounded-md border border-line bg-surface-subtle p-3">
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <AppDialog
+      open
+      onOpenChange={(next) => { if (!next) onClose() }}
+      title="Edit milestone"
+      footer={
+        <DialogActions pending={save.isPending} disabled={!draft.title.trim()} submitLabel="Save milestone" onCancel={onClose} onSubmit={() => save.mutate()} />
+      }
+    >
+      <div className="grid gap-3">
         <Field label="Milestone" htmlFor="ms-edit-title">
-          <Input id="ms-edit-title" value={value.title} onChange={(e) => onChange({ ...value, title: e.target.value })} />
+          <Input id="ms-edit-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </Field>
         <Field label="Target date" htmlFor="ms-edit-due">
-          <Input id="ms-edit-due" type="date" value={value.dueOn} onChange={(e) => onChange({ ...value, dueOn: e.target.value })} />
+          <Input id="ms-edit-due" type="date" value={draft.dueOn} onChange={(e) => setDraft({ ...draft, dueOn: e.target.value })} />
         </Field>
+        {canMove ? (
+          <label className="flex items-start gap-2 rounded-md border border-line bg-surface-subtle px-3 py-2 text-body-sm">
+            <Checkbox checked={moveTasks} onCheckedChange={(v) => setMoveTasks(v === true)} />
+            <span>
+              Also move its {taskWord(open.length)} {Math.abs(days)} {Math.abs(days) === 1 ? "day" : "days"} {days > 0 ? "later" : "earlier"}
+            </span>
+          </label>
+        ) : null}
+        {left > 0 ? (
+          <p role="status" className="text-caption font-semibold text-warning">
+            {taskWord(left)} {left === 1 ? "is" : "are"} due after this date.
+          </p>
+        ) : null}
+        {project.opportunity.track === "SOFTWARE_DEVELOPMENT" && project.lines.length > 0 ? (
+          <Field label="Module" htmlFor="ms-edit-module" hint="Optional. The tasks in this milestone then count for the module.">
+            <ModuleSelect project={project} id="ms-edit-module" value={draft.moduleId} onChange={(moduleId) => setDraft({ ...draft, moduleId })} />
+          </Field>
+        ) : null}
+        {save.isError ? <FormError>{toMessage(save.error)}</FormError> : null}
       </div>
-      {error ? <FormError>{error}</FormError> : null}
-      <div className="mt-2">
-        <DialogActions
-          pending={pending}
-          disabled={!value.title.trim()}
-          submitLabel="Save milestone"
-          onCancel={onClose}
-          onSubmit={onSave}
-        />
-      </div>
-    </div>
+    </AppDialog>
   )
 }

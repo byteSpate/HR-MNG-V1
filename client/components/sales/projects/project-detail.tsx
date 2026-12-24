@@ -4,10 +4,13 @@ import {
   RiBookOpenLine,
   RiBox3Line,
   RiDashboardLine,
+  RiFileTextLine,
   RiInformationLine,
   RiPulseLine,
   RiTaskLine,
 } from "@remixicon/react"
+import { DocumentsPanel } from "@/components/sales/opportunities/documents-panel"
+import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
 import { ApplicationActions, ApplicationTabs } from "./app-project-tabs"
 import Link from "next/link"
 import { BackLink } from "@/components/sales/shared/back-link"
@@ -30,7 +33,7 @@ import { PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE } from "@/components/sales/pr
 import { Skeleton } from "@/components/ui/skeleton"
 import { Heading } from "@/components/ds/heading"
 
-type ProjectTab = "overview" | "details" | "products" | "status" | "tasks" | "daily-log"
+type ProjectTab = "overview" | "details" | "products" | "documents" | "status" | "tasks" | "daily-log"
 
 /**
  * The Project page (spec 2026-09-28 §1.7, §1.9, and 2026-09-30): a header
@@ -42,6 +45,7 @@ type ProjectTab = "overview" | "details" | "products" | "status" | "tasks" | "da
 export function ProjectDetail({ projectId, initialTab }: { projectId: string; initialTab: string | null }) {
   const { accessToken, status: sessionStatus } = useSession()
   const queryClient = useQueryClient()
+  const { can } = useSalesPermissions()
 
   const query = useQuery({
     queryKey: salesKeys.project(projectId),
@@ -111,9 +115,10 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
           {application ? <ApplicationTabs project={project} onSaved={onSaved} initialTab={initialTab} /> : <RecordTabs<ProjectTab>
             initialTab={initialTab}
             tabs={[
-              { value: "overview", icon: RiDashboardLine, label: "Overview", content: <ProjectOverviewTab project={project} /> },
+              { value: "overview", icon: RiDashboardLine, label: "Overview", content: <ProjectOverviewTab project={project} onSaved={project.canManage && can("project.edit") ? onSaved : undefined} /> },
               { value: "details", icon: RiInformationLine, label: "Details", content: <ProjectDetailsTab project={project} onSaved={onSaved} /> },
               { value: "products", icon: RiBox3Line, label: "Products", content: <ProjectProductsTab project={project} onSaved={onSaved} /> },
+              { value: "documents", icon: RiFileTextLine, label: "Documents", content: <DocumentsPanel opportunityId={project.opportunity.id} canManage canRemoveLinks={can("opportunity.remove_document")} /> },
               { value: "status", icon: RiPulseLine, label: "Status", content: <ProjectStatusTab project={project} onSaved={onSaved} /> },
               { value: "tasks", icon: RiTaskLine, label: "Tasks", content: <ProjectTasksTab project={project} /> },
               { value: "daily-log", icon: RiBookOpenLine, label: "Daily Log", content: <ProjectDailyLogTab project={project} /> },

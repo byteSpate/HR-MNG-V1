@@ -11,6 +11,7 @@ import { lockOpportunity } from "./quote.write"
 
 const HAS_MONEY = "This Opportunity has money recorded on it, so it cannot be deleted. Ask Finance for help."
 const HAS_DELIVERY = "A product on this Opportunity is already delivered, so it cannot be deleted."
+const HAS_DOCUMENTS = "This Opportunity has documents, so it cannot be deleted. To delete it, remove the documents first."
 const HAS_WORK = "The project of this Opportunity already has work in it, so the Opportunity cannot be deleted."
 
 /**
@@ -32,8 +33,8 @@ async function hasMoney(tx: Prisma.TransactionClient, opportunityId: string): Pr
  * Lost and Cancelled are final, and count in targets, so only a Sales Admin or
  * the Super Admin deletes those, the same people who may correct a status.
  *
- * It is a real delete. Products, quotes, stage dates, document links and
- * comments go with it. Tasks and meetings are records of work people did, so
+ * It is a real delete. Products, quotes, stage dates and comments go with it.
+ * Documents stop it (owner, 2026-12-24): somebody removes them on purpose first. Tasks and meetings are records of work people did, so
  * they stay on the account without the link. The audit row keeps what it was.
  */
 export async function deleteOpportunity(id: string, actor: AccessTokenPayload): Promise<void> {
@@ -49,6 +50,7 @@ export async function deleteOpportunity(id: string, actor: AccessTokenPayload): 
     }
     if (await hasMoney(tx, id)) throw new AppError(409, HAS_MONEY)
     if (current.lines.some((line) => line.deliveredOn)) throw new AppError(409, HAS_DELIVERY)
+    if (await tx.opportunityDocumentLink.count({ where: { opportunityId: id } }) > 0) throw new AppError(409, HAS_DOCUMENTS)
     if (current.project) {
       // On a deal that is not Won, this is an old cancelled project (see projectForWin).
       if (!await isUntouched(tx, current.project.id, current.status !== "WON")) throw new AppError(409, HAS_WORK)

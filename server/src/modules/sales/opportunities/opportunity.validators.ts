@@ -213,6 +213,36 @@ export const setSoftwareNeededSchema = z.object({
 })
 export type SetSoftwareNeededBody = z.infer<typeof setSoftwareNeededSchema>
 
+const docType = z.enum(["PROPOSAL", "SRS", "DESIGN", "CONTRACT", "MEETING_NOTES", "TEST_REPORT", "USER_GUIDE", "OTHER"], "Choose a document type.")
+const sharing = z.enum(["INTERNAL", "CLIENT"], "Choose who the document is for.")
+
+/** The fields sent beside a file. */
+export const addDocumentFileSchema = z.object({
+  name: z.string().trim().min(1, "Give the document a name, like SRS").max(120, "Keep the name under 120 letters."),
+  docType: docType.optional(),
+  sharing: sharing.optional(),
+  newVersionOf: z.string().uuid().optional(),
+})
+export type AddDocumentFileBody = z.infer<typeof addDocumentFileSchema>
+
+export const updateDocumentSchema = z.object({ docType: docType.optional(), sharing: sharing.optional() })
+  .refine((b) => Object.keys(b).length > 0, { message: "Nothing was changed" })
+export type UpdateDocumentBody = z.infer<typeof updateDocumentSchema>
+
+const moduleItem = z.object({
+  name: z.string().trim().min(1, "Every module needs a name.").max(180, "Keep a module name under 180 letters."),
+  description: z.string().trim().max(1000, "Keep the description under 1000 characters.").nullable().optional(),
+})
+export const MAX_MODULES_AT_ONCE = 100
+const moduleItems = z.array(moduleItem).min(1, "Add at least one module.").max(MAX_MODULES_AT_ONCE, `Use up to ${MAX_MODULES_AT_ONCE} modules at one time.`)
+export const addModulesSchema = z.object({ modules: moduleItems })
+export type AddModulesBody = z.infer<typeof addModulesSchema>
+export const moduleTemplateSchema = z.object({
+  name: z.string().trim().min(2, "Give the template a name.").max(120, "Keep the name under 120 letters."),
+  modules: moduleItems,
+})
+export type ModuleTemplateBody = z.infer<typeof moduleTemplateSchema>
+
 /** A web address for a file kept outside the app (spec 2026-09-28 §1.5). */
 export const addDocumentLinkSchema = z.object({
   name: z.string().trim().min(1, "Give the link a name, like SRS v1").max(120),
@@ -223,6 +253,10 @@ export const addDocumentLinkSchema = z.object({
   kind: z.enum(["GENERAL", "COSTING_BOQ"]).default("GENERAL"),
   /** The quote a costing or BOQ belongs to. */
   quoteId: z.string().uuid().nullable().optional(),
+  docType: docType.optional(),
+  sharing: sharing.optional(),
+  /** Any version of the document this one follows. The old one is kept. */
+  newVersionOf: z.string().uuid().optional(),
 })
 // The input type: `kind` may be left out, and the service reads it as GENERAL.
 export type AddDocumentLinkBody = z.input<typeof addDocumentLinkSchema>

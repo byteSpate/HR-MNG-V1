@@ -1,5 +1,6 @@
 "use client"
 
+import { AddModulesDialog, SaveTemplateDialog } from "@/components/sales/opportunities/modules-dialogs"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiAddLine } from "@remixicon/react"
@@ -89,10 +90,13 @@ export function marginPreview(totalPrice: string, percent: string): string | nul
   return margin < 0 ? `A loss of ${taka(String(-margin))}.` : `${taka(String(margin))} on this product.`
 }
 
+const HEAD_BUTTON = "h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+
 export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canManage: boolean }) {
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
+  const [dialog, setDialog] = useState<"many" | "template" | null>(null)
   const [product, setProduct] = useState("")
   const [oemBrand, setOemBrand] = useState("")
   const [model, setModel] = useState("")
@@ -207,19 +211,25 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
         title={modules ? "Modules" : "Products"}
         action={
           canManage && !adding ? (
-            <Button
-              type="button"
-              onClick={() => { clearLineForm(); setAdding(true) }}
-              className="h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
-            >
-              <RiAddLine className="size-3.5" aria-hidden />
-              {modules ? "Add module" : "Add"}
-            </Button>
+            <span className="flex flex-wrap justify-end gap-2">
+              {modules && deal.lines.length > 0 ? (
+                <Button type="button" onClick={() => setDialog("template")} className={HEAD_BUTTON}>Save as template</Button>
+              ) : null}
+              {modules ? (
+                <Button type="button" onClick={() => setDialog("many")} className={HEAD_BUTTON}>Add many</Button>
+              ) : null}
+              <Button type="button" onClick={() => { clearLineForm(); setAdding(true) }} className={HEAD_BUTTON}>
+                <RiAddLine className="size-3.5" aria-hidden />
+                {modules ? "Add module" : "Add"}
+              </Button>
+            </span>
           ) : undefined
         }
       />
 
       {error ? <PanelAlert>{error}</PanelAlert> : null}
+      {dialog === "many" ? <AddModulesDialog deal={deal} onClose={() => setDialog(null)} onAdded={invalidate} /> : null}
+      {dialog === "template" ? <SaveTemplateDialog deal={deal} onClose={() => setDialog(null)} /> : null}
 
       {/* Stated plainly, with one button and no automatic write. Two numbers
           that disagree is a fact worth showing; silently making them agree
@@ -260,7 +270,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
             <li key={line.id} className="border-b border-surface-sunken py-2.5 last:border-b-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="truncate text-body-sm font-semibold">{line.product}</div>
+                  <div className="text-body-sm font-semibold [overflow-wrap:anywhere]">{line.product}</div>
                   <div className={`text-caption ${TONE.muted}`}>
                     {[
                       line.oemBrand,
@@ -270,7 +280,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                       line.supplier ? `Supplier: ${line.supplier.name}` : null,
                     ]
                       .filter(Boolean)
-                      .join(" · ") || "No further detail"}
+                      .join(" · ") || (line.description ? null : "No further detail")}
                   </div>
                   {line.description ? <div className={`mt-0.5 text-caption whitespace-pre-line ${TONE.muted}`}>{line.description}</div> : null}
                 </div>

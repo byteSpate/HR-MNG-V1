@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 
 /**
  * Deletes an Opportunity added by mistake. The server decides: it refuses one
- * with money, a delivery, real project work or a Hand-over on it, and its
+ * with money, a delivery, a document, real project work or a Hand-over on it, and its
  * sentence is shown word for word under the button.
  */
 export function DeleteOpportunityButton({ deal }: { deal: OpportunitySummary }) {
@@ -52,7 +52,7 @@ export function DeleteOpportunityButton({ deal }: { deal: OpportunitySummary }) 
       <ConfirmDeleteDialog
         open={open}
         what={`${deal.serial} ${deal.name}`}
-        detail={`This also deletes its ${deal.track === "SOFTWARE_DEVELOPMENT" ? "modules" : "products"}, quotes, comments and document links${deal.project ? `, and project ${deal.project.serial}` : ""}. Its tasks and meetings stay on the account.`}
+        detail={`This also deletes its ${deal.track === "SOFTWARE_DEVELOPMENT" ? "modules" : "products"}, quotes and comments${deal.project ? `, and project ${deal.project.serial}` : ""}. Its tasks and meetings stay on the account.`}
         pending={remove.isPending}
         onCancel={() => setOpen(false)}
         onConfirm={() => remove.mutate()}

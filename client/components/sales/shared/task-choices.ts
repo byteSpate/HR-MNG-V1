@@ -15,13 +15,19 @@ export function generalTaskChoices(task: { origin: SalesTaskOrigin; status: Sale
  * What the Project's Tasks tab offers on one task. `canManage` on a task means
  * "the viewer may close it": the assignee, or a Super Admin. Cancelling is
  * the Project Manager's (or a Sales Admin's), whoever the task belongs to.
+ * So is deleting one added by mistake; finished work is never deleted.
  */
 export function projectTaskChoices(
   task: { status: SalesTaskStatus; canManage: boolean },
   projectCanManage: boolean,
 ) {
   const pending = task.status === "PENDING"
-  return { done: pending && task.canManage, cancel: pending && projectCanManage }
+  return {
+    done: pending && task.canManage,
+    edit: pending && (projectCanManage || task.canManage),
+    cancel: pending && projectCanManage,
+    remove: projectCanManage && task.status !== "DONE",
+  }
 }
 
 /**

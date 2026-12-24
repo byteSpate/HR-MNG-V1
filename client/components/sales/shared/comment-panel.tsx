@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiChat3Line, RiShieldUserLine, RiUserVoiceLine } from "@remixicon/react"
@@ -76,11 +77,7 @@ function CommentRow({
         <span className="text-caption font-semibold">{comment.authorName}</span>
         <span className={`text-caption ${TONE.muted}`}>{KIND_LABEL[comment.kind]}</span>
         <span className={`text-caption ${TONE.muted}`}>
-          {new Date(comment.createdAt).toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
+          {dayOfMoment(comment.createdAt)}
         </span>
         {/* Said plainly rather than shown as a silent rewrite: a corrected
             note and an original one are different things to have read. */}

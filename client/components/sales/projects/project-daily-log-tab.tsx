@@ -1,5 +1,6 @@
 "use client"
 
+import { dayText } from "@/lib/day"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
@@ -88,9 +89,7 @@ export function ProjectDailyLogTab({ project }: { project: ProjectSummary }) {
                 <th className="py-2 pr-3 text-caption font-semibold text-ink-muted">Person</th>
                 {(log.data?.days ?? []).map((day) => (
                   <th key={day.date} className="py-2 pr-3 text-caption font-semibold text-ink-muted">
-                    {new Date(`${day.date}T00:00:00.000Z`).toLocaleDateString("en-GB", {
-                      day: "2-digit", month: "short",
-                    })}
+                    {dayText(day.date)}
                   </th>
                 ))}
               </tr>

@@ -236,7 +236,7 @@ export async function updateProject(id: string, body: UpdateProjectBody, actor: 
     const start = ("startOn" in data ? data.startOn : row.startOn) as Date | null
     const due = ("dueOn" in data ? data.dueOn : row.dueOn) as Date | null
     if (start && due && due.getTime() < start.getTime()) {
-      throw new AppError(400, "The finish date cannot be before the start date.")
+      throw new AppError(400, "The target date cannot be before the start date.")
     }
     if (Object.keys(data).length > 0) {
       await tx.project.update({ where: { id }, data: data as Prisma.ProjectUncheckedUpdateInput })
@@ -285,6 +285,10 @@ export async function changeProjectStatus(id: string, body: ChangeProjectStatusB
     const needs = REASON_NEEDED[body.status]
     if (needs && !reason) throw new AppError(400, needs)
     const nextReason = needs ? reason : null
+    // The first day of work, filled in for them. Left empty when our target date
+    // is already past, because a start after the finish could not be saved again.
+    const today = officeDateOf(new Date())
+    const startOn = body.status === "IN_PROGRESS" && !row.startOn && !(row.dueOn && row.dueOn < today) ? today : null
     if (row.status !== body.status || (row.statusReason ?? null) !== nextReason) {
       await tx.project.update({
         where: { id },
@@ -292,11 +296,12 @@ export async function changeProjectStatus(id: string, body: ChangeProjectStatusB
           status: body.status,
           statusReason: nextReason,
           completedAt: body.status === "COMPLETED" ? (row.completedAt ?? new Date()) : null,
+          ...(startOn ? { startOn } : {}),
         },
       })
       await writeAudit(tx, {
         entity: "PROJECT", entityId: id, action: "UPDATE", changedBy: actor.sub,
-        before: { status: row.status }, after: { status: body.status }, note: reason,
+        before: { status: row.status }, after: { status: body.status, ...(startOn ? { startOn: startOn.toISOString() } : {}) }, note: reason,
       })
     }
     return rereadProject(tx, id, actor)

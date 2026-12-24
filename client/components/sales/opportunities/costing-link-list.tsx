@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import { RiExternalLinkLine } from "@remixicon/react"
 
 import type { DocumentLinkSummary, OpportunityQuoteView } from "@/lib/api/types"
@@ -44,7 +45,7 @@ export function CostingLinkList({
                 {d.name} <RiExternalLinkLine className="size-3.5" aria-hidden />
               </a>
               <span className={`text-caption ${TONE.muted}`}>
-                {[showQuote ? (quoteName(d.quoteId) ?? "No quote") : null, d.createdByName ?? "Someone", new Date(d.createdAt).toLocaleDateString()]
+                {[showQuote ? (quoteName(d.quoteId) ?? "No quote") : null, d.createdByName ?? "Someone", dayOfMoment(d.createdAt)]
                   .filter(Boolean)
                   .join(" · ")}
               </span>

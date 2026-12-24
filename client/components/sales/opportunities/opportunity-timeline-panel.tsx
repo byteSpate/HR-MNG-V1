@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import { useQuery } from "@tanstack/react-query"
 import { RiFlashlightLine } from "@remixicon/react"
 
@@ -64,7 +65,7 @@ export function OpportunityTimelinePanel({ opportunityId }: { opportunityId: str
                   </p>
                 ) : null}
                 <div className={`mt-0.5 text-caption ${TONE.muted}`}>
-                  {[item.by, item.meta, new Date(item.at).toLocaleDateString("en-GB")]
+                  {[item.by, item.meta, dayOfMoment(item.at)]
                     .filter(Boolean)
                     .join(" · ")}
                 </div>

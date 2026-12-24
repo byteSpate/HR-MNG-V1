@@ -409,6 +409,8 @@ export type SalesTaskType =
 
 export interface SalesTaskSummary {
   milestoneId: string | null
+  /** The module (the Opportunity's line) a Project Task builds. */
+  moduleId: string | null
   id: string
   origin: "SELF" | "FUNNEL_MEETING" | "PROJECT" | "TAKE_OUT"
   type: SalesTaskType
@@ -551,8 +553,17 @@ export interface DocumentLinkSummary {
   id: string
   opportunityId: string
   name: string
-  /** Null when `locked`: a Costing and BOQ link seen by someone who is not an admin. */
+  /** Null for a file, which opens through its own request, and when `locked`:
+   *  a Costing and BOQ link seen by someone who is not an admin. */
   url: string | null
+  /** Set when this is a file in our store, not a link. */
+  file: { name: string; format: string; bytes: number } | null
+  docType: "PROPOSAL" | "SRS" | "DESIGN" | "CONTRACT" | "MEETING_NOTES" | "TEST_REPORT" | "USER_GUIDE" | "OTHER"
+  /** A label for the team only: the client has no sign-in. */
+  sharing: "INTERNAL" | "CLIENT"
+  /** The same for every version of one document. */
+  familyId: string
+  version: number
   stage: string
   kind: "GENERAL" | "COSTING_BOQ"
   quoteId: string | null
@@ -561,6 +572,15 @@ export interface DocumentLinkSummary {
   createdByName: string | null
   createdAt: string
   canRemove: boolean
+}
+
+/** A saved set of modules. Names and what each covers, never a price. */
+export interface ModuleTemplateSummary {
+  id: string
+  name: string
+  modules: Array<{ name: string; description: string | null }>
+  /** Its maker, or a Sales Admin. */
+  canManage: boolean
 }
 
 /** A Project's own status. Separate from its Opportunity's: the delivery work
@@ -581,6 +601,8 @@ export interface ProjectMilestoneSummary {
   dueOn: string | null
   doneAt: string | null
   order: number
+  /** The module this milestone delivers, or null. */
+  moduleId: string | null
 }
 
 export interface ProjectLineSummary {
@@ -595,6 +617,8 @@ export interface ProjectLineSummary {
   marginPercent: string | null
   /** "Description" on screen, for products and Modules alike. */
   description: string | null
+  /** Worked out from the tasks linked to this module. Null when it has none. */
+  taskProgress: { done: number; total: number; percent: number } | null
   done: { at: string; byName: string | null } | null
 }
 
@@ -630,6 +654,17 @@ export interface ProjectSummary {
   people: Array<{ employeeId: string; fullName: string; open: number; late: number }>
   /** Null when there is nothing honest to say: finished, cancelled, or not yet started. */
   health: "ON_TRACK" | "AT_RISK" | "LATE" | null
+  /** Why it is Late or At risk, in one line. Null when it is neither. */
+  healthReason: string | null
+  /** The delivery date promised to the client. `dueOn` is our own target. */
+  promisedOn: string | null
+  /** Newest first. `isChange` marks a date that replaced an earlier promise. */
+  promises: Array<{
+    id: string; promisedOn: string; reason: string | null; approvedBy: string | null; approvedOn: string | null
+    isChange: boolean; createdAt: string
+  }>
+  /** What we wait for from the client: still waiting first. */
+  clientItems: Array<{ id: string; item: string; neededOn: string; receivedOn: string | null; late: boolean }>
   /** Days to the finish date, negative once it has passed. Null with no date or a finished Project. */
   daysLeft: number | null
   /** Whole days of silence on a Project in progress that has gone quiet, else null. */

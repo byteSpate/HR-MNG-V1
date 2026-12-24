@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import Link from "next/link"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
@@ -10,10 +11,6 @@ import type { ProjectSummary } from "@/lib/api/types"
 import { PanelAlert, PanelTable, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { taka } from "@/components/sales/shared/sales-shared"
 import { Checkbox } from "@/components/ui/checkbox"
-
-function onDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-}
 
 /**
  * The Opportunity's own products, seen from the Project (spec §1.7). The lines
@@ -42,14 +39,22 @@ export function ProjectProductsTab({ project, onSaved }: { project: ProjectSumma
     {
       node: (
         <span className="block min-w-0">
-          <span className="block truncate font-semibold">{l.product}</span>
+          <span className="block font-semibold [overflow-wrap:anywhere]">{l.product}</span>
           {l.model ? <span className="block truncate text-caption text-ink-muted">{l.model}</span> : null}
           {l.partNo ? <span className="block truncate text-caption text-ink-muted">Part no {l.partNo}</span> : null}
         </span>
       ),
     },
     ...(modules
-      ? [{ node: <span className={l.description ? undefined : TONE.muted}>{l.description ?? "Not set"}</span> }]
+      ? [
+          { node: <span className={l.description ? "[overflow-wrap:anywhere]" : TONE.muted}>{l.description ?? "Not set"}</span> },
+          // Worked out from finished tasks, never typed (owner, 2026-12-24).
+          {
+            node: l.taskProgress
+              ? <span>{l.taskProgress.done} of {l.taskProgress.total} done ({l.taskProgress.percent}%)</span>
+              : <span className={TONE.muted}>No tasks linked</span>,
+          },
+        ]
       : [
           { node: <span className={l.oemBrand ? undefined : TONE.muted}>{l.oemBrand ?? "Not set"}</span> },
           { node: <span className={l.quantity === null ? TONE.muted : undefined}>{l.quantity ?? "Not set"}</span> },
@@ -68,13 +73,13 @@ export function ProjectProductsTab({ project, onSaved }: { project: ProjectSumma
                 disabled={tick.isPending}
                 onCheckedChange={(v) => tick.mutate({ lineId: l.id, on: v === true })}
               />
-              {l.done ? <span className={`text-caption ${TONE.muted}`}>{onDate(l.done.at)}</span> : null}
+              {l.done ? <span className={`text-caption ${TONE.muted}`}>{dayOfMoment(l.done.at)}</span> : null}
             </span>
           ),
         }
       : {
           node: l.done ? (
-            <span>Done {onDate(l.done.at)} by {l.done.byName ?? "someone"}</span>
+            <span>Done {dayOfMoment(l.done.at)} by {l.done.byName ?? "someone"}</span>
           ) : (
             <span className={TONE.muted}>Not done</span>
           ),
@@ -85,7 +90,9 @@ export function ProjectProductsTab({ project, onSaved }: { project: ProjectSumma
     <div>
       {error ? <PanelAlert>{error}</PanelAlert> : null}
       <p className={`mb-3 text-caption ${TONE.muted}`}>
-        These are the Opportunity&apos;s own products. To change a product, edit it on the{" "}
+        {modules
+          ? "These are the Opportunity's own modules. Link tasks or milestones to a module on the Plan tab, and Tasks shows how far it is. To change a module, edit it on the "
+          : "These are the Opportunity's own products. To change a product, edit it on the "}
         <Link href={`/sales/opportunities/${project.opportunity.id}?tab=products`} className="font-semibold text-ink underline">
           Opportunity
         </Link>
@@ -94,12 +101,12 @@ export function ProjectProductsTab({ project, onSaved }: { project: ProjectSumma
       <PanelTable
         cols={
           modules
-            ? "minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr)"
-            : "minmax(0,2fr) minmax(0,1fr) minmax(0,0.6fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.2fr)"
+            ? `minmax(0,2fr) minmax(0,2fr) minmax(0,1.2fr) ${anyPriced ? "minmax(0,1fr) " : ""}minmax(0,1.2fr)`
+            : `minmax(0,2fr) minmax(0,1fr) minmax(0,0.6fr) minmax(0,1.2fr) ${anyPriced ? "minmax(0,1fr) " : ""}minmax(0,1.2fr)`
         }
         headers={
           modules
-            ? ["Module", "What it covers", ...(anyPriced ? ["Price"] : []), "Done"]
+            ? ["Module", "What it covers", "Tasks", ...(anyPriced ? ["Price"] : []), "Done"]
             : ["Product", "OEM", "Quantity", "Supplier", ...(anyPriced ? ["Total price"] : []), "Done"]
         }
         rows={rows}
