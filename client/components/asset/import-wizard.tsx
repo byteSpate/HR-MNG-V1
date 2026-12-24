@@ -12,7 +12,7 @@ import type { TableCell } from "@/components/dashboard/types"
 import { ImportPreviewEmpty, issuesCell, previewRowNumbers } from "@/components/import/import-preview"
 import { ImportGuide } from "@/components/import-export/import-guide"
 import { Button } from "@/components/ui/button"
-import { DOCUMENT_MAX_BYTES, FileUpload } from "@/components/ui/file-upload"
+import { SPREADSHEET_MAX_BYTES, FileUpload } from "@/components/ui/file-upload"
 
 /** `parseSheet` (server/src/utils/import/import.parse.ts) reads only these
  *  two — a third format is a second parser to keep consistent with it. */
@@ -166,7 +166,7 @@ export function ImportWizard({ onImported }: { onImported: () => void }) {
           <div className="flex justify-center">
             <FileUpload
               accept={IMPORT_ACCEPT}
-              maxBytes={DOCUMENT_MAX_BYTES}
+              maxBytes={SPREADSHEET_MAX_BYTES}
               label="Choose file"
               onSelect={(f) => previewMutation.mutateAsync(f).then(() => undefined)}
             />

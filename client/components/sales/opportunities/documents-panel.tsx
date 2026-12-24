@@ -18,7 +18,7 @@ import { Tag } from "@/components/dashboard/tag"
 import { STAGE_LABEL } from "@/components/sales/shared/sales-shared"
 import { Panel, PanelHeading } from "@/components/sales/shared/panel"
 import { Button } from "@/components/ui/button"
-import { FileUpload } from "@/components/ui/file-upload"
+import { DOCUMENT_MAX_BYTES, FileUpload } from "@/components/ui/file-upload"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -28,8 +28,6 @@ const TYPE_LABEL: Record<SalesDocumentType, string> = {
 }
 const SHARING_LABEL: Record<DocumentSharing, string> = { INTERNAL: "Internal", CLIENT: "Can be shared with client" }
 const FILE_KINDS = ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"]
-/** The server has the same limit: the file store takes no more. */
-const FILE_MAX_BYTES = 10 * 1024 * 1024
 const SELECT = "h-9 w-full rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
 const LINK = "h-auto p-0 text-caption font-bold pointer-coarse:py-2"
 
@@ -265,7 +263,7 @@ function AddDocumentDialog({
           <Field label="File" hint="PDF, Word, Excel, JPG or PNG, up to 10 MB.">
             <FileUpload
               accept={FILE_KINDS}
-              maxBytes={FILE_MAX_BYTES}
+              maxBytes={DOCUMENT_MAX_BYTES}
               label={file ? "Choose another file" : "Choose file"}
               onSelect={(chosen) => {
                 setFile(chosen)

@@ -64,7 +64,7 @@ describe("PUT /api/sales/accounts/:id/visiting-card", () => {
   it("refuses a picture over 5 MB and says the limit", async () => {
     const res = await request(app).put(`/api/sales/accounts/${ID}/visiting-card`)
       .set("Authorization", token("SALES_USER")).attach("file", Buffer.alloc(5 * 1024 * 1024 + 10), "big.png").expect(413)
-    expect(res.body.error).toBe("That file is larger than 5 MB")
+    expect(res.body.error).toBe("That file is larger than 5 MB. Choose a smaller file.")
   })
 
   it("passes no file on to the service, which says what to do", async () => {

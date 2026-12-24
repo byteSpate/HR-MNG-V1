@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
  * it without either learning about the other.
  *
  * The size and format checks duplicate multer's, deliberately: they turn a
- * 15 MB round trip that ends in a 413 into an instant message.
+ * 10 MB round trip that ends in a 413 into an instant message.
  */
 export function FileUpload({
   accept,
@@ -42,7 +42,7 @@ export function FileUpload({
       return
     }
     if (file.size > maxBytes) {
-      setError(`That file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB.`)
+      setError(`That file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB. Choose a smaller file.`)
       return
     }
 
@@ -92,4 +92,7 @@ export function FileUpload({
 export const AVATAR_ACCEPT = ["jpg", "jpeg", "png", "webp"]
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 export const DOCUMENT_ACCEPT = ["pdf", "jpg", "jpeg", "png"]
-export const DOCUMENT_MAX_BYTES = 15 * 1024 * 1024
+/** The most the file store takes. The server has the same limit. */
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+/** A sheet is read and never stored, so it can be bigger. */
+export const SPREADSHEET_MAX_BYTES = 15 * 1024 * 1024
