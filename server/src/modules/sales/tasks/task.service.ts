@@ -21,7 +21,7 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { officeDateOf, officeInstantOf } from "../../attendance/attendance.time"
 import { emitEvent } from "../../event/event.emit"
 import { closeRequest } from "../../inbox/inbox.fanout"
-import { accountScopeFor, employeeIdFor, isSalesLead, requireAccountAccess } from "../sales.access"
+import { accountScopeFor, canWorkTask, employeeIdFor, isSalesLead, requireAccountAccess } from "../sales.access"
 import type { SalesTaskStatusResult, SalesTaskSummary } from "../sales.types"
 import type { ChangeTaskStatusBody, CreateTaskBody, ListTaskQuery, LogDoneBody, UpdateTaskBody } from "./task.validators"
 import { presentTask, TASK_STATUS_LABEL } from "./task.present"
@@ -242,14 +242,14 @@ export async function logDoneTask(body: LogDoneBody, actor: AccessTokenPayload, 
 }
 
 /**
- * The task, if the caller owns it. Anyone else gets the words a missing task
+ * The task, if the caller may work it (`canWorkTask`). Anyone else gets the words a missing task
  * gets, as every write gate in the hub does: a Sales Admin can read somebody's
  * task but not change it.
  */
 async function taskForWrite(tx: Prisma.TransactionClient, id: string, actor: AccessTokenPayload) {
   const employeeId = await employeeIdFor(actor, asClient(tx))
   const task = await tx.salesTask.findFirst({ where: { id }, include: INCLUDE })
-  if (!task || !employeeId || task.assignedToEmployeeId !== employeeId) {
+  if (!task || !canWorkTask(actor, employeeId, task)) {
     throw new AppError(404, TASK_NOT_VISIBLE)
   }
   return task

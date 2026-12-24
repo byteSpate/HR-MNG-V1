@@ -469,3 +469,26 @@ describe("searching the Tasks list (owner, 2026-11-10)", () => {
     expect(listWhere().AND.length).toBeGreaterThan(1)
   })
 })
+
+describe("a Super Admin on somebody else's task", () => {
+  const SUPER = { ...USER, sub: "user-4", role: "SUPER_ADMIN", salesRole: null } as any
+
+  beforeEach(() => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: null } as any)
+  })
+
+  it("marks a Project Task done, and the record says who did it", async () => {
+    vi.mocked(prisma.salesTask.findFirst).mockResolvedValue(task({ origin: "PROJECT", projectId: "prj-1" }) as any)
+    await changeTaskStatus("task-1", { status: "DONE" } as any, SUPER, NOW)
+    expect(updateData()).toMatchObject({ status: "DONE", completedBy: "user-4" })
+  })
+
+  it("still cannot change a person's own task: only Project work is opened up", async () => {
+    await expect(changeTaskStatus("task-1", { status: "DONE" } as any, SUPER, NOW)).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it("does not open Project Tasks to a Sales Admin", async () => {
+    vi.mocked(prisma.salesTask.findFirst).mockResolvedValue(task({ origin: "PROJECT", projectId: "prj-1" }) as any)
+    await expect(changeTaskStatus("task-1", { status: "DONE" } as any, ADMIN, NOW)).rejects.toMatchObject({ statusCode: 404 })
+  })
+})
