@@ -7,6 +7,7 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { officeDateOf } from "../../attendance/attendance.time"
 import { emitEvent } from "../../event/event.emit"
 import { closeRequest } from "../../inbox/inbox.fanout"
+import { canWorkTask } from "../sales.access"
 import type { SalesTaskSummary } from "../sales.types"
 import { presentTask } from "../tasks/task.present"
 import { canManageProject, loadProjectRow } from "./project.access"
@@ -35,10 +36,10 @@ export async function listProjectTasks(projectId: string, actor: AccessTokenPayl
     orderBy: [{ status: "asc" }, { dueOn: "asc" }],
   })
   const today = officeDateOf(new Date())
-  // `canManage` on a task is "may close it", which is the assignee's alone: the
-  // status endpoint refuses anybody else. The Project Manager's power over a
+  // `canManage` on a task is "may close it": the assignee, or a Super Admin.
+  // The status endpoint asks the same `canWorkTask` and refuses anybody else. The Project Manager's power over a
   // task is to cancel it, and the page reads that from the Project.
-  return tasks.map((t) => presentTask(t, t.assignedToEmployeeId === employeeId, today))
+  return tasks.map((t) => presentTask(t, canWorkTask(actor, employeeId, t), today))
 }
 
 export async function addProjectTask(
@@ -96,7 +97,7 @@ export async function addProjectTask(
       subjectEmployeeId: assigneeId, managerEmployeeId: null,
       title: `Project task: ${body.title}`, meta: row.serial, href: "/tasks",
     })
-    return presentTask(created, assigneeId === employeeId, officeDateOf(new Date()))
+    return presentTask(created, canWorkTask(actor, employeeId, created), officeDateOf(new Date()))
   })
 }
 

@@ -33,17 +33,34 @@ async function namesForUsers(client: Client, userIds: string[]): Promise<Map<str
   return new Map(users.map((u) => [u.id, u.employee?.fullName ?? u.displayName ?? u.email]))
 }
 
+/**
+ * What the deal has cost so far, or null when it cannot be worked out because
+ * the exchange posting rules are not set up yet.
+ *
+ * Only Finance and Super Admin get this number, and every write re-reads the
+ * Project. Letting that refusal through locked exactly those people out of
+ * the whole page and undid each save. The page says "Not known" for null.
+ * Any other failure still goes up.
+ */
+async function spentOn(client: Client, opportunityId: string): Promise<string | null> {
+  let costWhere: Prisma.JournalLineWhereInput
+  try {
+    costWhere = await dealCostLineWhere()
+  } catch (err) {
+    if (err instanceof AppError && err.details?.event === "FX") return null
+    throw err
+  }
+  const agg = await client.journalLine.aggregate({
+    where: { ...costWhere, opportunityId },
+    _sum: { debit: true, credit: true },
+  })
+  return (agg._sum.debit ?? ZERO).minus(agg._sum.credit ?? ZERO).toFixed(2)
+}
+
 /** The ProjectSummary for a row, with the spend only for Finance and Super Admin. */
 export async function summarise(client: Client, row: ProjectRow, actor: AccessTokenPayload, employeeId: string | null): Promise<ProjectSummary> {
   const canSeeCost = isFinance(actor)
-  let spentSoFar: string | null = null
-  if (canSeeCost) {
-    const agg = await client.journalLine.aggregate({
-      where: { ...(await dealCostLineWhere()), opportunityId: row.opportunityId },
-      _sum: { debit: true, credit: true },
-    })
-    spentSoFar = (agg._sum.debit ?? ZERO).minus(agg._sum.credit ?? ZERO).toFixed(2)
-  }
+  const spentSoFar = canSeeCost ? await spentOn(client, row.opportunityId) : null
   const tickUserIds = row.opportunity.lines.flatMap((l) => l.projectTicks.filter((t) => t.projectId === row.id).map((t) => t.doneBy))
   const tickNames = await namesForUsers(client, tickUserIds)
   return presentProject(row, { actor, employeeId, spentSoFar, canSeeCost, tickNames })

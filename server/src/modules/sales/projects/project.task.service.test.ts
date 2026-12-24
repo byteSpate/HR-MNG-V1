@@ -172,6 +172,12 @@ describe("Project Tasks", () => {
     expect(asMember.map((t) => [t.id, t.canManage])).toEqual([["mine", false], ["theirs", true]])
   })
 
+  it("lets a Super Admin close any task, even with no employee record", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ employee: null } as any)
+    const tasks = await listProjectTasks("prj-1", { sub: "user-4", role: "SUPER_ADMIN", salesRole: null } as any)
+    expect(tasks.map((t) => t.canManage)).toEqual([true])
+  })
+
   it("lists the Project's tasks", async () => {
     const tasks = await listProjectTasks("prj-1", USER)
     expect(prisma.salesTask.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { projectId: "prj-1" } }))
