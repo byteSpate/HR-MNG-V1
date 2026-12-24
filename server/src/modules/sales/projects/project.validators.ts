@@ -42,14 +42,19 @@ export const changeProjectStatusSchema = z.object({
 
 export const addMilestoneSchema = z.object({
   title: z.string().trim().min(1, "Give the milestone a name").max(180),
-  dueOn: dateOnly.nullable().optional(),
+  dueOn: realDay().nullable().optional(),
+  moduleId: z.string().uuid().nullable().optional(),
 })
 
 export const updateMilestoneSchema = z.object({
-  title: z.string().trim().min(1).max(180).optional(),
-  dueOn: dateOnly.nullable().optional(),
+  title: z.string().trim().min(1, "Give the milestone a name").max(180).optional(),
+  dueOn: realDay().nullable().optional(),
   done: z.boolean().optional(),
-}).refine((b) => Object.keys(b).length > 0, { message: "Nothing was changed" })
+  /** The module this milestone delivers. Null takes the link away. */
+  moduleId: z.string().uuid().nullable().optional(),
+  /** Move the milestone's open tasks by the same number of days as its date. */
+  moveTasks: z.boolean().optional(),
+}).refine((b) => Object.keys(b).some((k) => k !== "moveTasks"), { message: "Nothing was changed" })
 
 /**
  * A Project Task carries only what to do, a date and who does it (spec §2.1).
@@ -58,11 +63,31 @@ export const updateMilestoneSchema = z.object({
  */
 export const addProjectTaskSchema = z.object({
   milestoneId: z.string().uuid().optional(),
-  title: z.string().trim().min(2, "Say what needs to be done").max(180),
+  /** The module (the Opportunity's line) this task builds. */
+  moduleId: z.string().uuid().optional(),
+  title: z.string().trim().min(2, "Say what needs to be done").max(180, "Keep the task name under 180 letters."),
   dueOn: dateOnly,
   assigneeEmployeeId: z.string().uuid().optional(),
 })
 export type AddProjectTaskBody = z.infer<typeof addProjectTaskSchema>
+
+/** Many tasks in one save (owner, 2026-12-24). All of them are added, or none. */
+export const MAX_TASKS_AT_ONCE = 100
+export const addProjectTasksSchema = z.object({
+  tasks: z.array(addProjectTaskSchema).min(1, "Add at least one task.")
+    .max(MAX_TASKS_AT_ONCE, `Add up to ${MAX_TASKS_AT_ONCE} tasks at one time.`),
+})
+export type AddProjectTasksBody = z.infer<typeof addProjectTasksSchema>
+
+/** Only the fields that changed. Null takes a milestone or a module off the task. */
+export const updateProjectTaskSchema = z.object({
+  title: z.string().trim().min(2, "Say what needs to be done").max(180, "Keep the task name under 180 letters.").optional(),
+  dueOn: dateOnly.optional(),
+  assigneeEmployeeId: z.string().uuid().optional(),
+  milestoneId: z.string().uuid().nullable().optional(),
+  moduleId: z.string().uuid().nullable().optional(),
+}).refine((b) => Object.keys(b).length > 0, { message: "Nothing was changed" })
+export type UpdateProjectTaskBody = z.infer<typeof updateProjectTaskSchema>
 
 export const cancelProjectTaskSchema = z.object({
   reason: z.string().trim().min(2, "Say why the task is cancelled").max(500),
@@ -107,3 +132,22 @@ export const updateChangeSchema = changeFields.partial().extend({
   decision: z.enum(["WAITING", "AGREED", "REFUSED"]).optional(),
   decidedOn: pastOrToday.optional(),
 }).refine((b) => Object.keys(b).length > 0, "Nothing was changed")
+
+const clientName = z.string().trim().min(2, "Write who approved it at the client.").max(120, "Keep the name under 120 letters.")
+/** The delivery date promised to the client. A change needs a reason; the service checks that. */
+export const addPromiseSchema = z.object({
+  promisedOn: realDay(),
+  reason: z.string().trim().max(500, "Keep the reason under 500 letters.").optional(),
+  approvedBy: clientName.optional(),
+  approvedOn: pastOrToday.optional(),
+}).refine((b) => !b.approvedOn || b.approvedBy, { message: "Write who approved it at the client.", path: ["approvedBy"] })
+export type AddPromiseBody = z.infer<typeof addPromiseSchema>
+export const approvePromiseSchema = z.object({ approvedBy: clientName, approvedOn: pastOrToday })
+export type ApprovePromiseBody = z.infer<typeof approvePromiseSchema>
+
+const itemName = z.string().trim().min(2, "Write what you need from the client.").max(180, "Keep it under 180 letters.")
+export const addClientItemSchema = z.object({ item: itemName, neededOn: realDay(), receivedOn: pastOrToday.nullable().optional() })
+export type AddClientItemBody = z.infer<typeof addClientItemSchema>
+export const updateClientItemSchema = addClientItemSchema.partial()
+  .refine((b) => Object.keys(b).length > 0, { message: "Nothing was changed" })
+export type UpdateClientItemBody = z.infer<typeof updateClientItemSchema>

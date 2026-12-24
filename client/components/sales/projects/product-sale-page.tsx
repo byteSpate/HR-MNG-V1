@@ -1,5 +1,6 @@
 "use client"
 
+import { dayOfMoment } from "@/lib/day"
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { PageHeader } from "@/components/dashboard/page-header"
@@ -8,7 +9,8 @@ import { Tag } from "@/components/dashboard/tag"
 import { MoneySection } from "@/components/money/money-section"
 import { Input } from "@/components/ui/input"
 import { opportunityWriteKeys, salesKeys } from "@/lib/api/sales/keys"
-import { getOpportunity, listDocumentLinks, updateDelivery } from "@/lib/api/sales/opportunities"
+import { DocumentsPanel } from "@/components/sales/opportunities/documents-panel"
+import { getOpportunity, updateDelivery } from "@/lib/api/sales/opportunities"
 import type { OpportunityLineSummary } from "@/lib/api/types"
 import { useSession } from "@/lib/auth/session-context"
 import { officeDay, expiryLabel } from "@/lib/product-delivery"
@@ -64,25 +66,6 @@ function ProductRow({ line, editable }: { line: OpportunityLineSummary; editable
   )
 }
 
-function GeneralDocuments({ id }: { id: string }) {
-  const { accessToken } = useSession()
-  const links = useQuery({
-    queryKey: salesKeys.opportunityDocuments(id),
-    queryFn: () => listDocumentLinks(accessToken!, id),
-    enabled: !!accessToken,
-    select: (rows) => rows.filter((row) => row.kind === "GENERAL" && row.url),
-  })
-  return (
-    <Panel>
-      <PanelHeading title="Documents" />
-      {links.isPending ? "Loading…" : links.isError ? <PanelAlert>{toMessage(links.error)}</PanelAlert> :
-        links.data.length ? links.data.map((link) => (
-          <a className="block text-body-sm underline" key={link.id} href={link.url!} target="_blank" rel="noopener noreferrer">{link.name}</a>
-        )) : "No documents yet."}
-    </Panel>
-  )
-}
-
 export function ProductSalePage({ opportunityId }: { opportunityId: string }) {
   const { accessToken } = useSession()
   const { can } = useSalesPermissions()
@@ -99,7 +82,7 @@ export function ProductSalePage({ opportunityId }: { opportunityId: string }) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <PageHeader kicker={deal.serial} title={deal.name}
-        sub={`${deal.salesAccountName} · Owner ${deal.ownerName} · Won ${deal.closedAt ? officeDay(new Date(deal.closedAt)) : "—"} · ${taka(deal.amount)}`} />
+        sub={`${deal.salesAccountName} · Owner ${deal.ownerName} · Won ${deal.closedAt ? dayOfMoment(deal.closedAt) : "—"} · ${taka(deal.amount)}`} />
       <div className="flex flex-wrap items-center gap-3">
         <Tag label="Product" tone="neutral" />
         {link}
@@ -119,7 +102,7 @@ export function ProductSalePage({ opportunityId }: { opportunityId: string }) {
         </div>
         {!deal.lines.length && <p>No products recorded.</p>}
       </Panel>
-      <GeneralDocuments id={deal.id} />
+      <DocumentsPanel opportunityId={deal.id} canManage={deal.canManage} canRemoveLinks={can("opportunity.remove_document")} />
       <MoneySection opportunityId={deal.id} />
     </div>
   )

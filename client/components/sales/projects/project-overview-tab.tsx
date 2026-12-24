@@ -1,5 +1,7 @@
 "use client"
 
+import { ClientItemsPanel, ProjectDatesPanel } from "@/components/sales/projects/project-client-panels"
+import { TeamButton } from "@/components/sales/projects/project-team"
 import { RiAlertLine } from "@remixicon/react"
 
 import type { ProjectSummary } from "@/lib/api/types"
@@ -38,15 +40,30 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   )
 }
 
+/** What a person does here. Somebody taken off the account is marked, so the plan can be put right. */
+function roleOf(project: ProjectSummary, employeeId: string): string {
+  const member = project.team.find((m) => m.employeeId === employeeId)
+  const words = [
+    employeeId === project.manager.employeeId ? "Project Manager" : null,
+    member?.responsibility || null,
+    member && !member.onAccount ? "No longer on this account" : null,
+  ].filter(Boolean)
+  return words.join(" · ") || "Team member"
+}
+
 /**
  * One screen for one Project (spec 2026-09-30): how it is going, what is
  * happening right now, who has what, what has been delivered, and the money.
  * Everything here comes from the Project the page already loaded, and the
  * health, days left and quiet days come from the server, so this tab and the
- * Projects list always agree. Nothing on it can be edited: the other tabs do
- * that.
+ * Projects list always agree. The team, the promised date and what we wait
+ * for from the client are changed here; the other tabs change the rest.
  */
-export function ProjectOverviewTab({ project }: { project: ProjectSummary }) {
+export function ProjectOverviewTab({ project, onSaved }: {
+  project: ProjectSummary
+  /** Passed only to somebody who may change the Project. Without it there are no buttons. */
+  onSaved?: (p: ProjectSummary) => void
+}) {
   const quiet = quietText(project.quietDays)
   const next = nextMilestone(project.milestones)
   const { done, total } = linesDone(project.lines)
@@ -67,6 +84,8 @@ export function ProjectOverviewTab({ project }: { project: ProjectSummary }) {
         </p>
       ) : null}
 
+      <ProjectDatesPanel project={project} onSaved={onSaved} />
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <PanelHeading title="How it is going" />
@@ -81,9 +100,10 @@ export function ProjectOverviewTab({ project }: { project: ProjectSummary }) {
             >
               {daysLeftText(project.daysLeft, project.status)}
             </span>
-            {/* With no date the days-left words already say "No finish date". */}
-            {project.dueOn ? <span className={`text-caption ${TONE.muted}`}>Finish date {dayText(project.dueOn)}</span> : null}
+            {/* With no date the days-left words already say "No target date". */}
+            {project.dueOn ? <span className={`text-caption ${TONE.muted}`}>Our target date {dayText(project.dueOn)}</span> : null}
           </div>
+          {project.healthReason ? <p className="mt-2 text-body-sm">{project.healthReason}</p> : null}
           <div className="mt-3">
             {project.progress ? (
               <>
@@ -136,11 +156,14 @@ export function ProjectOverviewTab({ project }: { project: ProjectSummary }) {
         </Panel>
 
         <Panel>
-          <PanelHeading title="People" />
+          <PanelHeading title="Team" action={onSaved ? <TeamButton project={project} onSaved={onSaved} label="Add people" /> : undefined} />
           <ul className="divide-y divide-line">
             {project.people.map((person) => (
               <li key={person.employeeId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-body-sm">
-                <span className="font-semibold">{person.fullName}</span>
+                <span className="min-w-0">
+                  <span className="font-semibold">{person.fullName}</span>
+                  <span className={`block text-caption [overflow-wrap:anywhere] ${TONE.muted}`}>{roleOf(project, person.employeeId)}</span>
+                </span>
                 <span className={TONE.muted}>
                   {person.open} open
                   {person.late > 0 ? <span className="font-semibold text-danger"> · {person.late} late</span> : null}
@@ -149,6 +172,8 @@ export function ProjectOverviewTab({ project }: { project: ProjectSummary }) {
             ))}
           </ul>
         </Panel>
+
+        <ClientItemsPanel project={project} onSaved={onSaved} />
 
         <Panel>
           <PanelHeading title={`${noun} delivered`} />

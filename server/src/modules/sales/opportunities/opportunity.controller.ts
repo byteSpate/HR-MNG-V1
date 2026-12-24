@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express"
 
+import { AppError } from "../../../middleware/errorHandler"
 import {
   beforeQuotationSummary,
   changeOpportunityNextStep,
@@ -26,7 +27,8 @@ import {
 import { changeClosedDate } from "./closed-date"
 import { changeSaleType, correctOpportunityStatus } from "./opportunity.status"
 import { addMissedStage, changeStageDate, listStageDates } from "./stage.entries.service"
-import { addDocumentLink, listDocumentLinks, removeDocumentLink } from "./document.service"
+import { addDocumentFile, addDocumentLink, listDocumentLinks, openDocument, removeDocumentLink, updateDocument } from "./document.service"
+import { addModules, deleteModuleTemplate, listModuleTemplates, saveModuleTemplate, updateModuleTemplate } from "./module.service"
 import {
   addMissedStageSchema,
   beforeQuotationSummarySchema,
@@ -39,7 +41,11 @@ import {
   changeSaleTypeSchema,
   handOverSchema,
   correctOpportunityStatusSchema,
+  addDocumentFileSchema,
   addDocumentLinkSchema,
+  addModulesSchema,
+  moduleTemplateSchema,
+  updateDocumentSchema,
   createOpportunityLineSchema,
   createOpportunitySchema,
   listOpportunitySchema,
@@ -128,6 +134,40 @@ export async function listDocumentLinksHandler(req: Request<{ id: string }>, res
 export async function addDocumentLinkHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
   try { return res.status(201).json(await addDocumentLink(req.params.id, addDocumentLinkSchema.parse(req.body), req.user!)) }
   catch (err) { return next(err) }
+}
+
+export async function addDocumentFileHandler(req: Request<{ id: string }>, res: Response) {
+  if (!req.file) throw new AppError(400, "Choose a file to upload.")
+  res.status(201).json(await addDocumentFile(req.params.id, addDocumentFileSchema.parse(req.body), req.file, req.user!))
+}
+
+export async function openDocumentHandler(req: Request<{ linkId: string }>, res: Response) {
+  res.json(await openDocument(req.params.linkId, req.user!))
+}
+
+export async function updateDocumentHandler(req: Request<{ linkId: string }>, res: Response) {
+  res.json(await updateDocument(req.params.linkId, updateDocumentSchema.parse(req.body), req.user!))
+}
+
+export async function addModulesHandler(req: Request<{ id: string }>, res: Response) {
+  res.status(201).json(await addModules(req.params.id, addModulesSchema.parse(req.body), req.user!))
+}
+
+export async function listModuleTemplatesHandler(req: Request, res: Response) {
+  res.json(await listModuleTemplates(req.user!))
+}
+
+export async function saveModuleTemplateHandler(req: Request, res: Response) {
+  res.status(201).json(await saveModuleTemplate(moduleTemplateSchema.parse(req.body), req.user!))
+}
+
+export async function updateModuleTemplateHandler(req: Request<{ templateId: string }>, res: Response) {
+  res.json(await updateModuleTemplate(req.params.templateId, moduleTemplateSchema.parse(req.body), req.user!))
+}
+
+export async function deleteModuleTemplateHandler(req: Request<{ templateId: string }>, res: Response) {
+  await deleteModuleTemplate(req.params.templateId, req.user!)
+  res.status(204).send()
 }
 
 export async function removeDocumentLinkHandler(req: Request<{ linkId: string }>, res: Response, next: NextFunction) {

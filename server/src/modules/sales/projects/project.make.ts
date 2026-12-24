@@ -58,6 +58,7 @@ export async function isUntouched(tx: Prisma.TransactionClient, projectId: strin
       id: projectId, ...(anyStatus ? {} : { status: "NOT_STARTED" as const }),
       tasks: { none: {} }, dailyLogs: { none: {} }, lineTicks: { none: {} },
       milestones: { none: { doneAt: { not: null } } }, changes: { none: {} },
+      promises: { none: {} }, clientItems: { none: {} },
     },
     select: { managerEmployeeId: true, team: { select: { employeeId: true } } },
   })

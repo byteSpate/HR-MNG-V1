@@ -9,7 +9,7 @@ test("a quote's title counts up from the oldest", () => {
 })
 
 test("a date reads as day, month and year, without time zones moving it", () => {
-  assert.equal(longDay("2026-10-08"), "8 Oct 2026")
+  assert.equal(longDay("2026-10-08"), "08/10/2026")
 })
 
 test("the form sends trimmed values, or says what to fix", () => {

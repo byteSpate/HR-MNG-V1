@@ -27,9 +27,17 @@ test("on the Project the manager can cancel any pending task, even one that is n
   assert.equal(projectTaskChoices({ status: "PENDING", canManage: true }, false).cancel, false)
 })
 
-test("on the Project a finished or cancelled task offers nothing", () => {
-  assert.deepEqual(projectTaskChoices({ status: "DONE", canManage: true }, true), { done: false, cancel: false })
-  assert.deepEqual(projectTaskChoices({ status: "CANCELLED", canManage: true }, true), { done: false, cancel: false })
+test("on the Project a finished task offers nothing, and a cancelled one can only be deleted, by the manager", () => {
+  const nothing = { done: false, edit: false, cancel: false, remove: false }
+  assert.deepEqual(projectTaskChoices({ status: "DONE", canManage: true }, true), nothing)
+  assert.deepEqual(projectTaskChoices({ status: "CANCELLED", canManage: true }, true), { ...nothing, remove: true })
+  assert.deepEqual(projectTaskChoices({ status: "CANCELLED", canManage: true }, false), nothing)
+})
+
+test("on the Project an open task is edited by the manager or the person doing it", () => {
+  assert.equal(projectTaskChoices({ status: "PENDING", canManage: false }, true).edit, true)
+  assert.deepEqual(projectTaskChoices({ status: "PENDING", canManage: true }, false), { done: true, edit: true, cancel: false, remove: false })
+  assert.equal(projectTaskChoices({ status: "PENDING", canManage: false }, false).edit, false)
 })
 
 test("the Who list names the manager once, even when the manager is also on the team", () => {

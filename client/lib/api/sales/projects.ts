@@ -54,7 +54,7 @@ export const changeProjectStatus = (t: string, id: string, body: { status: Proje
   send(t, `/api/sales/projects/${id}/status`, "PATCH", body)
 export const addMilestone = (t: string, id: string, body: { title: string; dueOn?: string | null }) =>
   send(t, `/api/sales/projects/${id}/milestones`, "POST", body)
-export const updateMilestone = (t: string, milestoneId: string, body: { title?: string; dueOn?: string | null; done?: boolean }) =>
+export const updateMilestone = (t: string, milestoneId: string, body: { title?: string; dueOn?: string | null; done?: boolean; moduleId?: string | null; moveTasks?: boolean }) =>
   send(t, `/api/sales/project-milestones/${milestoneId}`, "PATCH", body)
 export const removeMilestone = (t: string, milestoneId: string) => send(t, `/api/sales/project-milestones/${milestoneId}`, "DELETE")
 export const tickProjectLine = (t: string, id: string, lineId: string) => send(t, `/api/sales/projects/${id}/lines/${lineId}/done`, "PUT")
@@ -64,8 +64,46 @@ export const untickProjectLine = (t: string, id: string, lineId: string) => send
 export const listProjectTasks = (t: string, id: string) =>
   apiFetch<SalesTaskSummary[]>(`/api/sales/projects/${id}/tasks`, { accessToken: t })
 
-export const addProjectTask = (t: string, id: string, body: { title: string; dueOn: string; milestoneId?: string; assigneeEmployeeId?: string }) =>
+export interface NewProjectTask { title: string; dueOn: string; milestoneId?: string; moduleId?: string; assigneeEmployeeId?: string }
+
+export const addProjectTask = (t: string, id: string, body: NewProjectTask) =>
   apiFetch<SalesTaskSummary>(`/api/sales/projects/${id}/tasks`, { method: "POST", accessToken: t, body: JSON.stringify(body) })
+
+/** All of them are added, or none. */
+export const addProjectTasks = (t: string, id: string, tasks: NewProjectTask[]) =>
+  apiFetch<{ added: number }>(`/api/sales/projects/${id}/tasks/many`, { method: "POST", accessToken: t, body: JSON.stringify({ tasks }) })
+
+export interface TaskFileRow {
+  rowNumber: number; title: string; dueOn: string | null; assigneeEmployeeId: string | null
+  milestoneId: string | null; moduleId: string | null; problems: string[]
+}
+
+/** Reads an Excel or CSV list and hands the rows back. It saves nothing. */
+export function readTaskFile(t: string, id: string, file: File): Promise<{ rows: TaskFileRow[] }> {
+  const body = new FormData()
+  body.append("file", file)
+  return apiFetch<{ rows: TaskFileRow[] }>(`/api/sales/projects/${id}/tasks/read-file`, { method: "POST", accessToken: t, body })
+}
+
+export interface UpdateProjectTaskBody {
+  title?: string; dueOn?: string; assigneeEmployeeId?: string; milestoneId?: string | null; moduleId?: string | null
+}
+export const updateProjectTask = (t: string, taskId: string, body: UpdateProjectTaskBody) =>
+  apiFetch<SalesTaskSummary>(`/api/sales/project-tasks/${taskId}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) })
+
+export const deleteProjectTask = (t: string, taskId: string) =>
+  apiFetch<void>(`/api/sales/project-tasks/${taskId}`, { method: "DELETE", accessToken: t })
+
+// ── The promised date, and what we wait for from the client ─────────────────
+export const addPromise = (t: string, id: string, body: { promisedOn: string; reason?: string; approvedBy?: string; approvedOn?: string }) =>
+  send(t, `/api/sales/projects/${id}/promises`, "POST", body)
+export const approvePromise = (t: string, promiseId: string, body: { approvedBy: string; approvedOn: string }) =>
+  send(t, `/api/sales/project-promises/${promiseId}`, "PATCH", body)
+export const addClientItem = (t: string, id: string, body: { item: string; neededOn: string }) =>
+  send(t, `/api/sales/projects/${id}/client-items`, "POST", body)
+export const updateClientItem = (t: string, itemId: string, body: { item?: string; neededOn?: string; receivedOn?: string | null }) =>
+  send(t, `/api/sales/project-client-items/${itemId}`, "PATCH", body)
+export const removeClientItem = (t: string, itemId: string) => send(t, `/api/sales/project-client-items/${itemId}`, "DELETE")
 
 export const cancelProjectTask = (t: string, taskId: string, reason: string) =>
   apiFetch<SalesTaskSummary>(`/api/sales/project-tasks/${taskId}/cancel`, { method: "POST", accessToken: t, body: JSON.stringify({ reason }) })

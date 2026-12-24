@@ -5,7 +5,7 @@ import type { SalesTaskSummary } from "@/lib/api/types"
 import { dayChoices, logDaySlots, shiftWeek, weekRange, weekStartOf } from "./logs-days"
 
 const task = (id: string, overrides: Partial<SalesTaskSummary> = {}): SalesTaskSummary => ({
-  id, milestoneId: null, origin: "SELF", type: "OTHER", givenByName: null, givenOn: null,
+  id, milestoneId: null, moduleId: null, origin: "SELF", type: "OTHER", givenByName: null, givenOn: null,
   salesAccountId: null, salesAccountName: null, opportunityId: null, opportunitySerial: null, opportunityName: null,
   meetingId: null, meetingTitle: null, title: id, detail: null, dueOn: "2026-09-08", priority: "NORMAL",
   assignedToEmployeeId: "emp-1", assignedToName: "Rahim", status: "PENDING", outcome: null, cancelReason: null,

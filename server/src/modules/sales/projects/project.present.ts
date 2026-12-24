@@ -4,7 +4,7 @@ import { marginAmount } from "../sales.margin"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import type { ProjectSummary } from "../sales.types"
 import { canManageProject, peopleOf, type ProjectRow } from "./project.access"
-import { healthOf, peopleNumbers, progressOf } from "./project.numbers"
+import { healthOf, healthReasonOf, moduleProgressOf, peopleNumbers, progressOf } from "./project.numbers"
 import { daysLeftOf, lastUpdateOf, quietDaysOf } from "./project.overview"
 
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null)
@@ -45,6 +45,8 @@ export function presentProject(
   const log = row.dailyLogs[0]
   const changes = row.changes ?? []
   const agreed = changes.filter((c) => c.decision === "AGREED")
+  const moduleProgress = moduleProgressOf(row.tasks, row.milestones)
+  const promises = row.promises ?? []
   const prices = agreed.flatMap((c) => c.extraCost == null ? [] : [dec(c.extraCost)])
   return {
     id: row.id, serial: row.serial, name: row.name,
@@ -68,11 +70,23 @@ export function presentProject(
     canSeeCost: ctx.canSeeCost,
     status: row.status, statusReason: row.statusReason,
     completedAt: row.completedAt?.toISOString() ?? null,
-    milestones: row.milestones.map((m) => ({ id: m.id, title: m.title, dueOn: day(m.dueOn), doneAt: m.doneAt?.toISOString() ?? null, order: m.order })),
+    milestones: row.milestones.map((m) => ({ id: m.id, title: m.title, dueOn: day(m.dueOn), doneAt: m.doneAt?.toISOString() ?? null, order: m.order, moduleId: m.opportunityLineId ?? null })),
+    promisedOn: day(row.promisedOn ?? null),
+    promises: promises.map((p, i) => ({
+      id: p.id, promisedOn: day(p.promisedOn)!, reason: p.reason, approvedBy: p.approvedBy, approvedOn: day(p.approvedOn),
+      // The first promise is not a change, so there is nothing to approve.
+      isChange: i < promises.length - 1,
+      createdAt: p.createdAt.toISOString(),
+    })),
+    clientItems: (row.clientItems ?? []).map((c) => ({
+      id: c.id, item: c.item, neededOn: day(c.neededOn)!, receivedOn: day(c.receivedOn),
+      late: c.receivedOn === null && c.neededOn.getTime() < today.getTime(),
+    })),
     // How it is going (spec §2.3), worked out from the Project's own tasks.
     progress: progressOf(row.tasks),
     people: peopleNumbers(row.tasks, everyone, today),
     health: healthOf(row, row.tasks, today),
+    healthReason: healthReasonOf(row, row.tasks, today),
     daysLeft: daysLeftOf(row.dueOn, row.status, today),
     quietDays: quietDaysOf(row.status, lastUpdate, new Date()),
     lastUpdateAt: lastUpdate.toISOString(),
@@ -89,6 +103,7 @@ export function presentProject(
         supplierName: l.supplier?.name ?? null,
         lineValue: moneyOrNull(l.lineValue),
         marginPercent: l.marginPercent == null ? null : dec(l.marginPercent).toFixed(2),
+        taskProgress: moduleProgress.get(l.id) ?? null,
         done: tick ? { at: tick.doneAt.toISOString(), byName: ctx.tickNames.get(tick.doneBy) ?? null } : null,
       }
     }),

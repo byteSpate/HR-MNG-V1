@@ -248,7 +248,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                   }]
                 : []),
               { value: "project", icon: RiFolder3Line, label: "Project", content: <OpportunityProjectPanel deal={deal} canStart={canStart} /> },
-              { value: "documents", icon: RiFileTextLine, label: "Documents", content: <DocumentsPanel deal={deal} canManage={canManage} canRemoveLinks={can("opportunity.remove_document")} /> },
+              { value: "documents", icon: RiFileTextLine, label: "Documents", content: <DocumentsPanel opportunityId={deal.id} canManage={canManage} canRemoveLinks={can("opportunity.remove_document")} /> },
               { value: "meetings", icon: RiCalendar2Line, label: "Meetings", content: <MeetingsPanel accountId={deal.salesAccountId} opportunityId={deal.id} canManage={canManage} /> },
               { value: "tasks", icon: RiTaskLine, label: "Tasks", content: <TasksPanel accountId={deal.salesAccountId} opportunityId={deal.id} canManage={canManage} /> },
               {

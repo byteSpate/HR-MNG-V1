@@ -3,6 +3,9 @@ import type {
   BeforeQuotationSummary,
   CreateOpportunityBody,
   DocumentLinkSummary,
+  DocumentSharing,
+  SalesDocumentType,
+  ModuleTemplateSummary,
   SaleType,
   ForecastKey,
   ForecastTotals,
@@ -298,10 +301,47 @@ export function listDocumentLinks(accessToken: string, opportunityId: string): P
   return apiFetch<DocumentLinkSummary[]>(`/api/sales/opportunities/${opportunityId}/documents`, { accessToken })
 }
 
+export interface DocumentDetails { docType?: SalesDocumentType; sharing?: DocumentSharing; newVersionOf?: string }
+
+export function addDocumentFile(
+  accessToken: string, opportunityId: string, file: File, details: { name: string } & DocumentDetails
+): Promise<DocumentLinkSummary> {
+  const body = new FormData()
+  for (const [key, value] of Object.entries(details)) if (value) body.append(key, value)
+  body.append("file", file)
+  return apiFetch<DocumentLinkSummary>(`/api/sales/opportunities/${opportunityId}/documents/file`, { method: "POST", accessToken, body })
+}
+
+/** An address for one file. It stops working after five minutes. */
+export function openDocument(accessToken: string, id: string): Promise<{ url: string; expiresAt: string }> {
+  return apiFetch<{ url: string; expiresAt: string }>(`/api/sales/documents/${id}/open`, { accessToken })
+}
+
+export function updateDocument(accessToken: string, id: string, body: { docType?: SalesDocumentType; sharing?: DocumentSharing }): Promise<DocumentLinkSummary> {
+  return apiFetch<DocumentLinkSummary>(`/api/sales/documents/${id}`, { method: "PATCH", accessToken, body: JSON.stringify(body) })
+}
+
+type ModuleList = Array<{ name: string; description: string | null }>
+
+/** All of them are added, or none. */
+export function addModules(accessToken: string, opportunityId: string, modules: ModuleList): Promise<{ added: number }> {
+  return apiFetch<{ added: number }>(`/api/sales/opportunities/${opportunityId}/modules`, { method: "POST", accessToken, body: JSON.stringify({ modules }) })
+}
+export function listModuleTemplates(accessToken: string): Promise<ModuleTemplateSummary[]> {
+  return apiFetch<ModuleTemplateSummary[]>("/api/sales/module-templates", { accessToken })
+}
+/** With an id, changes that template. */
+export function saveModuleTemplate(accessToken: string, body: { name: string; modules: ModuleList }, id?: string): Promise<ModuleTemplateSummary> {
+  return apiFetch<ModuleTemplateSummary>(`/api/sales/module-templates${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", accessToken, body: JSON.stringify(body) })
+}
+export function deleteModuleTemplate(accessToken: string, id: string): Promise<void> {
+  return apiFetch<void>(`/api/sales/module-templates/${id}`, { method: "DELETE", accessToken })
+}
+
 export function addDocumentLink(
   accessToken: string,
   opportunityId: string,
-  body: { name: string; url: string; stage?: OpportunityStage; kind?: "GENERAL" | "COSTING_BOQ"; quoteId?: string | null }
+  body: { name: string; url: string; stage?: OpportunityStage; kind?: "GENERAL" | "COSTING_BOQ"; quoteId?: string | null } & DocumentDetails
 ): Promise<DocumentLinkSummary> {
   return apiFetch<DocumentLinkSummary>(`/api/sales/opportunities/${opportunityId}/documents`, {
     method: "POST", accessToken, body: JSON.stringify(body),

@@ -3374,6 +3374,8 @@ model OpportunityLine {
 
   /// The "Done" ticks this line carries on the Project it belongs to.
   projectTicks ProjectLineDone[]
+  tasks        SalesTask[]
+  milestones   ProjectMilestone[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3414,7 +3416,12 @@ model Project {
 
   /// Date only, UTC midnight.
   startOn  DateTime?
+  /// Our own target date. What the client was told is `promisedOn`.
   dueOn    DateTime?
+  /// The delivery date promised to the client: the newest ProjectPromise.
+  promisedOn DateTime? @db.Date
+  promises    ProjectPromise[]
+  clientItems ProjectClientItem[]
   /// Optional, for projects that are subscription only. Date only, UTC midnight.
   nextRenewalOn DateTime?
   priority SalesTaskPriority @default(NORMAL)
@@ -3455,8 +3462,44 @@ model ProjectTeamMember {
   @@index([employeeId])
 }
 
+/// Every delivery date promised to the client, oldest kept (2026-12-24).
+model ProjectPromise {
+  id         String    @id @default(uuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  promisedOn DateTime  @db.Date
+  /// Null only on the first promise: a change always says why.
+  reason     String?
+  /// Who said yes at the client. Null is "not approved yet".
+  approvedBy String?
+  approvedOn DateTime? @db.Date
+  createdBy  String
+  createdAt  DateTime  @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+/// Something the client must give us before work can go on (2026-12-24).
+model ProjectClientItem {
+  id         String    @id @default(uuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  item       String
+  neededOn   DateTime  @db.Date
+  /// Null while we still wait.
+  receivedOn DateTime? @db.Date
+  createdBy  String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([projectId, receivedOn])
+}
+
 model ProjectMilestone {
   tasks SalesTask[]
+  /// The module this milestone delivers. Its tasks count for that module.
+  opportunityLineId String?
+  opportunityLine   OpportunityLine? @relation(fields: [opportunityLineId], references: [id], onDelete: SetNull)
   id        String    @id @default(uuid())
   projectId String
   project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -3469,6 +3512,7 @@ model ProjectMilestone {
   order     Int       @default(0)
 
   @@index([projectId, order])
+  @@index([opportunityLineId])
 }
 
 /// The "Done" tick on one of the Opportunity's lines, seen from its Project.
@@ -3492,7 +3536,19 @@ model OpportunityDocumentLink {
   opportunityId String
   opportunity   Opportunity      @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
   name          String
-  url           String
+  /// The web address of a link. Null for a file kept in our own store.
+  url           String?
+  /// The file in the store. Never sent to the browser: a file opens through a
+  /// signed address that stops working after five minutes.
+  publicId      String?
+  fileName      String?
+  fileFormat    String?
+  fileBytes     Int?
+  docType       SalesDocumentType @default(OTHER)
+  sharing       DocumentSharing @default(INTERNAL)
+  /// All versions of one document share a familyId. Null means version 1 alone.
+  familyId      String?
+  version       Int             @default(1)
   stage         OpportunityStage
   /// COSTING_BOQ links sit in the "Costing and BOQ link" box and only Sales
   /// Admins and Super Admins can open them (owner, 2026-10-18).
@@ -3505,8 +3561,47 @@ model OpportunityDocumentLink {
   createdBy     String
   createdAt     DateTime         @default(now())
 
+  @@unique([familyId, version])
   @@index([opportunityId, createdAt])
   @@index([quoteId])
+}
+
+enum SalesDocumentType {
+  PROPOSAL
+  SRS
+  DESIGN
+  CONTRACT
+  MEETING_NOTES
+  TEST_REPORT
+  USER_GUIDE
+  OTHER
+}
+
+/// A label for the team. The client has no sign-in, so nothing is sent to them.
+enum DocumentSharing {
+  INTERNAL
+  CLIENT
+}
+
+/// A saved set of modules, to add to a Software Opportunity in one go.
+model ModuleTemplate {
+  id        String               @id @default(uuid())
+  name      String               @unique
+  createdBy String
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  items     ModuleTemplateItem[]
+}
+
+model ModuleTemplateItem {
+  id          String         @id @default(uuid())
+  templateId  String
+  template    ModuleTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  order       Int            @default(0)
+
+  @@index([templateId, order])
 }
 
 enum DocumentLinkKind {
@@ -3725,6 +3820,9 @@ enum SalesTaskStatus {
 model SalesTask {
   milestoneId String?
   milestone   ProjectMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  /// The module a Project Task builds. Wins over its milestone's module.
+  opportunityLineId String?
+  opportunityLine   OpportunityLine? @relation(fields: [opportunityLineId], references: [id], onDelete: SetNull)
   id     String          @id @default(uuid())
   origin SalesTaskOrigin @default(SELF)
   /// Existing tasks are Other. Set when the task is planned or logged.
@@ -3778,6 +3876,7 @@ model SalesTask {
   @@index([salesAccountId, status])
   @@index([projectId, status])
   @@index([milestoneId])
+  @@index([opportunityLineId])
 }
 
 /// Where a minutes document stands. Stored rather than worked out, because
