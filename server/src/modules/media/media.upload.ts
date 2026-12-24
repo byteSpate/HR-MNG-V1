@@ -38,9 +38,9 @@ export const SPREADSHEET_LIMITS: MediaLimits = {
   allowedFormats: ["xlsx", "csv"],
 }
 
-/** Files kept on an Opportunity and its Project (owner, 2026-12-24). */
+/** Files kept on an Opportunity and its Project (owner, 2026-12-24). The file store refuses anything over 10 MB. */
 export const SALES_DOCUMENT_LIMITS: MediaLimits = {
-  maxBytes: 15 * 1024 * 1024,
+  maxBytes: 10 * 1024 * 1024,
   allowedFormats: ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "jpeg", "png"],
 }
 
