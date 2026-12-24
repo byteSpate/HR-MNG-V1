@@ -240,6 +240,11 @@ export function updateOpportunityLine(
   })
 }
 
+/** Refused, with the reason, when money, a delivery, real project work or a Hand-over hangs on it. */
+export function deleteOpportunity(accessToken: string, id: string): Promise<void> {
+  return apiFetch<void>(`/api/sales/opportunities/${id}`, { method: "DELETE", accessToken })
+}
+
 export function deleteOpportunityLine(accessToken: string, lineId: string): Promise<void> {
   return apiFetch<void>(`/api/sales/lines/${lineId}`, { method: "DELETE", accessToken })
 }

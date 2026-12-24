@@ -31,6 +31,7 @@ import { MoneySection } from "@/components/money/money-section"
 import { PaymentsTable } from "@/components/sales/payments/payments-table"
 import { CommentPanel } from "@/components/sales/shared/comment-panel"
 import { OpportunityFormDialog } from "@/components/sales/opportunities/opportunity-form-dialog"
+import { DeleteOpportunityButton } from "@/components/sales/opportunities/delete-opportunity-button"
 import { HandOverDialog } from "@/components/sales/opportunities/handover-dialog"
 import { RecordTabs } from "@/components/sales/shared/record-tabs"
 import { WorkflowPanel } from "@/components/sales/opportunities/workflow-panel"
@@ -79,6 +80,8 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
   // who can change the Opportunity and the server refuses the rest, word for
   // word, on the Project tab.
   const canStart = canManage && can("project.start")
+  // Won, Lost and Cancelled are final, so only an admin deletes one of those.
+  const canDelete = canManage && can("opportunity.delete") && (deal?.status === "ONGOING" || isSalesAdmin)
   const [editOpen, setEditOpen] = useState(false)
   const [handOverOpen, setHandOverOpen] = useState(false)
 
@@ -113,13 +116,16 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
               />
               {!canManage ? <Tag label="View only" tone="neutral" /> : null}
               {canManage ? (
-                <Button
-                  type="button"
-                  onClick={() => setEditOpen(true)}
-                  className="ml-auto h-auto rounded-md border border-line bg-surface px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
-                >
-                  Edit
-                </Button>
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => setEditOpen(true)}
+                    className="h-auto rounded-md border border-line bg-surface px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                  >
+                    Edit
+                  </Button>
+                  {canDelete ? <DeleteOpportunityButton deal={deal} /> : null}
+                </div>
               ) : null}
             </div>
 

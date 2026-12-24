@@ -15,6 +15,7 @@ vi.mock("./opportunity.service", () => ({
   getOpportunityTimeline: vi.fn(), getOpportunityHistory: vi.fn(), beforeQuotationSummary: vi.fn(), opportunityForecast: vi.fn(),
 }))
 vi.mock("./opportunity.status", () => ({ changeSaleType: vi.fn(), correctOpportunityStatus: vi.fn() }))
+vi.mock("./opportunity.delete", () => ({ deleteOpportunity: vi.fn() }))
 vi.mock("./opportunity.line.service", () => ({
   addOpportunityLine: vi.fn(), updateOpportunityLine: vi.fn(), deleteOpportunityLine: vi.fn(),
   reorderOpportunityLines: vi.fn(), suggestOpportunityLineValues: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("./opportunity.line.service", () => ({
 import app from "../../../app"
 import { signAccessToken } from "../../auth/auth.utils"
 import * as opportunities from "./opportunity.service"
+import { deleteOpportunity } from "./opportunity.delete"
 import * as lines from "./opportunity.line.service"
 import * as status from "./opportunity.status"
 
@@ -266,5 +268,15 @@ describe("stage dates over HTTP (owner, 2026-12-20)", () => {
 
   it("needs a Sales Hub sign-in", async () => {
     await request(app).get(`${url}/stage-dates`).set("Authorization", auth(null)).expect(403)
+  })
+})
+
+describe("deleting an Opportunity (owner, 2026-12-24)", () => {
+  it("needs a Sales Hub sign-in, then answers with nothing", async () => {
+    await request(app).delete("/api/sales/opportunities/opp-1").expect(401)
+    await request(app).delete("/api/sales/opportunities/opp-1").set("Authorization", auth(null)).expect(403)
+    expect(deleteOpportunity).not.toHaveBeenCalled()
+    await request(app).delete("/api/sales/opportunities/opp-1").set("Authorization", auth("SALES_USER")).expect(204)
+    expect(deleteOpportunity).toHaveBeenCalledWith("opp-1", expect.objectContaining({ sub: "user-1" }))
   })
 })
