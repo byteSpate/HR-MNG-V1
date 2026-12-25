@@ -88,7 +88,7 @@ describe("Project Tasks", () => {
     expect(data.dueOn.toISOString()).toBe("2026-10-02T00:00:00.000Z")
   })
 
-  // The KPI counts work done on time against this day, and it never moves.
+  // Every task records the day it was first due. The KPI leaves Project Tasks out.
   it("keeps the first due date, for one task and for many added at once", async () => {
     const task = { title: "Rack the firewall", dueOn: "2026-10-02", assigneeEmployeeId: "emp-2" }
     await addProjectTask("prj-1", task, USER)
