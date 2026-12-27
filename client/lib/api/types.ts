@@ -3212,22 +3212,26 @@ export interface SalesTeamRow {
   ongoing: number
 }
 
-export interface SalesDashboardPayload {
+/** One Overview page's share of the dashboard. */
+export type SalesDashboardPartName = "numbers" | "actions" | "targets" | "team"
+
+export interface SalesDashboardHead {
   scope: "me" | "employee" | "all"
   employeeId: string | null
   employeeName: string
   calendarYear: number
   quarter: number
-  stats: DashboardStat[]
-  quarters: SalesTargetQuarter[]
-  actions: SalesActionRow[]
-  team?: SalesTeamRow[]
-  badges: Record<string, number>
-  /**
-   * What this page cannot show yet. Rendered as a sentence, because an empty
-   * "Tasks due" row would read as "no tasks" — a number nobody measured.
-   */
-  notBuilt: string[]
+}
+export interface SalesDashboardParts {
+  numbers: SalesDashboardHead & { stats: DashboardStat[] }
+  actions: SalesDashboardHead & { actions: SalesActionRow[]; badges: Record<string, number> }
+  targets: SalesDashboardHead & { quarters: SalesTargetQuarter[] }
+  team: SalesDashboardHead & { team: SalesTeamRow[] }
+}
+
+export interface SalesPerson {
+  employeeId: string
+  employeeName: string
 }
 
 // ── Meetings and tasks (phase 3, revision §24) ──────────────────────────────

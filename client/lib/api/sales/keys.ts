@@ -1,3 +1,5 @@
+import type { SalesDashboardPartName } from "../types"
+
 /**
  * TanStack Query keys for the Sales Hub.
  *
@@ -97,7 +99,9 @@ export const salesKeys = {
   // ── targets and the dashboard ───────────────────────────────────────────
   targets: (calendarYear: number, employeeId?: string) =>
     ["sales", "targets", calendarYear, employeeId ?? "me"] as const,
-  dashboard: (employeeId?: string) => ["sales", "dashboard", employeeId ?? "me"] as const,
+  /** One Overview page's part. A write refreshes all of them through ["sales", "dashboard"]. */
+  dashboard: (part: SalesDashboardPartName, employeeId?: string) => ["sales", "dashboard", part, employeeId ?? "me"] as const,
+  salesPeople: () => ["sales", "dashboard", "people"] as const,
   /** The Heatmap band. Under the dashboard prefix, so refreshing the dashboard refreshes it. */
   heatmapOverview: (employeeId?: string) => ["sales", "dashboard", "heatmap", employeeId ?? "me"] as const,
   /** Every Heatmap band, for a Heatmap tab write to refresh. */

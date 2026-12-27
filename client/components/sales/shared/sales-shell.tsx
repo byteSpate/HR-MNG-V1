@@ -6,12 +6,14 @@ import { useQuery } from "@tanstack/react-query"
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { navGroups } from "@/components/sales/shared/nav-config"
+import { OverviewPersonProvider } from "@/components/sales/dashboard/overview-person"
+import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
 import { IDidThisButton } from "@/components/sales/tasks/i-did-this-dialog"
 import { ROLE_ROUTES } from "@/lib/auth/role-routes"
 import { loginPathFor } from "@/lib/auth/return-to"
 import { useSession } from "@/lib/auth/session-context"
 import { useTrackInAppMoves } from "@/lib/nav/in-app-back"
-import { getSalesDashboard } from "@/lib/api/sales/dashboard"
+import { getSalesDashboardPart } from "@/lib/api/sales/dashboard"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { salesRoleFlags } from "@/lib/sales-role"
 
@@ -52,10 +54,12 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
   // panel then failed to load.
   const wrongRole = status === "authenticated" && !!user && !canEnter
   const signedOut = status === "unauthenticated"
-  const isSalesAdmin = salesRoleFlags(user).isLead
+  const { isAdmin, isLead: isSalesAdmin } = salesRoleFlags(user)
+  const { can } = useSalesPermissions()
+  // Only the counts for the menu. This runs on every Sales page.
   const dashboard = useQuery({
-    queryKey: salesKeys.dashboard(isSalesAdmin ? "all" : undefined),
-    queryFn: () => getSalesDashboard(accessToken!, isSalesAdmin ? "all" : undefined),
+    queryKey: salesKeys.dashboard("actions", isSalesAdmin ? "all" : undefined),
+    queryFn: () => getSalesDashboardPart(accessToken!, "actions", isSalesAdmin ? "all" : undefined),
     enabled: status === "authenticated" && !!accessToken && canEnter,
   })
   // Summed by prefix from the overview's badges, which are keyed by each row's
@@ -82,7 +86,7 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
       // staff, absent for the three administrative roles, which have no
       // Employee row at all. Accounts are owned by employees, so its absence
       // means this person can never own one.
-      navGroups={navGroups(user?.salesRole ?? null, !!user?.employeeCode)}
+      navGroups={navGroups({ canOwnAccounts: !!user?.employeeCode, canTeam: isSalesAdmin || can("team.dashboard"), isAdmin })}
       rootHref="/sales"
       tone="sales"
       systemLabel="Techno Sales Hub"
@@ -125,7 +129,7 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
       // menu already points at.
       profileHref={user ? `${ROLE_ROUTES[user.role]}/profile` : undefined}
     >
-      {children}
+      <OverviewPersonProvider>{children}</OverviewPersonProvider>
       {/* One tap from every Sales page (owner, 2026-11-02). Only a Sales User logs
           work this way. A Sales Admin or Super Admin reads the logs instead. */}
       {salesRoleFlags(user).isSeller ? <IDidThisButton /> : null}

@@ -2689,3 +2689,25 @@ target and write a Daily Log.
 They cannot change permission switches, correct a wrong Won, Lost or Cancelled, see the
 customer payments list, read or write Management Notes, set their own target, or open costing
 and BOQ links. HR gives the role from the employee page.
+
+## 33. The Overview is a menu of pages (2026-12-27)
+
+**Overview** opens a small menu. Each page loads only its own part.
+
+| Page | Address | Who sees it in the menu |
+|---|---|---|
+| Summary | `/sales` | Everyone in the hub |
+| What needs doing | `/sales/overview/to-do` | Everyone in the hub |
+| Targets | `/sales/overview/targets` | Everyone in the hub |
+| Team | `/sales/overview/team` | Sales Admin, Sales Manager, and a Sales User who may see the team |
+| Heatmap | `/sales/overview/heatmap` | Everyone in the hub |
+| Payments | `/sales/overview/payments` | Sales Admin |
+
+The person chosen on one page stays chosen on the others until the hub is closed or reloaded.
+
+`GET /api/sales/dashboard?part=` takes `numbers`, `actions`, `targets` or `team`. Without `part`
+it sends everything, for a browser that still has the old page open. The hub menu asks for
+`actions` only, because it needs the counts. `GET /api/sales/dashboard/people` fills the person
+picker and is refused for anyone who may not see the team.
+
+A Sales target can be used in a KPI. See "Value of deals won" in `kpi.md`.

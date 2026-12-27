@@ -1,9 +1,7 @@
 import type { NavGroup } from "@/components/dashboard/types"
-import type { SalesRole } from "@/lib/api/types"
 
 /**
- * A function rather than a constant: the tree can grow by `salesRole` (an
- * admin-only Setup group, eventually) without a branch anywhere else.
+ * A function rather than a constant: the tree depends on what the person may see.
  *
  * Deliberately thin for now. "Communication Log" has no route of its own
  * (it lives inside the account detail page), and a
@@ -21,16 +19,35 @@ import type { SalesRole } from "@/lib/api/types"
  * both "Dashboard" would read as two different destinations for one word,
  * on screen at the same time.
  */
-export function navGroups(salesRole: SalesRole | null, canOwnAccounts: boolean): NavGroup[] {
-  // Not branched on today: Sales Settings opened to everyone in the hub on
-  // 2026-09-15. An admin-only item would branch here.
-  void salesRole
-
+export function navGroups({
+  canOwnAccounts,
+  canTeam,
+  isAdmin,
+}: {
+  canOwnAccounts: boolean
+  /** May see the whole team's figures. */
+  canTeam: boolean
+  isAdmin: boolean
+}): NavGroup[] {
   return [
     {
       label: "Sales",
       items: [
-        { label: "Overview", href: "/sales", icon: "RiDashboardLine" },
+        // One page for each part (owner, 2026-12-27), so opening one does not
+        // load the others.
+        {
+          label: "Overview",
+          href: "/sales",
+          icon: "RiDashboardLine",
+          children: [
+            { label: "Summary", href: "/sales" },
+            { label: "What needs doing", href: "/sales/overview/to-do" },
+            { label: "Targets", href: "/sales/overview/targets" },
+            ...(canTeam ? [{ label: "Team", href: "/sales/overview/team" }] : []),
+            { label: "Heatmap", href: "/sales/overview/heatmap" },
+            ...(isAdmin ? [{ label: "Payments", href: "/sales/overview/payments" }] : []),
+          ],
+        },
         // Hidden from a login that cannot own an account at all. Super Admin
         // and HR Admin are seeded with no Employee row, and accounts are
         // owned by and assigned to *employees* — so "My Accounts" is

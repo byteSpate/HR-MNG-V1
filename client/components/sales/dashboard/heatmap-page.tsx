@@ -8,13 +8,13 @@ import { RiArrowDownSLine } from "@remixicon/react"
 import { getHeatmapOverview } from "@/lib/api/sales/dashboard"
 import { salesKeys } from "@/lib/api/sales/keys"
 import type { HeatmapOverviewAccount, HeatmapOverviewProduct } from "@/lib/api/types"
-import { useSession } from "@/lib/auth/session-context"
 import { barShares, checkedLine, COLOUR } from "@/lib/heatmap"
+import { PageHeader } from "@/components/dashboard/page-header"
+import { PersonPicker, useOverviewScope } from "@/components/sales/dashboard/overview-shared"
 import { PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { Heading } from "@/components/ds/heading"
 
 function AccountList({ colour, accounts }: { colour: "GREEN" | "RED"; accounts: HeatmapOverviewAccount[] }) {
   const tone = COLOUR[colour]
@@ -87,28 +87,28 @@ function ProductLine({ product, accounts }: { product: HeatmapOverviewProduct; a
 }
 
 /**
- * The Heatmap band on the Sales dashboard (owner, 2026-10-18): each product,
+ * The Heatmap page of the Overview (owner, 2026-10-18): each product,
  * and how many accounts are Green, Red or not checked. It follows the same
- * scope picker as the rest of the page. A click on a product lists the Green
+ * person picker as the other Overview pages. A click on a product lists the Green
  * and Red accounts, each a link to the account.
  */
-export function HeatmapBand({ employeeId }: { employeeId?: string }) {
-  const { accessToken } = useSession()
+export function HeatmapPage() {
+  const { accessToken, employeeId, isReady } = useOverviewScope()
   const query = useQuery({
     queryKey: salesKeys.heatmapOverview(employeeId),
     queryFn: () => getHeatmapOverview(accessToken!, employeeId),
-    enabled: !!accessToken,
+    enabled: isReady,
   })
   const data = query.data
 
   return (
-    <section className="mt-5">
-      <div className="mb-2">
-        <Heading level="section">Heatmap</Heading>
-        <p className={`mt-0.5 text-caption ${TONE.muted}`}>
-          {data ? checkedLine(data) : "Where we can offer each product."}
-        </p>
-      </div>
+    <>
+      <PageHeader
+        kicker="Sales"
+        title="Heatmap"
+        sub={data ? checkedLine(data) : "Where we can offer each product."}
+        aside={<PersonPicker />}
+      />
 
       {query.isPending ? (
         <Skeleton className="h-32 w-full" />
@@ -136,6 +136,6 @@ export function HeatmapBand({ employeeId }: { employeeId?: string }) {
           ))}
         </ul>
       )}
-    </section>
+    </>
   )
 }

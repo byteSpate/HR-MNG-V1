@@ -43,7 +43,8 @@ import { QUIET_DAYS, STUCK_DAYS } from "../sales.thresholds"
 import { currentQuarter, quarterOf, quarterRange } from "../targets/sales.quarters"
 import { planQuarters, quarterOfDate, sumPlans, type PlannedQuarter, type TargetRange } from "../targets/target.plan"
 import { phasesOf, presentQuarter, targetRange, winsByQuarter, yearRange } from "../targets/target.service"
-import type { SalesActionRow, SalesDashboardPayload, SalesTeamRow } from "../sales.types"
+import type { DashboardPart } from "./dashboard.validators"
+import type { SalesActionRow, SalesDashboardPart, SalesDashboardPayload, SalesPerson, SalesTeamRow } from "../sales.types"
 import { liveContact } from "../contacts/contact.live"
 
 const MS_PER_DAY = 86_400_000
@@ -55,6 +56,8 @@ const WEEK_DAYS = 7
 
 /** The documented spelling for the team roll-up: `?employeeId=all`. */
 export const ALL_EMPLOYEES = "all"
+
+const CANNOT_SEE_TEAM = "You cannot see the whole team. Ask a Sales Admin."
 
 export interface SalesDashboardQuery {
   /** A uuid, or the literal "all" for the team roll-up. */
@@ -634,10 +637,46 @@ function bandOne(
   ]
 }
 
-export async function getSalesDashboard(
-  query: SalesDashboardQuery,
+/** The names for the person picker, without the figures of every person. */
+export async function listSalesPeople(actor: AccessTokenPayload): Promise<SalesPerson[]> {
+  if (!(await canDo(actor, "team.dashboard"))) throw new AppError(403, CANNOT_SEE_TEAM)
+  return (await salesPeople()).map((person) => ({ employeeId: person.id, employeeName: person.fullName }))
+}
+
+const salesPeople = () =>
+  prisma.employee.findMany({
+    where: { user: { salesRole: { not: null } } },
+    select: { id: true, fullName: true, userId: true },
+    orderBy: { fullName: "asc" },
+  })
+
+/** Band 2 and the menu numbers. One count for both, so they cannot disagree. */
+async function actionsPart(
+  subject: Subject,
+  now: Date,
+  writerEmployeeId: string | null,
   actor: AccessTokenPayload
-): Promise<SalesDashboardPayload> {
+): Promise<Pick<SalesDashboardPayload, "actions" | "badges">> {
+  const [rows, removals] = await Promise.all([actionRows(subject, now, writerEmployeeId), removalActionRows(actor)])
+  const actions = [...rows, ...removals]
+  return { actions, badges: Object.fromEntries(actions.map((row) => [row.href, row.count])) }
+}
+
+/** Every part at once. */
+export const getSalesDashboard = (query: SalesDashboardQuery, actor: AccessTokenPayload) =>
+  getSalesDashboardPart(query, actor) as Promise<SalesDashboardPayload>
+
+/**
+ * One part of the dashboard, or all of it when `part` is missing. Each
+ * Overview page asks for its own part, so opening one never pays for the
+ * others (owner, 2026-12-27). Who may see whom is the same for every part.
+ */
+export async function getSalesDashboardPart(
+  query: SalesDashboardQuery & { part?: DashboardPart },
+  actor: AccessTokenPayload
+): Promise<SalesDashboardPart> {
+  const wants = (part: DashboardPart) => !query.part || query.part === part
+  const wantsPlan = wants("numbers") || wants("targets") || wants("team")
   const now = query.now ?? new Date()
   const { calendarYear, quarter } = currentQuarter(now)
   const ownEmployeeId = await employeeIdFor(actor)
@@ -648,7 +687,7 @@ export async function getSalesDashboard(
   const wantsOther = !!query.employeeId && !wantsTeam && query.employeeId !== ownEmployeeId
   const mayViewTeam = wantsTeam || wantsOther ? await canDo(actor, "team.dashboard") : true
   if (wantsTeam && !mayViewTeam) {
-    throw new AppError(403, "You cannot see the whole team. Ask a Sales Admin.")
+    throw new AppError(403, CANNOT_SEE_TEAM)
   }
   if (wantsOther && !mayViewTeam) {
     throw new AppError(403, "You can only see your own dashboard")
@@ -659,25 +698,21 @@ export async function getSalesDashboard(
 
   // ── the whole team ───────────────────────────────────────────────────────
   if (wantsTeam) {
-    const people = await prisma.employee.findMany({
-      where: { user: { salesRole: { not: null } } },
-      select: { id: true, fullName: true, userId: true },
-      orderBy: { fullName: "asc" },
-    })
+    const people = await salesPeople()
     const ids = people.map((person) => person.id)
     const subject: Subject = { employeeIds: ids, userIds: people.map((person) => person.userId) }
 
     const [targets, wins, pipeline, actions, workedPeriod, workedAllTime, ongoingByPerson] = await Promise.all([
-      prisma.salesTarget.findMany({
+      !wantsPlan ? [] : prisma.salesTarget.findMany({
         where: { calendarYear },
         select: { employeeId: true, amount: true, startDate: true, endDate: true },
       }),
-      winsInYear(ids, calendarYear),
-      pipelineFor(subject, calendarYear, quarter),
-      actionRows(subject, now, null),
-      accountsWorkedOn(subject, { gte: window.start, lt: window.end }),
-      accountsWorkedOn(subject),
-      Promise.all(
+      wantsPlan ? winsInYear(ids, calendarYear) : [],
+      wants("numbers") ? pipelineFor(subject, calendarYear, quarter) : null,
+      wants("actions") ? actionsPart(subject, now, null, actor) : null,
+      wants("numbers") ? accountsWorkedOn(subject, { gte: window.start, lt: window.end }) : 0,
+      wants("numbers") ? accountsWorkedOn(subject) : 0,
+      !wants("team") ? [] : Promise.all(
         people.map((person) =>
           prisma.opportunity.count({ where: { ownerEmployeeId: person.id, status: "ONGOING" } })
         )
@@ -721,15 +756,13 @@ export async function getSalesDashboard(
       ongoing: ongoingByPerson[index],
     }))
 
-    const removalRows = await removalActionRows(actor)
-
     return {
       scope: "all",
       employeeId: null,
       employeeName: "Everyone",
       calendarYear,
       quarter,
-      stats: bandOne(year, pipeline, { period: workedPeriod, allTime: workedAllTime }, {
+      ...(pipeline && { stats: bandOne(year, pipeline, { period: workedPeriod, allTime: workedAllTime }, {
         target: "Team Target",
         achievement: "Team Achievement",
         dealsWon: "Team Opportunities Won",
@@ -738,14 +771,13 @@ export async function getSalesDashboard(
         marginWon: "Team Margin Won",
         yearlyMargin: "Team Yearly Margin",
         ongoing: "Team Ongoing",
-      }),
-      quarters: teamPlan.map((planned, index) =>
+      }) }),
+      ...(wants("targets") && { quarters: teamPlan.map((planned, index) =>
         presentQuarter(planned, teamBucket.deals[index], teamBucket.unpriced[index])
-      ),
-      actions: [...actions, ...removalRows],
-      team,
-      badges: Object.fromEntries([...actions, ...removalRows].map((row) => [row.href, row.count])),
-      notBuilt: [],
+      ) }),
+      ...actions,
+      ...(wants("team") && { team }),
+      ...(!query.part && { notBuilt: [] }),
     }
   }
 
@@ -768,15 +800,17 @@ export async function getSalesDashboard(
   const subject: Subject = { employeeIds: [employee.id], userIds: [employee.userId] }
 
   const [targets, wins, pipeline, actions, workedPeriod, workedAllTime] = await Promise.all([
-    prisma.salesTarget.findMany({
+    !wantsPlan ? [] : prisma.salesTarget.findMany({
       where: { employeeId: employee.id, calendarYear },
       select: { amount: true, startDate: true, endDate: true },
     }),
-    winsInYear([employee.id], calendarYear),
-    pipelineFor(subject, calendarYear, quarter),
-    actionRows(subject, now, actor.salesRole && SELLER_ROLES.includes(actor.salesRole) ? employee.id : null),
-    accountsWorkedOn(subject, { gte: window.start, lt: window.end }),
-    accountsWorkedOn(subject),
+    wantsPlan ? winsInYear([employee.id], calendarYear) : [],
+    wants("numbers") ? pipelineFor(subject, calendarYear, quarter) : null,
+    wants("actions")
+      ? actionsPart(subject, now, actor.salesRole && SELLER_ROLES.includes(actor.salesRole) ? employee.id : null, actor)
+      : null,
+    wants("numbers") ? accountsWorkedOn(subject, { gte: window.start, lt: window.end }) : 0,
+    wants("numbers") ? accountsWorkedOn(subject) : 0,
   ])
 
   const target = targets[0] ?? null
@@ -790,15 +824,13 @@ export async function getSalesDashboard(
   })
   const year = yearFigures(plan, bucket, wins, calendarYear, quarter, yearly, target ? targetRange(target) : null)
 
-  const removalRows = await removalActionRows(actor)
-
   return {
     scope: query.employeeId ? "employee" : "me",
     employeeId: employee.id,
     employeeName: employee.fullName,
     calendarYear,
     quarter,
-    stats: bandOne(year, pipeline, { period: workedPeriod, allTime: workedAllTime }, {
+    ...(pipeline && { stats: bandOne(year, pipeline, { period: workedPeriod, allTime: workedAllTime }, {
       target: "Quarterly Target",
       achievement: "Quarterly Achievement",
       dealsWon: "Opportunities Won",
@@ -807,14 +839,11 @@ export async function getSalesDashboard(
       marginWon: "Margin Won",
       yearlyMargin: "Yearly Margin",
       ongoing: "Ongoing",
-    }),
-    quarters: plan.map((planned, index) =>
+    }) }),
+    ...(wants("targets") && { quarters: plan.map((planned, index) =>
       presentQuarter(planned, bucket.deals[index], bucket.unpriced[index])
-    ),
-    actions: [...actions, ...removalRows],
-    // Counted once, here, and keyed by the row's own href. Two sources drift,
-    // and the one that drifts is always the one nobody is looking at.
-    badges: Object.fromEntries([...actions, ...removalRows].map((row) => [row.href, row.count])),
-    notBuilt: [],
+    ) }),
+    ...actions,
+    ...(!query.part && { notBuilt: [] }),
   }
 }

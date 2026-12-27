@@ -10,6 +10,7 @@ import { RiArrowRightSLine, RiLoader4Line, RiLogoutBoxRLine } from "@remixicon/r
 import { cn } from "@/lib/utils"
 import { BrandLogo } from "@/components/brand/brand"
 import { icons } from "@/components/dashboard/icons"
+import { isInside } from "@/components/dashboard/nav-active"
 import { UserAvatar } from "@/components/dashboard/user-avatar"
 import { getDashboard } from "@/lib/api/dashboard"
 import { useSession } from "@/lib/auth/session-context"
@@ -104,18 +105,18 @@ function NavLeaf({
 function NavParent({
   item,
   pathname,
+  rootHref,
   badges,
   onNavigate,
 }: {
   item: NavItem
   pathname: string
+  rootHref: string
   badges: Record<string, number>
   onNavigate: () => void
 }) {
   const children = item.children ?? []
-  const holdsCurrent = children.some(
-    (child) => pathname === child.href || pathname.startsWith(`${child.href}/`)
-  )
+  const holdsCurrent = children.some((child) => isInside(pathname, child.href, rootHref))
   const [open, setOpen] = useState(holdsCurrent)
   const [routeWasInside, setRouteWasInside] = useState(holdsCurrent)
 
@@ -200,11 +201,7 @@ function activeLeafHref(groups: NavGroup[], pathname: string, rootHref: string):
   let best: string | null = null
   for (const item of groups.flatMap((group) => group.items)) {
     if (item.children?.length) continue
-    const inside =
-      item.href === rootHref
-        ? pathname === item.href
-        : pathname === item.href || pathname.startsWith(`${item.href}/`)
-    if (inside && (best === null || item.href.length > best.length)) best = item.href
+    if (isInside(pathname, item.href, rootHref) && (best === null || item.href.length > best.length)) best = item.href
   }
   return best
 }
@@ -296,6 +293,7 @@ export function Sidebar({
                         key={item.href}
                         item={item}
                         pathname={pathname}
+                        rootHref={rootHref}
                         badges={badges}
                         onNavigate={() => setOpenMobile(false)}
                       />

@@ -545,6 +545,15 @@ export interface SalesDashboardPayload {
   notBuilt: string[]
 }
 
+/** What every part of the dashboard says about itself, plus the part that was asked for. */
+type DashboardHead = "scope" | "employeeId" | "employeeName" | "calendarYear" | "quarter"
+export type SalesDashboardPart = Pick<SalesDashboardPayload, DashboardHead> & Partial<Omit<SalesDashboardPayload, DashboardHead>>
+
+export interface SalesPerson {
+  employeeId: string
+  employeeName: string
+}
+
 /**
  * A link to a file kept outside the app, with the Stage it belongs to
  * (spec 2026-09-28 §1.5). Every version stays: nothing is overwritten.
