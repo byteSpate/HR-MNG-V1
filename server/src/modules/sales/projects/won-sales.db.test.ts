@@ -105,8 +105,55 @@ it("keeps the delivery day and person on conversion and protects the resulting w
   expect(await prisma.projectLineDone.findMany({ where: { projectId } })).toMatchObject([
     { opportunityLineId: line.id, doneBy: admin.userId, doneAt: new Date("2026-02-28") },
   ])
-  expect((await call("patch", path + "/sale-type", admin, { saleType: "PRODUCT" })).status).toBe(409)
   expect((await call("post", path + "/correct-status", admin, { status: "ONGOING", reason: "Mistake" })).status).toBe(409)
+})
+
+it("goes back to products when the project holds only the copied deliveries", async () => {
+  const product = await opportunity({ status: "WON", saleType: "PRODUCT" })
+  const line = await prisma.opportunityLine.create({ data: { opportunityId: product.id, product: "Switch" } })
+  const path = `/api/sales/opportunities/${product.id}`
+  expect((await call("patch", `/api/sales/lines/${line.id}/delivery`, admin, { deliveredOn: "2026-02-28" })).status).toBe(200)
+  const projectId = (await call("patch", path + "/sale-type", admin, { saleType: "PROJECT" })).body.project.id
+
+  const back = await call("patch", path + "/sale-type", admin, { saleType: "PRODUCT" })
+  expect(back.status).toBe(200)
+  expect(back.body).toMatchObject({ saleType: "PRODUCT", project: null })
+  expect(await prisma.project.findUnique({ where: { id: projectId } })).toBeNull()
+  // The delivery stays on the product page.
+  expect(await prisma.opportunityLine.findUniqueOrThrow({ where: { id: line.id } }))
+    .toMatchObject({ deliveredOn: new Date("2026-02-28"), deliveredBy: admin.userId })
+})
+
+it("keeps the project when a line was ticked inside it", async () => {
+  const product = await opportunity({ status: "WON", saleType: "PRODUCT" })
+  const delivered = await prisma.opportunityLine.create({ data: { opportunityId: product.id, product: "Switch" } })
+  const waiting = await prisma.opportunityLine.create({ data: { opportunityId: product.id, product: "Router" } })
+  const path = `/api/sales/opportunities/${product.id}`
+  await call("patch", `/api/sales/lines/${delivered.id}/delivery`, admin, { deliveredOn: "2026-02-28" })
+  const projectId = (await call("patch", path + "/sale-type", admin, { saleType: "PROJECT" })).body.project.id
+  expect((await call("put", `/api/sales/projects/${projectId}/lines/${waiting.id}/done`, admin)).status).toBe(200)
+
+  expect((await call("patch", path + "/sale-type", admin, { saleType: "PRODUCT" })).status).toBe(409)
+  expect(await prisma.projectLineDone.count({ where: { projectId } })).toBe(2)
+})
+
+it("records the sale type in History when a deal is Won or corrected", async () => {
+  const opp = await opportunity()
+  const path = `/api/sales/opportunities/${opp.id}`
+  expect((await call("patch", path + "/status", admin, { status: "WON", saleType: "PRODUCT" })).status).toBe(200)
+  expect((await call("post", path + "/correct-status", admin, { status: "LOST", reason: "Mistake" })).status).toBe(200)
+  const rows = await prisma.auditLog.findMany({ where: { entity: "OPPORTUNITY", entityId: opp.id }, orderBy: { changedAt: "asc" } })
+  const won = rows.find((r) => (r.after as Record<string, unknown>)?.status === "WON")
+  const lost = rows.find((r) => (r.after as Record<string, unknown>)?.status === "LOST")
+  expect(won).toMatchObject({ before: expect.objectContaining({ saleType: null }), after: expect.objectContaining({ saleType: "PRODUCT" }) })
+  expect(lost).toMatchObject({ before: expect.objectContaining({ saleType: "PRODUCT" }), after: expect.objectContaining({ saleType: null }) })
+
+  // A deal closed Lost has no type before or after, so History gets no empty line.
+  const other = await opportunity()
+  await call("patch", `/api/sales/opportunities/${other.id}/status`, admin, { status: "LOST", statusReason: "Price" })
+  const closed = await prisma.auditLog.findFirstOrThrow({ where: { entity: "OPPORTUNITY", entityId: other.id } })
+  expect(closed.after).toMatchObject({ status: "LOST" })
+  expect(closed.after).not.toHaveProperty("saleType")
 })
 
 it("starts Application work for the owner and only removes a project before work begins", async () => {
