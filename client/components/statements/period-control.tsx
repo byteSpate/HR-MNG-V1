@@ -49,9 +49,9 @@ export function PeriodControl({
   const optionItems = Object.fromEntries(options.map((o) => [String(o.index), o.label]))
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
+    <div className="flex flex-wrap items-end gap-3 rounded-md border border-line bg-surface p-3">
       <div className="grid gap-1">
-        <Label className="text-xs text-muted-foreground">Financial year</Label>
+        <Label className="text-caption text-muted-foreground">Financial year</Label>
         <Select items={yearItems} value={financialYearId} onValueChange={(v) => v && onFinancialYearChange(v)}>
           <SelectTrigger className="w-44"><SelectValue placeholder="Choose" /></SelectTrigger>
           <SelectContent>
@@ -63,7 +63,7 @@ export function PeriodControl({
       </div>
 
       <div className="grid gap-1">
-        <Label className="text-xs text-muted-foreground">Period</Label>
+        <Label className="text-caption text-muted-foreground">Period</Label>
         <Select items={presetItems} value={preset} onValueChange={(v) => v && onPresetChange(v as Preset)}>
           <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -76,7 +76,7 @@ export function PeriodControl({
 
       {options.length > 0 && (
         <div className="grid gap-1">
-          <Label className="text-xs text-muted-foreground">&nbsp;</Label>
+          <Label className="text-caption text-muted-foreground">&nbsp;</Label>
           <Select items={optionItems} value={String(index)} onValueChange={(v) => v && onIndexChange(Number(v))}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -91,7 +91,7 @@ export function PeriodControl({
       {preset === "CUSTOM" && (
         <>
           <div className="grid gap-1">
-            <Label className="text-xs text-muted-foreground" htmlFor="st-from">From</Label>
+            <Label className="text-caption text-muted-foreground" htmlFor="st-from">From</Label>
             <Input
               id="st-from"
               type="date"
@@ -101,7 +101,7 @@ export function PeriodControl({
             />
           </div>
           <div className="grid gap-1">
-            <Label className="text-xs text-muted-foreground" htmlFor="st-to">To</Label>
+            <Label className="text-caption text-muted-foreground" htmlFor="st-to">To</Label>
             <Input
               id="st-to"
               type="date"
@@ -114,7 +114,7 @@ export function PeriodControl({
       )}
 
       {comparativeLabel && (
-        <p className="ml-auto pb-2 text-sm text-muted-foreground">
+        <p className="ml-auto pb-2 text-body text-muted-foreground">
           compared with <span className="font-medium text-foreground">{comparativeLabel}</span>
         </p>
       )}

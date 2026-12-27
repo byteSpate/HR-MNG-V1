@@ -198,7 +198,7 @@ export function LeaveDetail({
               {error ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-md border border-danger-line bg-danger-tint px-3.5 py-3 text-caption leading-relaxed font-semibold text-danger"
+                  className="flex items-start gap-2 rounded-md border border-danger-line bg-danger-tint px-3 py-3 text-caption leading-relaxed font-semibold text-danger"
                 >
                   <RiErrorWarningLine className="mt-px size-4 shrink-0" aria-hidden />
                   <span>{error}</span>
@@ -215,7 +215,7 @@ export function LeaveDetail({
                         type="button"
                         disabled={pending}
                         onClick={() => onApprove(request)}
-                        className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+                        className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                       >
                         <RiCheckLine className="size-4" aria-hidden />
                         Approve
@@ -225,7 +225,7 @@ export function LeaveDetail({
                         variant="outline"
                         disabled={pending}
                         onClick={() => onReject(request)}
-                        className="h-auto rounded-md px-3.5 py-2 text-caption font-bold text-danger hover:bg-danger-tint"
+                        className="h-9 rounded-md px-3 text-caption font-bold text-danger hover:bg-danger-tint"
                       >
                         <RiCloseLine className="size-4" aria-hidden />
                         Reject
@@ -238,7 +238,7 @@ export function LeaveDetail({
                         variant="outline"
                         disabled={pending}
                         onClick={() => onRevert(request)}
-                        className="h-auto rounded-md px-3.5 py-2 text-caption font-bold"
+                        className="h-9 rounded-md px-3 text-caption font-bold"
                       >
                         <RiArrowGoBackLine className="size-4" aria-hidden />
                         Revert approval

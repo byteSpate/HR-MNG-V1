@@ -207,11 +207,11 @@ function DepartmentDialog({
             />
           </Field>
           <Field label="Cost nature" htmlFor="department-nature">
-            <select id="department-nature" className="h-9 w-full rounded-md border bg-transparent px-3 text-sm" value={costNature} onChange={(e) => setCostNature(e.target.value as Department["costNature"])}>
+            <select id="department-nature" className="h-9 w-full rounded-md border bg-transparent px-3 text-body" value={costNature} onChange={(e) => setCostNature(e.target.value as Department["costNature"])}>
               <option value="DIRECT">Direct (cost of sales)</option>
               <option value="ADMINISTRATIVE">Administrative (overhead)</option>
             </select>
-            <p className="mt-1 text-xs text-muted-foreground">Departments that build what the company sells are a direct cost and appear in Cost of Goods Sold. Everything else is overhead.</p>
+            <p className="mt-1 text-caption text-muted-foreground">Departments that build what the company sells are a direct cost and appear in Cost of Goods Sold. Everything else is overhead.</p>
           </Field>
 
           {error ? <FormError>{error}</FormError> : null}

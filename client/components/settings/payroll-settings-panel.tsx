@@ -94,7 +94,7 @@ export function PayrollSettingsPanel({ accessToken }: { accessToken: string }) {
           {RULES.map((rule) => {
             const on = valueOf(rule.key)
             return (
-              <div key={rule.key} className="px-5 py-4.5">
+              <div key={rule.key} className="px-5 py-4">
                 <label className="flex cursor-pointer items-start gap-3">
                   <Checkbox
                     checked={on}
@@ -120,7 +120,7 @@ export function PayrollSettingsPanel({ accessToken }: { accessToken: string }) {
             )
           })}
 
-          <div className="px-5 py-4.5">
+          <div className="px-5 py-4">
             <p className="text-caption leading-relaxed text-ink-muted">
               A change is used when you process a run. A draft run must be processed again. A run
               that is already approved does not change.

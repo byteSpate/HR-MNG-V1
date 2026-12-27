@@ -9,5 +9,12 @@
   "whiteBlack": 0,
   "colorValue": 0,
   "fillHover": 0,
-  "toneHover": 0
+  "toneHover": 0,
+  "spaceStep": 0,
+  "spaceByHand": 0,
+  "corner": 0,
+  "textName": 0,
+  "shadowName": 0,
+  "heightByHand": 0,
+  "letterSpace": 0
 }

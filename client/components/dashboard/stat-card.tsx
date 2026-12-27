@@ -46,7 +46,7 @@ const STAT_ICON: Record<string, RemixiconComponentType> = {
  * neutral-black shadow on a cool grey canvas reads as dirt.
  */
 const SURFACE =
-  "@container flex flex-col gap-2.5 rounded-md border border-line bg-surface p-4 shadow-[0_8px_24px_-12px_color-mix(in_srgb,var(--color-shadow)_20%,transparent)] @[260px]:p-5"
+  "@container flex h-full flex-col gap-2 rounded-md border border-line bg-surface p-4 shadow-lift @[260px]:p-5"
 
 function CardBody({ stat }: { stat: Stat }) {
   const Icon = stat.icon ? STAT_ICON[stat.icon] : undefined
@@ -55,11 +55,11 @@ function CardBody({ stat }: { stat: Stat }) {
   const tinted = stat.tone !== "neutral"
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           {Icon ? (
             <span
-              className="flex size-6 shrink-0 items-center justify-center rounded-md"
+              className="hidden size-6 shrink-0 items-center justify-center rounded-md @[220px]:flex"
               style={{
                 background: tinted ? tones[stat.tone].bg : "var(--color-surface-hover)",
                 color: tinted ? tones[stat.tone].color : "var(--color-ink-mid)",
@@ -68,17 +68,17 @@ function CardBody({ stat }: { stat: Stat }) {
               <Icon className="size-3.5" aria-hidden />
             </span>
           ) : null}
-          <span className="truncate text-caption font-bold tracking-wide text-ink-muted uppercase">
+          <span className="text-caption font-bold text-ink-muted uppercase">
             {stat.label}
           </span>
         </span>
         <Tag label={stat.tag} tone={stat.tone} />
       </div>
-      <div className="flex items-end justify-between gap-2.5">
+      <div className="mt-auto flex items-end justify-between gap-2">
         <div className="min-w-0">
           <div
             className={cn(
-              "font-heading text-xl font-bold tracking-tight whitespace-nowrap @[260px]:text-2xl",
+              "font-heading text-heading font-bold tracking-tight whitespace-nowrap",
               // Muted, so a card that could not load is visibly not a number
               // sitting next to three that are.
               stat.failed && "text-ink-muted"
@@ -86,12 +86,12 @@ function CardBody({ stat }: { stat: Stat }) {
           >
             {stat.value}
           </div>
-          <div className="mt-0.5 truncate text-xs text-ink-muted">{stat.sub}</div>
+          <div className="mt-0.5 text-caption text-ink-muted">{stat.sub}</div>
         </div>
         {/* The slot keeps its width whether or not there is a series, so a grid
             of four cards does not reflow when one has a sparkline and three
             do not. */}
-        <div className="flex h-7.5 w-13 shrink-0 items-end justify-end gap-0.5">
+        <div className="flex h-8 w-13 shrink-0 items-end justify-end gap-0.5">
           {stat.bars?.map((h, i) => (
             <div
               key={i}
@@ -127,8 +127,8 @@ export function StatCard({ stat }: { stat: Stat }) {
         // lifts a hair on hover and presses back down on click, so the
         // pointer gets the same tactile answer twice rather than only on press.
         "transition-[box-shadow,transform,border-color] duration-180 ease-out",
-        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_14px_30px_-12px_color-mix(in_srgb,var(--color-shadow)_30%,transparent)]",
-        "active:translate-y-0 active:shadow-[0_6px_18px_-12px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)]",
+        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-float",
+        "active:translate-y-0 active:shadow-lift",
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         // The lift is decoration to somebody who asked for less motion; the
         // border and shadow still answer the hover.

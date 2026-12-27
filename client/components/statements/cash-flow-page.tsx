@@ -33,7 +33,7 @@ export function CashFlowPage() {
         sub="Shows where cash came from and where it went. It is split into day-to-day work, buying assets, and money from owners and loans."
       />
 
-      <div className="flex gap-3 rounded-lg border p-3">
+      <div className="flex gap-3 rounded-md border border-line bg-surface p-3">
         <Input
           type="date"
           aria-label="From"
@@ -53,15 +53,15 @@ export function CashFlowPage() {
       ) : q.isError ? (
         <PanelAlert>{toMessage(q.error)}</PanelAlert>
       ) : rows.length === 0 ? (
-        <div className="rounded-lg border p-6 text-sm text-muted-foreground">
+        <div className="rounded-md border border-line bg-surface p-6 text-body text-muted-foreground">
           No cash moved in these dates. Pick other dates to see more.
         </div>
       ) : (
-        <div className="rounded-lg border p-4">
+        <div className="rounded-md border border-line bg-surface p-4">
           {rows.map((r) => (
             <div
               key={r.key}
-              className={`grid grid-cols-[1fr_140px_140px] gap-4 border-b px-2 py-2 text-sm ${r.isSubtotal ? "font-semibold" : ""}`}
+              className={`grid grid-cols-[1fr_140px_140px] gap-4 border-b px-2 py-2 text-body ${r.isSubtotal ? "font-semibold" : ""}`}
             >
               <span>{r.label}</span>
               <span className="text-right tabular-nums">{formatSigned(r.current)}</span>

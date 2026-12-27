@@ -89,7 +89,7 @@ export function ProjectOverviewTab({ project, onSaved }: {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <PanelHeading title="How it is going" />
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {project.health ? (
               <Tag label={HEALTH_LABEL[project.health]} tone={HEALTH_TONE[project.health]} />
             ) : (

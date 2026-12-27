@@ -116,10 +116,10 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
         // number are one count.
         "/sales/settings": isSalesAdmin ? (dashboard.data?.badges["/settings"] ?? 0) : 0,
       }}
-      // Wider than a role dashboard's 1220/1600px cap: the accounts table
+      // Wider than a role dashboard's cap on a normal screen: the accounts table
       // (Day 5) and, later, the Opportunities pipeline want more columns
       // than a role dashboard's panels ever did.
-      mainClassName="max-w-330 2xl:max-w-440"
+      mainClassName="max-w-page-wide"
       // The hub has no profile page of its own — this is the person's real
       // role dashboard's profile, the same page every other route's account
       // menu already points at.

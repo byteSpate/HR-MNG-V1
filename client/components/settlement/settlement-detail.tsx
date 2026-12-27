@@ -29,7 +29,7 @@ function Head({
   working?: string
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-surface-sunken py-2.5">
+    <div className="flex items-start justify-between gap-4 border-b border-surface-sunken py-3">
       <div>
         <div className="text-body-sm">{label}</div>
         {working ? <div className="mt-0.5 text-caption text-ink-muted">{working}</div> : null}
@@ -89,7 +89,7 @@ export function SettlementDetail({
   })
 
   return (
-    <div className="space-y-5 rounded-md border border-line bg-surface px-5.5 py-5">
+    <div className="space-y-5 rounded-md border border-line bg-surface px-5 py-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="font-heading text-title font-bold tracking-tight">
@@ -176,7 +176,7 @@ export function SettlementDetail({
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-md bg-surface-subtle px-4 py-3.5">
+      <div className="flex items-center justify-between rounded-md bg-surface-subtle px-4 py-3">
         <div className="text-caption font-bold tracking-wide text-ink-muted uppercase">
           Final amount
         </div>
@@ -230,7 +230,7 @@ export function SettlementDetail({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="ovr-gratuity" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="ovr-gratuity" className="mb-1.5 text-caption font-bold">
                 Gratuity
               </Label>
               <Input
@@ -243,7 +243,7 @@ export function SettlementDetail({
               />
             </div>
             <div>
-              <Label htmlFor="ovr-deductions" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="ovr-deductions" className="mb-1.5 text-caption font-bold">
                 Outstanding deductions
               </Label>
               <Input
@@ -256,7 +256,7 @@ export function SettlementDetail({
               />
             </div>
             <div>
-              <Label htmlFor="ovr-asset-recoveries" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="ovr-asset-recoveries" className="mb-1.5 text-caption font-bold">
                 Asset recoveries
               </Label>
               <Input
@@ -270,7 +270,7 @@ export function SettlementDetail({
             </div>
           </div>
           <div>
-            <Label htmlFor="ovr-reason" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="ovr-reason" className="mb-1.5 text-caption font-bold">
               Reason (required)
             </Label>
             <Input

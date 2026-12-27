@@ -178,7 +178,7 @@ export function ImportWizard({
         <div className="space-y-4">
         <ImportGuide basePath="/api/costs" />
         <div className="rounded-md border border-dashed p-8 text-center">
-          <p className="mb-3 text-sm text-muted-foreground">
+          <p className="mb-3 text-body text-muted-foreground">
             Upload an Excel (.xlsx) or CSV file of historical bills to import. Nothing is written
             until you review and commit it.
           </p>

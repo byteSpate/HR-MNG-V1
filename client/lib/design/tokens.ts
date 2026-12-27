@@ -23,6 +23,33 @@ export const BIG_SCALE = {
 
 export type TypeName = keyof typeof TYPE_SCALE
 
+/**
+ * Space between and inside things, in px. The Atlassian scale: an 8 px base with a few
+ * half steps for small parts. In Tailwind the number is px / 4: 8 px is `p-2`, 12 px is `gap-3`.
+ * Which step to use for what is in DESIGN.md, "Spacing".
+ */
+export const SPACE = [0, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80] as const
+
+/** Side padding that makes room for an icon inside a field, or lines text up under a label
+    that has a checkbox in front. Only for `pl-` and `pr-`. */
+export const SPACE_INSET = [28, 36] as const
+
+/** Corner sizes in px. `rounded-full` is for pills, dots and avatars. */
+export const RADIUS = { "sm": 4, "md": 6, "lg": 8, "xl": 12, "2xl": 16 } as const
+
+/** Heights of buttons and fields in px. `default` is `h-9`, `compact` (`h-8`) is for rows inside
+    a table or a list. On a touch screen every one grows to `touch`. */
+export const CONTROL = { "xs": 24, "sm": 28, "compact": 32, "default": 36, "touch": 44 } as const
+
+/** Where the layout changes, in px. Tailwind's own names and values. */
+export const BREAKPOINTS = { "sm": 640, "md": 768, "lg": 1024, "xl": 1280, "2xl": 1536 } as const
+
+/** Page widths in px, side space included. */
+export const PAGE_WIDTH = { "page": 1296, "page-wide": 1600 } as const
+
+/** Shadows. The values are in globals.css as --shadow-<name>. */
+export const SHADOWS = ["card", "lift", "float"] as const
+
 /** Named colors. Hex is lower case so the test can match it in the CSS. */
 export const PALETTE = {
   "ink": "#131a16",

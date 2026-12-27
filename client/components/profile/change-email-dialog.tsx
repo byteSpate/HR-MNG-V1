@@ -82,21 +82,21 @@ export function ChangeEmailDialog({
               <strong>{newEmail.trim()}</strong> to check that inbox works. Your address changes
               after both steps, and nothing changes if you stop here.
             </p>
-            <p className="rounded-md border border-line bg-surface-subtle px-3.5 py-2.5 text-caption text-ink-muted">
+            <p className="rounded-md border border-line bg-surface-subtle px-3 py-2 text-caption text-ink-muted">
               The link lasts one hour. If it expires, start again.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <div>
-              <Label className="mb-1.5 text-xs font-bold">Current address</Label>
+              <Label className="mb-1.5 text-caption font-bold">Current address</Label>
               <div className="rounded-md border border-line bg-surface-subtle px-3 py-2 text-body-sm text-ink-muted">
                 {currentEmail}
               </div>
             </div>
 
             <div>
-              <Label htmlFor="new-email" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="new-email" className="mb-1.5 text-caption font-bold">
                 New address
               </Label>
               <Input
@@ -116,7 +116,7 @@ export function ChangeEmailDialog({
 
             {/* Said before they commit, not after. Two inboxes is not what
                 anyone expects from a form with one field in it. */}
-            <div className="rounded-md border border-line bg-surface-subtle px-3.5 py-3 text-caption leading-relaxed text-ink-muted">
+            <div className="rounded-md border border-line bg-surface-subtle px-3 py-3 text-caption leading-relaxed text-ink-muted">
               <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-ink">
                 <RiMailLine className="size-3.5" aria-hidden />
                 This takes two steps
@@ -184,7 +184,7 @@ export function PendingEmailChangeNotice() {
   if (!data) return null
 
   return (
-    <div className="mb-4 flex items-start gap-2.5 rounded-md border border-warning-line bg-warning-tint px-4 py-3 text-caption leading-relaxed text-warning">
+    <div className="mb-4 flex items-start gap-2 rounded-md border border-warning-line bg-warning-tint px-4 py-3 text-caption leading-relaxed text-warning">
       <RiTimeLine className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div>
         <div className="font-semibold">
@@ -215,7 +215,7 @@ export function SignInEmailCard({ email }: { email: string }) {
 
   return (
     <>
-      <div className="rounded-md border border-line bg-surface px-5.5 py-5">
+      <div className="rounded-md border border-line bg-surface px-5 py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-body-sm font-bold">

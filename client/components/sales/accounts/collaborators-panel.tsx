@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Heading } from "@/components/ds/heading"
 import { salesRoleFlags } from "@/lib/sales-role"
 
-const SMALL = "h-auto rounded-md px-2.5 py-1 text-caption font-bold"
+const SMALL = "h-7 rounded-md px-2 text-caption font-bold"
 
 /** The newest request for each collaborator. The list is newest first. */
 function latestByPerson(rows: SalesRemovalRequest[]): Map<string, SalesRemovalRequest> {
@@ -194,7 +194,7 @@ export function CollaboratorsSection({
               onDraft({ ...draft, add: [...draft.add, picked] })
               onPick(null)
             }}
-            className="h-auto rounded-md px-3.5 py-2 text-caption font-bold"
+            className="h-9 rounded-md px-3 text-caption font-bold"
           >
             Add another
           </Button>

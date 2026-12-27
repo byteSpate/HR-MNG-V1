@@ -82,11 +82,11 @@ function MonthStepper({
         variant="ghost"
         aria-label="Previous month"
         onClick={() => onShift(-1)}
-        className="size-8 rounded p-0 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+        className="size-8 rounded-sm p-0 pointer-coarse:size-11 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
       >
         <RiArrowLeftSLine className="size-4" aria-hidden />
       </Button>
-      <span aria-live="polite" className="min-w-32.5 text-center text-body-sm font-bold">
+      <span aria-live="polite" className="min-w-32 text-center text-body-sm font-bold">
         {monthName(period.month)} {period.year}
       </span>
       <Button
@@ -94,7 +94,7 @@ function MonthStepper({
         variant="ghost"
         aria-label="Next month"
         onClick={() => onShift(1)}
-        className="size-8 rounded p-0 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+        className="size-8 rounded-sm p-0 pointer-coarse:size-11 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
       >
         <RiArrowRightSLine className="size-4" aria-hidden />
       </Button>
@@ -129,8 +129,8 @@ function badgeCell(
           <span
             className={
               subTone === "alert"
-                ? "text-xs font-semibold text-danger"
-                : "text-xs text-ink-muted"
+                ? "text-caption font-semibold text-danger"
+                : "text-caption text-ink-muted"
             }
           >
             {sub}
@@ -359,8 +359,8 @@ function ExpectationList({
                 onClick={() => onRecord(c)}
                 className={
                   late
-                    ? "h-auto rounded-md px-2 py-1 text-caption font-bold text-warning underline transition-colors hover:bg-warning-tint"
-                    : "h-auto rounded-md px-2 py-1 text-caption font-bold text-ink-muted underline transition-colors hover:bg-surface-hover hover:text-ink-body"
+                    ? "h-7 rounded-md px-2 text-caption font-bold text-warning underline transition-colors hover:bg-warning-tint"
+                    : "h-7 rounded-md px-2 text-caption font-bold text-ink-muted underline transition-colors hover:bg-surface-hover hover:text-ink-body"
                 }
               >
                 {/* "Record it early" on a bill that is not due yet: the same
@@ -382,7 +382,7 @@ function StatSkeletons() {
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
           <Skeleton className="h-3 w-20" />
-          <Skeleton className="mt-2.5 h-6 w-24" />
+          <Skeleton className="mt-2 h-6 w-24" />
           <Skeleton className="mt-1.5 h-3 w-16" />
         </div>
       ))}
@@ -613,7 +613,7 @@ export function CostPage({ section = "bills" }: { section?: CostSection }) {
 
   if (sessionStatus === "loading") {
     return (
-      <div className="pt-7">
+      <div className="pt-6">
         <Skeleton className="h-64 w-full" />
       </div>
     )
@@ -753,7 +753,7 @@ export function CostPage({ section = "bills" }: { section?: CostSection }) {
                       onClick={() => {
                         setBillOverdueOnly((prev) => !prev)
                       }}
-                      className="flex h-auto w-full items-center gap-2 rounded-md border border-danger-line bg-danger-tint px-4 py-2.5 text-left text-caption font-semibold text-danger transition-colors hover:bg-danger-soft"
+                      className="flex h-auto w-full items-center gap-2 rounded-md border border-danger-line bg-danger-tint px-4 py-2 text-left text-caption font-semibold text-danger transition-colors hover:bg-danger-soft"
                     >
                       <RiErrorWarningLine className="size-4 shrink-0" aria-hidden />
                       <span>

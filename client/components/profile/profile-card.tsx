@@ -37,19 +37,19 @@ export function ProfileCard({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
+    <div className="flex flex-col rounded-md border border-line bg-surface px-5 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="text-lead font-bold">{title}</div>
         {action}
       </div>
-      <dl className="space-y-3.5">
+      <dl className="space-y-4">
         {rows.map((row) => (
           <div key={row.label} className="grid grid-cols-[minmax(0,140px)_1fr] gap-3">
             <dt className="text-caption font-semibold text-ink-muted">{row.label}</dt>
             <dd className="min-w-0">
               {/* An em dash, not an empty cell. A blank space reads as a
                   rendering bug; a dash reads as "not recorded". */}
-              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span className="text-body-sm break-words">{row.value ?? "—"}</span>
                 {row.action}
               </div>

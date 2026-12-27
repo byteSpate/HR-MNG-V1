@@ -19,7 +19,7 @@ import { roleLabels } from "@/lib/help/contact-roles"
 
 function ContactRow({ contact, delayMs }: { contact: SalesContactSummary; delayMs: number }) {
   return (
-    <li className="rise-in border-b border-surface-sunken py-2.5 last:border-b-0" style={{ animationDelay: `${delayMs}ms` }}>
+    <li className="rise-in border-b border-surface-sunken py-3 last:border-b-0" style={{ animationDelay: `${delayMs}ms` }}>
       <div className="flex items-center gap-1.5">
         {contact.isPrimary ? <RiStarFill className="size-3.5 shrink-0 text-warning" aria-label="Main contact" /> : null}
         <span className="truncate text-body-sm font-semibold">{contact.name}</span>
@@ -83,7 +83,7 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
                   setFormError(null)
                   setAddOpen(true)
                 }}
-                className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+                className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
               >
                 Add contact
               </Button>

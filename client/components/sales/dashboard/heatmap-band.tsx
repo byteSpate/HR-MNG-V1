@@ -21,7 +21,7 @@ function AccountList({ colour, accounts }: { colour: "GREEN" | "RED"; accounts: 
   return (
     <div className="min-w-0">
       <h4 className="mb-1.5 flex items-center gap-2 text-caption font-bold">
-        <span className={cn("size-2.5 rounded-full", tone.dot)} aria-hidden />
+        <span className={cn("size-2 rounded-full", tone.dot)} aria-hidden />
         <span className={tone.text}>{tone.lane}</span>
         <span className={`font-semibold ${TONE.muted}`}>{accounts.length}</span>
       </h4>
@@ -52,7 +52,7 @@ function ProductLine({ product, accounts }: { product: HeatmapOverviewProduct; a
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="grid w-full min-w-0 items-center gap-x-4 gap-y-1.5 px-4 py-2.5 text-left hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto]"
+        className="grid w-full min-w-0 items-center gap-x-4 gap-y-1.5 px-4 py-2 text-left hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto]"
       >
         <span className="min-w-0">
           <span className="block text-body-sm font-bold [overflow-wrap:anywhere]">{product.title}</span>
@@ -103,7 +103,7 @@ export function HeatmapBand({ employeeId }: { employeeId?: string }) {
 
   return (
     <section className="mt-5">
-      <div className="mb-2.5">
+      <div className="mb-2">
         <Heading level="section">Heatmap</Heading>
         <p className={`mt-0.5 text-caption ${TONE.muted}`}>
           {data ? checkedLine(data) : "Where we can offer each product."}

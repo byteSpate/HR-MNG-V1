@@ -76,7 +76,7 @@ export function ColleagueDialog({
                   <div className="mt-1 truncate text-body-sm text-ink-muted">
                     {employee.work.designation}
                   </div>
-                  <div className="mt-2.5">
+                  <div className="mt-2">
                     <Tag label={employee.work.department.name} tone="neutral" />
                   </div>
                 </div>
@@ -104,7 +104,7 @@ export function ColleagueDialog({
               </div>
 
               {employee.work.reportingManager ? (
-                <div className="flex items-center gap-3 rounded-lg bg-surface-subtle px-3.5 py-3">
+                <div className="flex items-center gap-3 rounded-md bg-surface-subtle px-3 py-3">
                   <UserAvatar
                     name={employee.work.reportingManager.fullName}
                     className="size-9"
@@ -158,10 +158,10 @@ function ContactRow({
   return (
     <a
       href={href}
-      className="group flex items-center gap-3 rounded-lg border border-line px-3.5 py-3 transition-[transform,border-color,background-color] duration-150 ease-out-quint hover:-translate-y-0.5 hover:border-line-strong hover:bg-surface-subtle active:translate-y-0 active:scale-99 active:duration-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group flex items-center gap-3 rounded-md border border-line px-4 py-3 transition-[transform,border-color,background-color] duration-150 ease-out-quint hover:-translate-y-0.5 hover:border-line-strong hover:bg-surface-subtle active:translate-y-0 active:scale-99 active:duration-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-hover text-ink-muted transition-colors duration-150 ease-out-quint group-hover:bg-ink group-hover:text-on-dark motion-reduce:transition-none">
-        <Icon className="size-4.5" />
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-hover text-ink-muted transition-colors duration-150 ease-out-quint group-hover:bg-ink group-hover:text-on-dark motion-reduce:transition-none">
+        <Icon className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-caption font-bold tracking-wide text-ink-muted uppercase">{label}</div>

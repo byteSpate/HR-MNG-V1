@@ -31,7 +31,7 @@ export function CustomQnaEditor({
     <div className="space-y-3">
       {rows.map((row, i) => (
         <div key={i} className="rounded-md border border-line bg-surface p-3">
-          <div className="grid gap-2.5">
+          <div className="grid gap-2">
             <Field label="Question" htmlFor={`${idPrefix}-q-${i}`}>
               <Input
                 id={`${idPrefix}-q-${i}`}
@@ -67,7 +67,7 @@ export function CustomQnaEditor({
         variant="outline"
         disabled={disabled || rows.length >= MAX_CUSTOM_QUESTIONS}
         onClick={() => onChange([...rows, { id: null, question: "", answer: "" }])}
-        className="h-8 gap-1.5 px-2.5 text-caption font-bold"
+        className="h-8 gap-1.5 px-3 text-caption font-bold"
       >
         <RiAddLine className="size-3.5" aria-hidden />
         Add a question

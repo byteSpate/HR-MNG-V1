@@ -76,7 +76,7 @@ export function FunnelRowDetail({
   }
 
   const save = (field: FunnelCellField) => (value: string | null) => onEdit(row.opportunityId, field, value)
-  const label = "text-xs font-medium uppercase tracking-wide text-ink-muted"
+  const label = "text-caption font-medium uppercase tracking-wide text-ink-muted"
 
   return (
     <div className="grid gap-6">
@@ -84,28 +84,28 @@ export function FunnelRowDetail({
         <div>
           <h4 className={label}>Quotes</h4>
           {row.quotes.length === 0 ? (
-            <p className={cn("mt-2 text-sm", TONE.muted)}>
+            <p className={cn("mt-2 text-body", TONE.muted)}>
               Quote missing. Add the quote on the Opportunity so the Funnel and targets show the right amount.
             </p>
           ) : (
             <ul className="mt-2 space-y-2">
               {row.quotes.map((q, i) => (
                 <li key={q.id} className="rounded-md bg-surface px-3 py-2 ring-1 ring-line">
-                  <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <div className="flex flex-wrap items-baseline gap-x-2 text-body">
                     <span className="font-medium text-ink-body">{quoteTitle(i, row.quotes.length)}</span>
                     <span className="tabular-nums">{taka(q.amount)}</span>
-                    <span className={cn("text-xs", TONE.muted)}>
+                    <span className={cn("text-caption", TONE.muted)}>
                       {[longDay(q.quotedOn), q.reference, STAGE_LABEL[q.stage]].filter(Boolean).join(" · ")}
                     </span>
                   </div>
-                  {q.note ? <p className={cn("mt-1 text-xs", TONE.muted)}>{q.note}</p> : null}
+                  {q.note ? <p className={cn("mt-1 text-caption", TONE.muted)}>{q.note}</p> : null}
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        <dl className="grid grid-cols-[8rem_1fr] items-start gap-x-3 gap-y-1.5 text-sm">
+        <dl className="grid grid-cols-[8rem_1fr] items-start gap-x-3 gap-y-1.5 text-body">
           <dt className={label}>Technical Stage</dt>
           <dd>{STAGE_LABEL[row.stage]}</dd>
           <dt className={label}>Sales Stage</dt>
@@ -137,20 +137,20 @@ export function FunnelRowDetail({
 
       <div className="grid gap-6 md:grid-cols-2">
       <div>
-        <h4 className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+        <h4 className="text-caption font-medium uppercase tracking-wide text-ink-muted">
           Remarks on this Opportunity
         </h4>
 
         {/* Derived, never stored (§27.8). It sits above the remarks because it
             is the fact they are all about. */}
         {row.offerLine ? (
-          <p className="mt-2 rounded-md bg-surface px-3 py-2 text-sm text-ink-body ring-1 ring-line">
+          <p className="mt-2 rounded-md bg-surface px-3 py-2 text-body text-ink-body ring-1 ring-line">
             {row.offerLine}
           </p>
         ) : null}
 
         {row.remarks.length === 0 ? (
-          <p className={cn("mt-2 text-sm", TONE.muted)}>
+          <p className={cn("mt-2 text-body", TONE.muted)}>
             Nothing written on this Opportunity yet. Remarks are the Opportunity&apos;s own comments.
             The funnel keeps no separate notes.
           </p>
@@ -167,16 +167,16 @@ export function FunnelRowDetail({
                   >
                     {KIND_LABEL[remark.kind]}
                   </span>
-                  <span className={cn("text-xs", TONE.muted)}>
+                  <span className={cn("text-caption", TONE.muted)}>
                     {remark.authorName} · {when(remark.createdAt)}
                   </span>
                   {/* Written during a Saturday review (§27.8). Worth saying:
                       it changes how the note should be read. */}
                   {remark.funnelMeetingId ? (
-                    <span className={cn("text-xs", TONE.muted)}>· at a funnel meeting</span>
+                    <span className={cn("text-caption", TONE.muted)}>· at a funnel meeting</span>
                   ) : null}
                 </div>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-ink-body">{remark.body}</p>
+                <p className="mt-1 whitespace-pre-wrap text-body text-ink-body">{remark.body}</p>
               </li>
             ))}
           </ul>
@@ -184,7 +184,7 @@ export function FunnelRowDetail({
 
         {canAddManagementNote ? (
           <div className="mt-3 border-t border-line pt-3">
-            <label htmlFor={`management-note-${row.opportunityId}`} className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+            <label htmlFor={`management-note-${row.opportunityId}`} className="text-caption font-medium uppercase tracking-wide text-ink-muted">
               Management note
             </label>
             <textarea
@@ -194,7 +194,7 @@ export function FunnelRowDetail({
               rows={3}
               maxLength={4000}
               placeholder="What is blocking this Opportunity?"
-              className="mt-2 w-full rounded-md border border-line px-3 py-2 text-sm outline-none focus:border-info"
+              className="mt-2 w-full rounded-md border border-line px-3 py-2 text-body outline-none focus:border-info"
             />
             {error ? <PanelAlert>{toMessage(error)}</PanelAlert> : null}
             <Button
@@ -211,12 +211,12 @@ export function FunnelRowDetail({
       </div>
 
       <div>
-        <h4 className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+        <h4 className="text-caption font-medium uppercase tracking-wide text-ink-muted">
           Products on this Opportunity
         </h4>
 
         {row.lines.length === 0 ? (
-          <p className={cn("mt-2 text-sm", TONE.muted)}>No products on this Opportunity yet.</p>
+          <p className={cn("mt-2 text-body", TONE.muted)}>No products on this Opportunity yet.</p>
         ) : (
           // Every line, in the deal's own order: the grid's brand, model and
           // quantity cells are only the first of these.
@@ -227,14 +227,14 @@ export function FunnelRowDetail({
                 className="flex items-baseline justify-between gap-3 rounded-md bg-surface px-3 py-2 ring-1 ring-line"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink-body">{line.product}</p>
-                  <p className={cn("truncate text-xs", TONE.muted)}>
+                  <p className="truncate text-body font-medium text-ink-body">{line.product}</p>
+                  <p className={cn("truncate text-caption", TONE.muted)}>
                     {[line.brand, line.model].filter(Boolean).join(" · ") || "No brand or model"}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm tabular-nums text-ink-body">
+                <span className="shrink-0 text-body tabular-nums text-ink-body">
                   {line.quantity === null ? (
-                    <span className={cn("text-xs", TONE.muted)}>No quantity</span>
+                    <span className={cn("text-caption", TONE.muted)}>No quantity</span>
                   ) : (
                     <>Qty {line.quantity}</>
                   )}
@@ -249,7 +249,7 @@ export function FunnelRowDetail({
             than growing a second half-copy of the deal page (§27.7). */}
         <Link
           href={`/sales/opportunities/${row.opportunityId}`}
-          className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-info-ink hover:underline"
+          className="mt-3 inline-flex items-center gap-1 text-body font-medium text-info-ink hover:underline"
         >
           Open the Opportunity
           <RiArrowRightLine className="size-4" aria-hidden />

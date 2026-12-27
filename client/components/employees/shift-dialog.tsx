@@ -74,7 +74,7 @@ function ShiftForm({
         </div>
 
         <div>
-          <Label htmlFor="shift" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="shift" className="mb-1.5 text-caption font-bold">
             Shift
           </Label>
           <Select value={selected} onValueChange={(v) => setSelected((v as string) ?? GENERAL)}>

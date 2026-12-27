@@ -44,7 +44,7 @@ function MenuButton() {
       size="icon"
       aria-label="Open menu"
       // The permanent sidebar takes over at lg, so the trigger retires there.
-      className="size-9 shrink-0 rounded border-line text-ink transition-transform duration-150 ease-out-quint hover:bg-surface-hover active:scale-97 motion-reduce:transition-none lg:hidden"
+      className="size-9 shrink-0 rounded-sm border-line text-ink transition-transform duration-150 ease-out-quint hover:bg-surface-hover active:scale-97 motion-reduce:transition-none lg:hidden"
       onClick={toggleSidebar}
     >
       <RiMenuLine className="size-4" />
@@ -65,7 +65,7 @@ function ThemeChoice() {
             key={theme.id}
             value={theme.id}
             closeOnClick={false}
-            className="gap-2.5 px-2 py-1.5 text-body-sm font-medium"
+            className="gap-2 px-2 py-1.5 text-body-sm font-medium"
           >
             <ThemeSwatch attr={theme.attr} />
             {theme.label}
@@ -88,8 +88,8 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2.5">
-        <Skeleton className="size-8.5 rounded-full" />
+      <div className="flex items-center gap-2">
+        <Skeleton className="size-9 rounded-full" />
         <div className="hidden gap-1.5 lg:grid">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="h-2.5 w-16" />
@@ -104,10 +104,10 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
         // A raw button rather than ui/button: none of that component's
         // variants describe a 34px-tall identity chip, and every one of them
         // would have to be undone.
-        className="group flex items-center gap-2.5 rounded-md py-1 pr-1.5 pl-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none active:scale-97 motion-reduce:transition-none"
+        className="group flex items-center gap-2 rounded-md py-1 pr-1.5 pl-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none active:scale-97 motion-reduce:transition-none"
         aria-label={`Account menu for ${name}`}
       >
-        <UserAvatar name={name} avatarUrl={avatarUrl} className="size-8.5" />
+        <UserAvatar name={name} avatarUrl={avatarUrl} className="size-9" />
         {/* Per the design reference the identity text drops on narrow screens
             and the avatar carries it alone. The second line is the person's
             designation rather than their email: the email is one press away
@@ -124,7 +124,7 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" sideOffset={8} className="w-64 p-1.5">
-        <div className="flex items-center gap-2.5 px-1.5 py-2">
+        <div className="flex items-center gap-2 px-1.5 py-2">
           <UserAvatar name={name} avatarUrl={avatarUrl} className="size-9" />
           <div className="min-w-0 leading-tight">
             <div className="truncate text-body-sm font-semibold">{name}</div>
@@ -132,7 +132,7 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
           </div>
         </div>
         <div className="px-1.5 pb-2">
-          <span className="inline-flex items-center rounded bg-surface-hover px-2 py-0.5 text-caption font-bold tracking-wide text-ink-soft uppercase">
+          <span className="inline-flex items-center rounded-sm bg-surface-hover px-2 py-0.5 text-caption font-bold tracking-wide text-ink-soft uppercase">
             {roleLabel}
           </span>
         </div>
@@ -176,7 +176,7 @@ export function Header({ profileHref }: { profileHref: string }) {
   return (
     <>
     <ThemeIntroDialog />
-    <header className="flex h-15 items-center gap-4 border-b border-line bg-surface px-4 sm:px-7">
+    <header className="flex h-15 items-center gap-4 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
       <MenuButton />
       {/* Do not change the outer gap — the grouping div below is what keeps
           the avatar block from moving when the help control is absent. The
@@ -184,7 +184,7 @@ export function Header({ profileHref }: { profileHref: string }) {
           used control and should not move. HelpTrigger renders nothing outside
           the accounting section, so the header keeps its current shape
           everywhere else. */}
-      <div className="ml-auto flex items-center gap-3 sm:gap-4.5">
+      <div className="ml-auto flex items-center gap-3 sm:gap-4">
         <div className="flex items-center gap-2">
           <HelpTrigger />
           <NotificationBell />

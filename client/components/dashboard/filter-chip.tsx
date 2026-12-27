@@ -28,7 +28,7 @@ export function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-caption font-semibold whitespace-nowrap",
+        "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 pointer-coarse:min-h-11 text-caption font-semibold whitespace-nowrap",
         "transition-[transform,background-color,border-color,color] duration-150 ease-out-quint",
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         "active:scale-97 motion-reduce:transition-none",

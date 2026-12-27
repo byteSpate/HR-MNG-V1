@@ -112,7 +112,7 @@ export function PunchCard({
 
   if (isLoading || !today) {
     return (
-      <div className="rounded-md border border-line bg-surface p-5.5">
+      <div className="rounded-md border border-line bg-surface p-5">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="mt-3 h-10 w-full" />
       </div>
@@ -126,11 +126,11 @@ export function PunchCard({
   const notice = dayNotice(today)
 
   return (
-    <div className="rounded-md border border-line bg-surface p-5.5">
+    <div className="rounded-md border border-line bg-surface p-5">
       {/* Above the button, not below it: the point is to be read before the
           tap, not to explain one that already happened. */}
       {notice ? (
-        <div className="mb-4 rounded-md border border-warning-line bg-warning-tint px-3.5 py-3 text-caption leading-relaxed text-warning">
+        <div className="mb-4 rounded-md border border-warning-line bg-warning-tint px-3 py-3 text-caption leading-relaxed text-warning">
           <div className="font-bold">{notice.heading}</div>
           <div className="mt-0.5">{notice.body}</div>
         </div>
@@ -148,7 +148,7 @@ export function PunchCard({
               second: "2-digit",
             })}
           </div>
-          <div className="mt-0.5 text-xs text-ink-muted">
+          <div className="mt-0.5 text-caption text-ink-muted">
             {today.shift.name} · {formatShiftSpan(
               today.shift.startTime,
               today.shift.endTime,
@@ -162,7 +162,7 @@ export function PunchCard({
             <Button
               onClick={onCheckIn}
               disabled={isPunching}
-              className="h-auto rounded-md bg-action px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-action-hover"
+              className="h-9 rounded-md bg-action px-5 text-body-sm font-bold text-on-dark hover:bg-action-hover"
             >
               {isPunching ? (
                 <RiLoader4Line className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
@@ -175,7 +175,7 @@ export function PunchCard({
             <Button
               onClick={onCheckOut}
               disabled={isPunching}
-              className="h-auto rounded-md bg-action px-5 py-2.5 text-body-sm font-bold text-on-dark hover:bg-action-hover"
+              className="h-9 rounded-md bg-action px-5 text-body-sm font-bold text-on-dark hover:bg-action-hover"
             >
               {isPunching ? (
                 <RiLoader4Line className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
@@ -185,7 +185,7 @@ export function PunchCard({
               Check out
             </Button>
           ) : (
-            <div className="rounded-md bg-surface-hover px-4 py-2.5 text-body-sm font-semibold text-ink-soft">
+            <div className="rounded-md bg-surface-hover px-4 py-2 text-body-sm font-semibold text-ink-soft">
               Done for today
             </div>
           )}
@@ -230,7 +230,7 @@ export function PunchCard({
           somebody they are checked in when they are not, and they find out
           on payday. */}
       {error ? (
-        <div className="mt-3 rounded-md border border-danger-line bg-danger-tint px-3.5 py-2.5 text-caption font-semibold text-danger">
+        <div className="mt-3 rounded-md border border-danger-line bg-danger-tint px-3 py-2 text-caption font-semibold text-danger">
           {error}
         </div>
       ) : null}

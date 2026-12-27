@@ -56,7 +56,7 @@ export function RemovalRequestsPanel() {
   if (!isAdmin) return null
 
   return (
-    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5" data-testid="removal-requests">
+    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5" data-testid="removal-requests">
       <Heading level="section">Removal requests</Heading>
       <p className={`mt-1 text-caption ${TONE.muted}`}>
         An Owner asked to take a collaborator off a Sales Account. The collaborator keeps their access until you
@@ -94,11 +94,11 @@ export function RemovalRequestsPanel() {
                       type="button"
                       disabled={reason.trim().length < 3 || refuse.isPending}
                       onClick={() => refuse.mutate(row.id)}
-                      className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+                      className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                     >
                       Send the refusal
                     </Button>
-                    <Button type="button" variant="ghost" onClick={() => setRefusing(null)} className="h-auto px-2.5 py-1.5 text-caption font-bold">
+                    <Button type="button" variant="ghost" onClick={() => setRefusing(null)} className="h-8 px-3 text-caption font-bold">
                       Back
                     </Button>
                   </div>
@@ -108,11 +108,11 @@ export function RemovalRequestsPanel() {
                       type="button"
                       disabled={approve.isPending}
                       onClick={() => approve.mutate(row.id)}
-                      className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+                      className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                     >
                       Approve
                     </Button>
-                    <Button type="button" variant="ghost" onClick={() => { setRefusing(row.id); setReason("") }} className="h-auto px-2.5 py-1.5 text-caption font-bold">
+                    <Button type="button" variant="ghost" onClick={() => { setRefusing(row.id); setReason("") }} className="h-8 px-3 text-caption font-bold">
                       Refuse
                     </Button>
                   </div>

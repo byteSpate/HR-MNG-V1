@@ -68,7 +68,7 @@ function CardImage({
               setFailed(false)
               setAttempt((n) => n + 1)
             }}
-            className="h-8 gap-1.5 px-2.5 text-caption font-bold"
+            className="h-8 gap-1.5 px-3 text-caption font-bold"
           >
             <RiRefreshLine className="size-3.5" aria-hidden />
             Try again
@@ -163,12 +163,12 @@ export function VisitingCardPanel({ account }: { account: SalesAccountSummary })
           {/* Keyed by the address: a replaced card is a new picture, so it gets a
               fresh skeleton and fade instead of flashing the old one. */}
           <CardImage key={url} url={url} name={account.name} uploading={upload.isPending} />
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => setZoom(true)}
-              className="h-8 gap-1.5 px-2.5 text-caption font-bold"
+              className="h-8 gap-1.5 px-3 text-caption font-bold"
             >
               <RiFullscreenLine className="size-3.5" aria-hidden />
               View full size
@@ -180,7 +180,7 @@ export function VisitingCardPanel({ account }: { account: SalesAccountSummary })
                   variant="outline"
                   disabled={upload.isPending}
                   onClick={() => inputRef.current?.click()}
-                  className="h-8 gap-1.5 px-2.5 text-caption font-bold"
+                  className="h-8 gap-1.5 px-3 text-caption font-bold"
                 >
                   <RiUploadLine className="size-3.5" aria-hidden />
                   Replace
@@ -202,7 +202,7 @@ export function VisitingCardPanel({ account }: { account: SalesAccountSummary })
       ) : account.canManage ? (
         upload.isPending ? (
           <div className="space-y-2" role="status">
-            <Skeleton className="h-[74px] w-full" />
+            <Skeleton className="h-18 w-full" />
             <div className={cn("text-caption font-semibold", TONE.muted)}>Uploading…</div>
           </div>
         ) : (

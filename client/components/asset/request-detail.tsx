@@ -90,7 +90,7 @@ function Timeline({
             ) : null}
             <span
               aria-hidden
-              className={`relative mt-1.5 size-[11px] shrink-0 rounded-full ${
+              className={`relative mt-1.5 size-3 shrink-0 rounded-full ${
                 ACTION_TONE[entry.action] ?? "bg-ink"
               }`}
             />
@@ -102,7 +102,7 @@ function Timeline({
                 {formatMoment(entry.at)}
               </div>
               {entry.note ? (
-                <p className="mt-1.5 border-l-2 border-line pl-2.5 text-caption leading-relaxed text-ink-soft">
+                <p className="mt-1.5 border-l-2 border-line pl-2 text-caption leading-relaxed text-ink-soft">
                   {entry.note}
                 </p>
               ) : null}
@@ -117,7 +117,7 @@ function Timeline({
         <li className="relative flex gap-3">
           <span
             aria-hidden
-            className="relative mt-1.5 size-[11px] shrink-0 rounded-full border-2 border-line-strong bg-surface"
+            className="relative mt-1.5 size-3 shrink-0 rounded-full border-2 border-line-strong bg-surface"
           />
           <div className="min-w-0 flex-1">
             <div className="text-body-sm font-semibold text-ink-muted">{pendingLabel}</div>
@@ -208,7 +208,7 @@ export function RequestDetail({
                   <div className="space-y-4">
                     {[0, 1, 2].map((i) => (
                       <div key={i} className="flex gap-3">
-                        <Skeleton className="mt-1.5 size-[11px] shrink-0 rounded-full" />
+                        <Skeleton className="mt-1.5 size-3 shrink-0 rounded-full" />
                         <div className="flex-1 space-y-1.5">
                           <Skeleton className="h-3.5 w-24" />
                           <Skeleton className="h-3 w-36" />

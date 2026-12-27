@@ -89,14 +89,14 @@ export function HrChangeEmailDialog({
         ) : (
           <div className="space-y-4">
             <div>
-              <Label className="mb-1.5 text-xs font-bold">Current address</Label>
+              <Label className="mb-1.5 text-caption font-bold">Current address</Label>
               <div className="rounded-md border border-line bg-surface-subtle px-3 py-2 text-body-sm text-ink-muted">
                 {currentEmail}
               </div>
             </div>
 
             <div>
-              <Label htmlFor="hr-new-email" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="hr-new-email" className="mb-1.5 text-caption font-bold">
                 New address
               </Label>
               <Input
@@ -113,7 +113,7 @@ export function HrChangeEmailDialog({
               ) : null}
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-md border border-warning-line bg-warning-tint px-3.5 py-3 text-caption leading-relaxed text-warning">
+            <div className="flex items-start gap-2 rounded-md border border-warning-line bg-warning-tint px-3 py-3 text-caption leading-relaxed text-warning">
               <RiAlertLine className="mt-0.5 size-4 shrink-0" aria-hidden />
               <div>
                 <div className="font-semibold">This happens straight away</div>

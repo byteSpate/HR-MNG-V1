@@ -90,7 +90,7 @@ export function marginPreview(totalPrice: string, percent: string): string | nul
   return margin < 0 ? `A loss of ${taka(String(-margin))}.` : `${taka(String(margin))} on this product.`
 }
 
-const HEAD_BUTTON = "h-8 gap-1 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+const HEAD_BUTTON = "h-8 gap-1 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 
 export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canManage: boolean }) {
   const { accessToken } = useSession()
@@ -267,7 +267,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
       ) : (
         <ul>
           {deal.lines.map((line, index) => (
-            <li key={line.id} className="border-b border-surface-sunken py-2.5 last:border-b-0">
+            <li key={line.id} className="border-b border-surface-sunken py-3 last:border-b-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-body-sm font-semibold [overflow-wrap:anywhere]">{line.product}</div>

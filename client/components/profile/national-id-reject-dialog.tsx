@@ -35,7 +35,7 @@ export function NationalIdRejectDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label htmlFor="reject-note" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="reject-note" className="mb-1.5 text-caption font-bold">
               Reason
             </Label>
             <Textarea

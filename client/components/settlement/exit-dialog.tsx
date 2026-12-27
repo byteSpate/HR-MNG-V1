@@ -56,7 +56,7 @@ export function ExitDialog({
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="exit-date" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="exit-date" className="mb-1.5 text-caption font-bold">
               Last working day
             </Label>
             <Input
@@ -68,7 +68,7 @@ export function ExitDialog({
           </div>
 
           <div>
-            <Label htmlFor="exit-reason" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="exit-reason" className="mb-1.5 text-caption font-bold">
               Reason
             </Label>
             <Select
@@ -95,7 +95,7 @@ export function ExitDialog({
           </div>
 
           <div>
-            <Label htmlFor="exit-note" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="exit-note" className="mb-1.5 text-caption font-bold">
               Note
             </Label>
             <Textarea

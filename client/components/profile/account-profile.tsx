@@ -179,7 +179,7 @@ export function AccountProfile({
       {/* The pending banner is NOT here. `my-profile-page` renders it above
           both branches, and this component is one of them — putting it in both
           shows it twice to an administrator. */}
-      <header className="mb-4 flex flex-wrap items-start gap-4 rounded-md border border-line bg-surface px-5.5 py-5">
+      <header className="mb-4 flex flex-wrap items-start gap-4 rounded-md border border-line bg-surface px-5 py-5">
         <AvatarUpload
           upload={(file) => uploadOwnAvatar(accessToken!, file)}
           remove={() => clearOwnAvatar(accessToken!)}
@@ -202,8 +202,8 @@ export function AccountProfile({
               title={hasName ? "Edit your name" : undefined}
               className={
                 hasName
-                  ? "rounded p-1 pointer-coarse:p-3 text-ink-muted hover:bg-surface-hover hover:text-ink"
-                  : "inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-caption font-semibold text-ink hover:bg-surface-hover"
+                  ? "rounded-sm p-1 pointer-coarse:p-3 text-ink-muted hover:bg-surface-hover hover:text-ink"
+                  : "inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-caption font-semibold text-ink hover:bg-surface-hover"
               }
             >
               <RiPencilLine className="size-3.5" aria-hidden />
@@ -292,7 +292,7 @@ export function AccountProfile({
         <SessionsCard />
       </div>
 
-      <div className="mb-2.5 flex items-baseline justify-between gap-3">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
         <Heading level="section">What you&apos;ve done</Heading>
         <span className={cn("text-caption", TONE.muted)}>Your own actions, newest first</span>
       </div>
@@ -444,8 +444,8 @@ function Panel({
   children: React.ReactNode
 }) {
   return (
-    <section className="rounded-md border border-line bg-surface px-5 py-4.5">
-      <Heading level="section" className="mb-3.5 flex items-center gap-2">
+    <section className="rounded-md border border-line bg-surface px-5 py-4">
+      <Heading level="section" className="mb-4 flex items-center gap-2">
         <Icon className="size-4 text-ink-muted" aria-hidden />
         {title}
       </Heading>
@@ -461,7 +461,7 @@ function Facts({
   rows: { label: string; value: string; tone?: Tone }[]
 }) {
   return (
-    <dl className="space-y-2.5">
+    <dl className="space-y-2">
       {rows.map((row) => (
         <div key={row.label} className="flex items-baseline justify-between gap-4">
           <dt className={cn("text-caption", TONE.muted)}>{row.label}</dt>

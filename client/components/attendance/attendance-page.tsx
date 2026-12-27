@@ -108,7 +108,7 @@ function CalendarLoading() {
           {/* Six rows of seven: the largest a month grid ever gets, so the
               block never grows as the real calendar lands. */}
           {Array.from({ length: 42 }, (_, i) => (
-            <Skeleton key={i} className="size-8 rounded" />
+            <Skeleton key={i} className="size-8 rounded-sm" />
           ))}
         </div>
         <div className="mt-3 flex flex-wrap gap-3 border-t border-surface-sunken pt-3">
@@ -117,7 +117,7 @@ function CalendarLoading() {
           ))}
         </div>
       </div>
-      <div className="rounded-md border border-line bg-surface p-5.5">
+      <div className="rounded-md border border-line bg-surface p-5">
         <Skeleton className="h-3.5 w-32" />
         <Skeleton className="mt-3 h-3 w-full" />
         <Skeleton className="mt-2 h-3 w-2/3" />
@@ -311,7 +311,7 @@ export function AttendancePage({ section: asked }: { section?: AttendanceSection
 
   if (sessionStatus === "loading") {
     return (
-      <div className="space-y-3 pt-7">
+      <div className="space-y-3 pt-6">
         <Skeleton className="h-9 w-52" />
         <Skeleton className="h-28 w-full" />
       </div>
@@ -339,11 +339,11 @@ export function AttendancePage({ section: asked }: { section?: AttendanceSection
               variant="ghost"
               aria-label="Previous month"
               onClick={() => shiftMonth(-1)}
-              className="size-8 rounded p-0 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+              className="size-8 rounded-sm p-0 pointer-coarse:size-11 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
             >
               <RiArrowLeftSLine className="size-4" aria-hidden />
             </Button>
-            <span aria-live="polite" className="min-w-32.5 text-center text-body-sm font-bold">
+            <span aria-live="polite" className="min-w-32 text-center text-body-sm font-bold">
               {formatMonthLabel(month, year)}
             </span>
             <Button
@@ -351,7 +351,7 @@ export function AttendancePage({ section: asked }: { section?: AttendanceSection
               variant="ghost"
               aria-label="Next month"
               onClick={() => shiftMonth(1)}
-              className="size-8 rounded p-0 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+              className="size-8 rounded-sm p-0 pointer-coarse:size-11 text-ink-muted hover:bg-surface-hover hover:text-ink-body"
             >
               <RiArrowRightSLine className="size-4" aria-hidden />
             </Button>
@@ -381,12 +381,12 @@ export function AttendancePage({ section: asked }: { section?: AttendanceSection
           {/* Skeletons rather than dashes while the month loads. A card
               reading "—" over "No data yet" is a value the reader has to
               decide about; a skeleton is not. */}
-          <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {summaryQuery.isPending ? (
               [0, 1, 2].map((i) => (
                 <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
                   <Skeleton className="h-3 w-24" />
-                  <Skeleton className="mt-2.5 h-6 w-12" />
+                  <Skeleton className="mt-2 h-6 w-12" />
                   <Skeleton className="mt-2 h-3 w-28" />
                 </div>
               ))
@@ -446,7 +446,7 @@ export function AttendancePage({ section: asked }: { section?: AttendanceSection
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-7 pb-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-6 pb-4">
             <Heading level="section">
               Attendance log, {formatMonthLabel(month, year)}
             </Heading>

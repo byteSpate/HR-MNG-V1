@@ -92,7 +92,7 @@ function RowAction({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "rounded border px-2.5 py-1 text-caption font-semibold",
+        "rounded-sm border px-2 py-1 text-caption font-semibold pointer-coarse:min-h-11",
         "transition-[transform,background-color,border-color,color] duration-150 ease-out-quint",
         "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
         "active:scale-97 disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none",
@@ -236,7 +236,7 @@ export function UsersPage() {
       visible.map((u) => [
         {
           node: (
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               {/* The same tinted square the directory uses. A table of thirty
                   monospaced-looking email addresses is a wall; one identifiable
                   mark per row is what makes it scannable. */}
@@ -256,7 +256,7 @@ export function UsersPage() {
               {u.id === user?.id ? (
                 // Knowing which row is yours is what stops someone changing
                 // their own role and locking themselves out of the page.
-                <span className="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-caption font-bold tracking-wide text-ink-soft uppercase">
+                <span className="shrink-0 rounded-sm bg-surface-hover px-1.5 py-0.5 text-caption font-bold tracking-wide text-ink-soft uppercase">
                   You
                 </span>
               ) : null}
@@ -321,7 +321,7 @@ export function UsersPage() {
 
   if (sessionStatus === "loading") {
     return (
-      <div className="pt-7">
+      <div className="pt-6">
         <Skeleton className="h-64 w-full" />
       </div>
     )
@@ -329,7 +329,7 @@ export function UsersPage() {
 
   if (!canManage) {
     return (
-      <div className="mt-7 rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
+      <div className="mt-6 rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">
         Only a super admin can manage user accounts.
       </div>
     )
@@ -337,9 +337,9 @@ export function UsersPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-7 pb-5.5">
+      <div className="flex flex-wrap items-end justify-between gap-4 pt-6 pb-5">
         <div>
-          <div className="mb-1.5 text-caption font-bold tracking-[1.1px] text-ink-muted uppercase">
+          <div className="mb-1.5 text-caption font-bold tracking-widest text-ink-muted uppercase">
             Administration
           </div>
           <Heading level="page" className="mb-1">Users</Heading>
@@ -348,7 +348,7 @@ export function UsersPage() {
           </div>
         </div>
         <Button
-          className="h-auto rounded-md bg-action px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform duration-150 ease-out-quint hover:bg-action-hover active:scale-97 motion-reduce:transition-none"
+          className="h-9 rounded-md bg-action px-4 text-body-sm font-bold text-on-dark transition-transform duration-150 ease-out-quint hover:bg-action-hover active:scale-97 motion-reduce:transition-none"
           onClick={() => {
             setError(null)
             setCreateOpen(true)
@@ -380,14 +380,14 @@ export function UsersPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search user accounts"
-            className="h-10 w-full rounded-md border border-line bg-surface pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_8%,transparent)] motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-md border border-line bg-surface pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:ring-3 focus:ring-ink/8 motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
           />
           {search ? (
             <button
               type="button"
               onClick={() => setSearch("")}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded text-ink-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-surface-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none active:scale-90 motion-reduce:transition-none"
+              className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-ink-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-surface-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none active:scale-90 motion-reduce:transition-none"
             >
               <RiCloseLine className="size-4" />
             </button>
@@ -422,13 +422,13 @@ export function UsersPage() {
       ) : null}
 
       {usersQuery.isPending ? (
-        <div className="space-y-2 rounded-md border border-line bg-surface p-5.5">
+        <div className="space-y-2 rounded-md border border-line bg-surface p-5">
           <Skeleton className="h-6 w-full" />
           <Skeleton className="h-6 w-full" />
           <Skeleton className="h-6 w-full" />
         </div>
       ) : usersQuery.isError ? (
-        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
+        <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-danger">
           Failed to load user accounts.{" "}
           <Button
             variant="link"
@@ -439,7 +439,7 @@ export function UsersPage() {
           </Button>
         </div>
       ) : visible.length === 0 ? (
-        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-surface px-6 py-14 text-center">
+        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-surface px-6 py-12 text-center">
           <RiShieldUserLine aria-hidden="true" className="mb-3 size-7 text-line-strong" />
           <p className="text-body-sm font-semibold">No accounts match that</p>
           <p className="mt-1 max-w-80 text-caption text-ink-muted">
@@ -486,7 +486,7 @@ export function UsersPage() {
               department, designation and joining date. Create those from Employees.
             </div>
             <div>
-              <Label htmlFor="user-email" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="user-email" className="mb-1.5 text-caption font-bold">
                 Email
               </Label>
               <Input
@@ -497,7 +497,7 @@ export function UsersPage() {
               />
             </div>
             <div>
-              <Label className="mb-1.5 text-xs font-bold">Role</Label>
+              <Label className="mb-1.5 text-caption font-bold">Role</Label>
               <Select
                 value={newRole}
                 onValueChange={(v) => setNewRole(v as CreateUserInput["role"])}
@@ -585,7 +585,7 @@ export function UsersPage() {
                 who still has direct reports is refused until they are reassigned.
               </div>
               <div>
-                <Label className="mb-1.5 text-xs font-bold">Role</Label>
+                <Label className="mb-1.5 text-caption font-bold">Role</Label>
                 <Select
                   value={roleTarget.role}
                   onValueChange={(v) =>
@@ -665,7 +665,7 @@ function RoleChangeConsequences({
   const promotion = ROLE_TIER[to] > ROLE_TIER[from]
 
   return (
-    <ul className="space-y-2 rounded-md border border-line bg-surface-subtle px-3.5 py-3 text-caption leading-relaxed text-ink-muted">
+    <ul className="space-y-2 rounded-md border border-line bg-surface-subtle px-3 py-3 text-caption leading-relaxed text-ink-muted">
       <li className="flex items-start gap-2">
         {promotion ? (
           <RiTimeLine className="mt-px size-4 shrink-0 text-ink-muted" aria-hidden />

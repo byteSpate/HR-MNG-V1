@@ -41,9 +41,9 @@ export function PageHeader({
   ctaIcon?: RemixiconComponentType
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 pt-5 pb-4 sm:items-end sm:pt-7 sm:pb-5.5">
+    <div className="flex flex-wrap items-start justify-between gap-4 pt-5 pb-4 sm:items-end sm:pt-6 sm:pb-5">
       <div>
-        <div className="mb-1.5 text-caption font-bold tracking-[1.1px] text-ink-muted uppercase">{kicker}</div>
+        <div className="mb-1.5 text-caption font-bold tracking-widest text-ink-muted uppercase">{kicker}</div>
         {/* Sizes kept as they were until the owner approves the new type scale (Phase 3, Task 1). */}
         <Heading level="page" className="mb-1">{title}</Heading>
         <div className="text-body-sm text-ink-muted">{sub}</div>
@@ -54,7 +54,7 @@ export function PageHeader({
           {cta ? (
             <Button
               onClick={onCta}
-              className="h-auto shrink-0 rounded-md bg-action px-4 py-2.5 text-body-sm font-bold text-on-dark transition-transform hover:bg-action-hover active:translate-y-px motion-reduce:transition-none"
+              className="h-9 shrink-0 rounded-md bg-action px-4 text-body-sm font-bold text-on-dark transition-transform hover:bg-action-hover active:translate-y-px motion-reduce:transition-none"
             >
               {CtaIcon ? <CtaIcon className="size-4" aria-hidden /> : null}
               {cta}
@@ -95,7 +95,7 @@ export function MiniStat({
     <div
       className={
         moving
-          ? "rise-in rounded-md border border-line bg-surface px-5 py-4 transition-[transform,box-shadow] duration-180 ease-out hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)] motion-reduce:transition-none"
+          ? "rise-in rounded-md border border-line bg-surface px-5 py-4 transition-[transform,box-shadow] duration-180 ease-out hover:-translate-y-px hover:shadow-lift motion-reduce:transition-none"
           : "rounded-md border border-line bg-surface px-5 py-4"
       }
       style={moving ? { animationDelay: `${Math.min(index, 6) * 40}ms` } : undefined}
@@ -107,7 +107,7 @@ export function MiniStat({
       <div className="font-heading mt-1.5 text-heading font-bold tracking-tight tabular-nums">
         {value}
       </div>
-      <div className="mt-0.5 text-xs text-ink-muted">{sub}</div>
+      <div className="mt-0.5 text-caption text-ink-muted">{sub}</div>
     </div>
   )
 }

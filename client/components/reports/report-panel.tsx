@@ -83,7 +83,7 @@ export function ReportPanel({
 
   return (
     <>
-      <div className="rounded-md border border-line bg-surface px-5 py-4.5">
+      <div className="rounded-md border border-line bg-surface px-5 py-4">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-4">
           {filters}
           {/* Downloading a report that did not load would download an error. */}
@@ -105,13 +105,13 @@ export function ReportPanel({
       </div>
 
       {!ready && notReadyMessage ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           <PanelAlert>{notReadyMessage}</PanelAlert>
         </div>
       ) : null}
 
       {error ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           {/* Shown as the server wrote it: it says what to change. */}
           <PanelAlert onDismiss={() => setError(null)}>{error}</PanelAlert>
         </div>
@@ -120,9 +120,9 @@ export function ReportPanel({
       {report && !query.isPending ? (
         <>
           {report.filterNote ? (
-            <p className={`mt-3.5 text-caption ${TONE.muted}`}>Showing: {report.filterNote}</p>
+            <p className={`mt-4 text-caption ${TONE.muted}`}>Showing: {report.filterNote}</p>
           ) : null}
-          <div className="mt-2 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {report.summary.map((s) => (
               <MiniStat key={s.label} label={s.label} value={s.value} sub="in this report" />
             ))}
@@ -130,7 +130,7 @@ export function ReportPanel({
         </>
       ) : null}
 
-      <div className="mt-3.5">
+      <div className="mt-4">
         <PanelTable
           cols={`repeat(${Math.max(columns.length, 1)}, minmax(0, 1fr))`}
           headers={columns.map((c) => c.label)}
@@ -166,7 +166,7 @@ export function ReportSelect({
   const items = Object.fromEntries(options.map((o) => [o.value, o.label]))
   return (
     <div className={width}>
-      <Label className="mb-1.5 block text-xs font-bold">{label}</Label>
+      <Label className="mb-1.5 block text-caption font-bold">{label}</Label>
       <Select items={items} value={value} onValueChange={(v) => v && onChange(v)}>
         <SelectTrigger className="w-full">
           <SelectValue />

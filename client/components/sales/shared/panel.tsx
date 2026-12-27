@@ -15,7 +15,7 @@ export function Panel({ children, className }: { children: React.ReactNode; clas
     <div
       className={
         className ??
-        "rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5"
+        "rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5"
       }
     >
       {children}
@@ -47,14 +47,14 @@ export function PanelSkeleton() {
 export function PanelError({ onRetry }: { onRetry: () => void }) {
   return (
     <Panel>
-      <div className="flex flex-col items-center gap-2.5 py-6 text-center">
+      <div className="flex flex-col items-center gap-2 py-6 text-center">
         <span className="flex size-8 items-center justify-center rounded-md bg-danger-tint text-danger">
           <RiErrorWarningLine className="size-4" aria-hidden />
         </span>
         <div className="text-caption font-semibold text-ink-muted">This could not be loaded</div>
         <Button
           onClick={onRetry}
-          className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+          className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           <RiRefreshLine className="size-3.5" aria-hidden />
           Retry

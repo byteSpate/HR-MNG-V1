@@ -58,7 +58,7 @@ import { HIGHLIGHT_LABEL, RICH_HIGHLIGHTS, SAFE_LINK } from "@/components/sales/
  * list markers away, so they are put back here.
  */
 const CONTENT =
-  "min-h-28 px-3 py-2.5 text-body-sm leading-relaxed text-ink-body outline-none " +
+  "min-h-28 px-3 py-2 text-body-sm leading-relaxed text-ink-body outline-none " +
   "[&_p]:my-1 [&_h3]:mt-2 [&_h3]:mb-1 [&_h3]:text-body [&_h3]:font-bold [&_h4]:mt-2 [&_h4]:mb-1 [&_h4]:text-body-sm [&_h4]:font-bold " +
   "[&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul_ul]:list-[circle] [&_ol_ol]:list-[lower-alpha] [&_li_p]:my-0 " +
   "[&_a]:text-info-ink [&_a]:underline [&_hr]:my-3 [&_hr]:border-line-strong [&_mark]:rounded-sm [&_mark]:px-0.5 " +
@@ -253,7 +253,7 @@ function Toolbar({ editor }: { editor: Editor }) {
             variant="ghost"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => chain().deleteTable().run()}
-            className="h-7 rounded px-2 text-caption font-bold text-ink-muted hover:bg-danger-tint hover:text-danger"
+            className="h-7 rounded-sm px-2 text-caption font-bold text-ink-muted hover:bg-danger-tint hover:text-danger"
           >
             Delete the table
           </Button>
@@ -271,7 +271,7 @@ function Toolbar({ editor }: { editor: Editor }) {
                 chain().toggleHighlight({ color: RICH_HIGHLIGHTS[name] }).run()
                 setPanel(null)
               }}
-              className="inline-flex h-7 items-center gap-1.5 rounded border border-line-strong bg-surface px-2 text-caption font-semibold text-ink-body hover:bg-surface-hover"
+              className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-2 text-caption font-semibold text-ink-body hover:bg-surface-hover"
             >
               <span className="size-3.5 rounded-sm border border-scrim/10" style={{ background: RICH_HIGHLIGHTS[name] }} aria-hidden />
               {HIGHLIGHT_LABEL[name]}
@@ -284,7 +284,7 @@ function Toolbar({ editor }: { editor: Editor }) {
               chain().unsetHighlight().run()
               setPanel(null)
             }}
-            className="inline-flex h-7 items-center rounded px-2 text-caption font-semibold text-ink-muted hover:bg-surface-hover"
+            className="inline-flex h-7 items-center rounded-sm px-2 text-caption font-semibold text-ink-muted hover:bg-surface-hover"
           >
             No highlight
           </button>
@@ -305,7 +305,7 @@ function Toolbar({ editor }: { editor: Editor }) {
                   applyLink()
                 }
               }}
-              className="h-8 min-w-[14rem] flex-1 bg-surface"
+              className="h-8 min-w-56 flex-1 bg-surface"
             />
             <Button
               type="button"
@@ -363,7 +363,7 @@ function Tool({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        "inline-flex size-7 items-center justify-center rounded text-ink-soft transition-colors hover:bg-line disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4",
+        "inline-flex size-7 items-center justify-center rounded-sm text-ink-soft transition-colors hover:bg-line disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4",
         active && "bg-action text-on-dark hover:bg-action-hover"
       )}
     >

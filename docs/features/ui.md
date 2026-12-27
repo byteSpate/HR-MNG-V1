@@ -400,6 +400,15 @@ clean, the impeccable detector returns `[]`, and `npm test` passes server-side
 
 ## Design system (Phase 3, November 2026)
 
+> The rules (which step, size or corner to use for what) are in `DESIGN.md` at the root of the repo.
+> This part lists the pieces and what checks them.
+
+**December 2026: one scale for space, corners, heights and shadows.** The app follows Atlassian's
+spacing scale. About 600 values off the scale were moved to the nearest step in one pass. What changed
+on screen: buttons, fields and lists are all 36 px high (44 px on a touch screen), cards and controls
+have a 6 px corner, fields are white, a phone list has lines between rows and no box inside a box, and
+labels on number cards go to a second line and are not cut.
+
 One set of named sizes and colors. Pages no longer pick their own.
 
 - **Sizes** (in `app/globals.css` `@theme`): `text-caption` 12, `text-body-sm` 13, `text-body` 14, `text-lead` 15, `text-title-sm` 16, `text-title` 18, `text-heading` 22, `text-display` 28. Nothing is under 12. Four big sizes are for the landing page, sign-in page, clock and 404 only: `text-stat` 32, `text-hero-sm` 40, `text-hero` 60, `text-giant` 80 (`BIG_SCALE` in `lib/design/tokens.ts`).

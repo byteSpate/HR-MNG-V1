@@ -205,17 +205,17 @@ function DailyBoard({ accessToken }: { accessToken: string }) {
       <SectionHeading title="Today" sub="Live board, refreshed every minute." />
 
       {dailyQuery.isPending ? (
-        <div className="mb-3.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
               <Skeleton className="h-3 w-20" />
-              <Skeleton className="mt-2.5 h-6 w-10" />
+              <Skeleton className="mt-2 h-6 w-10" />
               <Skeleton className="mt-2 h-3 w-24" />
             </div>
           ))}
         </div>
       ) : summary ? (
-        <div className="mb-3.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <MiniStat
             label="Present"
             value={String(summary.totals.present)}
@@ -232,7 +232,7 @@ function DailyBoard({ accessToken }: { accessToken: string }) {
       ) : null}
 
       {summary && summary.conflicts.length > 0 ? (
-        <div className="mb-3.5">
+        <div className="mb-4">
           {/* No dismiss: this is recomputed from the board on every poll, so
               hiding it would either be undone a minute later or hide a
               conflict that is still live. */}
@@ -683,7 +683,7 @@ function AuditDialog({
             Nothing has been changed on this record since it was created.
           </p>
         ) : (
-          <ol className="space-y-2.5">
+          <ol className="space-y-2">
             {entries.map((entry) => (
               <li key={entry.id} className="border-l-2 border-line pl-3">
                 <div className="text-caption font-bold">{entry.action}</div>
@@ -798,7 +798,7 @@ function HolidayPanel({
           title={`Holiday calendar, ${year}`}
           sub="Some holidays follow the moon, and the government can change the list. Check it each year."
         />
-        <div className="mb-3.5 flex flex-wrap items-start gap-2">
+        <div className="mb-4 flex flex-wrap items-start gap-2">
           <ImportExportTools
             basePath="/api/attendance/holidays"
             fileName={`holidays-for-year-${year}`}
@@ -823,7 +823,7 @@ function HolidayPanel({
               setError(null)
               setAdding(true)
             }}
-            className="h-auto shrink-0 rounded-md bg-action px-4 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-9 shrink-0 rounded-md bg-action px-4 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             Add holiday
           </Button>
@@ -833,7 +833,7 @@ function HolidayPanel({
       {/* The consequence of a backdated edit is invisible on this screen and
           lands in a different module, so it is stated rather than implied. */}
       {impact ? (
-        <div className="mb-3.5">
+        <div className="mb-4">
           <PanelNotice onDismiss={() => setImpact(null)}>
             This affected <strong>{impact.affectedEmployees}</strong> employees across{" "}
             {impact.monthsTouched.join(", ")}. Their attendance totals have changed.
@@ -842,7 +842,7 @@ function HolidayPanel({
       ) : null}
 
       {error ? (
-        <div className="mb-3.5">
+        <div className="mb-4">
           <PanelAlert onDismiss={() => setError(null)}>{error}</PanelAlert>
         </div>
       ) : null}

@@ -23,6 +23,20 @@ export const RULES = {
   // A status colour hovers to its own colour: red text never gets an amber hover,
   // amber text never a red one. Checked inside one class string.
   toneHover: toneHoverRule(),
+  // One spacing scale (DESIGN.md, "Spacing"; the steps are SPACE in lib/design/tokens.ts).
+  // Allowed steps: 0 0.5 1 1.5 2 3 4 5 6 8 10 12 16 20. `pl-7`, `pl-9`, `pr-7` and `pr-9`
+  // are also fine: they make room for an icon inside a field.
+  spaceStep: /(?<![\w-])(?:[^\s"'`:]+:)*-?(?:(?:p|px|py|pt|pb|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-(?!(?:0|0\.5|1|1\.5|2|3|4|5|6|8|10|12|16|20)(?![\w.]))|(?:pl|pr|ps|pe)-(?!(?:0|0\.5|1|1\.5|2|3|4|5|6|7|8|9|10|12|16|20)(?![\w.])))\d+(?:\.\d+)?(?![\w.-])/,
+  spaceByHand: /(?<![\w-])-?(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-\[/,
+  // Corners: sm 4, md 6, lg 8, xl 12, 2xl 16, or full. Not a bare `rounded`, not 3xl.
+  corner: /(?<![\w-])rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?-(?:\[|xs(?![\w-])|[34]xl(?![\w-]))|(?<=["\s:])rounded(?=[\s"][^"\n]*(?:\b(?:p|px|py|h|w|bg|border|text)-)[^"\n]*")/,
+  // Tailwind's own size names. The app has its own: text-caption, text-body...
+  textName: /(?<![\w-])text-(?:xs|sm|base|lg|xl|[2-9]xl)(?![\w-])/,
+  // Shadows are shadow-card, shadow-lift and shadow-float. A colour ring is `ring-*`.
+  shadowName: /(?<![\w-])shadow-(?:\[|(?:2xs|xs|sm|md|lg|xl|2xl)(?![\w-]))/,
+  // A height picked in px, or a control height between two steps.
+  heightByHand: /(?<![\w-])(?:h|min-h|size)-(?:\[\d+(?:\.\d+)?px\]|(?:[4-9]|[1-9]\d+)\.\d+(?![\w.]))/,
+  letterSpace: /(?<![\w-])(?:tracking|leading)-\[/,
 };
 
 function toneHoverRule() {
@@ -38,7 +52,7 @@ function toneHoverRule() {
 }
 
 /** Rules that look at code only, so a comment that names a hex does not count. */
-const CODE_ONLY = new Set(["colorValue"]);
+const CODE_ONLY = new Set(["colorValue", "spaceStep", "corner", "textName", "shadowName", "heightByHand"]);
 
 /** Removes comments, keeping strings. Good enough for counting, not a parser. */
 export function stripComments(src) {
@@ -54,6 +68,21 @@ export function countFiles(files) {
     if (isExempt(rel)) continue;
     const code = stripComments(src);
     for (const [rule, re] of Object.entries(RULES)) out[rule] += ((CODE_ONLY.has(rule) ? code : src).match(new RegExp(re.source, "g")) ?? []).length;
+  }
+  return out;
+}
+
+/** Says where each broken rule is, so nobody has to search for it. */
+export function findPlaces(files, rules) {
+  const out = [];
+  for (const [rel, src] of Object.entries(files)) {
+    if (isExempt(rel)) continue;
+    src.split("\n").forEach((line, i) => {
+      for (const rule of rules) {
+        const hit = (CODE_ONLY.has(rule) ? stripComments(line) : line).match(RULES[rule]);
+        if (hit) out.push(`  ${rel}:${i + 1}  ${rule}  ${hit[0].slice(0, 60)}`);
+      }
+    });
   }
   return out;
 }
@@ -98,9 +127,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
   const r = compare(baseline, current);
+  if (!r.ok) for (const line of findPlaces(readTree(root), r.worse)) console.error(line);
   console.log("Places that break each design rule:", JSON.stringify(current));
   if (!r.ok) {
-    console.error(`Design debt went UP for: ${r.worse.join(", ")}. Use the ds pieces (Heading, Text, Icon, Img, AppDialog) and the named sizes and colors in globals.css.`);
+    console.error(`Design debt went UP for: ${r.worse.join(", ")}. Use the ds pieces (Heading, Text, Icon, Img, AppDialog) and the named sizes, colors, corners, shadows and spacing steps. They are listed in DESIGN.md at the root of the repo.`);
     process.exit(1);
   }
   if (r.better.length) console.log(`Debt went down for: ${r.better.join(", ")}. Run with --update to lower the baseline.`);

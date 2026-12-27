@@ -30,10 +30,10 @@ export function ThemeSwatch({ attr }: { attr: ThemeAttr }) {
   return (
     <span
       aria-hidden="true"
-      className="relative size-5 shrink-0 overflow-hidden rounded border border-line"
+      className="relative size-5 shrink-0 overflow-hidden rounded-sm border border-line"
       style={{ background: colours.rail }}
     >
-      <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-sm" style={{ background: mark }} />
+      <span className="absolute right-0.5 bottom-0.5 size-2 rounded-sm" style={{ background: mark }} />
     </span>
   )
 }
@@ -121,12 +121,12 @@ export function ThemeIntroDialog() {
       title="New: choose your colours"
       description="You can now pick how the app looks. Your look has not changed. Pick a theme below to try it, or keep the one you have."
       footer={
-        <Button onClick={close} className={cn(FILL.action, "h-auto rounded-md px-4 py-2 text-body-sm font-bold")}>
+        <Button onClick={close} className={cn(FILL.action, "h-9 rounded-md px-4 text-body-sm font-bold")}>
           Done
         </Button>
       }
     >
-      <div className="grid gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
         {THEMES.map((theme) => {
           const selected = theme.id === current
           return (
@@ -137,9 +137,9 @@ export function ThemeIntroDialog() {
               aria-checked={selected}
               onClick={() => void choose(theme.id)}
               className={cn(
-                "flex flex-col gap-2 rounded-lg border p-2.5 text-left transition-[border-color,box-shadow] duration-150 ease-out",
+                "flex flex-col gap-2 rounded-md border p-3 text-left transition-[border-color,box-shadow] duration-150 ease-out",
                 "hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action",
-                selected ? "border-action shadow-[0_0_0_1px_var(--color-action)]" : "border-line"
+                selected ? "border-action ring-1 ring-action" : "border-line"
               )}
             >
               <ThemePreview attr={theme.attr} />

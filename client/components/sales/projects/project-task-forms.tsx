@@ -309,7 +309,7 @@ export function AddManyTasksDialog({
       description={rows ? "Check each task, then add them. If one is wrong, none are added." : "Paste a list, or choose an Excel or CSV file. You check it before anything is saved."}
       footer={rows ? (
         <>
-          <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setRows(null)} className="h-auto py-2 text-caption font-bold">Back</Button>
+          <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setRows(null)} className="h-9 text-caption font-bold">Back</Button>
           <Button type="button" disabled={save.isPending || count === 0 || wrong > 0 || count > MOST_TASKS} onClick={() => save.mutate()} className={`${PRIMARY} h-auto py-2`}>
             {save.isPending ? "Saving…" : `Add ${count} ${count === 1 ? "task" : "tasks"}`}
           </Button>
@@ -330,7 +330,7 @@ export function AddManyTasksDialog({
               const late = lateText(project, row)
               const n = i + 1
               return (
-                <li key={row.key} className="grid gap-2 rounded-md border border-line p-2.5">
+                <li key={row.key} className="grid gap-2 rounded-md border border-line p-3">
                   <div className="flex items-center gap-2">
                     <span className={`w-6 shrink-0 text-caption tabular-nums ${TONE.muted}`}>{n}</span>
                     <Input aria-label={`Task ${n}`} maxLength={180} value={row.title} onChange={(e) => change(row.key, { title: e.target.value })} />
@@ -407,7 +407,7 @@ export function CancelTaskDialog({
       description="The task is kept as cancelled, with the reason. To take away a task added by mistake, use Delete."
       footer={
         <>
-          <Button type="button" variant="outline" onClick={onCancel} className="h-auto py-2 text-caption font-bold">Keep it</Button>
+          <Button type="button" variant="outline" onClick={onCancel} className="h-9 text-caption font-bold">Keep it</Button>
           <Button type="button" disabled={pending || reason.trim().length < 2} onClick={() => onConfirm(reason.trim())} className={`${PRIMARY} h-auto py-2`}>
             {pending ? "Cancelling…" : "Cancel the task"}
           </Button>

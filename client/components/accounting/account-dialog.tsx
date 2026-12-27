@@ -201,7 +201,7 @@ function AccountForm({
             </SelectContent>
           </Select>
           {needsGroup ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               An account that takes entries must sit under a group, so the statements know which line it belongs to.
             </p>
           ) : null}
@@ -216,7 +216,7 @@ function AccountForm({
                 if (v === true) setCashKind("NONE")
               }}
             />
-            <span className="text-sm">
+            <span className="text-body">
               <span className="font-medium">This is a group heading</span>
               <span className="block text-muted-foreground">
                 Groups roll up their children on the statements. Journals cannot be posted to

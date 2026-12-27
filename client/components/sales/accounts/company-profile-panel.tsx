@@ -57,7 +57,7 @@ export function CompanyProfilePanel({ accountId }: { accountId: string }) {
               type="button"
               variant="outline"
               onClick={() => setEditing(true)}
-              className="h-8 gap-1.5 px-2.5 text-caption font-bold"
+              className="h-8 gap-1.5 px-3 text-caption font-bold"
             >
               <RiPencilLine className="size-3.5" aria-hidden />
               Edit profile

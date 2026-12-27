@@ -120,7 +120,7 @@ export function PaymentsTable({
         />
       </div>
       <div className="overflow-x-auto rounded-md border border-line bg-surface">
-        <table className="w-full min-w-[46rem] border-collapse text-caption">
+        <table className="w-full min-w-184 border-collapse text-caption">
           <thead>
             <tr className="bg-surface-subtle text-left text-caption font-bold tracking-wide text-ink-muted uppercase">
               {columns.map((c) => {
@@ -169,12 +169,12 @@ export function PaymentsTable({
                     <td className={cn(cell, "text-right tabular-nums")}>{percentText(r.percentPaid)}</td>
                     <td className={cn(cell, "text-right font-semibold tabular-nums")}>{money(r.balance)}</td>
                     <td className={cell}>
-                      <span className={cn("rounded px-1.5 py-0.5 text-caption font-bold", STATUS_CLASS[r.status])}>{STATUS_WORD[r.status]}</span>
+                      <span className={cn("rounded-sm px-1.5 py-0.5 text-caption font-bold", STATUS_CLASS[r.status])}>{STATUS_WORD[r.status]}</span>
                     </td>
                   </tr>
                   {open ? (
                     <tr>
-                      <td colSpan={columns.length} className="border-b border-surface-sunken bg-surface px-4 py-2.5">
+                      <td colSpan={columns.length} className="border-b border-surface-sunken bg-surface px-4 py-3">
                         <div className={`mb-1 text-caption ${TONE.muted}`}>Invoice date {day(r.date)}</div>
                         {r.receipts.length === 0 ? (
                           <p className={`text-caption ${TONE.muted}`}>No payment received yet.</p>

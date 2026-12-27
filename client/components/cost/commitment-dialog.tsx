@@ -183,7 +183,7 @@ export function CommitmentDialog({
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 text-xs font-bold">Category</Label>
+              <Label className="mb-1.5 text-caption font-bold">Category</Label>
               <Select value={categoryId} onValueChange={(v) => setCategoryId(v ?? "")} disabled={isEdit}>
                 <SelectTrigger className="w-full">
                   <SelectValue>
@@ -200,7 +200,7 @@ export function CommitmentDialog({
               </Select>
             </div>
             <div>
-              <Label htmlFor="commitment-payee" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="commitment-payee" className="mb-1.5 text-caption font-bold">
                 Payee
               </Label>
               <Input id="commitment-payee" value={payee} onChange={(e) => setPayee(e.target.value)} />
@@ -208,7 +208,7 @@ export function CommitmentDialog({
           </div>
 
           <div>
-            <Label htmlFor="commitment-label" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="commitment-label" className="mb-1.5 text-caption font-bold">
               Label
             </Label>
             <Input
@@ -221,7 +221,7 @@ export function CommitmentDialog({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <Label htmlFor="commitment-amount" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="commitment-amount" className="mb-1.5 text-caption font-bold">
                 Amount <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <Input
@@ -235,7 +235,7 @@ export function CommitmentDialog({
               <p className="mt-1 text-caption text-muted-foreground">Leave blank if the bill varies monthly.</p>
             </div>
             <div>
-              <Label htmlFor="commitment-currency" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="commitment-currency" className="mb-1.5 text-caption font-bold">
                 Currency
               </Label>
               <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
@@ -249,7 +249,7 @@ export function CommitmentDialog({
               </Select>
             </div>
             <div>
-              <Label htmlFor="commitment-due-day" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="commitment-due-day" className="mb-1.5 text-caption font-bold">
                 Due day <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <Input
@@ -264,7 +264,7 @@ export function CommitmentDialog({
           </div>
 
           <div>
-            <Label htmlFor="commitment-started" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="commitment-started" className="mb-1.5 text-caption font-bold">
               Started on
             </Label>
             <Input
@@ -280,7 +280,7 @@ export function CommitmentDialog({
           </div>
 
           <div>
-            <Label htmlFor="commitment-notes" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="commitment-notes" className="mb-1.5 text-caption font-bold">
               Notes <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Textarea

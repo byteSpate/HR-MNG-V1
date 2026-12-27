@@ -19,8 +19,8 @@ import { QuoteFields } from "@/components/sales/opportunities/quote-fields"
 import { CostingLinkList } from "@/components/sales/opportunities/costing-link-list"
 import { Button } from "@/components/ui/button"
 
-const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
-const QUIET = "h-auto rounded-md px-3 py-1.5 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
+const QUIET = "h-8 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 
 const draftOf = (q: OpportunityQuoteView): QuoteDraft => ({
   amount: q.amount, quotedOn: q.quotedOn, reference: q.reference ?? "", note: q.note ?? "",

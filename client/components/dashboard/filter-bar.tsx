@@ -50,7 +50,7 @@ export function FilterBar({
     // which put a small grey string alone on the page background between the
     // controls and the table, touching neither. Here it reads as part of the
     // toolbar that produces it, and it fills space that was empty anyway.
-    <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       <div className="relative min-w-0 flex-1 sm:max-w-75">
         {/* `z-10` for the same reason as the login fields: the input paints
             its own background over anything positioned earlier in the DOM. */}
@@ -83,7 +83,7 @@ export function FilterBar({
           <Button
             variant="ghost"
             onClick={onClear}
-            className="h-auto rounded-md px-2 py-1 text-caption font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-body"
+            className="h-7 rounded-md px-2 text-caption font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-body"
           >
             <RiCloseLine className="size-3.5" aria-hidden />
             Clear
@@ -122,7 +122,7 @@ export function FilterSelect({
       <SelectTrigger
         aria-label={label}
         className={cn(
-          "h-9 w-full rounded-md border-line text-body-sm sm:w-auto sm:min-w-37.5",
+          "h-9 w-full rounded-md border-line text-body-sm sm:w-auto sm:min-w-40",
           value === ALL ? "text-ink-muted" : "font-semibold text-ink-body"
         )}
       >

@@ -191,10 +191,10 @@ export function ExpenseReports({
 
   return (
     <>
-      <div className="rounded-md border border-line bg-surface px-5 py-4.5">
+      <div className="rounded-md border border-line bg-surface px-5 py-4">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-4">
           <div>
-            <Label className="mb-1.5 block text-xs font-bold">Period</Label>
+            <Label className="mb-1.5 block text-caption font-bold">Period</Label>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((option) => (
                 <Button
@@ -211,19 +211,19 @@ export function ExpenseReports({
           </div>
 
           <div className="w-40">
-            <Label className="mb-1.5 block text-xs font-bold">From</Label>
+            <Label className="mb-1.5 block text-caption font-bold">From</Label>
             <DatePicker value={from} onChange={editFrom} />
           </div>
 
           <div className="w-40">
-            <Label className="mb-1.5 block text-xs font-bold">To</Label>
+            <Label className="mb-1.5 block text-caption font-bold">To</Label>
             {/* Nothing before the start of the range is a valid end for it. */}
             <DatePicker value={to} onChange={editTo} min={from || undefined} />
           </div>
 
           {showPeople ? (
             <div className="w-52">
-              <Label className="mb-1.5 block text-xs font-bold">Person</Label>
+              <Label className="mb-1.5 block text-caption font-bold">Person</Label>
               <SearchSelect
                 items={[{ value: "ALL", label: "Everyone" }, ...(people ?? []).map((p) => ({ value: p!.id, label: p!.fullName }))]}
                 value={employeeId}
@@ -235,7 +235,7 @@ export function ExpenseReports({
           ) : null}
 
           <div className="w-40">
-            <Label className="mb-1.5 block text-xs font-bold">Status</Label>
+            <Label className="mb-1.5 block text-caption font-bold">Status</Label>
             <Select
               items={statusItems}
               value={status}
@@ -275,20 +275,20 @@ export function ExpenseReports({
       </div>
 
       {invalidRange ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           <PanelAlert>The end of the range is before its start. Pick a later end date.</PanelAlert>
         </div>
       ) : null}
 
       {error ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           {/* Verbatim: the server's refusal carries the range and the cap. */}
           <PanelAlert onDismiss={() => setError(null)}>{error}</PanelAlert>
         </div>
       ) : null}
 
       {report && !reportQuery.isPending ? (
-        <div className="mt-3.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <MiniStat
             label="Claims"
             value={String(report.totals.claims)}
@@ -307,7 +307,7 @@ export function ExpenseReports({
         </div>
       ) : null}
 
-      <div className="mt-3.5">
+      <div className="mt-4">
         <PanelTable
           cols={cols}
           headers={headers}

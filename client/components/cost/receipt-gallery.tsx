@@ -61,7 +61,7 @@ function ReceiptThumb({
           type="button"
           onClick={() => void open()}
           disabled={busy || deleting}
-          className="rounded-md border border-dashed px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:border-foreground/30 hover:text-foreground disabled:opacity-50"
+          className="rounded-md border border-dashed px-2 py-1.5 text-caption font-medium text-muted-foreground hover:border-foreground/30 hover:text-foreground disabled:opacity-50"
         >
           {busy ? "Opening…" : attachment.fileName}
         </Button>
@@ -116,7 +116,7 @@ export function ReceiptGallery({
   return (
     <div className="space-y-2">
       {attachments.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No receipts attached yet.</p>
+        <p className="text-caption text-muted-foreground">No receipts attached yet.</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {attachments.map((a) => (

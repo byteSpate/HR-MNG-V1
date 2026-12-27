@@ -111,7 +111,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
       {/* Hidden while loading: a filter beside a skeleton reads as an answer
           about a list nobody has counted yet. */}
       {!isLoading && !query.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-4 sm:px-5">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search meetings" placeholder="Title, place or account" />
           <Button type="button" aria-pressed={mine} onClick={() => setMine(!mine)} className={mine ? TOGGLE_ON : TOGGLE_OFF}>
             Mine only
@@ -155,7 +155,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
           <p className={`text-caption ${TONE.muted}`}>Nothing has changed. Check the connection and try again.</p>
           <Button
             onClick={() => query.refetch()}
-            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiRefreshLine className="size-4" aria-hidden />
             Retry
@@ -182,7 +182,7 @@ export function MeetingsPage({ initialMine }: { initialMine: boolean | null }) {
           {groups.map((group) => (
             <section
               key={group.title}
-              className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5"
+              className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5"
             >
               <Heading level="section" className="mb-1">
                 {group.title} <span className={`font-semibold ${TONE.muted}`}>· {group.items.length}</span>

@@ -20,7 +20,7 @@ export function DashboardShell({
   systemLabel,
   accessLabel,
   badges,
-  mainClassName = "max-w-305 2xl:max-w-400",
+  mainClassName = "max-w-page 2xl:max-w-page-wide",
   profileHref: profileHrefOverride,
   children,
 }: {
@@ -96,7 +96,7 @@ export function DashboardShell({
           content area below already is one. Nested <main> is invalid. */}
       <div className="flex min-w-0 flex-1 flex-col">
         <Header profileHref={profileHref} />
-        <main className={cn("mx-auto flex w-full flex-1 flex-col px-4 pb-8 sm:px-6 lg:px-7", mainClassName)}>
+        <main className={cn("mx-auto flex w-full flex-1 flex-col px-4 pb-8 sm:px-6 lg:px-8", mainClassName)}>
           {children}
         </main>
       </div>

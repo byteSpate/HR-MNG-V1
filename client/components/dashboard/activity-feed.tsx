@@ -22,10 +22,10 @@ export function ActivityFeed({
   viewAllHref: string
 }) {
   return (
-    <div className="min-w-0 rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
-      <div className="mb-3.5 flex items-center justify-between">
+    <div className="min-w-0 rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
+      <div className="mb-4 flex items-center justify-between">
         <div className="text-lead font-bold">Recent activity</div>
-        <Link href={viewAllHref} className="text-caption font-semibold hover:underline pointer-coarse:py-3">
+        <Link href={viewAllHref} className="text-caption font-semibold hover:underline inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
           View all
         </Link>
       </div>
@@ -41,18 +41,18 @@ export function ActivityFeed({
           {items.map((item, i) => (
             <div
               key={`${item.time}-${item.title}`}
-              className="flex items-center gap-3.5 py-2.5"
+              className="flex items-center gap-4 py-2"
               style={{ borderTop: i === 0 ? "none" : "1px solid var(--color-surface-sunken)" }}
             >
               <div
-                className="grid size-8.5 shrink-0 place-items-center rounded text-body-sm font-extrabold"
+                className="grid size-9 shrink-0 place-items-center rounded-sm text-body-sm font-extrabold"
                 style={{ background: tones[item.tone].bg, color: tones[item.tone].color }}
               >
                 {item.initial}
               </div>
               <div className="min-w-0 flex-1 leading-snug">
                 <div className="text-body-sm font-semibold">{item.title}</div>
-                <div className="text-xs text-ink-muted">{item.meta}</div>
+                <div className="text-caption text-ink-muted">{item.meta}</div>
               </div>
               {item.status ? <Tag label={item.status} tone={item.statusTone ?? "neutral"} /> : null}
               <span className="w-14 shrink-0 text-right text-caption text-ink-muted">

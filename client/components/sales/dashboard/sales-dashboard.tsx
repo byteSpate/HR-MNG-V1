@@ -123,7 +123,7 @@ const stagger = (i: number) => ({ animationDelay: `${Math.min(i, 6) * 40}ms` })
 function Band({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <section className="mt-5">
-      <div className="mb-2.5">
+      <div className="mb-2">
         <Heading level="section">{title}</Heading>
         {sub ? <p className={`mt-0.5 text-caption ${TONE.muted}`}>{sub}</p> : null}
       </div>
@@ -154,14 +154,14 @@ function resultOf(q: SalesTargetQuarter): { text: string; className: string } {
 function QuarterTable({ quarters }: { quarters: SalesTargetQuarter[] }) {
   return (
     <div className="overflow-x-auto rounded-md border border-line bg-surface">
-      <table className="w-full min-w-[36rem] border-collapse text-caption">
+      <table className="w-full min-w-144 border-collapse text-caption">
         <thead>
           <tr className="border-b border-line text-left">
-            <th className={`px-4 py-2.5 font-semibold ${TONE.muted}`}>Quarter</th>
-            <th className={`px-4 py-2.5 font-semibold ${TONE.muted}`}>Target</th>
-            <th className={`px-4 py-2.5 text-right font-semibold ${TONE.muted}`}>Won</th>
-            <th className={`px-4 py-2.5 font-semibold ${TONE.muted}`}>Result</th>
-            <th className={`px-4 py-2.5 text-right font-semibold ${TONE.muted}`}>Opportunities</th>
+            <th className={`px-4 py-3 font-semibold ${TONE.muted}`}>Quarter</th>
+            <th className={`px-4 py-3 font-semibold ${TONE.muted}`}>Target</th>
+            <th className={`px-4 py-3 text-right font-semibold ${TONE.muted}`}>Won</th>
+            <th className={`px-4 py-3 font-semibold ${TONE.muted}`}>Result</th>
+            <th className={`px-4 py-3 text-right font-semibold ${TONE.muted}`}>Opportunities</th>
           </tr>
         </thead>
         <tbody>
@@ -177,10 +177,10 @@ function QuarterTable({ quarters }: { quarters: SalesTargetQuarter[] }) {
                 className="rise-in border-b border-surface-sunken align-top last:border-b-0 motion-reduce:animate-none"
                 style={stagger(i)}
               >
-                <td className="px-4 py-2.5 font-semibold">Q{q.quarter}</td>
+                <td className="px-4 py-3 font-semibold">Q{q.quarter}</td>
                 {/* A dash, never ৳0. Nobody deciding is a different fact
                     from somebody deciding none. */}
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   {q.target === null ? (
                     <span className={TONE.muted}>—</span>
                   ) : (
@@ -198,7 +198,7 @@ function QuarterTable({ quarters }: { quarters: SalesTargetQuarter[] }) {
                     </>
                   )}
                 </td>
-                <td className="px-4 py-2.5 text-right tabular-nums">
+                <td className="px-4 py-3 text-right tabular-nums">
                   {upcoming ? (
                     <span className={TONE.muted}>—</span>
                   ) : (
@@ -212,8 +212,8 @@ function QuarterTable({ quarters }: { quarters: SalesTargetQuarter[] }) {
                     </>
                   )}
                 </td>
-                <td className={`px-4 py-2.5 ${result.className}`}>{result.text}</td>
-                <td className={`px-4 py-2.5 text-right tabular-nums ${upcoming ? TONE.muted : ""}`}>
+                <td className={`px-4 py-3 ${result.className}`}>{result.text}</td>
+                <td className={`px-4 py-3 text-right tabular-nums ${upcoming ? TONE.muted : ""}`}>
                   {upcoming ? "—" : q.dealsWon}
                 </td>
               </tr>
@@ -227,13 +227,13 @@ function QuarterTable({ quarters }: { quarters: SalesTargetQuarter[] }) {
 
 function ActionRows({ rows, scope, employeeId }: { rows: SalesActionRow[]; scope: "me" | "employee" | "all"; employeeId: string | null }) {
   return (
-    <div className="grid gap-2.5 sm:grid-cols-2">
+    <div className="grid gap-2 sm:grid-cols-2">
       {rows.map((row, i) => (
         <Link
           key={row.key}
           href={actionHref(row, scope, employeeId)}
           style={stagger(i)}
-          className="rise-in group flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_2px_10px_color-mix(in_srgb,var(--color-shadow)_6%,transparent)] motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="rise-in group flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
           <div className="flex min-w-0 items-center gap-3">
             {ACTION_ICON[row.key]
@@ -274,15 +274,15 @@ function ActionRows({ rows, scope, employeeId }: { rows: SalesActionRow[]; scope
 function TeamTable({ team, onReview }: { team: SalesTeamRow[]; onReview: (employeeId: string) => void }) {
   return (
     <div className="overflow-x-auto rounded-md border border-line bg-surface">
-      <table className="w-full min-w-[34rem] border-collapse text-caption">
+      <table className="w-full min-w-136 border-collapse text-caption">
         <thead>
           <tr className="border-b border-line text-left">
-            <th className={`px-4 py-2.5 font-semibold ${TONE.muted}`}>Person</th>
-            <th className={`px-4 py-2.5 font-semibold ${TONE.muted}`}>Target</th>
-            <th className={`px-4 py-2.5 text-right font-semibold ${TONE.muted}`}>Won</th>
-            <th className={`px-4 py-2.5 text-right font-semibold ${TONE.muted}`}>Opportunities</th>
-            <th className={`px-4 py-2.5 text-right font-semibold ${TONE.muted}`}>Ongoing</th>
-            <th className="px-4 py-2.5" aria-label="Review" />
+            <th className={`px-4 py-3 font-semibold ${TONE.muted}`}>Person</th>
+            <th className={`px-4 py-3 font-semibold ${TONE.muted}`}>Target</th>
+            <th className={`px-4 py-3 text-right font-semibold ${TONE.muted}`}>Won</th>
+            <th className={`px-4 py-3 text-right font-semibold ${TONE.muted}`}>Opportunities</th>
+            <th className={`px-4 py-3 text-right font-semibold ${TONE.muted}`}>Ongoing</th>
+            <th className="px-4 py-3" aria-label="Review" />
           </tr>
         </thead>
         <tbody>
@@ -293,18 +293,18 @@ function TeamTable({ team, onReview }: { team: SalesTeamRow[]; onReview: (employ
               style={stagger(i)}
             >
               {/* Every row names the person it is about. */}
-              <td className="px-4 py-2.5 font-semibold">{row.employeeName}</td>
-              <td className={`px-4 py-2.5 tabular-nums ${row.target === null ? TONE.muted : ""}`}>
+              <td className="px-4 py-3 font-semibold">{row.employeeName}</td>
+              <td className={`px-4 py-3 tabular-nums ${row.target === null ? TONE.muted : ""}`}>
                 {row.target === null ? "Not set" : taka(row.target)}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">{taka(row.valueWon)}</td>
-              <td className="px-4 py-2.5 text-right tabular-nums">{row.dealsWon}</td>
-              <td className="px-4 py-2.5 text-right tabular-nums">{row.ongoing}</td>
-              <td className="px-4 py-2.5 text-right">
+              <td className="px-4 py-3 text-right tabular-nums">{taka(row.valueWon)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{row.dealsWon}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{row.ongoing}</td>
+              <td className="px-4 py-3 text-right">
                 <button
                   type="button"
                   onClick={() => onReview(row.employeeId)}
-                  className="rounded-md px-2 py-1 pointer-coarse:min-h-10 pointer-coarse:px-3 text-caption font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-body focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+                  className="rounded-md px-2 py-1 pointer-coarse:min-h-11 pointer-coarse:px-3 text-caption font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-body focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
                 >
                   Review
                 </button>
@@ -349,7 +349,7 @@ function ScopeBar({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {canTeam ? (
             <Select value={selectedEmployeeId} onValueChange={(value) => onSelect(value ?? "all")}>
-              <SelectTrigger aria-label="Dashboard scope" className="h-8 min-w-[12.5rem] border-0 bg-surface-subtle text-caption font-bold shadow-none hover:bg-surface-hover">
+              <SelectTrigger aria-label="Dashboard scope" className="h-8 min-w-50 border-0 bg-surface-subtle text-caption font-bold shadow-none hover:bg-surface-hover">
                 <SelectValue>
                   {(value: string | null) =>
                     value === "all"
@@ -544,7 +544,7 @@ function TargetForm({
           type="button"
           disabled={save.isPending || !amount.trim()}
           onClick={handleSave}
-          className="h-9 rounded-md bg-action px-3.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+          className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           {save.isPending ? "Saving…" : "Set target"}
         </Button>
@@ -595,14 +595,14 @@ export function SalesDashboard() {
       />
 
       {sessionStatus === "loading" || query.isPending ? (
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 12 }).map((_, i) => (
             <Skeleton key={i} className="h-24 w-full" />
           ))}
         </div>
       ) : query.isError ? (
-        <div className="mt-5 rounded-md border border-line bg-surface px-5.5 py-8 text-center">
-          <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
+        <div className="mt-5 rounded-md border border-line bg-surface px-5 py-8 text-center">
+          <span className="mx-auto mb-2 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
           </span>
           <p className="text-body-sm font-semibold text-danger">{toMessage(query.error)}</p>
@@ -644,7 +644,7 @@ export function SalesDashboard() {
                   ) : null}
                   {/* auto-fit at xl, so a group of three fills its row and a
                       group of five does not leave one tile alone on the next. */}
-                  <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
                     {group.stats.map((stat, i) => (
                       <div key={stat.label} className="rise-in motion-reduce:animate-none" style={stagger(i)}>
                         <StatCard stat={toStat(stat)} />
@@ -662,7 +662,7 @@ export function SalesDashboard() {
               {/* Stated on the page, as the design requires: the figures are
                   live rather than frozen at quarter end, because freezing them
                   would hide a correction. */}
-              <p className={`mt-2 text-caption ${TONE.muted}`}>
+              <p className={`mt-2 max-w-[68ch] text-caption ${TONE.muted}`}>
                 Achievement is counted live. If a Sales Admin corrects a Won Opportunity, a past
                 quarter&rsquo;s figure moves, and so do the targets after it. The audit log records why.
               </p>
@@ -683,7 +683,7 @@ export function SalesDashboard() {
             {/* Named rather than rendered as empty rows. An empty "Tasks due"
                 row reads as "no tasks", which is a number nobody measured. */}
             {data.notBuilt.length > 0 ? (
-              <div className="mt-2.5">
+              <div className="mt-2">
                 <PanelNotice>
                   {data.notBuilt.map((item) => item === "meetings" ? "Meetings" : item === "tasks" ? "Tasks" : item).join(" and ")} are not built yet, so this page cannot show what is due today or overdue. They arrive with Phase 3.
                 </PanelNotice>
@@ -698,7 +698,7 @@ export function SalesDashboard() {
               invoice not yet fully paid, across all accounts. */}
           {isSalesAdmin ? (
             <section className="mt-5">
-              <div className="mb-2.5">
+              <div className="mb-2">
                 <Heading level="section">Payments</Heading>
                 <p className={`mt-0.5 text-caption ${TONE.muted}`}>Every invoice not yet fully paid. Click a row to see its payments.</p>
               </div>

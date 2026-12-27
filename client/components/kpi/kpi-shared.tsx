@@ -91,5 +91,5 @@ export function ScorecardsTable({
 
 /** A plain white box for a sentence that takes the place of a page's content. */
 export function MessageBox({ children }: { children: ReactNode }) {
-  return <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">{children}</div>
+  return <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">{children}</div>
 }

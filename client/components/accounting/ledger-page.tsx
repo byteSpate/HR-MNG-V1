@@ -96,9 +96,9 @@ function LedgerPageInner({ mode }: { mode: Mode }) {
     <div className="space-y-6">
       <PageHeader kicker="Accounting" title={copy.title} sub={copy.description} />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-md border border-line bg-surface p-3">
         <div className="grid w-72 gap-1">
-          <label className="text-xs text-muted-foreground">Account</label>
+          <label className="text-caption text-muted-foreground">Account</label>
           <AccountPicker
             accounts={accounts.data ?? []}
             value={effectiveAccountId}
@@ -107,40 +107,40 @@ function LedgerPageInner({ mode }: { mode: Mode }) {
           />
         </div>
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground" htmlFor="led-from">From</label>
+          <label className="text-caption text-muted-foreground" htmlFor="led-from">From</label>
           <Input id="led-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
         </div>
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground" htmlFor="led-to">To</label>
+          <label className="text-caption text-muted-foreground" htmlFor="led-to">To</label>
           <Input id="led-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
         </div>
       </div>
 
       {!effectiveAccountId ? (
-        <p className="rounded-lg border p-10 text-center text-sm text-muted-foreground">
+        <p className="rounded-md border border-line bg-surface p-10 text-center text-body text-muted-foreground">
           {copy.empty}
         </p>
       ) : ledger.isLoading ? (
-        <div className="space-y-2 rounded-lg border p-4">
+        <div className="space-y-2 rounded-md border border-line bg-surface p-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-6 w-full" />
           ))}
         </div>
       ) : ledger.isError ? (
-        <div className="rounded-lg border p-10 text-center text-sm">
+        <div className="rounded-md border border-line bg-surface p-10 text-center text-body">
           <p className="text-muted-foreground">This ledger could not be loaded.</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => ledger.refetch()}>
             Try again
           </Button>
         </div>
       ) : (
-        <div className="rounded-lg border">
+        <div className="rounded-md border border-line bg-surface">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
             <Heading level="section">
               <span className="text-muted-foreground tabular-nums">{ledger.data!.account.code}</span>{" "}
               {ledger.data!.account.name}
             </Heading>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body text-muted-foreground">
               Opening{" "}
               <span className="font-medium text-foreground tabular-nums">
                 {formatSigned(ledger.data!.openingBalance)}
@@ -174,7 +174,7 @@ function LedgerPageInner({ mode }: { mode: Mode }) {
 
               {ledger.data!.rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={7} className="py-8 text-center text-body text-muted-foreground">
                     No movement in this period.{" "}
                     <HelpLink>How does this work?</HelpLink>
                   </TableCell>

@@ -199,7 +199,7 @@ export function EmployeeDetailPage({
 
   if (sessionStatus === "loading" || employeeQuery.isPending) {
     return (
-      <div className="space-y-3 pt-7">
+      <div className="space-y-3 pt-6">
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-48 w-full" />
       </div>
@@ -208,7 +208,7 @@ export function EmployeeDetailPage({
 
   if (employeeQuery.isError) {
     return (
-      <div className="mt-7 rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
+      <div className="mt-6 rounded-md border border-line bg-surface p-5 text-body-sm text-danger">
         Could not load this employee.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => employeeQuery.refetch()}>
           Retry
@@ -270,7 +270,7 @@ export function EmployeeDetailPage({
 
   return (
     <>
-      <div className="pt-7 pb-4">
+      <div className="pt-6 pb-4">
         <BackLink href={backHref} label={backHref.endsWith("/team") ? "My team" : "Employees"} />
       </div>
 
@@ -380,7 +380,7 @@ export function EmployeeDetailPage({
           {employee.blockers!.map((b) => (
             <div
               key={`${b.field}-${b.blocks}`}
-              className="rounded-md border border-warning-line bg-warning-tint px-4 py-2.5 text-body-sm text-warning"
+              className="rounded-md border border-warning-line bg-warning-tint px-4 py-2 text-body-sm text-warning"
             >
               {b.blocks}
             </div>

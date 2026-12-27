@@ -52,6 +52,10 @@ docs/superpowers/*
 # The shared skills are the one exception: they hold no local paths or secrets.
 .claude/*
 !.claude/skills/
+!.claude/settings.json
+
+# Pictures and reports from the page checker (.claude/skills/frontend-design)
+.design-check/
 .codex/
 .impeccable/
 .playwright-mcp/

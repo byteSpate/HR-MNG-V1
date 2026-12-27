@@ -33,7 +33,7 @@
     --chart-3: var(--color-ink-subtle);
     --chart-4: var(--color-ink-faint);
     --chart-5: var(--color-line-strong);
-    --radius: 0.45rem;
+    --radius: var(--radius-lg);
     --sidebar: var(--color-rail-deep);
     --sidebar-foreground: var(--color-rail-ink);
     --sidebar-primary: var(--color-rail-active);
@@ -139,6 +139,19 @@
     --text-hero-sm: 40px;
     --text-hero: 60px;
     --text-giant: 80px;
+    /* Corners, page widths and shadows. tokens.ts has the same values and a test checks
+       they match. Which one to use for what is in DESIGN.md at the root of the repo.
+       Space uses Tailwind's own numbers (1 = 4px), but only the steps listed in tokens.ts. */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius-2xl: 16px;
+    --container-page: 1296px;
+    --container-page-wide: 1600px;
+    --shadow-card: 0 1px 2px color-mix(in srgb, var(--color-shadow) 8%, transparent);
+    --shadow-lift: 0 8px 20px -12px color-mix(in srgb, var(--color-shadow) 28%, transparent);
+    --shadow-float: 0 24px 60px -12px color-mix(in srgb, var(--color-shadow) 35%, transparent);
 }
 
 /* ── Themes ─────────────────────────────────────────────────────────────
@@ -237,13 +250,6 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
 
     /* The built-in CSS easings are too weak to read as intentional. These are
        the strong variants: `ease-out-quint` for anything entering or reacting
@@ -290,6 +296,13 @@
     }
   body {
     @apply bg-background text-foreground;
+    }
+  /* On a touch screen every field is tall enough for a finger (44px). The shared
+     Button does the same. */
+  @media (pointer: coarse) {
+    :where(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"])) {
+      min-height: 44px;
+      }
     }
   html {
     @apply font-sans;

@@ -43,7 +43,7 @@ export function Term({
           }
         />
         <PopoverContent className="w-64">
-          <p lang={lang} className="text-caption leading-[1.6] text-ink-soft">
+          <p lang={lang} className="text-caption leading-relaxed text-ink-soft">
             {definition}
           </p>
         </PopoverContent>

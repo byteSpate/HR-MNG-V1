@@ -119,7 +119,7 @@ export function TrendPanel({ scope, periodId }: { scope: "team" | "all"; periodI
                   }))}
                 />
               ) : null}
-              <Text variant="muted">
+              <Text variant="muted" className="max-w-[68ch]">
                 Marks add up through the period, so each month includes the months before it. If it says of 60, only 60 marks
                 have a result so far. The last month shows the marks now, until it ends.
               </Text>

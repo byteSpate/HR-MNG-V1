@@ -44,7 +44,7 @@ import { Text } from "@/components/ds/text"
 function BlockedPanel({ details, range }: { details: UnbalancedDetails; range: Range }) {
   const base = useAccountingBase()
   return (
-    <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-6">
+    <div className="rounded-md border border-destructive/40 bg-destructive/5 p-6">
       <div className="flex items-start gap-3">
         <RiErrorWarningLine className="mt-0.5 size-5 shrink-0 text-destructive" />
         <div className="space-y-3">
@@ -54,7 +54,7 @@ function BlockedPanel({ details, range }: { details: UnbalancedDetails; range: R
               The statements cannot be shown until it does. Open the trial balance to find the difference.
             </Text>
           </div>
-          <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-3">
+          <dl className="grid gap-x-8 gap-y-1 text-body sm:grid-cols-3">
             <div>
               <dt className={sides.sideText("debit")}>Debit</dt>
               <dd className="tabular-nums">{details.debitTotal}</dd>
@@ -276,13 +276,13 @@ export function AnnexurePage() {
     >
       {(data) =>
         data.rows.length === 0 ? (
-          <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+          <p className="rounded-md border border-line bg-surface p-8 text-center text-body text-muted-foreground">
             There are no fixed asset groups in the chart of accounts yet. Add them under Property, Plant &amp;
             Equipment in the chart of accounts, then come back here.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-250 text-sm">
+          <div className="overflow-x-auto rounded-md border border-line bg-surface">
+            <table className="w-full min-w-250 text-body">
               <thead>
                 <tr className="border-b bg-muted/40">
                   {ANNEXURE_COLUMNS.map((h) => (

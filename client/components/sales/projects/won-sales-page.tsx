@@ -163,8 +163,9 @@ export function WonSalesPage() {
           after the data and changes it under the reader is a jump, not a
           control. */}
       {!query.isPending ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search Won sales" placeholder="Number, name or account" />
+          <div className="flex max-w-full items-center gap-1.5">
           <label htmlFor="sale-type" className={`text-caption font-semibold ${TONE.muted}`}>Type</label>
           <select id="sale-type" value={type} onChange={(e) => setType(e.target.value)} className={selectClass}>
             <option value="">All</option>
@@ -172,6 +173,8 @@ export function WonSalesPage() {
             <option value="PRODUCT">Product</option>
             <option value="NOT_SORTED">Not sorted</option>
           </select>
+          </div>
+          <div className="flex max-w-full items-center gap-1.5">
           <label htmlFor="project-status" className={`text-caption font-semibold ${TONE.muted}`}>
             Status (Projects only)
           </label>
@@ -183,8 +186,9 @@ export function WonSalesPage() {
               </option>
             ))}
           </select>
-
-          <label htmlFor="project-health" className={`ml-3 text-caption font-semibold ${TONE.muted}`}>
+          </div>
+          <div className="flex max-w-full items-center gap-1.5">
+          <label htmlFor="project-health" className={`text-caption font-semibold ${TONE.muted}`}>
             Health (Projects only)
           </label>
           <select id="project-health" value={health} onChange={(e) => setHealth(e.target.value)} className={selectClass}>
@@ -195,8 +199,9 @@ export function WonSalesPage() {
               </option>
             ))}
           </select>
-
-          <label htmlFor="project-track" className={`ml-3 text-caption font-semibold ${TONE.muted}`}>
+          </div>
+          <div className="flex max-w-full items-center gap-1.5">
+          <label htmlFor="project-track" className={`text-caption font-semibold ${TONE.muted}`}>
             Track
           </label>
           <select id="project-track" value={track} onChange={(e) => setTrack(e.target.value)} className={selectClass}>
@@ -207,6 +212,7 @@ export function WonSalesPage() {
               </option>
             ))}
           </select>
+          </div>
         </div>
       ) : null}
 

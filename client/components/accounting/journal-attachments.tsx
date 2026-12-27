@@ -80,9 +80,9 @@ export function JournalAttachments({
   }
 
   return (
-    <section className="rounded-lg border">
+    <section className="rounded-md border border-line bg-surface">
       <header className="flex items-center justify-between border-b px-4 py-3">
-        <Heading level="section" className="text-sm">Supporting documents</Heading>
+        <Heading level="section" className="text-body">Supporting documents</Heading>
         <Button
           size="sm"
           variant="outline"
@@ -104,16 +104,16 @@ export function JournalAttachments({
       </header>
 
       {attachments.length === 0 ? (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="px-4 py-6 text-center text-body text-muted-foreground">
           Nothing attached yet.{" "}
           <HelpLink>How does this work?</HelpLink>
         </p>
       ) : (
         <ul className="divide-y">
           {attachments.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 px-4 py-2 text-sm">
+            <li key={a.id} className="flex items-center gap-3 px-4 py-2 text-body">
               <span className="truncate">{a.fileName}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {humanBytes(a.bytes)} · {formatLedgerDate(a.uploadedAt)}
               </span>
               <div className="ml-auto flex items-center gap-1">

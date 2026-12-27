@@ -54,7 +54,7 @@ function RequestForm({
         className="space-y-4"
       >
         <div>
-          <Label htmlFor="new-national-id" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="new-national-id" className="mb-1.5 text-caption font-bold">
             New national ID
           </Label>
           <Input id="new-national-id" value={value} onChange={(e) => setValue(e.target.value)} />

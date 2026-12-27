@@ -61,7 +61,7 @@ function ResultCell({ line, card, onOpen }: { line: KpiResultLine; card: KpiScor
         type="button"
         onClick={onOpen}
         aria-label={`${resultText(line)}. See the ${evidenceWords(line.metricKey).many} behind ${line.title}`}
-        className="cursor-pointer rounded-sm py-1 text-left text-body-sm font-semibold underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+        className="cursor-pointer rounded-sm py-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-left text-body-sm font-semibold underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
       >
         {resultText(line)}
       </button>
@@ -101,7 +101,7 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
   const nothingMeasured = Number(score.measuredMarks) === 0
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex sm:justify-end">
         <ExportMenu basePath={`/api/kpi/scorecards/${card.id}`} fileName="kpi" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -150,7 +150,7 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
         emptyBody="This scorecard has no KPIs."
       />
 
-      <Text variant="muted">
+      <Text variant="muted" className="max-w-[68ch]">
         {card.final
           ? "These are the saved numbers of the final score. Press an underlined result to see the records behind it."
           : "\"Counted by the app\" numbers come from the Sales Hub and are counted again each time you open this page. Press an underlined result to see the records behind it. Results entered by hand count after HR accepts them."}

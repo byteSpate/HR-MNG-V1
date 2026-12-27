@@ -112,7 +112,7 @@ export function AccountOpportunitiesPanel({ account }: { account: SalesAccountSu
             onClick={() => setCreateOpen(true)}
             disabled={!can("opportunity.create")}
             title={can("opportunity.create") ? undefined : "A Sales Admin has turned this off for Sales Users."}
-            className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             New opportunity
           </Button>
@@ -130,7 +130,7 @@ export function AccountOpportunitiesPanel({ account }: { account: SalesAccountSu
             <li key={deal.id}>
               <Link
                 href={`/sales/opportunities/${deal.id}`}
-                className="flex items-center justify-between gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+                className="flex items-center justify-between gap-3 rounded-md px-2 py-3 transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
               >
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-center gap-2">
@@ -141,7 +141,7 @@ export function AccountOpportunitiesPanel({ account }: { account: SalesAccountSu
                     {stageSentence(deal.status, deal.stage)} · {deal.ownerName}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2.5">
+                <div className="flex shrink-0 items-center gap-2">
                   {/* No price yet, never ৳0. */}
                   <span className={deal.amount === null ? "text-caption text-ink-muted" : "text-caption font-semibold"}>
                     {taka(deal.amount)}

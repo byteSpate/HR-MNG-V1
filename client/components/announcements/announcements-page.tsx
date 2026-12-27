@@ -100,7 +100,7 @@ function NoticeCard({
       className={cn(
         "group relative rounded-md border bg-surface p-4 sm:p-5",
         "animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-backwards duration-300 ease-out",
-        "transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-line-strong hover:shadow-[0_10px_24px_-16px_color-mix(in_srgb,var(--color-shadow)_35%,transparent)]",
+        "transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-line-strong hover:shadow-lift",
         // Motion is a courtesy here, not information: the border and shadow
         // still answer the hover without it.
         "motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0",
@@ -142,7 +142,7 @@ function NoticeCard({
       <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-muted">
         {/* A chip, not a bare word. "Everyone" floating beside a date reads as
             a status; the verb and the glyph together say it is an audience. */}
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-hover py-1 pr-2.5 pl-2 font-semibold text-ink-soft">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-hover py-1 pr-2 pl-2 font-semibold text-ink-soft">
           <AudienceIcon className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
           {state === "published" ? "Sent to" : "Goes to"} {audience.label}
         </span>
@@ -322,7 +322,7 @@ export function AnnouncementsPage() {
         }}
       />
 
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Counted against no data these read "0", which is a claim rather
             than a smaller version of the truth. On a failed load they are
             dropped: the panel below says what happened, and three zeroes above
@@ -351,13 +351,13 @@ export function AnnouncementsPage() {
           column. As a table the body was sliced to 70 characters and dropped
           into a sub-line, so the one thing an announcement is *for* was the
           least readable part of the row. */}
-      <div className="pt-7">
+      <div className="pt-6">
         {isLoading ? (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {[0, 1, 2].map((i) => (
               <div key={i} className="rounded-md border border-line bg-surface p-4 sm:p-5">
                 <Skeleton className="h-4 w-1/3" />
-                <Skeleton className="mt-2.5 h-3 w-full" />
+                <Skeleton className="mt-2 h-3 w-full" />
                 <Skeleton className="mt-1.5 h-3 w-2/3" />
               </div>
             ))}
@@ -382,14 +382,14 @@ export function AnnouncementsPage() {
             }}
           />
         ) : (
-          <div className="space-y-7">
+          <div className="space-y-6">
             {visibleGroups.map((group) => (
               <section key={group.key}>
                 {/* Headings only where there is something to separate. One
                     group means one list, and a lone "Published" heading over
                     everything an employee can see is a label for nothing. */}
                 {visibleGroups.length > 1 ? (
-                  <div className="mb-2.5 flex items-center gap-2">
+                  <div className="mb-2 flex items-center gap-2">
                     <group.icon className="size-4 shrink-0 text-ink-muted" aria-hidden />
                     <Heading level="section">{group.heading}</Heading>
                     <span className="rounded-full bg-surface-hover px-1.5 py-px text-caption font-bold text-ink-muted tabular-nums">
@@ -401,7 +401,7 @@ export function AnnouncementsPage() {
                   </div>
                 ) : null}
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {group.items.map((a, i) => (
                     <NoticeCard
                       key={a.id}

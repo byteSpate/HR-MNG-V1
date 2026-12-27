@@ -105,17 +105,17 @@ export function DataTable({
   actionHref?: string
 }) {
   return (
-    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
+    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
       {/* Callers that own their own heading (the settings panels, four of the
           attendance sections) pass both of these empty. Rendering the row
           anyway left an empty 15px bar plus its margin above the table. */}
       {title || action ? (
-        <div className="mb-2.5 flex items-center justify-between gap-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <div className="text-lead font-bold">{title}</div>
           {actionHref ? (
             <Link
               href={actionHref}
-              className="shrink-0 text-caption font-semibold hover:underline pointer-coarse:py-3"
+              className="shrink-0 text-caption font-semibold hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
             >
               {action}
             </Link>
@@ -125,6 +125,12 @@ export function DataTable({
         </div>
       ) : null}
 
+      {/* Column names over nothing look broken. A caller that knows why its list is
+          empty says so itself (PanelTable does) and never gets here. */}
+      {rows.length === 0 ? (
+        <p className="py-6 text-center text-body-sm text-ink-muted">Nothing to show here yet.</p>
+      ) : (
+      <>
       {/* md and up: the aligned grid. It iterates `rows.flat()` because the
           grid is one flat list of tracks.
 
@@ -135,13 +141,13 @@ export function DataTable({
           highest of all. The row's dividers came out as a staircase. Stretching
           gives every cell in a row the same height; the inner `flex
           items-center` keeps the content vertically centred as before. */}
-      <div className="hidden gap-x-3.5 md:grid" style={{ gridTemplateColumns: cols }}>
+      <div className="hidden gap-x-4 md:grid" style={{ gridTemplateColumns: cols }}>
         {headers.map((header, i) => (
           // Indexed key: more than one header can be blank, and `key={header}`
           // makes those collide.
           <div
             key={`${header}-${i}`}
-            className="flex min-w-0 items-end border-b border-line py-2.5 text-caption font-bold tracking-wide text-ink-muted uppercase [overflow-wrap:anywhere]"
+            className="flex min-w-0 items-end border-b border-line py-3 text-caption font-bold tracking-wide text-ink-muted uppercase [overflow-wrap:anywhere]"
           >
             {/* Wraps inside its own column: a long word must not run into the next one. */}
             {headerNodes?.[i] ?? header}
@@ -171,16 +177,16 @@ export function DataTable({
             ))}
       </div>
 
-      {/* Below md: one card per row, so nobody swipes sideways to read a
-          record. Iterates `rows` un-flattened — a card needs its row bounds.
+      {/* Below md: one block per row, so nobody swipes sideways to read a
+          record. A line between them, not a box around each: the panel is a box already. Iterates `rows` un-flattened — a card needs its row bounds.
           The first cell becomes the card title; the rest become label/value
           pairs, the label coming from the header at the same index. */}
-      <div className="flex flex-col gap-2.5 md:hidden">
+      <div className="flex flex-col divide-y divide-line md:hidden">
         {rows.map((row, r) => (
-          <div key={r} className={`relative rounded-md border border-surface-sunken p-3 ${rowHrefs?.[r] ? "hover:bg-surface-subtle" : ""}`}>
+          <div key={r} className={`relative py-4 first:pt-0 last:pb-0 ${rowHrefs?.[r] ? "hover:bg-surface-subtle" : ""}`}>
             {rowHrefs?.[r] ? <RowLink href={rowHrefs[r]!} row={row} /> : null}
             {row[0] && !isEmpty(row[0]) ? (
-              <div className="mb-2 border-b border-surface-sunken pb-2">
+              <div className="mb-2">
                 <CellBody cell={row[0]} />
               </div>
             ) : null}
@@ -203,6 +209,8 @@ export function DataTable({
           </div>
         ))}
       </div>
+      </>
+      )}
     </div>
   )
 }

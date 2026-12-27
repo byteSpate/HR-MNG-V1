@@ -222,7 +222,7 @@ export function JournalLinesEditor({
   }))
 
   return (
-    <div className="rounded-lg border">
+    <div className="rounded-md border border-line bg-surface">
       <LinesList columns={columns} rows={rows} getKey={(row) => String(row.key)} />
 
       <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
@@ -235,7 +235,7 @@ export function JournalLinesEditor({
         >
           <RiAddLine className="size-4" /> Add line
         </Button>
-        <span className="text-xs text-muted-foreground">or press Enter in an amount</span>
+        <span className="text-caption text-muted-foreground">or press Enter in an amount</span>
       </div>
 
       {/*
@@ -247,7 +247,7 @@ export function JournalLinesEditor({
       */}
       <div
         className={cn(
-          "grid grid-cols-2 items-center gap-x-3 gap-y-1 border-t px-3 py-2.5 text-sm font-medium tabular-nums md:grid-cols-[1fr_1fr_160px_160px_40px] md:gap-2",
+          "grid grid-cols-2 items-center gap-x-3 gap-y-1 border-t px-3 py-3 text-body font-medium tabular-nums md:grid-cols-[1fr_1fr_160px_160px_40px] md:gap-2",
           balance.isBalanced ? "bg-muted/40" : "bg-destructive/5"
         )}
       >
@@ -263,11 +263,11 @@ export function JournalLinesEditor({
           )}
         </span>
         <span className="text-right">
-          <span className="mr-2 text-xs font-bold md:hidden">Debit</span>
+          <span className="mr-2 text-caption font-bold md:hidden">Debit</span>
           {fromPaisa(balance.debitPaisa || 0)}
         </span>
         <span className="text-right">
-          <span className="mr-2 text-xs font-bold md:hidden">Credit</span>
+          <span className="mr-2 text-caption font-bold md:hidden">Credit</span>
           {fromPaisa(balance.creditPaisa || 0)}
         </span>
         <span className="hidden md:block" />

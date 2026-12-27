@@ -57,7 +57,7 @@ export function SegmentedToggle<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(optionValue)}
             className={cn(
-              "gap-1.5 rounded px-3 text-caption transition-colors",
+              "gap-1.5 rounded-sm px-3 text-caption transition-colors",
               active
                 ? cn(FILL.action, "font-bold")
                 : "font-semibold text-ink-muted hover:bg-surface-hover hover:text-ink-body"

@@ -105,7 +105,7 @@ const badgeCell = (className: string, label: string, sub?: string): TableCell =>
   node: (
     <div className="flex flex-col items-start gap-1">
       <Badge className={className}>{label}</Badge>
-      {sub ? <span className="text-xs text-muted-foreground">{sub}</span> : null}
+      {sub ? <span className="text-caption text-muted-foreground">{sub}</span> : null}
     </div>
   ),
 })
@@ -368,7 +368,7 @@ function HoldingsTable({
                   </Button>
                 </div>
               ) : (
-                <span className="text-xs text-muted-foreground">Confirmed</span>
+                <span className="text-caption text-muted-foreground">Confirmed</span>
               ),
           },
         ]
@@ -1013,7 +1013,7 @@ export function AssetPage({ section }: { section?: AssetSection }) {
 
   if (sessionStatus === "loading") {
     return (
-      <div className="pt-7">
+      <div className="pt-6">
         <Skeleton className="h-64 w-full" />
       </div>
     )
@@ -1046,7 +1046,25 @@ export function AssetPage({ section }: { section?: AssetSection }) {
 
   return (
     <>
-      <PageHeader kicker="Assets" title={pageTitle} sub="Company equipment, who holds it, and repairs" />
+      <PageHeader
+        kicker="Assets"
+        title={pageTitle}
+        sub="Company equipment, who holds it, and repairs"
+        aside={
+          manage && hrTab === "register" ? (
+            <ImportExportTools
+              basePath="/api/assets"
+              fileName="assets"
+              roles={HR_ROLES}
+              onError={setError}
+              exportParams={{ ...filters }}
+              exportDisabled={registerQuery.isPending || registerQuery.isError}
+            />
+          ) : undefined
+        }
+        cta={manage && (hrTab === "register" || hrTab === "requests") ? "Add asset" : undefined}
+        onCta={() => setCreateOpen(true)}
+      />
 
       {error ? (
         <div className="mb-4">
@@ -1061,15 +1079,8 @@ export function AssetPage({ section }: { section?: AssetSection }) {
               Requests tab offered a "Search tag, name or serial" box, asset
               statuses and a "2 assets" count while showing three requests —
               and typing in that box silently re-queried a register nobody
-              could see. "Add asset" stays: it is a global action, and the
-              Requests tab is exactly where it gets reached for. */}
-          {hrTab === "register" || hrTab === "requests" ? (
-            <div className="flex flex-wrap items-start justify-end gap-3">
-              <Button type="button" onClick={() => setCreateOpen(true)}>
-                Add asset
-              </Button>
-            </div>
-          ) : null}
+              could see. "Add asset" is in the page header, on the Register and
+              Requests pages: those are where it gets reached for. */}
 
           {/* Each tab is its own page now (owner, 2026-12-10), chosen in the
               side menu, so the tab strip is gone and only this page's part shows. */}
@@ -1086,16 +1097,6 @@ export function AssetPage({ section }: { section?: AssetSection }) {
             </TabsContent>
 
             <TabsContent value="register" className="space-y-3 pt-3">
-              <div className="flex justify-end">
-                <ImportExportTools
-                  basePath="/api/assets"
-                  fileName="assets"
-                  roles={HR_ROLES}
-                  onError={setError}
-                  exportParams={{ ...filters }}
-                  exportDisabled={registerQuery.isPending || registerQuery.isError}
-                />
-              </div>
               <RegisterFilters
                 filters={filters}
                 onChange={setFilters}

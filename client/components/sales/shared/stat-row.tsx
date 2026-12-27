@@ -10,7 +10,7 @@ export interface SalesStat {
   icon: RemixiconComponentType
 }
 
-const GRID = "mb-5 grid grid-cols-[repeat(auto-fit,minmax(215px,1fr))] gap-4"
+const GRID = "mb-5 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4"
 
 /**
  * The row of small tiles under a Sales page's header.
@@ -36,7 +36,7 @@ export function SalesStatRow({
         {Array.from({ length: stats.length }, (_, i) => (
           <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
             <Skeleton className="h-3 w-24" />
-            <Skeleton className="mt-2.5 h-6 w-14" />
+            <Skeleton className="mt-2 h-6 w-14" />
             <Skeleton className="mt-2 h-3 w-32" />
           </div>
         ))}

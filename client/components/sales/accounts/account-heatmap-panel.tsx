@@ -68,7 +68,7 @@ export function AccountHeatmapPanel({ accountId }: { accountId: string }) {
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-caption">
           {COLOUR_ORDER.map((c) => (
             <li key={c} className="flex items-center gap-1.5">
-              <span className={cn("size-2.5 rounded-full", COLOUR[c].dot)} aria-hidden />
+              <span className={cn("size-2 rounded-full", COLOUR[c].dot)} aria-hidden />
               <span className="font-semibold">{heatmap.counts[c]}</span>
               <span className={TONE.muted}>{COLOUR[c].word}</span>
             </li>

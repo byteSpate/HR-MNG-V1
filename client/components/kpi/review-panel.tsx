@@ -101,7 +101,7 @@ export function ReviewPanel({ card }: { card: KpiScorecardResult }) {
         emptyBody="This period has no months."
       />
 
-      <div className="space-y-3 rounded-lg border border-line bg-surface p-5">
+      <div className="space-y-3 rounded-md border border-line bg-surface p-5">
         <Heading level="section">Final score</Heading>
         {final.saved ? (
           <Text variant="small">

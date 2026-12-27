@@ -80,20 +80,20 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
 
   return (
     <>
-      <div className="pt-7 pb-4">
+      <div className="pt-6 pb-4">
         {/* With no page behind, All Accounts, not My Accounts: the latter can
             not list an account this viewer only has read access to. */}
         <BackLink href="/sales/accounts" label="All Accounts" />
       </div>
 
       {sessionStatus === "loading" || accountQuery.isPending ? (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5 py-5">
           <Skeleton className="h-5 w-48" />
-          <Skeleton className="mt-2.5 h-3.5 w-64" />
+          <Skeleton className="mt-2 h-3.5 w-64" />
         </div>
       ) : accountQuery.isError ? (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
-          <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
+        <div className="rounded-md border border-line bg-surface px-5 py-8 text-center">
+          <span className="mx-auto mb-2 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
           </span>
           {/* Server refusal, verbatim — "That Sales Account does not exist,
@@ -105,8 +105,8 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
           </p>
         </div>
       ) : (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="rounded-md border border-line bg-surface px-5 py-5">
+          <div className="flex flex-wrap items-center gap-2">
             <Heading level="page">{accountQuery.data.name}</Heading>
             <Tag
               label={ACCOUNT_STATUS_LABEL[accountQuery.data.status]}
@@ -130,7 +130,7 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
             <p className="mt-2 text-caption text-ink-muted">{accountQuery.data.statusReason}</p>
           ) : null}
 
-          <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
             <span>Owner: {accountQuery.data.ownerName}</span>
             {accountQuery.data.assignees.length > 0 ? (
               <span className="inline-flex items-center gap-1">

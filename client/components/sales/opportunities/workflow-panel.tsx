@@ -26,8 +26,8 @@ import { StageChangeDialog } from "@/components/sales/opportunities/stage-change
 import { StageDatesPanel } from "@/components/sales/opportunities/stage-dates-panel"
 import { StageUpdateDialog } from "@/components/sales/opportunities/stage-update-dialog"
 
-const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
-const QUIET = "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
+const QUIET = "h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 
 /**
  * Stage and next step. The status itself moved to the Status tab: it is a
@@ -173,7 +173,7 @@ export function WorkflowPanel({
         />
       ) : null}
 
-      <StageBar status={deal.status} stage={deal.stage} track={deal.track} className="mt-2.5 max-w-[16rem]" />
+      <StageBar status={deal.status} stage={deal.stage} track={deal.track} className="mt-2 max-w-64" />
 
       {isOpen ? (
         <div className="mt-1.5 text-caption text-ink-muted">

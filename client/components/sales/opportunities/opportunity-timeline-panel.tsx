@@ -54,7 +54,7 @@ export function OpportunityTimelinePanel({ opportunityId }: { opportunityId: str
             return (
             <li
               key={item.id}
-              className="flex gap-2.5 border-b border-surface-sunken py-2.5 last:border-b-0"
+              className="flex gap-2 border-b border-surface-sunken py-3 last:border-b-0"
             >
               <Icon className="mt-0.5 size-3.5 shrink-0 text-ink-muted" aria-hidden />
               <div className="min-w-0">

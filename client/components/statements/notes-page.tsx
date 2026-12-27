@@ -235,7 +235,7 @@ export function NotesPage() {
       <PeriodControl {...control} comparativeLabel={notes.data?.comparativePeriod.label ?? null} />
 
       {editing?.kind === "new" ? (
-        <article className="rounded-lg border border-dashed p-4">
+        <article className="rounded-md border border-dashed p-4">
           <Heading level="section" className="mb-3">
             New note
           </Heading>
@@ -248,7 +248,7 @@ export function NotesPage() {
       ) : notes.isError || written.isError ? (
         <PanelAlert>{message(notes.error ?? written.error, "The notes did not load. Please try again.")}</PanelAlert>
       ) : notes.data.notes.length === 0 ? (
-        <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+        <p className="rounded-md border border-line bg-surface p-8 text-center text-body text-muted-foreground">
           There are no notes yet. Press <strong>Add note</strong> to write the first one.
         </p>
       ) : (
@@ -261,7 +261,7 @@ export function NotesPage() {
               (editing?.kind === "add-text" && sameRef(editing.ref, note.ref))
 
             return (
-              <section key={note.ref} className="rounded-lg border p-4">
+              <section key={note.ref} className="rounded-md border border-line bg-surface p-4">
                 {isOpen ? (
                   <NoteForm
                     value={draft}

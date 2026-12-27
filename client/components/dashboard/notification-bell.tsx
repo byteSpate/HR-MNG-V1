@@ -78,7 +78,7 @@ export function NotificationBell() {
             variant="outline"
             size="icon"
             aria-label={bellLabel(unread)}
-            className="relative size-8.5 rounded border-line text-ink-muted hover:bg-surface-hover"
+            className="relative size-9 rounded-sm border-line text-ink-muted hover:bg-surface-hover"
           />
         }
       >
@@ -86,26 +86,26 @@ export function NotificationBell() {
         {badge ? (
           <span
             aria-hidden
-            className="absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-danger px-1 text-caption leading-none font-bold text-surface tabular-nums"
+            className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-caption leading-none font-bold text-surface tabular-nums"
           >
             {badge}
           </span>
         ) : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 min-w-80 p-0">
-        <div className="border-b border-surface-sunken px-3.5 py-2.5 text-body-sm font-bold">Notifications</div>
+        <div className="border-b border-surface-sunken px-3 py-3 text-body-sm font-bold">Notifications</div>
 
         {feed.isPending ? (
           <ul>
             {[0, 1, 2].map((i) => (
-              <li key={i} className="border-b border-surface-sunken px-3.5 py-2.5 last:border-b-0">
-                <div className="h-3 w-40 animate-pulse rounded bg-surface-sunken" />
-                <div className="mt-1.5 h-2.5 w-24 animate-pulse rounded bg-surface-hover" />
+              <li key={i} className="border-b border-surface-sunken px-3 py-3 last:border-b-0">
+                <div className="h-3 w-40 animate-pulse rounded-sm bg-surface-sunken" />
+                <div className="mt-1.5 h-2.5 w-24 animate-pulse rounded-sm bg-surface-hover" />
               </li>
             ))}
           </ul>
         ) : feed.isError ? (
-          <div className="px-3.5 py-4 text-caption text-ink-muted">
+          <div className="px-3 py-4 text-caption text-ink-muted">
             Notifications could not be loaded.{" "}
             <Button
               variant="link"
@@ -116,7 +116,7 @@ export function NotificationBell() {
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="px-3.5 py-4 text-caption text-ink-muted">You have no notifications yet.</div>
+          <div className="px-3 py-4 text-caption text-ink-muted">You have no notifications yet.</div>
         ) : (
           <ul className="max-h-96 overflow-y-auto">
             {items.map((item) => (
@@ -125,7 +125,7 @@ export function NotificationBell() {
           </ul>
         )}
 
-        <div className="border-t border-surface-sunken bg-surface-hover px-3.5 py-2.5 text-caption">
+        <div className="border-t border-surface-sunken bg-surface-hover px-3 py-3 text-caption">
           <Link
             href={`${home}/notifications`}
             onClick={() => setOpen(false)}

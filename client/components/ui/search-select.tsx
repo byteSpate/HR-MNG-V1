@@ -52,7 +52,7 @@ export function SearchSelect({
           placeholder={placeholder}
           // Selects the text on focus, so typing replaces the chosen name at once.
           onFocus={(e) => e.currentTarget.select()}
-          className="h-8 w-full rounded-lg border border-input bg-transparent py-2 pr-8 pl-2.5 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-8 w-full rounded-md border border-input bg-transparent py-2 pr-8 pl-2 text-body transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
         />
         <Combobox.Trigger
           aria-label="Show the whole list"
@@ -63,14 +63,14 @@ export function SearchSelect({
       </div>
       <Combobox.Portal>
         <Combobox.Positioner sideOffset={4} className="isolate z-50">
-          <Combobox.Popup className="max-h-72 w-(--anchor-width) min-w-36 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10">
-            <Combobox.Empty className="px-1.5 py-1 text-sm text-muted-foreground empty:hidden">{emptyText}</Combobox.Empty>
+          <Combobox.Popup className="max-h-72 w-(--anchor-width) min-w-36 overflow-y-auto rounded-md bg-popover p-1 text-popover-foreground shadow-lift ring-1 ring-foreground/10">
+            <Combobox.Empty className="px-1.5 py-1 text-body text-muted-foreground empty:hidden">{emptyText}</Combobox.Empty>
             <Combobox.List>
               {(item: SearchSelectItem) => (
                 <Combobox.Item
                   key={item.value || "__none__"}
                   value={item}
-                  className="relative flex w-full cursor-default items-center rounded-md py-1.5 pr-8 pl-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                  className="relative flex w-full cursor-default items-center rounded-md py-1.5 pr-8 pl-1.5 text-body outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
                 >
                   <span className="[overflow-wrap:anywhere]">{item.label}</span>
                   <Combobox.ItemIndicator className="absolute right-2 flex size-4 items-center justify-center">

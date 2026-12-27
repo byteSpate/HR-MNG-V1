@@ -39,7 +39,7 @@ function LedgerLines({ lines: written }: { lines: LedgerLine[] }) {
             i > 0 ? "border-t border-surface-sunken" : ""
           }`}
         >
-          <div className="flex items-baseline gap-2.5">
+          <div className="flex items-baseline gap-2">
             <span
               className={
                 line.side === "Debit"
@@ -462,7 +462,7 @@ export function AccountingGuidePage() {
       />
 
       <div className="flex max-w-320 justify-between gap-10">
-        <div className="min-w-0 max-w-190 flex-1 text-body-sm leading-[1.7] text-ink-soft">
+        <div className="min-w-0 max-w-190 flex-1 text-body-sm leading-relaxed text-ink-soft">
           <p className="mb-10">
             This follows one real transaction, July&apos;s payroll, through every stage the accounts
             go through, in order. Every other kind of entry, from a hand-typed correction to an
@@ -479,7 +479,7 @@ export function AccountingGuidePage() {
                 className="animate-in fade-in slide-in-from-bottom-1 scroll-mt-20 fill-mode-backwards duration-300 motion-reduce:animate-none"
                 style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}
               >
-                <div className="mb-2 text-caption font-bold tracking-[0.08em] text-ink-muted uppercase">
+                <div className="mb-2 text-caption font-bold tracking-wider text-ink-muted uppercase">
                   {step.eyebrow}
                 </div>
                 <Heading level="section" className="mb-3">
@@ -493,9 +493,9 @@ export function AccountingGuidePage() {
 
           <section
             id="connections"
-            className="animate-in fade-in slide-in-from-bottom-1 scroll-mt-20 fill-mode-backwards mt-14 border-t border-surface-sunken pt-10 duration-300 motion-reduce:animate-none"
+            className="animate-in fade-in slide-in-from-bottom-1 scroll-mt-20 fill-mode-backwards mt-12 border-t border-surface-sunken pt-10 duration-300 motion-reduce:animate-none"
           >
-            <div className="mb-2 text-caption font-bold tracking-[0.08em] text-ink-muted uppercase">
+            <div className="mb-2 text-caption font-bold tracking-wider text-ink-muted uppercase">
               7 · Every other kind of entry
             </div>
             <Heading level="section" className="mb-3">
@@ -510,7 +510,7 @@ export function AccountingGuidePage() {
 
             <div className="space-y-8">
               {MODULES.map((mod) => (
-                <div key={mod.id} className="rounded-lg border border-line p-5">
+                <div key={mod.id} className="rounded-md border border-line bg-surface p-5">
                   <Heading level="card" className="mb-2">{mod.title}</Heading>
                   <p className="mb-1">{mod.trigger}</p>
                   {mod.lines.length > 0 ? <LedgerLines lines={mod.lines} /> : null}
@@ -523,7 +523,7 @@ export function AccountingGuidePage() {
             </div>
           </section>
 
-          <p className="mt-14 border-t border-surface-sunken pt-6 text-caption text-ink-muted">
+          <p className="mt-12 border-t border-surface-sunken pt-6 text-caption text-ink-muted">
             That shape never changes: set up, record, post, read, report, close. A supplier&apos;s
             bill, a customer&apos;s invoice, a correction typed by hand: every one of them is a
             different door into the same six rooms.
@@ -541,7 +541,7 @@ export function AccountingGuidePage() {
 function AlsoRecordedThisWay({ pages }: { pages: string[] }) {
   if (pages.length === 0) return null
   return (
-    <p className="mt-5 text-caption leading-[1.6] text-ink-muted">
+    <p className="mt-5 text-caption leading-relaxed text-ink-muted">
       <span className="font-bold">Also recorded this way:</span> {pages.join(" · ")}
     </p>
   )

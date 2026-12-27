@@ -108,7 +108,7 @@ function BillForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Category</Label>
+            <Label className="mb-1.5 text-caption font-bold">Category</Label>
             <Select value={categoryId} onValueChange={(v) => setCategoryId(v ?? "")} disabled={!canManage}>
               <SelectTrigger className="w-full">
                 <SelectValue>
@@ -125,7 +125,7 @@ function BillForm({
             </Select>
           </div>
           <div>
-            <Label htmlFor="cost-payee" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="cost-payee" className="mb-1.5 text-caption font-bold">
               Payee
             </Label>
             <Input id="cost-payee" value={payee} disabled={!canManage} onChange={(e) => setPayee(e.target.value)} />
@@ -133,7 +133,7 @@ function BillForm({
         </div>
 
         <div>
-          <Label htmlFor="cost-label" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="cost-label" className="mb-1.5 text-caption font-bold">
             Label
           </Label>
           <Input id="cost-label" value={label} disabled={!canManage} onChange={(e) => setLabel(e.target.value)} />
@@ -141,7 +141,7 @@ function BillForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <Label htmlFor="cost-amount" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="cost-amount" className="mb-1.5 text-caption font-bold">
               Amount
             </Label>
             <Input
@@ -155,7 +155,7 @@ function BillForm({
             />
           </div>
           <div>
-            <Label htmlFor="cost-currency" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="cost-currency" className="mb-1.5 text-caption font-bold">
               Currency
             </Label>
             <Select
@@ -173,7 +173,7 @@ function BillForm({
             </Select>
           </div>
           <div>
-            <Label htmlFor="cost-due" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="cost-due" className="mb-1.5 text-caption font-bold">
               Due date <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input
@@ -187,7 +187,7 @@ function BillForm({
         </div>
 
         <div>
-          <Label htmlFor="cost-notes" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="cost-notes" className="mb-1.5 text-caption font-bold">
             Notes <span className="font-normal text-muted-foreground">(optional)</span>
           </Label>
           <Textarea
@@ -212,7 +212,7 @@ function BillForm({
 
         {bill ? (
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Receipts</Label>
+            <Label className="mb-1.5 text-caption font-bold">Receipts</Label>
             <ReceiptGallery
               costId={bill.id}
               attachments={bill.attachments ?? []}

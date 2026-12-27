@@ -22,7 +22,7 @@ export function SectionHeading({
   className?: string
 }) {
   return (
-    <div className={cn("pt-7 pb-3.5", className)}>
+    <div className={cn("pt-6 pb-4", className)}>
       <Heading level="section">{title}</Heading>
       {sub ? <div className="mt-0.5 max-w-xl text-caption text-ink-muted">{sub}</div> : null}
     </div>

@@ -53,11 +53,11 @@ export function TimeClockCard({
   const checkedInAt = clock(state.checkIn)
 
   return (
-    <div className="flex min-w-0 flex-col gap-3.5 rounded-md bg-linear-to-br from-band to-band-mid p-4 text-band-ink sm:p-5.5">
+    <div className="flex min-w-0 flex-col gap-4 rounded-md bg-linear-to-br from-band to-band-mid p-4 text-band-ink sm:p-5">
       <div className="flex items-center justify-between">
         <div className="text-body-sm font-semibold text-band-muted">Time clock</div>
         <span
-          className="rounded px-2.5 py-0.5 text-caption font-bold"
+          className="rounded-sm px-2 py-0.5 text-caption font-bold"
           style={{ background: state.checkedIn ? "var(--color-success-bright)" : "color-mix(in srgb, var(--color-band-ink) 18%, transparent)" }}
         >
           {state.checkedIn ? "Checked in" : "Checked out"}
@@ -85,12 +85,12 @@ export function TimeClockCard({
         // The hover colour must be set here. The Button's default style has its
         // own hover (`hover:bg-primary/80`), and a base colour alone does not
         // replace it. FILL.bandButton brings the matching hover with it.
-        className={`h-auto rounded-md px-3 py-3 text-sm font-bold ${FILL.bandButton} transition-[background-color,transform] duration-150 ease-out active:translate-y-px disabled:opacity-50 motion-reduce:transition-none`}
+        className={`h-auto rounded-md px-3 py-3 text-body font-bold ${FILL.bandButton} transition-[background-color,transform] duration-150 ease-out active:translate-y-px disabled:opacity-50 motion-reduce:transition-none`}
       >
         {pending ? "Saving…" : state.canCheckOut ? "Check out" : "Check in"}
       </Button>
 
-      <div className="flex justify-between gap-3 border-t border-band-ink/15 pt-3 text-xs text-band-muted">
+      <div className="flex justify-between gap-3 border-t border-band-ink/15 pt-3 text-caption text-band-muted">
         <span className="truncate">{state.shift}</span>
         {/* Was an em-dash standing in for "no hours yet", which reads as a
             missing value rather than a real state. */}

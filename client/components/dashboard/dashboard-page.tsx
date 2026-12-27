@@ -162,7 +162,7 @@ export function DashboardPage() {
             : "Something went wrong on the way to the server."}
         </p>
         <Button
-          className="mt-4 h-auto rounded-md bg-action px-4 py-2 text-body-sm font-bold text-on-dark hover:bg-action-hover"
+          className="mt-4 h-9 rounded-md bg-action px-4 text-body-sm font-bold text-on-dark hover:bg-action-hover"
           onClick={() => dashboardQuery.refetch()}
         >
           <RiRefreshLine className="size-4" aria-hidden />

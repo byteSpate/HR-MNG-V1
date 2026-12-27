@@ -20,10 +20,10 @@ import { groupPermissions, lastChangeOf, pendingChanges, type PermissionDraft } 
 import { Heading } from "@/components/ds/heading"
 import { salesRoleFlags } from "@/lib/sales-role"
 
-const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">{children}</section>
+  return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">{children}</section>
 }
 
 export function PermissionsPanel() {

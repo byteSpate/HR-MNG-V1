@@ -54,7 +54,7 @@ export function ImportExportTools({
   return (
     <div className="flex flex-wrap items-start gap-2">
       {importer ? (
-        <Button type="button" variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+        <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
           <RiUpload2Line className="size-4" aria-hidden />
           Import
         </Button>

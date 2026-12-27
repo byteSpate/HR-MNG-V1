@@ -37,7 +37,7 @@ export function OpportunityHistoryPanel({ opportunityId }: { opportunityId: stri
           {query.data?.truncated ? <PanelNotice>Showing the newest {query.data.limit} changes.</PanelNotice> : null}
           <ul>
             {query.data!.items.map((entry) => (
-              <li key={entry.id} className="border-b border-surface-sunken py-2.5 last:border-b-0">
+              <li key={entry.id} className="border-b border-surface-sunken py-3 last:border-b-0">
                 <div className={`text-caption ${TONE.muted}`}>
                   {[entry.changedByName, new Date(entry.changedAt).toLocaleString("en-GB")].filter(Boolean).join(" · ")}
                 </div>

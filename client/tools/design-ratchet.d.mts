@@ -6,3 +6,4 @@ export function compare(
   current: Record<string, number>,
 ): { ok: boolean; worse: string[]; better: string[] }
 export function stripComments(src: string): string
+export function findPlaces(files: Record<string, string>, rules: string[]): string[];

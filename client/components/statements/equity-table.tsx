@@ -11,10 +11,10 @@ import { cn } from "@/lib/utils"
  */
 export function EquityTable({ result }: { result: EquityResult }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-160 text-sm">
+    <div className="overflow-x-auto rounded-md border border-line bg-surface">
+      <table className="w-full min-w-160 text-body">
         <thead>
-          <tr className="border-b bg-muted/40 text-xs font-medium text-muted-foreground">
+          <tr className="border-b bg-muted/40 text-caption font-medium text-muted-foreground">
             <th className="px-4 py-2 text-left">Particulars</th>
             {result.columns.map((c) => (
               <th key={c.accountId} className="px-4 py-2 text-right">{c.name}</th>

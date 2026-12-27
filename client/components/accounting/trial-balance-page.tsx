@@ -54,25 +54,25 @@ export function TrialBalancePage() {
         sub="Opening balance, money In and Out in the period, and closing balance for every account."
       />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-md border border-line bg-surface p-3">
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground" htmlFor="tb-from">From</label>
+          <label className="text-caption text-muted-foreground" htmlFor="tb-from">From</label>
           <Input id="tb-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
         </div>
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground" htmlFor="tb-to">To</label>
+          <label className="text-caption text-muted-foreground" htmlFor="tb-to">To</label>
           <Input id="tb-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
         </div>
       </div>
 
       {tb.isPending ? (
-        <div className="space-y-2 rounded-lg border p-4">
+        <div className="space-y-2 rounded-md border border-line bg-surface p-4">
           {Array.from({ length: 10 }).map((_, i) => (
             <Skeleton key={i} className="h-6 w-full" />
           ))}
         </div>
       ) : tb.isError ? (
-        <div className="rounded-lg border p-10 text-center text-sm">
+        <div className="rounded-md border border-line bg-surface p-10 text-center text-body">
           <p className="text-muted-foreground">The trial balance could not be loaded.</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => tb.refetch()}>
             Try again
@@ -88,8 +88,8 @@ export function TrialBalancePage() {
           <div
             className={
               tb.data!.isBalanced
-                ? "flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm"
-                : "flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                ? "flex items-center gap-2 rounded-md border bg-muted/40 p-3 text-body"
+                : "flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-body"
             }
           >
             {tb.data!.isBalanced ? (
@@ -116,7 +116,7 @@ export function TrialBalancePage() {
             )}
           </div>
 
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-md border border-line bg-surface">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -131,7 +131,7 @@ export function TrialBalancePage() {
               <TableBody>
                 {tb.data!.rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={6} className="py-10 text-center text-body text-muted-foreground">
                       Nothing has been posted in or before this period.{" "}
                       <HelpLink>How does this work?</HelpLink>
                     </TableCell>
@@ -167,7 +167,7 @@ export function TrialBalancePage() {
               </TableBody>
             </Table>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             A balance in brackets means the account has had more Out than In.
           </p>
         </>

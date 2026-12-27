@@ -216,7 +216,7 @@ function todayIso(): string {
 function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="grid gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
-      <Heading level="card" className="text-ink-muted uppercase">{title}</Heading>
+      <Heading level="label">{title}</Heading>
       <div className="grid items-start gap-x-4 gap-y-3 sm:grid-cols-2">{children}</div>
     </section>
   )
@@ -461,7 +461,7 @@ export function EmployeesPage() {
             ? [0, 1, 2].map((i) => (
                 <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
                   <Skeleton className="h-3 w-24" />
-                  <Skeleton className="mt-2.5 h-6 w-12" />
+                  <Skeleton className="mt-2 h-6 w-12" />
                   <Skeleton className="mt-2 h-3 w-32" />
                 </div>
               ))
@@ -693,7 +693,7 @@ export function EmployeesPage() {
                     type="button"
                     variant="outline"
                     onClick={() => handleCopy(result.temporaryPassword)}
-                    className="h-auto shrink-0 rounded-md px-3 py-2 text-caption font-semibold"
+                    className="h-9 shrink-0 rounded-md px-3 text-caption font-semibold"
                   >
                     {copied ? (
                       <RiCheckLine className="size-4 text-success" aria-hidden />
@@ -709,7 +709,7 @@ export function EmployeesPage() {
                   password ever appears on, and closing the dialog destroys it. */}
               <p
                 role="alert"
-                className="rounded-md border border-warning-line bg-warning-tint px-3.5 py-3 text-caption leading-relaxed text-warning"
+                className="rounded-md border border-warning-line bg-warning-tint px-3 py-3 text-caption leading-relaxed text-warning"
               >
                 This password is shown once and cannot be retrieved after this dialog closes. It has
                 also been emailed to {result.email}, or written to the server log in dev mode.
@@ -719,7 +719,7 @@ export function EmployeesPage() {
                 <Button
                   type="button"
                   onClick={() => setResult(null)}
-                  className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+                  className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                 >
                   Done
                 </Button>

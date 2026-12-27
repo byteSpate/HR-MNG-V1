@@ -133,12 +133,12 @@ export function MinutesListPage({ initialMine }: { initialMine: boolean | null }
         onWrite={(meeting) => startMinutes.mutate(meeting.id)}
       />
 
-      <Heading level="section" className="mt-5 mb-2.5">All minutes</Heading>
+      <Heading level="section" className="mt-5 mb-2">All minutes</Heading>
 
       {/* Hidden while loading: a filter beside a skeleton reads as an answer
           about a list nobody has counted yet. */}
       {!isLoading && !list.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-4 sm:px-5">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search minutes" placeholder="Meeting title or account" />
           <Button type="button" aria-pressed={mine} onClick={() => setMine(!mine)} className={mine ? TOGGLE_ON : TOGGLE_OFF}>
             Mine only
@@ -209,7 +209,7 @@ function WaitingForMinutes({
   onWrite: (meeting: SalesMeetingSummary) => void
 }) {
   return (
-    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
+    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
       <Heading level="section">
         Waiting for minutes
         {items && items.length > 0 ? <span className={`font-semibold ${TONE.muted}`}> · {items.length}</span> : null}
@@ -225,14 +225,14 @@ function WaitingForMinutes({
           <Skeleton className="h-3.5 w-1/2" />
         </div>
       ) : isError ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 text-caption font-semibold text-danger">
             <RiErrorWarningLine className="size-4" aria-hidden />
             This list could not be loaded.
           </span>
           <Button
             onClick={onRetry}
-            className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiRefreshLine className="size-3.5" aria-hidden />
             Retry
@@ -270,7 +270,7 @@ function WaitingForMinutes({
                 <Button
                   onClick={() => onWrite(meeting)}
                   disabled={pendingId !== undefined}
-                  className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+                  className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                 >
                   {pendingId === meeting.id ? "Opening…" : "Write the minutes"}
                 </Button>

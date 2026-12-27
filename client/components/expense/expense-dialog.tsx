@@ -113,7 +113,7 @@ export function ExpenseDialog({
               them apart, and three "Other" claims in a month are three
               identical lines without this. */}
           <div>
-            <Label htmlFor="exp-name" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="exp-name" className="mb-1.5 text-caption font-bold">
               Expense name
             </Label>
             <Input
@@ -126,7 +126,7 @@ export function ExpenseDialog({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="exp-amount" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="exp-amount" className="mb-1.5 text-caption font-bold">
                 Amount
               </Label>
               <Input
@@ -139,7 +139,7 @@ export function ExpenseDialog({
               />
             </div>
             <div>
-              <Label htmlFor="exp-currency" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="exp-currency" className="mb-1.5 text-caption font-bold">
                 Currency
               </Label>
               {/* The main real USD case: someone travels and pays in dollars
@@ -158,7 +158,7 @@ export function ExpenseDialog({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="exp-category" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="exp-category" className="mb-1.5 text-caption font-bold">
                 Category
               </Label>
                <Select
@@ -179,7 +179,7 @@ export function ExpenseDialog({
               </Select>
             </div>
             <div>
-              <Label htmlFor="exp-date" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="exp-date" className="mb-1.5 text-caption font-bold">
                 Spend date
               </Label>
               <Input
@@ -197,7 +197,7 @@ export function ExpenseDialog({
           </div>
 
           <div>
-            <Label htmlFor="exp-description" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="exp-description" className="mb-1.5 text-caption font-bold">
               Description
             </Label>
             <Textarea
@@ -210,7 +210,7 @@ export function ExpenseDialog({
           {hasRoute ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="exp-from" className="mb-1.5 text-xs font-bold">
+                <Label htmlFor="exp-from" className="mb-1.5 text-caption font-bold">
                   From
                 </Label>
                 <Input
@@ -221,7 +221,7 @@ export function ExpenseDialog({
                 />
               </div>
               <div>
-                <Label htmlFor="exp-to" className="mb-1.5 text-xs font-bold">
+                <Label htmlFor="exp-to" className="mb-1.5 text-caption font-bold">
                   To
                 </Label>
                 <Input
@@ -239,14 +239,14 @@ export function ExpenseDialog({
               this form would mean two different save paths behind one button.
               Receipts are managed from the claim itself. */}
           <div className={isEdit ? "hidden" : undefined}>
-            <Label htmlFor="exp-receipt" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="exp-receipt" className="mb-1.5 text-caption font-bold">
               Receipt
             </Label>
             <Input
               id="exp-receipt"
               type="file"
               accept=".pdf,.jpg,.jpeg,.png"
-              className="h-auto py-1.5 text-caption file:mr-3 file:rounded file:border-0 file:bg-surface-hover file:px-2.5 file:py-1 file:text-caption file:font-semibold"
+              className="h-8 text-caption file:mr-3 file:rounded-sm file:border-0 file:bg-surface-hover file:px-3 file:py-1 file:text-caption file:font-semibold"
               onChange={(e) => setReceipt(e.target.files?.[0] ?? null)}
             />
             <p className="mt-1.5 text-caption text-ink-muted">

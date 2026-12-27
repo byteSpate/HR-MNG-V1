@@ -299,7 +299,7 @@ export function ApplyLeaveDialog({
         <form onSubmit={handleSubmit} className="space-y-4">
           {restored ? <DraftNotice onStartAgain={resetForm} /> : null}
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Leave type</Label>
+            <Label className="mb-1.5 text-caption font-bold">Leave type</Label>
             <Select
               value={leaveTypeId}
               onValueChange={(v) => {
@@ -326,14 +326,14 @@ export function ApplyLeaveDialog({
               </SelectContent>
             </Select>
             {selectedBalance && !isUnpaidType ? (
-              <p className="mt-1.5 text-xs text-ink-muted">
+              <p className="mt-1.5 text-caption text-ink-muted">
                 {selectedBalance.balance} of {selectedBalance.entitlement} days remaining
               </p>
             ) : null}
           </div>
 
           <div>
-            <Label className="mb-1.5 text-xs font-bold">How long?</Label>
+            <Label className="mb-1.5 text-caption font-bold">How long?</Label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button
                 type="button"
@@ -356,7 +356,7 @@ export function ApplyLeaveDialog({
 
           {isSingleDay ? (
             <div>
-              <Label className="mb-1.5 text-xs font-bold">Date</Label>
+              <Label className="mb-1.5 text-caption font-bold">Date</Label>
               <DatePicker
                 value={startDate}
                 onChange={handleSingleDateChange}
@@ -368,7 +368,7 @@ export function ApplyLeaveDialog({
           ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 text-xs font-bold">Start date</Label>
+              <Label className="mb-1.5 text-caption font-bold">Start date</Label>
               <DatePicker
                 value={startDate}
                 disabled={!selectedType}
@@ -385,7 +385,7 @@ export function ApplyLeaveDialog({
               />
             </div>
             <div>
-              <Label className="mb-1.5 text-xs font-bold">End date</Label>
+              <Label className="mb-1.5 text-caption font-bold">End date</Label>
               <DatePicker
                 value={endDate}
                 onChange={setEndDate}
@@ -401,7 +401,7 @@ export function ApplyLeaveDialog({
 
           {isSingleDay ? (
             <div>
-              <Label className="mb-1.5 text-xs font-bold">Duration</Label>
+              <Label className="mb-1.5 text-caption font-bold">Duration</Label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {DURATION_CHOICES.map((choice) => {
                   // Disabled rather than hidden for a whole-days-only type:
@@ -428,7 +428,7 @@ export function ApplyLeaveDialog({
                 saying: why halves are unavailable, the hours the selected
                 choice covers, or how to find those hours out.
               */}
-              <p className="mt-1.5 text-xs text-ink-muted">
+              <p className="mt-1.5 text-caption text-ink-muted">
                 {selectedType && !typeAllowsHalfDay
                   ? `${selectedType.name} leave is taken in whole days.`
                   : halfDayWindow
@@ -460,7 +460,7 @@ export function ApplyLeaveDialog({
           ) : null}
 
           <div>
-            <Label htmlFor="reason" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="reason" className="mb-1.5 text-caption font-bold">
               Reason <span className="font-normal text-ink-muted">(optional)</span>
             </Label>
             <Textarea

@@ -58,7 +58,7 @@ function Row({
   return (
     <>
       <div
-        className="group flex items-center gap-2 border-b py-2 pr-2 text-sm last:border-0 hover:bg-muted/40"
+        className="group flex items-center gap-2 border-b py-2 pr-2 text-body last:border-0 hover:bg-muted/40"
         style={{ paddingLeft: `${depth * 20 + 8}px` }}
       >
         {hasChildren ? (
@@ -66,7 +66,7 @@ function Row({
             type="button"
             onClick={() => onToggle(node.id)}
             aria-label={isOpen ? "Collapse" : "Expand"}
-            className="rounded p-0.5 pointer-coarse:p-3 hover:bg-muted"
+            className="rounded-sm p-0.5 pointer-coarse:p-3 hover:bg-muted"
           >
             {isOpen ? (
               <RiArrowDownSLine className="size-4" />
@@ -203,15 +203,15 @@ export function ChartOfAccountsPage() {
           placeholder="Search by code or name…"
           className="max-w-xs"
         />
-        <Button variant="outline" size="sm" onClick={expandAll}>
+        <Button variant="outline" onClick={expandAll}>
           Expand all
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setExpanded(new Set())}>
+        <Button variant="outline" onClick={() => setExpanded(new Set())}>
           Collapse all
         </Button>
       </div>
 
-      <div className="rounded-lg border">
+      <div className="rounded-md border border-line bg-surface">
         {tree.isPending ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -219,14 +219,14 @@ export function ChartOfAccountsPage() {
             ))}
           </div>
         ) : tree.isError ? (
-          <div className="p-8 text-center text-sm">
+          <div className="p-8 text-center text-body">
             <p className="text-muted-foreground">The chart of accounts could not be loaded.</p>
             <Button variant="outline" size="sm" className="mt-3" onClick={() => tree.refetch()}>
               Try again
             </Button>
           </div>
         ) : (tree.data ?? []).length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">
+          <p className="p-8 text-center text-body text-muted-foreground">
             {search ? `No account matches “${search}”.` : "No accounts yet."}{" "}
             <HelpLink>How does this work?</HelpLink>
           </p>

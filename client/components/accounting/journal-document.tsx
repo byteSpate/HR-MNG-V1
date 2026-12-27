@@ -97,16 +97,16 @@ export function JournalDocument({ journal }: { journal: Journal }) {
   const isGeneratedDraft = journal.status === "DRAFT"
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pt-5 sm:pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Button variant="ghost" size="sm" onClick={() => router.push("../journals")}>
+          <Button variant="ghost" size="sm" className="-ml-2" onClick={() => router.push("../journals")}>
             <RiArrowLeftLine className="size-4" /> Register
           </Button>
-          <Heading level="page" className="mt-1 text-2xl tabular-nums">
+          <Heading level="page" className="mt-1 tabular-nums">
             {journal.journalNo}
           </Heading>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-body text-muted-foreground">
             <Badge variant={journal.status === "POSTED" ? "default" : "secondary"}>
               {JOURNAL_STATUS_LABEL[journal.status]}
             </Badge>
@@ -140,7 +140,7 @@ export function JournalDocument({ journal }: { journal: Journal }) {
       <ApprovalNotice journal={journal} />
 
       {isGeneratedDraft && (
-        <p className="rounded-lg border bg-muted/40 p-3 text-sm">
+        <p className="rounded-md border bg-muted/40 p-3 text-body">
           {journal.type === "CLOSING"
             ? "This closing entry was derived from the year's profit and loss. It is not editable. If it is wrong, discard it and run year-end again."
             : "This reversal was derived from the journal it reverses. It is not editable. If it is wrong, discard it and the original returns to posted."}
@@ -148,7 +148,7 @@ export function JournalDocument({ journal }: { journal: Journal }) {
       )}
 
       {journal.reversesId && (
-        <p className="rounded-lg border bg-muted/40 p-3 text-sm">
+        <p className="rounded-md border bg-muted/40 p-3 text-body">
           This reverses{" "}
           <Link href={`${journal.reversesId}`} className="font-medium underline">
             the original journal
@@ -157,9 +157,9 @@ export function JournalDocument({ journal }: { journal: Journal }) {
         </p>
       )}
 
-      <p className="text-base">{journal.narration}</p>
+      <p className="text-title-sm">{journal.narration}</p>
 
-      <div className="rounded-lg border">
+      <div className="rounded-md border border-line bg-surface">
         <Table>
           <TableHeader>
             <TableRow>
@@ -189,7 +189,7 @@ export function JournalDocument({ journal }: { journal: Journal }) {
         </Table>
       </div>
 
-      <dl className="grid gap-x-8 gap-y-2 rounded-lg border p-4 text-sm sm:grid-cols-2">
+      <dl className="grid gap-x-8 gap-y-2 rounded-md border border-line bg-surface p-4 text-body sm:grid-cols-2">
         <div className="flex justify-between gap-4">
           <dt className="text-muted-foreground">Created by</dt>
           <dd>{actorLabel(journal.createdByUser, journal.createdBy)}</dd>

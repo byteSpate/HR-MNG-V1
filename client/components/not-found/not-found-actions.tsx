@@ -54,9 +54,9 @@ export function NotFoundActions() {
   // of anyone who reached for it.
   if (status === "loading") {
     return (
-      <div className="flex flex-col items-center gap-2.5 sm:flex-row">
-        <Skeleton className="h-8 w-48 rounded-lg" />
-        <Skeleton className="h-8 w-24 rounded-lg" />
+      <div className="flex flex-col items-center gap-2 sm:flex-row">
+        <Skeleton className="h-8 w-48 rounded-md" />
+        <Skeleton className="h-8 w-24 rounded-md" />
       </div>
     )
   }
@@ -64,7 +64,7 @@ export function NotFoundActions() {
   const home = user ? ROLE_ROUTES[user.role] : null
 
   return (
-    <div className="flex w-full flex-col items-center gap-2.5 sm:w-auto sm:flex-row sm:justify-center">
+    <div className="flex w-full flex-col items-center gap-2 sm:w-auto sm:flex-row sm:justify-center">
       {home ? (
         <Link
           href={home}

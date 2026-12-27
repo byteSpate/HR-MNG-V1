@@ -38,7 +38,7 @@ function Card({
       style={stagger(index)}
     >
       <span className={cn("w-1.5 shrink-0", tone.stripe)} aria-hidden />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-3 py-2.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-3 py-2">
         <button
           type="button"
           onClick={() => onOpen(product.id)}
@@ -87,7 +87,7 @@ function Lane({
   return (
     <section aria-label={tone.lane} className="min-w-0">
       <Heading level="card" className="mb-2 flex items-center gap-2">
-        <span className={cn("size-2.5 rounded-full", tone.dot)} aria-hidden />
+        <span className={cn("size-2 rounded-full", tone.dot)} aria-hidden />
         <span className={tone.text}>{tone.lane}</span>
         <span className={`font-semibold ${TONE.muted}`}>{cards.length}</span>
       </Heading>

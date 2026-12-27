@@ -51,7 +51,7 @@ export function DisposeDialog({
           </p>
 
           <div>
-            <Label htmlFor="dispose-proceeds" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="dispose-proceeds" className="mb-1.5 text-caption font-bold">
               Proceeds received (optional)
             </Label>
             <Input
@@ -67,7 +67,7 @@ export function DisposeDialog({
           </div>
 
           <div>
-            <Label htmlFor="dispose-note" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="dispose-note" className="mb-1.5 text-caption font-bold">
               Note (optional)
             </Label>
             <Textarea

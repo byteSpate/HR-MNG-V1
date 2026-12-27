@@ -83,7 +83,7 @@ export function SessionsCard() {
   const rows = sessions.data ?? []
 
   return (
-    <section className="rounded-md border border-line bg-surface px-5 py-4.5">
+    <section className="rounded-md border border-line bg-surface px-5 py-4">
       <header className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <Heading level="section" className="flex items-center gap-2">
           <RiDeviceLine className="size-4 text-ink-muted" aria-hidden />
@@ -95,7 +95,7 @@ export function SessionsCard() {
           </span>
         ) : null}
       </header>
-      <p className={cn("mb-3.5 text-caption leading-relaxed", TONE.muted)}>
+      <p className={cn("mb-4 text-caption leading-relaxed", TONE.muted)}>
         If you don&apos;t recognise something here, end it and change your password.
       </p>
 
@@ -106,7 +106,7 @@ export function SessionsCard() {
       ) : null}
 
       {sessions.isPending ? (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {[0, 1].map((row) => (
             <div key={row} className="space-y-2 rounded-md border border-surface-sunken p-3">
               <Skeleton className="h-3.5 w-1/2" />
@@ -115,7 +115,7 @@ export function SessionsCard() {
           ))}
         </div>
       ) : sessions.isError ? (
-        <div className="rounded-md border border-surface-sunken px-3.5 py-3">
+        <div className="rounded-md border border-surface-sunken px-3 py-3">
           <p className={cn("text-caption", TONE.muted)}>
             This list could not be loaded. Nothing has changed.
           </p>
@@ -123,7 +123,7 @@ export function SessionsCard() {
             type="button"
             variant="outline"
             size="sm"
-            className="mt-2.5"
+            className="mt-2"
             onClick={() => sessions.refetch()}
           >
             Retry
@@ -141,12 +141,12 @@ export function SessionsCard() {
               <li
                 key={row.sessionId}
                 className={cn(
-                  "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3.5 py-3",
+                  "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3 py-3",
                   row.current ? "border-success-line bg-surface-subtle" : "border-surface-sunken"
                 )}
               >
                 <Icon
-                  className={cn("size-4.5 shrink-0", row.current ? "text-success" : "text-ink-muted")}
+                  className={cn("size-4 shrink-0", row.current ? "text-success" : "text-ink-muted")}
                   aria-hidden
                 />
                 <div className="min-w-0 flex-1">

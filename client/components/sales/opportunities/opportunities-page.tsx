@@ -206,7 +206,7 @@ function cellFor(column: ColumnKey, deal: OpportunitySummary, index: number): Ta
         node: (
           <span className="block min-w-0">
             <span className="block truncate">{stageSentence(deal.status, deal.stage)}</span>
-            <StageBar status={deal.status} stage={deal.stage} track={deal.track} className="mt-1 max-w-[9rem]" />
+            <StageBar status={deal.status} stage={deal.stage} track={deal.track} className="mt-1 max-w-36" />
           </span>
         ),
       }
@@ -423,7 +423,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
             </div>
             <div className="flex items-center gap-2">
               {closing || quiet || stuck ? (
-                <span className="rounded-md bg-surface-hover px-2.5 py-1.5 text-caption font-semibold text-ink-muted">
+                <span className="rounded-md bg-surface-hover px-2 py-1.5 text-caption font-semibold text-ink-muted">
                   {closing ? `Closing in ${closing} days` : quiet ? `Quiet for ${quiet}+ days` : `Stuck for ${stuck}+ days`}
                 </span>
               ) : null}
@@ -431,7 +431,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
                 type="button"
                 onClick={() => setPickerOpen((prev) => !prev)}
                 aria-expanded={pickerOpen}
-                className="h-8 gap-1.5 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                className="h-8 gap-1.5 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
               >
                 <RiLayoutColumnLine className="size-3.5" aria-hidden />
                 {columns.length} columns
@@ -454,7 +454,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
               if (v && v !== "ONGOING") setForecast(undefined)
             }}
           >
-            <SelectTrigger aria-label="Opportunity status" className="h-9 w-auto min-w-[9rem]">
+            <SelectTrigger aria-label="Opportunity status" className="h-9 w-auto min-w-36">
               <SelectValue>
                 {(v: string | null) =>
                   v ? OPPORTUNITY_STATUS_LABEL[v as OpportunityStatus] : "Any status"
@@ -471,7 +471,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
           </Select>
 
           <Select value={stage} onValueChange={(v) => setStage((v ?? "") as OpportunityStage | "")}>
-            <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-[11rem]">
+            <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-44">
               <SelectValue>
                 {(v: string | null) => (v ? STAGE_LABEL[v as OpportunityStage] : "Any Technical Stage")}
               </SelectValue>
@@ -486,7 +486,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
           </Select>
 
           <Select value={quarter} onValueChange={(v) => setQuarter(v ?? ALL_QUARTERS)}>
-            <SelectTrigger aria-label="Closing in" className="h-9 w-auto min-w-[10rem]">
+            <SelectTrigger aria-label="Closing in" className="h-9 w-auto min-w-40">
               <SelectValue>{() => quarters.find((q) => q.value === quarter)?.label ?? quarter}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -504,7 +504,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
               setForecast(next)
               if (next && status !== "" && status !== "ONGOING") setStatus("ONGOING")
             }}
-            className="h-9 w-auto min-w-[9rem]"
+            className="h-9 w-auto min-w-36"
           />
 
           <Button
@@ -521,7 +521,7 @@ export function OpportunitiesPage({ actionFilters = {} }: { actionFilters?: { cl
           </Button>
 
           <Select value={ownerEmployeeId} onValueChange={(v) => setOwnerEmployeeId(v ?? "")}>
-            <SelectTrigger aria-label="Opportunity owner" className="h-9 w-auto min-w-[10rem]">
+            <SelectTrigger aria-label="Opportunity owner" className="h-9 w-auto min-w-40">
               <SelectValue>
                 {(v: string | null) => owners.find((owner) => owner.id === v)?.fullName ?? "Any owner"}
               </SelectValue>
