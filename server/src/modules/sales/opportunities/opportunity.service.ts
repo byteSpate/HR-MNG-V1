@@ -613,9 +613,10 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
     if (body.status === "WON") await ensureCustomerForAccount(tx, current.salesAccountId, "skip-on-conflict", actor.sub)
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
-      before: { status: current.status, ...(body.status === "WON" ? { salesStage: current.salesStage ?? null } : {}) },
+      // History shows every field it is given, so the type goes in only when it changed.
+      before: { status: current.status, ...(current.saleType === saleType ? {} : { saleType: current.saleType }), ...(body.status === "WON" ? { salesStage: current.salesStage ?? null } : {}) },
       after: {
-        status: body.status, ...(body.status === "WON" ? { salesStage: lastSalesStageFor(current.track) } : {}),
+        status: body.status, ...(current.saleType === saleType ? {} : { saleType }), ...(body.status === "WON" ? { salesStage: lastSalesStageFor(current.track) } : {}),
         // Said only when it is not the day of the change itself.
         ...(closed.at === now ? {} : { closedOn: formatDateOnly(closed.day) }),
       },
