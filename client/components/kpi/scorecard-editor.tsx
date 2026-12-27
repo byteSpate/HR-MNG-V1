@@ -70,6 +70,7 @@ export function ScorecardEditor({
         <LineEditor
           key={draft.key}
           index={i}
+          scorecardId={card.id}
           draft={draft}
           metrics={metrics}
           period={card.period}

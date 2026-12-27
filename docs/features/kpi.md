@@ -31,6 +31,7 @@ number, so the list behind a number always matches it.
 | KPI | What counts | The fact it reads, which later edits cannot move |
 |---|---|---|
 | Opportunities won | Deals that are Won now | `wonByEmployeeId`, `closedAt` |
+| Value of deals won | The prices of those deals, added up in taka. No price adds 0 | `wonByEmployeeId`, `closedAt`, `amount` |
 | New opportunities | Deals added, but not a hand-over copy | `firstOwnerEmployeeId`, `createdAt` |
 | Customer visits | Completed meetings at the customer. One customer on one day counts once | `completedMode`, `completedEmployeeIds`, `scheduledAt` |
 | Follow-ups on time | Customer tasks. Not Project tasks, cancelled tasks or "I did this" | `firstDueOn`, `doneMarkedAt` |
@@ -39,6 +40,20 @@ Old rows got these facts from the audit log. A row without the fact stays empty 
 HR sees how many there are. Do not fill them in from the current owner or `updatedAt`.
 
 To change how a KPI is counted, raise its `version`.
+
+## The link to the Sales target
+
+`kpi.sales-target.ts` is the only link to the target on the Sales overview, and it only reads. It is
+for the KPI "Value of deals won".
+
+- It suggests an amount: the part of the yearly target that belongs to the KPI dates. HR presses
+  "Use this amount" or writes another one.
+- A Sales target never changes a KPI target. When Sales changes it, HR sees a notice, then changes
+  the KPI or keeps it (audit action `KEEP_TARGET`).
+- The missed amount that Sales carries to the next quarter is left out. If it were used, a person
+  could lose marks twice for one bad quarter.
+- Everybody who sees the scorecard sees the total. The price of one deal goes only to a person who
+  can open that deal in the Sales Hub.
 
 ## Final scores
 

@@ -11,6 +11,7 @@ import { trend } from "./kpi.trend.service"
 import { lineEvidence } from "./kpi.evidence.service"
 import { addEntry, decideEntry, listEntries, removeEntry } from "./kpi.entry.service"
 import { checkMonth, getReview, listReviews, makeFinal, reopenFinal, replyToReview } from "./kpi.review.service"
+import { keepTarget, salesTargetFor } from "./kpi.sales-target"
 import { KPI_METRICS } from "./kpi.metrics"
 import { createPeriod, deletePeriod, listPeriods, updatePeriod } from "./kpi.period.service"
 import {
@@ -26,6 +27,7 @@ import {
   createScorecardSchema,
   decideEntrySchema,
   finalSchema,
+  keepTargetSchema,
   listScorecardsQuery,
   newEntrySchema,
   periodSchema,
@@ -93,6 +95,23 @@ export async function getScorecardHandler(req: RequestWithId, res: Response, nex
 export async function createScorecardHandler(req: Request, res: Response, next: NextFunction) {
   try {
     return res.status(201).json(await createScorecard(createScorecardSchema.parse(req.body), req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function salesTargetHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    return res.json(await salesTargetFor(req.params.id, req.user!))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function keepTargetHandler(req: RequestWithId, res: Response, next: NextFunction) {
+  try {
+    await keepTarget(req.params.id, keepTargetSchema.parse(req.body).now, req.user!)
+    return res.status(204).send()
   } catch (err) {
     return next(err)
   }

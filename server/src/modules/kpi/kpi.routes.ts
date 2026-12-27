@@ -16,6 +16,7 @@ import {
   exportScorecardsHandler,
   exportTeamHandler,
   getScorecardHandler,
+  keepTargetHandler,
   lineEvidenceHandler,
   getReviewHandler,
   listEntriesHandler,
@@ -28,6 +29,7 @@ import {
   removeEntryHandler,
   reopenFinalHandler,
   replyToReviewHandler,
+  salesTargetHandler,
   saveLinesHandler,
   scorecardResultHandler,
   startScorecardHandler,
@@ -81,6 +83,9 @@ router.get("/scorecards/export", ...setup, exportScorecardsHandler)
 router.get("/scorecards/:id", ...setup, getScorecardHandler)
 router.delete("/scorecards/:id", ...setup, deleteScorecardHandler)
 router.put("/scorecards/:id/lines", ...setup, saveLinesHandler)
+// The target on the Sales overview, for the KPI "Value of deals won". It never changes the KPI by itself.
+router.get("/scorecards/:id/sales-target", ...setup, salesTargetHandler)
+router.post("/scorecards/:id/sales-target/keep", ...setup, keepTargetHandler)
 router.post("/scorecards/:id/start", ...setup, startScorecardHandler)
 
 export default router

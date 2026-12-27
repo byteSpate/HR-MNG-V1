@@ -12,6 +12,7 @@ import type {
   KpiResultLine,
   KpiReviewMonth,
   KpiReviews,
+  KpiSalesTarget,
   KpiTotal,
 } from "@/lib/api/kpi"
 
@@ -26,6 +27,13 @@ export function plainNumber(value: string): string {
   const [whole, decimals = ""] = value.split(".")
   const kept = decimals.replace(/0+$/, "")
   return whole.replace(/\B(?=(\d{3})+$)/g, ",") + (kept ? `.${kept}` : "")
+}
+
+/** Taka, grouped as on the Sales pages: "1000000.00" is "৳10,00,000". Works on the text, so nothing is rounded. */
+export function takaText(value: string): string {
+  const [whole, decimals = ""] = value.split(".")
+  const kept = decimals.replace(/0+$/, "")
+  return `৳${whole.replace(/(\d)(?=(\d\d)+\d$)/g, "$1,")}${kept ? `.${kept}` : ""}`
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -80,6 +88,7 @@ export const emptyLine = (): DraftLine => ({
 })
 
 /** For an input: no commas, because the server reads the text back. */
+export const draftAmount = (value: string) => inputNumber(value)
 const inputNumber = (value: string | null) => (value === null ? "" : plainNumber(value).replaceAll(",", ""))
 
 export function draftOf(line: KpiLine): DraftLine {
@@ -188,7 +197,7 @@ export function firstProblem(drafts: readonly DraftLine[]): string | null {
 type NamedLine = Pick<KpiLine, "id" | "kind" | "unit"> & { checkpoints: ReadonlyArray<{ id: string; label: string }> }
 
 const withUnit = (value: string, line: Pick<KpiLine, "kind" | "unit">) =>
-  line.kind === "RATE" ? `${plainNumber(value)}%` : `${plainNumber(value)} ${line.unit ?? ""}`.trim()
+  line.kind === "RATE" ? `${plainNumber(value)}%` : line.unit === "taka" ? takaText(value) : `${plainNumber(value)} ${line.unit ?? ""}`.trim()
 
 export function targetText(line: Omit<KpiLine, "checkpoints"> & { checkpoints: readonly unknown[] }): string {
   if (line.target !== null) return withUnit(line.target, line)
@@ -236,6 +245,7 @@ export interface EvidenceWords {
 }
 const EVIDENCE_WORDS: Record<string, EvidenceWords> = {
   OPPORTUNITIES_WON: { one: "won deal", many: "won deals", name: "Deal", day: "Won on" },
+  VALUE_OF_DEALS_WON: { one: "won deal", many: "won deals", name: "Deal", day: "Won on" },
   OPPORTUNITIES_OPENED: { one: "new deal", many: "new deals", name: "Deal", day: "Added on" },
   CUSTOMER_VISITS: { one: "visit", many: "visits", name: "Visit", day: "Visited on" },
   FOLLOW_UPS_ON_TIME: { one: "follow-up", many: "follow-ups", name: "Follow-up", day: "First due on" },
@@ -249,6 +259,8 @@ export function uncountedText({ metricKey, count }: { metricKey: string; count: 
   switch (metricKey) {
     case "OPPORTUNITIES_WON":
       return `${count} won ${one ? "deal in Sales has" : "deals in Sales have"} no winner or no win date, so nobody gets the credit. Ask a Sales Admin to correct ${one ? "it" : "them"}.`
+    case "VALUE_OF_DEALS_WON":
+      return `${count} won ${one ? "deal of this person has no price, so it adds" : "deals of this person have no price, so they add"} ৳0. Ask a Sales Admin to add the price.`
     case "OPPORTUNITIES_OPENED":
       return `${count} new ${one ? "deal in Sales has" : "deals in Sales have"} no first owner, so nobody gets the credit.`
     case "CUSTOMER_VISITS":
@@ -260,10 +272,21 @@ export function uncountedText({ metricKey, count }: { metricKey: string; count: 
   }
 }
 
+/** What HR reads under the target of a KPI that adds up taka. */
+export function salesTargetText({ suggested, years }: KpiSalesTarget): string {
+  if (suggested === null) return "Sales has no target for this person in these dates. Write the amount yourself."
+  const text = `The Sales target for these dates is ${takaText(suggested)}.`
+  const without = years.filter((year) => year.amount === null).map((year) => year.year)
+  if (without.length === 0) return text
+  const within = years.filter((year) => year.amount !== null).map((year) => year.year)
+  return `${text} This is only for ${within.join(" and ")}. Sales has no target for ${without.join(" and ")} yet.`
+}
+
 /* ---- the team's progress ---- */
 
 /** No unit: the name of the KPI is beside it, and "1 wins" reads badly. */
-export function totalText({ kind }: { kind: KpiLineKind }, { counted, total }: KpiTotal): string {
+export function totalText({ kind }: { kind: KpiLineKind }, { counted, total, amount }: KpiTotal): string {
+  if (amount !== undefined) return takaText(amount)
   if (kind !== "RATE") return plainNumber(String(counted))
   if (total === 0) return "None due"
   return `${plainNumber(((counted / total) * 100).toFixed(2))}% (${counted} of ${total})`

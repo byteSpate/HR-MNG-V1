@@ -10,9 +10,10 @@ import type { AccessTokenPayload } from "../auth/auth.types"
 import { accountScopeFor, employeeIdFor } from "../sales/sales.access"
 import { taskScopeFor } from "../sales/tasks/task.service"
 import { visibleScorecard } from "./kpi.access"
-import { CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME } from "./kpi.metrics"
+import { toMoneyString } from "../payroll/payroll.money"
+import { addsMoney, CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME } from "./kpi.metrics"
 import { finalReviews, loadSources, snapshotFrom } from "./kpi.snapshot"
-import type { EvidenceItem } from "./kpi.sources"
+import { moneyOf, type EvidenceItem } from "./kpi.sources"
 
 interface Names {
   title: string
@@ -63,8 +64,13 @@ export async function lineEvidence(scorecardId: string, lineId: string, actor: A
   return {
     total: items.length,
     counted: items.filter((item) => item.counted).length,
-    /** `names` is null when this reader cannot open the record in the Sales Hub. */
-    items: items.map((item) => ({ ...item, names: names.get(item.id) ?? null })),
+    /** The total is on the scorecard already, so every reader may see it. */
+    ...(addsMoney(line.metricKey) ? { amount: toMoneyString(moneyOf(items)) } : {}),
+    /** `names` is null when this reader cannot open the record in the Sales Hub. The price of the deal is left out then too. */
+    items: items.map(({ amount, ...item }) => {
+      const own = names.get(item.id) ?? null
+      return { ...item, names: own, ...(own && amount !== undefined ? { amount } : {}) }
+    }),
     readAt: now,
   }
 }

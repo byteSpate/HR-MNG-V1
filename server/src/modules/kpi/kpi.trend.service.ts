@@ -7,26 +7,28 @@ import { formatDateOnly } from "../../utils/dates"
 import { officeDateOf } from "../attendance/attendance.time"
 import { measuredCards, type MeasuredCard } from "./kpi.list.service"
 import { presentScore } from "./kpi.measure"
+import { toMoneyString } from "../payroll/payroll.money"
 import { KPI_METRICS } from "./kpi.metrics"
 import { kpiMonths, type KpiMonth } from "./kpi.period"
 import { atMonthEnd, measureCard, waitingIn } from "./kpi.snapshot"
-import type { EvidenceItem } from "./kpi.sources"
+import { moneyOf, type EvidenceItem } from "./kpi.sources"
 
 /** Numbers of records are added up. Percentages are never averaged: the page divides the two totals. */
-const totalsOf = (items: readonly EvidenceItem[]) => ({
+const totalsOf = (items: readonly EvidenceItem[], isMoney = false) => ({
   counted: items.filter((item) => item.counted).length,
   total: items.length,
+  ...(isMoney ? { amount: toMoneyString(moneyOf(items)) } : {}),
 })
 
 function metricTotals(rows: readonly MeasuredCard[], months: readonly KpiMonth[]) {
-  return KPI_METRICS.flatMap(({ key, title, kind, unit }) => {
+  return KPI_METRICS.flatMap(({ key, title, kind, unit, addsMoney }) => {
     const withIt = rows.filter(({ card }) => card.lines.some((line) => line.metricKey === key))
     if (withIt.length === 0) return []
     const items = withIt.flatMap(({ sources }) => sources.evidence.get(key) ?? [])
     return [{
       key, title, kind, unit,
-      months: months.map((month) => totalsOf(items.filter((item) => item.on >= month.from && item.on <= month.to))),
-      all: totalsOf(items.filter((item) => months.some((month) => item.on >= month.from && item.on <= month.to))),
+      months: months.map((month) => totalsOf(items.filter((item) => item.on >= month.from && item.on <= month.to), addsMoney)),
+      all: totalsOf(items.filter((item) => months.some((month) => item.on >= month.from && item.on <= month.to)), addsMoney),
     }]
   })
 }

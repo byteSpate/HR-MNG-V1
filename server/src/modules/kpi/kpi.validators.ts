@@ -92,6 +92,9 @@ export const finalSchema = z.object({
 
 export const reopenSchema = z.object({ reason: z.string().trim().min(1, "Write a reason.").max(500) })
 
+/** `now` is what the page showed, so HR never keeps a target against a number they did not see. */
+export const keepTargetSchema = z.object({ now: z.string().nullable() })
+
 export const replySchema = z.object({ agreed: z.boolean(), reply: comment })
 
 export const listScorecardsQuery = z.object({ periodId: z.string().min(1, "Choose a KPI period.") })

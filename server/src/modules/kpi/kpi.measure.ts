@@ -12,7 +12,8 @@ import {
   type Attainment,
   type DueDateResult,
 } from "./kpi.calc"
-import type { EvidenceItem } from "./kpi.sources"
+import { addsMoney } from "./kpi.metrics"
+import { moneyOf, type EvidenceItem } from "./kpi.sources"
 
 type Money = Prisma.Decimal
 
@@ -109,7 +110,8 @@ export function measure(line: MeasurableLine, source: Sources): Measured {
     if (!source.evidence || !line.target) return none
     const good = source.evidence.filter((item) => item.counted).length
     if (line.kind === "RATE") return rate(good, source.evidence.length, line.target, source.evidence.length)
-    return counted(dec(good), countAttainment({ actual: good, target: line.target }), good)
+    const actual = addsMoney(line.metricKey) ? moneyOf(source.evidence) : dec(good)
+    return counted(actual, countAttainment({ actual, target: line.target }), good)
   }
   if (line.kind === "DELIVERABLE") {
     const { parts, dates } = measureDates(line, source)

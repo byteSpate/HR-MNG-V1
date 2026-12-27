@@ -155,6 +155,8 @@ export type AuditAction =
   | "EXPORT"
   // A KPI scorecard was started, so the employee can see it.
   | "START"
+  // HR saw that Sales changed its target, and left the KPI target as it is.
+  | "KEEP_TARGET"
 
 export interface AuditEntry {
   entity: AuditEntity

@@ -205,6 +205,6 @@ it("lists the KPIs that the app can count", async () => {
   const res = await call("get", "/api/kpi/metrics", hr)
   expect(res.body[0]).toEqual({ key: "OPPORTUNITIES_WON", version: 1, title: "Opportunities won", kind: "COUNT", unit: "wins", description: expect.any(String) })
   expect(res.body.map((m: any) => [m.key, m.kind])).toEqual([
-    ["OPPORTUNITIES_WON", "COUNT"], ["OPPORTUNITIES_OPENED", "COUNT"], ["CUSTOMER_VISITS", "COUNT"], ["FOLLOW_UPS_ON_TIME", "RATE"],
+    ["OPPORTUNITIES_WON", "COUNT"], ["VALUE_OF_DEALS_WON", "COUNT"], ["OPPORTUNITIES_OPENED", "COUNT"], ["CUSTOMER_VISITS", "COUNT"], ["FOLLOW_UPS_ON_TIME", "RATE"],
   ])
 })

@@ -1,5 +1,5 @@
 /**
- * The "Opportunities won" KPI, read from Sales. This file never writes.
+ * The "Opportunities won" and "Value of deals won" KPIs, read from Sales. This file never writes.
  *
  * It uses the same rule as `winsFor` in Sales targets: the deal is Won now, the
  * credit belongs to the saved winner, and the day is `closedAt`. The current
@@ -14,6 +14,8 @@ export interface WinEvidence {
   opportunityId: string
   serial: string
   wonAt: Date
+  /** The price in taka, or null when the deal has none. */
+  amount: Prisma.Decimal | null
 }
 
 export interface WinResult {
@@ -37,7 +39,7 @@ export async function winsByEmployee(input: {
       closedAt: { gte: input.period.start, lt: input.period.end },
       track: input.track,
     },
-    select: { id: true, serial: true, wonByEmployeeId: true, closedAt: true },
+    select: { id: true, serial: true, wonByEmployeeId: true, closedAt: true, amount: true },
     orderBy: [{ closedAt: "asc" }, { serial: "asc" }],
   })
 
@@ -46,7 +48,7 @@ export async function winsByEmployee(input: {
     if (!row.wonByEmployeeId || !row.closedAt) continue
     const result = results.get(row.wonByEmployeeId)
     if (!result) continue
-    result.evidence.push({ opportunityId: row.id, serial: row.serial, wonAt: row.closedAt })
+    result.evidence.push({ opportunityId: row.id, serial: row.serial, wonAt: row.closedAt, amount: row.amount })
     result.count += 1
   }
   return results
@@ -59,5 +61,12 @@ export async function winsByEmployee(input: {
 export function countWinsWithMissingData(): Promise<number> {
   return prisma.opportunity.count({
     where: { status: "WON", OR: [{ wonByEmployeeId: null }, { closedAt: null }] },
+  })
+}
+
+/** This person's won deals with no price. They add 0 to the value, so HR is told. */
+export function countWinsWithNoPrice(employeeId: string, period: KpiPeriodRange): Promise<number> {
+  return prisma.opportunity.count({
+    where: { status: "WON", wonByEmployeeId: employeeId, closedAt: { gte: period.start, lt: period.end }, amount: null },
   })
 }

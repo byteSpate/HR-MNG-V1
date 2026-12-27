@@ -8,6 +8,7 @@ import { RiDeleteBinLine, RiPencilLine } from "@remixicon/react"
 import { KPI_KEY } from "@/components/kpi/kpi-shared"
 import { ScorecardEditor } from "@/components/kpi/scorecard-editor"
 import { ScorecardResult } from "@/components/kpi/scorecard-result"
+import { SalesTargetChanged } from "@/components/kpi/sales-target"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { ConfirmDeleteDialog, PanelAlert, toMessage } from "@/components/dashboard/record-kit"
 import { BackLink } from "@/components/sales/shared/back-link"
@@ -66,6 +67,8 @@ export function ScorecardPage({ id, backHref, canEdit }: { id: string; backHref:
   const isOwn = !!user?.employeeCode && user.employeeCode === card.employee.employeeCode
   const showEditor = canEdit && !isOwn && !card.final && (isDraft || editing)
 
+  const usesSalesTarget = card.lines.some((line) => metrics.data?.find((metric) => metric.key === line.metricKey)?.addsMoney)
+
   return (
     <>
       <div className="pt-5"><BackLink href={`${backHref}?period=${card.period.id}`} label="All scorecards" /></div>
@@ -88,6 +91,9 @@ export function ScorecardPage({ id, backHref, canEdit }: { id: string; backHref:
         }
       />
       {remove.isError ? <div className="mb-4"><PanelAlert>{toMessage(remove.error)}</PanelAlert></div> : null}
+      {canEdit && !isOwn && !isDraft && !card.final && !editing && usesSalesTarget ? (
+        <SalesTargetChanged scorecardId={card.id} onChange={() => setEditing(true)} />
+      ) : null}
       {showEditor ? (
         <ScorecardEditor
           key={card.revision}

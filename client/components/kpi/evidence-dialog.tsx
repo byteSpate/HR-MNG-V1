@@ -10,7 +10,7 @@ import { AppDialog } from "@/components/ds/app-dialog"
 import { Text } from "@/components/ds/text"
 import { getLineEvidence, type KpiEvidenceItem, type KpiResultLine } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
-import { changedCount, dayLabel, evidenceWords } from "@/lib/kpi"
+import { changedCount, dayLabel, evidenceWords, takaText } from "@/lib/kpi"
 
 function NameCell({ item }: { item: KpiEvidenceItem }) {
   if (!item.names) return <Text variant="muted">{item.serial ?? "Hidden"}</Text>
@@ -36,6 +36,11 @@ function onTimeCell(item: KpiEvidenceItem): TableCell {
   return item.counted ? { tag: "On time", tone: "green" } : { text: "Late", sub: `Done on ${dayLabel(item.doneOn)}` }
 }
 
+function valueCell(item: KpiEvidenceItem): TableCell {
+  if (!item.names) return { text: "Hidden" }
+  return { text: item.amount ? takaText(item.amount) : "No price yet" }
+}
+
 /** The records that make one number. Mount it only while it is open. */
 export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: string; line: KpiResultLine; onClose: () => void }) {
   const { accessToken } = useSession()
@@ -51,6 +56,7 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
   const { data } = query
   const words = evidenceWords(line.metricKey)
   const isRate = line.kind === "RATE"
+  const isMoney = data?.amount !== undefined
   const items = data?.items ?? []
   const changed = data
     ? (changedCount(line.result.evidenceCount ?? 0, data.total) ?? changedCount(line.result.share?.part ?? data.counted, data.counted))
@@ -73,19 +79,19 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
           ? `The ${words.many} that are counted in this period.`
           : isRate
             ? `${data.counted} of ${data.total} ${data.total === 1 ? words.one : words.many} on time in this period.`
-            : `${data.total} ${data.total === 1 ? words.one : words.many} counted in this period.`
+            : `${data.total} ${data.total === 1 ? words.one : words.many} counted in this period.${isMoney ? ` Total: ${takaText(data.amount!)}.` : ""}`
       }
     >
       <div className="space-y-3">
         {changed ? <PanelNotice>{changed}</PanelNotice> : null}
         <PanelTable
-          cols={isRate ? "1.6fr 1.2fr 0.8fr 0.9fr" : "1.6fr 1.4fr 0.8fr"}
-          headers={[words.name, "Customer", words.day, ...(isRate ? ["Result"] : [])]}
+          cols={isRate || isMoney ? "1.6fr 1.2fr 0.8fr 0.9fr" : "1.6fr 1.4fr 0.8fr"}
+          headers={[words.name, "Customer", words.day, ...(isRate ? ["Result"] : isMoney ? ["Value"] : [])]}
           rows={items.map((item) => [
             { node: <NameCell item={item} /> },
             { text: item.names?.customer ?? "Hidden" },
             { text: dayLabel(item.on) },
-            ...(isRate ? [onTimeCell(item)] : []),
+            ...(isRate ? [onTimeCell(item)] : isMoney ? [valueCell(item)] : []),
           ])}
           isLoading={query.isPending}
           isError={query.isError}
@@ -95,7 +101,7 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
         />
         {items.some((item) => !item.names) ? (
           <Text variant="muted">
-            Some names are hidden, because you cannot open those records in the Sales Hub. Ask a Sales Admin if you need them.
+            Some names {isMoney ? "and prices " : ""}are hidden, because you cannot open those records in the Sales Hub. Ask a Sales Admin if you need them.
           </Text>
         ) : null}
       </div>

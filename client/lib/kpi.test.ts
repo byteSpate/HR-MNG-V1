@@ -22,11 +22,14 @@ import {
   pickPeriod,
   plainNumber,
   resultText,
+  salesTargetText,
   splitLine,
+  takaText,
   targetText,
   toEntryInput,
   toLineInput,
   totalText,
+  uncountedText,
 } from "./kpi"
 import type { KpiReview } from "./api/kpi"
 
@@ -237,4 +240,32 @@ test("a month with no result is not shown as 0 marks", () => {
 test("a long list of names is cut, and says how many are left", () => {
   assert.equal(nameList(["A", "B"], 3), "A, B")
   assert.equal(nameList(["A", "B", "C", "D", "E"], 3), "A, B, C and 2 more")
+})
+
+test("taka is written as on the Sales pages, and keeps its exact value", () => {
+  assert.equal(takaText("1000000.00"), "৳10,00,000")
+  assert.equal(takaText("336956.52"), "৳3,36,956.52")
+  assert.equal(takaText("999.00"), "৳999")
+  assert.equal(takaText("0.00"), "৳0")
+  assert.equal(targetText({ ...line, unit: "taka", target: "12345678.50" }), "৳1,23,45,678.5")
+})
+
+test("the team's total of a money KPI is money, not a number of deals", () => {
+  assert.equal(totalText({ kind: "COUNT" }, { counted: 2, total: 2, amount: "500000.00" }), "৳5,00,000")
+})
+
+test("HR reads that a won deal with no price adds nothing", () => {
+  assert.match(uncountedText({ metricKey: "VALUE_OF_DEALS_WON", count: 1 }), /^1 won deal of this person has no price, so it adds ৳0\./)
+  assert.match(uncountedText({ metricKey: "VALUE_OF_DEALS_WON", count: 2 }), /^2 won deals of this person have no price, so they add ৳0\./)
+})
+
+test("HR reads what the Sales target is for the KPI dates", () => {
+  const year = { year: 2026, from: "2026-12-01", to: "2026-12-31", yearlyTarget: "9200000.00", amount: "775000.00" }
+  const none = { year: 2027, from: "2027-01-01", to: "2027-03-31", yearlyTarget: null, amount: null }
+  assert.equal(salesTargetText({ suggested: "775000.00", years: [year], changed: null }), "The Sales target for these dates is ৳7,75,000.")
+  assert.equal(
+    salesTargetText({ suggested: "775000.00", years: [year, none], changed: null }),
+    "The Sales target for these dates is ৳7,75,000. This is only for 2026. Sales has no target for 2027 yet."
+  )
+  assert.equal(salesTargetText({ suggested: null, years: [none], changed: null }), "Sales has no target for this person in these dates. Write the amount yourself.")
 })

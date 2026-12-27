@@ -94,7 +94,7 @@ describe("opportunities won, on a real database", () => {
     const result = await winsByEmployee({ employeeIds: [seller.employeeId, other.employeeId], period: december })
     expect(result.get(seller.employeeId)).toEqual({
       count: 1,
-      evidence: [{ opportunityId: mine.id, serial: mine.serial, wonAt: midDecember }],
+      evidence: [{ opportunityId: mine.id, serial: mine.serial, wonAt: midDecember, amount: null }],
     })
     expect(result.get(other.employeeId)!.count).toBe(2)
   })

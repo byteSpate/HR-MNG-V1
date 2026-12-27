@@ -15,9 +15,12 @@ export interface KpiMetric {
   kind: KpiLineKind
   unit: string
   description: string
+  /** Adds up the money of the records. Without it the app counts the records. */
+  addsMoney?: true
 }
 
 export const OPPORTUNITIES_WON = "OPPORTUNITIES_WON"
+export const VALUE_OF_DEALS_WON = "VALUE_OF_DEALS_WON"
 export const OPPORTUNITIES_OPENED = "OPPORTUNITIES_OPENED"
 export const CUSTOMER_VISITS = "CUSTOMER_VISITS"
 export const FOLLOW_UPS_ON_TIME = "FOLLOW_UPS_ON_TIME"
@@ -30,6 +33,16 @@ export const KPI_METRICS: readonly KpiMetric[] = [
     kind: "COUNT",
     unit: "wins",
     description: "Deals marked Won in the Sales Hub. The credit goes to the person who owned the deal when it was won.",
+  },
+  {
+    key: VALUE_OF_DEALS_WON,
+    version: 1,
+    title: "Value of deals won",
+    kind: "COUNT",
+    unit: "taka",
+    addsMoney: true,
+    description:
+      "The prices of the deals marked Won in the Sales Hub, added up in taka. The credit goes to the person who owned the deal when it was won. A deal with no price adds 0.",
   },
   {
     key: OPPORTUNITIES_OPENED,
@@ -60,3 +73,5 @@ export const KPI_METRICS: readonly KpiMetric[] = [
 ]
 
 export const findMetric = (key: string): KpiMetric | undefined => KPI_METRICS.find((metric) => metric.key === key)
+
+export const addsMoney = (key: string | null): boolean => key !== null && !!findMetric(key)?.addsMoney

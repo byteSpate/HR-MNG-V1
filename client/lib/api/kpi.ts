@@ -9,6 +9,8 @@ export interface KpiMetric {
   kind: KpiLineKind
   unit: string
   description: string
+  /** Adds up taka. The Sales target can be used for its target. */
+  addsMoney?: true
 }
 
 /** Both days are YYYY-MM-DD and both are included. */
@@ -219,10 +221,14 @@ export interface KpiEvidenceItem {
   doneOn?: string | null
   /** Null when the reader cannot open this record in the Sales Hub. */
   names: { title: string; customer: string } | null
+  /** The price of the deal, for "Value of deals won". Null is no price. Missing when `names` is null. */
+  amount?: string | null
 }
 export interface KpiEvidence {
   total: number
   counted: number
+  /** The total in taka, for "Value of deals won". */
+  amount?: string
   items: KpiEvidenceItem[]
   readAt: string
 }
@@ -285,6 +291,8 @@ export const listTeamScorecards = (token: string, periodId: string) =>
 export interface KpiTotal {
   counted: number
   total: number
+  /** For a KPI that adds up taka. */
+  amount?: string
 }
 export interface KpiTrend {
   /** Like 2026-12. Only the months that have started. */
@@ -320,6 +328,20 @@ export const saveScorecardLines = (
   id: string,
   input: { revision: number; reason: string | null; lines: KpiLineInput[] }
 ) => send<KpiScorecard>(token, `/scorecards/${id}/lines`, "PUT", input)
+
+/** The target on the Sales overview, for the dates of this scorecard. HR only. */
+export interface KpiSalesTarget {
+  /** Null when Sales has no target for these dates. */
+  suggested: string | null
+  years: Array<{ year: number; from: string; to: string; yearlyTarget: string | null; amount: string | null }>
+  /** Sales changed its target after HR last saved the KPIs. */
+  changed: { before: string | null; now: string | null } | null
+}
+export const getKpiSalesTarget = (token: string, id: string) => read<KpiSalesTarget>(token, `/scorecards/${id}/sales-target`)
+/** HR saw the change, and leaves the KPI target as it is. */
+export const keepKpiTarget = (token: string, id: string, now: string | null) =>
+  send<void>(token, `/scorecards/${id}/sales-target/keep`, "POST", { now })
+
 export const startScorecard = (token: string, id: string, revision: number) =>
   send<KpiScorecard>(token, `/scorecards/${id}/start`, "POST", { revision })
 export const deleteScorecard = (token: string, id: string) => send<void>(token, `/scorecards/${id}`, "DELETE")

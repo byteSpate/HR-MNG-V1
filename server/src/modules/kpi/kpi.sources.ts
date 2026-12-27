@@ -8,7 +8,8 @@ import prisma from "../../config/prisma"
 import type { Prisma } from "../../generated/prisma/client"
 import { formatDateOnly } from "../../utils/dates"
 import { officeDateOf } from "../attendance/attendance.time"
-import { CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME, OPPORTUNITIES_OPENED, OPPORTUNITIES_WON } from "./kpi.metrics"
+import { dec, sum, toMoneyString } from "../payroll/payroll.money"
+import { CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME, OPPORTUNITIES_OPENED, OPPORTUNITIES_WON, VALUE_OF_DEALS_WON } from "./kpi.metrics"
 import type { KpiPeriodRange } from "./kpi.period"
 import {
   countOpenedWithNoOwner,
@@ -18,7 +19,7 @@ import {
   openedByEmployee,
   visitsByEmployee,
 } from "./kpi.source.sales"
-import { countWinsWithMissingData, winsByEmployee } from "./kpi.source.won"
+import { countWinsWithMissingData, countWinsWithNoPrice, winsByEmployee, type WinEvidence } from "./kpi.source.won"
 
 export type Db = Prisma.TransactionClient | typeof prisma
 
@@ -34,7 +35,15 @@ export interface EvidenceItem {
   counted: boolean
   /** For a follow-up: the day Done was pressed, or null when it is not done. */
   doneOn?: string | null
+  /**
+   * For a KPI that adds up money: the price, or null when the deal has none.
+   * Private. Send it only to somebody who can open the deal in the Sales Hub.
+   */
+  amount?: string | null
 }
+
+/** The money of these records. A deal with no price adds 0. */
+export const moneyOf = (items: readonly EvidenceItem[]) => sum(items.map((item) => dec(item.amount ?? 0)))
 
 /** By metric key. A key that is present with an empty list is a real zero. */
 export type EvidenceByMetric = Map<string, EvidenceItem[]>
@@ -53,21 +62,22 @@ interface Source {
   countMissing: (employeeId: string, period: KpiPeriodRange) => Promise<number>
 }
 
+const winItem = (win: WinEvidence): EvidenceItem => ({
+  id: win.opportunityId, serial: win.serial, on: formatDateOnly(officeDateOf(win.wonAt)), counted: true,
+})
+
+const winsAs = (toItem: (win: WinEvidence) => EvidenceItem): Source["read"] => async (input, db) =>
+  new Map([...(await winsByEmployee(input, db))].map(([id, { evidence }]) => [id, evidence.map(toItem)]))
+
 const SOURCES: Record<string, Source> = {
   [OPPORTUNITIES_WON]: {
-    read: async (input, db) => {
-      const wins = await winsByEmployee(input, db)
-      return new Map(
-        [...wins].map(([id, { evidence }]) => [
-          id,
-          evidence.map((win) => ({
-            id: win.opportunityId, serial: win.serial, on: formatDateOnly(officeDateOf(win.wonAt)), counted: true,
-          })),
-        ])
-      )
-    },
+    read: winsAs(winItem),
     // The whole company: without a winner or a date we cannot say whose or when.
     countMissing: () => countWinsWithMissingData(),
+  },
+  [VALUE_OF_DEALS_WON]: {
+    read: winsAs((win) => ({ ...winItem(win), amount: win.amount && toMoneyString(win.amount) })),
+    countMissing: countWinsWithNoPrice,
   },
   [OPPORTUNITIES_OPENED]: { read: openedByEmployee, countMissing: (_employeeId, period) => countOpenedWithNoOwner(period) },
   [CUSTOMER_VISITS]: { read: visitsByEmployee, countMissing: countUnsureVisits },
@@ -92,7 +102,9 @@ export async function readEvidence(
   return byEmployee
 }
 
-export async function countMissing(metricKeys: string[], employeeId: string, period: KpiPeriodRange) {
+export async function countMissing(keys: string[], employeeId: string, period: KpiPeriodRange) {
+  // A win with no winner is missing from the value too.
+  const metricKeys = keys.includes(VALUE_OF_DEALS_WON) ? [...new Set([OPPORTUNITIES_WON, ...keys])] : keys
   const counts = await Promise.all(metricKeys.map((key) => SOURCES[key].countMissing(employeeId, period)))
   return metricKeys.map((metricKey, i) => ({ metricKey, count: counts[i] })).filter((row) => row.count > 0)
 }

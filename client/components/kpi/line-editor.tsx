@@ -2,6 +2,7 @@
 
 import { RiAddLine, RiDeleteBinLine, RiSplitCellsHorizontal } from "@remixicon/react"
 
+import { SalesTargetHint } from "@/components/kpi/sales-target"
 import { Field } from "@/components/dashboard/record-kit"
 import { Heading } from "@/components/ds/heading"
 import { Button } from "@/components/ui/button"
@@ -74,6 +75,7 @@ function Dates({
 
 export function LineEditor({
   index,
+  scorecardId,
   draft,
   metrics,
   period,
@@ -82,6 +84,7 @@ export function LineEditor({
   onSplit,
 }: {
   index: number
+  scorecardId: string
   draft: DraftLine
   metrics: readonly KpiMetric[]
   period: KpiPeriod
@@ -161,6 +164,12 @@ export function LineEditor({
             <Input id={id("marks")} inputMode="decimal" value={draft.marks} onChange={(e) => set({ marks: e.target.value })} />
           </Field>
         </div>
+
+        {metric?.addsMoney ? (
+          <div className="sm:col-span-2">
+            <SalesTargetHint scorecardId={scorecardId} target={draft.target} onUse={(target) => set({ target })} />
+          </div>
+        ) : null}
 
         <div className="sm:col-span-2">
           <Field label="What counts (you can leave this empty)" htmlFor={id("description")}>

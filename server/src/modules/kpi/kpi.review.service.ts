@@ -290,7 +290,9 @@ export async function getReview(id: string, actor: AccessTokenPayload) {
   const review = await prisma.kpiReview.findUnique({ where: { id } })
   if (!review) throw new AppError(404, REVIEW_NOT_FOUND)
   await visibleScorecard(review.scorecardId, actor)
-  return { ...presentReview(review), snapshot: snapshotFrom(review) }
+  // The records stay on the server: they can hold the price of a deal, which a manager may not see.
+  const { evidence: _private, ...snapshot } = snapshotFrom(review)
+  return { ...presentReview(review), snapshot }
 }
 
 export async function replyToReview(id: string, body: ReplyBody, actor: AccessTokenPayload) {
