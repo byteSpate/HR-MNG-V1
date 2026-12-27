@@ -176,6 +176,20 @@ Use the names in `globals.css`: `text-ink`, `text-ink-muted`, `border-line`, `bg
 `-line`. Every pair in `TEXT_ON_SURFACE_PAIRS` has a contrast of at least 4.5 to 1. A person can pick
 one of three themes, so a color picked by hand looks wrong in the other two. There is no dark mode.
 
+**Charts.** One color always means one thing. These are fills only, never text. Write the number beside
+the bar too, so nobody has to read the color.
+
+| Meaning | Color |
+|---|---|
+| Money won, Networking | `info` |
+| Software | `chart-software` |
+| Won / lost / cancelled or not checked | `success` / `chart-lost` / `ink-faint` |
+| Forecast: Pipeline / Best Case / Commit | `chart-early` / `chart-likely` / `info-ink` |
+| The plan / missed before and added | `ink-faint` / `chart-carried` |
+| Late money: not due / 1 to 30 / 31 to 60 / over 60 days | `chart-likely` / `chart-carried` / `chart-software` / `danger` |
+
+The shared pieces are in `components/sales/dashboard/charts.tsx`.
+
 ## 10. Before you say it is done
 
 1. `npm run lint` in `client/`. It also runs the design check, which must stay at 0.

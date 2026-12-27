@@ -1,37 +1,94 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { RiArrowDownSLine } from "@remixicon/react"
 
+import { PageHeader } from "@/components/dashboard/page-header"
+import { Text } from "@/components/ds/text"
+import { FOCUS, Legend, Segments } from "@/components/sales/dashboard/charts"
+import { PartState, PersonPicker, useOverviewScope } from "@/components/sales/dashboard/overview-shared"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getHeatmapOverview } from "@/lib/api/sales/dashboard"
 import { salesKeys } from "@/lib/api/sales/keys"
 import type { HeatmapOverviewAccount, HeatmapOverviewProduct } from "@/lib/api/types"
-import { barShares, checkedLine, COLOUR } from "@/lib/heatmap"
-import { PageHeader } from "@/components/dashboard/page-header"
-import { PersonPicker, useOverviewScope } from "@/components/sales/dashboard/overview-shared"
-import { PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { checkedLine, COLOUR } from "@/lib/heatmap"
+import { byGroup } from "@/lib/sales-overview"
 import { cn } from "@/lib/utils"
 
+const FILL = {
+  GREEN: "bg-success text-on-dark",
+  RED: "bg-chart-lost text-ink",
+  GREY: "bg-ink-faint text-ink",
+} as const
+
+type Counts = { green: number; red: number; notChecked: number }
+
+/** Always the full width: each product has the same accounts, so the parts are shares of one whole. */
+function ColourBar({ counts, className }: { counts: Counts; className?: string }) {
+  const total = counts.green + counts.red + counts.notChecked
+  if (total === 0) return <span className="text-body-sm text-ink-muted">No accounts</span>
+  return (
+    <Segments
+      total={total}
+      className={className}
+      parts={[
+        { value: counts.green, fill: FILL.GREEN, label: "Green" },
+        { value: counts.red, fill: FILL.RED, label: "Red" },
+        { value: counts.notChecked, fill: FILL.GREY, label: "not checked" },
+      ]}
+    />
+  )
+}
+
+/** A line that opens. On a phone the bar goes under the name. */
+function OpenLine({ name, isOpen, onToggle, bar, className }: {
+  name: string
+  isOpen: boolean
+  onToggle: () => void
+  bar: ReactNode
+  className: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={isOpen}
+      className={cn(
+        "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-left hover:bg-surface-subtle md:grid-cols-[16rem_minmax(0,1fr)_auto]",
+        className,
+        FOCUS,
+      )}
+    >
+      <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+      <RiArrowDownSLine
+        className={cn("size-5 text-ink-muted transition-transform motion-reduce:transition-none md:order-last", isOpen && "rotate-180")}
+        aria-hidden
+      />
+      <span className="col-span-2 min-w-0 md:col-span-1">{bar}</span>
+    </button>
+  )
+}
+
 function AccountList({ colour, accounts }: { colour: "GREEN" | "RED"; accounts: HeatmapOverviewAccount[] }) {
-  const tone = COLOUR[colour]
   return (
     <div className="min-w-0">
-      <h4 className="mb-1.5 flex items-center gap-2 text-caption font-bold">
-        <span className={cn("size-2 rounded-full", tone.dot)} aria-hidden />
-        <span className={tone.text}>{tone.lane}</span>
-        <span className={`font-semibold ${TONE.muted}`}>{accounts.length}</span>
-      </h4>
+      <p className="mb-1 flex items-center gap-1.5 text-body-sm font-semibold">
+        <span className={cn("size-2.5 rounded-sm", FILL[colour])} aria-hidden />
+        {COLOUR[colour].lane}
+        <span className="font-normal text-ink-muted">{accounts.length}</span>
+      </p>
       {accounts.length === 0 ? (
-        <p className={`text-caption ${TONE.muted}`}>No accounts.</p>
+        <Text variant="muted">No accounts.</Text>
       ) : (
-        <ul className="grid gap-0.5 text-caption">
+        <ul className="text-body-sm">
           {accounts.map((a) => (
             <li key={a.id}>
-              <Link href={`/sales/accounts/${a.id}`} className="font-semibold [overflow-wrap:anywhere] hover:underline">
+              <Link
+                href={`/sales/accounts/${a.id}`}
+                className={cn("inline-flex items-center rounded-sm py-0.5 text-ink-soft [overflow-wrap:anywhere] hover:underline pointer-coarse:min-h-11", FOCUS)}
+              >
                 {a.name}
               </Link>
             </li>
@@ -42,55 +99,59 @@ function AccountList({ colour, accounts }: { colour: "GREEN" | "RED"; accounts: 
   )
 }
 
-function ProductLine({ product, accounts }: { product: HeatmapOverviewProduct; accounts: number }) {
-  const [open, setOpen] = useState(false)
-  const shares = barShares(product, accounts)
-  const summary = `${product.green} Green, ${product.red} Red, ${product.notChecked} not checked`
+function ProductLine({ product }: { product: HeatmapOverviewProduct }) {
+  const [isOpen, setIsOpen] = useState(false)
   return (
     <li>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="grid w-full min-w-0 items-center gap-x-4 gap-y-1.5 px-4 py-2 text-left hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto]"
-      >
-        <span className="min-w-0">
-          <span className="block text-body-sm font-bold [overflow-wrap:anywhere]">{product.title}</span>
-          <span className={`block text-caption ${TONE.muted}`}>{product.groupTitle}</span>
-        </span>
-        {shares ? (
-          <span role="img" aria-label={summary} className="flex h-2.5 min-w-0 overflow-hidden rounded-full bg-line">
-            <span className={COLOUR.GREEN.stripe} style={{ width: `${shares.green}%` }} />
-            <span className={COLOUR.RED.stripe} style={{ width: `${shares.red}%` }} />
-          </span>
-        ) : (
-          <span className={`text-caption ${TONE.muted}`}>No accounts</span>
-        )}
-        <span className="text-caption whitespace-nowrap">
-          <span className={cn("font-bold", COLOUR.GREEN.text)}>{product.green}</span> Green{" "}
-          <span className={cn("font-bold", COLOUR.RED.text)}>{product.red}</span> Red{" "}
-          <span className={cn("font-bold", COLOUR.GREY.text)}>{product.notChecked}</span> not checked
-        </span>
-        <RiArrowDownSLine
-          className={cn("size-5 shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-180")}
-          aria-hidden
-        />
-      </button>
-      {open ? (
-        <div className="grid gap-4 border-t border-line bg-surface px-4 py-3 animate-in fade-in-0 slide-in-from-top-1 fill-mode-backwards duration-300 motion-reduce:animate-none sm:grid-cols-2">
+      <OpenLine
+        name={product.title}
+        isOpen={isOpen}
+        onToggle={() => setIsOpen(!isOpen)}
+        bar={<ColourBar counts={product} className="h-5" />}
+        className="min-h-11 py-2 text-body-sm font-medium"
+      />
+      {isOpen ? (
+        <div className="mb-3 grid gap-4 rounded-md bg-surface-subtle px-4 py-3 sm:grid-cols-3">
           <AccountList colour="GREEN" accounts={product.greenAccounts} />
           <AccountList colour="RED" accounts={product.redAccounts} />
+          <div>
+            <p className="mb-1 flex items-center gap-1.5 text-body-sm font-semibold">
+              <span className={cn("size-2.5 rounded-sm", FILL.GREY)} aria-hidden />
+              {COLOUR.GREY.lane}
+              <span className="font-normal text-ink-muted">{product.notChecked}</span>
+            </p>
+            <Text variant="muted">Open an account and use its Heatmap tab to check it.</Text>
+          </div>
         </div>
       ) : null}
     </li>
   )
 }
 
+function GroupCard({ group, startsOpen }: { group: ReturnType<typeof byGroup>[number]; startsOpen: boolean }) {
+  const [isOpen, setIsOpen] = useState(startsOpen)
+  return (
+    <section className="overflow-hidden rounded-md border border-line bg-surface">
+      <OpenLine
+        name={group.title}
+        isOpen={isOpen}
+        onToggle={() => setIsOpen(!isOpen)}
+        bar={<ColourBar counts={group} />}
+        className="min-h-14 px-4 py-3 text-lead font-semibold sm:px-5"
+      />
+      {isOpen ? (
+        <ul className="divide-y divide-line border-t border-line px-4 sm:px-5">
+          {group.products.map((product) => <ProductLine key={product.id} product={product} />)}
+        </ul>
+      ) : null}
+    </section>
+  )
+}
+
 /**
- * The Heatmap page of the Overview (owner, 2026-10-18): each product,
- * and how many accounts are Green, Red or not checked. It follows the same
- * person picker as the other Overview pages. A click on a product lists the Green
- * and Red accounts, each a link to the account.
+ * The Heatmap page of the Overview (owner, 2026-10-18): how many accounts are
+ * Green, Red or not checked. Groups first (owner, 2026-12-27): a group opens its
+ * products, and a product opens its accounts, each a link.
  */
 export function HeatmapPage() {
   const { accessToken, employeeId, isReady } = useOverviewScope()
@@ -99,43 +160,35 @@ export function HeatmapPage() {
     queryFn: () => getHeatmapOverview(accessToken!, employeeId),
     enabled: isReady,
   })
-  const data = query.data
-
   return (
     <>
       <PageHeader
         kicker="Sales"
         title="Heatmap"
-        sub={data ? checkedLine(data) : "Where we can offer each product."}
+        sub={query.data ? `Where we can offer each product. ${checkedLine(query.data)}.`.replace("..", ".") : "Where we can offer each product."}
         aside={<PersonPicker />}
       />
-
-      {query.isPending ? (
-        <Skeleton className="h-32 w-full" />
-      ) : query.isError ? (
-        <div className="grid gap-2">
-          <PanelAlert>{toMessage(query.error)}</PanelAlert>
-          <div>
-            <Button
-              type="button"
-              onClick={() => query.refetch()}
-              className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
-            >
-              Try again
-            </Button>
-          </div>
-        </div>
-      ) : query.data.products.length === 0 ? (
-        <p className={`rounded-md border border-line bg-surface px-4 py-4 text-caption ${TONE.muted}`}>
-          The heatmap list is empty. A Sales Admin can add products in Sales Settings.
-        </p>
-      ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
-          {query.data.products.map((product) => (
-            <ProductLine key={product.id} product={product} accounts={query.data.accounts} />
-          ))}
-        </ul>
-      )}
+      <PartState query={query} loading={<Skeleton className="h-64 w-full" />}>
+        {({ products }) =>
+          products.length === 0 ? (
+            <div className="rounded-md border border-line bg-surface px-4 py-4">
+              <Text variant="muted">The heatmap list is empty. A Sales Admin can add products in Sales Settings.</Text>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <Legend
+                items={[
+                  { fill: FILL.GREEN, label: `Green: ${COLOUR.GREEN.lane.toLowerCase()}` },
+                  { fill: FILL.RED, label: `Red: ${COLOUR.RED.lane.toLowerCase()}` },
+                  { fill: FILL.GREY, label: COLOUR.GREY.lane },
+                ]}
+              />
+              {byGroup(products).map((group, i) => <GroupCard key={group.title} group={group} startsOpen={i === 0} />)}
+              <Text variant="muted">Press a group to see its products. Press a product to see its accounts.</Text>
+            </div>
+          )
+        }
+      </PartState>
     </>
   )
 }

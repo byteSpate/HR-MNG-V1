@@ -103,6 +103,12 @@ export const PALETTE = {
   /** A step that is moving but waits on someone outside (ordered, awaiting collection). */
   "progress": "#3730a3",
   "progress-soft": "#e0e7ff",
+  /** Chart fills only, never text. What each one means is in DESIGN.md, "Color". */
+  "chart-software": "#d9701f",
+  "chart-lost": "#e08a80",
+  "chart-early": "#a3c4e6",
+  "chart-likely": "#5b92cc",
+  "chart-carried": "#e8b65c",
   /** Theme colours. These values are Deep green, the default theme. See THEMES. */
   "action": "#0b6b2e",
   "action-hover": "#085523",

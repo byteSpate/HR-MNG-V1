@@ -101,6 +101,9 @@ export const salesKeys = {
     ["sales", "targets", calendarYear, employeeId ?? "me"] as const,
   /** One Overview page's part. A write refreshes all of them through ["sales", "dashboard"]. */
   dashboard: (part: SalesDashboardPartName, employeeId?: string) => ["sales", "dashboard", part, employeeId ?? "me"] as const,
+  /** The list under one line of "What needs doing". */
+  work: (key: string, employeeId?: string) => ["sales", "dashboard", "work", key, employeeId ?? "me"] as const,
+  workload: () => ["sales", "dashboard", "workload"] as const,
   salesPeople: () => ["sales", "dashboard", "people"] as const,
   /** The Heatmap band. Under the dashboard prefix, so refreshing the dashboard refreshes it. */
   heatmapOverview: (employeeId?: string) => ["sales", "dashboard", "heatmap", employeeId ?? "me"] as const,

@@ -92,6 +92,12 @@
     --color-neutral-soft: #e9ede9;
     --color-progress: #3730a3;
     --color-progress-soft: #e0e7ff;
+    /* Chart fills only, never text. */
+    --color-chart-software: #d9701f;
+    --color-chart-lost: #e08a80;
+    --color-chart-early: #a3c4e6;
+    --color-chart-likely: #5b92cc;
+    --color-chart-carried: #e8b65c;
     /* Theme colours. The values here are Deep green, the default theme. */
     --color-action: #0b6b2e;
     --color-action-hover: #085523;

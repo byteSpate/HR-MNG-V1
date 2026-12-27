@@ -60,18 +60,11 @@ export interface ForecastGroup {
 }
 export type ForecastTotals = Record<ForecastKey, ForecastGroup>
 
-/**
- * Each group's totals over every Opportunity the view admits, not only the rows
- * on screen. Give it the view's filters without the forecast one, so all the
- * groups stay visible while one is picked.
- */
-export async function forecastTotals(view: Prisma.OpportunityWhereInput): Promise<ForecastTotals> {
-  const rows = await prisma.opportunity.groupBy({
-    by: ["salesStage"],
-    where: { AND: [view, { status: "ONGOING" }] },
-    _count: { _all: true, amount: true },
-    _sum: { amount: true },
-  })
+type StageSum = { salesStage: SalesStage | null; _count: { _all: number; amount: number }; _sum: { amount: Prisma.Decimal | null } }
+
+const TOTALS = { _count: { _all: true, amount: true }, _sum: { amount: true } } as const
+
+function totalsOf(rows: StageSum[]): ForecastTotals {
   const sums = Object.fromEntries(
     FORECAST_KEYS.map((key) => [key, { count: 0, priced: 0, value: ZERO }])
   ) as Record<ForecastKey, { count: number; priced: number; value: typeof ZERO }>
@@ -87,4 +80,31 @@ export async function forecastTotals(view: Prisma.OpportunityWhereInput): Promis
       return [key, { count, value: priced > 0 ? toMoneyString(value) : null, unpricedCount: count - priced }]
     })
   ) as ForecastTotals
+}
+
+export const emptyForecast = (): ForecastTotals => totalsOf([])
+
+/**
+ * Each group's totals over every Opportunity the view admits, not only the rows
+ * on screen. Give it the view's filters without the forecast one, so all the
+ * groups stay visible while one is picked.
+ */
+export async function forecastTotals(view: Prisma.OpportunityWhereInput): Promise<ForecastTotals> {
+  const rows = await prisma.opportunity.groupBy({
+    by: ["salesStage"],
+    where: { AND: [view, { status: "ONGOING" }] },
+    ...TOTALS,
+  })
+  return totalsOf(rows)
+}
+
+/** The same totals for each owner, in one read. An owner with nothing open is not in the map. */
+export async function forecastByOwner(view: Prisma.OpportunityWhereInput): Promise<Map<string, ForecastTotals>> {
+  const rows = await prisma.opportunity.groupBy({
+    by: ["ownerEmployeeId", "salesStage"],
+    where: { AND: [view, { status: "ONGOING" }] },
+    ...TOTALS,
+  })
+  const owners = [...new Set(rows.map((row) => row.ownerEmployeeId))]
+  return new Map(owners.map((id) => [id, totalsOf(rows.filter((row) => row.ownerEmployeeId === id))]))
 }

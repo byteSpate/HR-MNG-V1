@@ -7,7 +7,7 @@ vi.mock("../../../config/prisma", () => ({
     salesPermission: { findMany: vi.fn().mockResolvedValue([]) },
     salesCollaboratorRemoval: { count: vi.fn().mockResolvedValue(0) },
     salesTarget: { findMany: vi.fn().mockResolvedValue([]) },
-    opportunity: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
+    opportunity: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), groupBy: vi.fn().mockResolvedValue([]) },
     salesAccount: { count: vi.fn().mockResolvedValue(0) },
     salesCommunication: { findMany: vi.fn().mockResolvedValue([]) },
     salesMeeting: { count: vi.fn().mockResolvedValue(0), findMany: vi.fn().mockResolvedValue([]) },
@@ -37,8 +37,8 @@ const keysOf = (payload: object) => Object.keys(payload).filter((key) => !HEAD.i
 beforeEach(() => vi.clearAllMocks())
 
 describe.each([["one person", USER, undefined], ["the team", ADMIN, "all"]])("the parts of the overview, for %s", (_who, actor, employeeId) => {
-  it("sends only the numbers, and does not count the work to do", async () => {
-    expect(keysOf(await getSalesDashboardPart({ employeeId, part: "numbers" }, actor))).toEqual(["stats"])
+  it("sends only the charts, and does not count the work to do", async () => {
+    expect(keysOf(await getSalesDashboardPart({ employeeId, part: "charts" }, actor))).toEqual(["charts"])
     expect(prisma.salesTask.count).not.toHaveBeenCalled()
   })
 
@@ -49,8 +49,8 @@ describe.each([["one person", USER, undefined], ["the team", ADMIN, "all"]])("th
     expect(prisma.auditLog.findMany).not.toHaveBeenCalled()
   })
 
-  it("sends only the quarters, and does not read history or the work to do", async () => {
-    expect(keysOf(await getSalesDashboardPart({ employeeId, part: "targets" }, actor))).toEqual(["quarters"])
+  it("sends only the targets, and does not read history or the work to do", async () => {
+    expect(keysOf(await getSalesDashboardPart({ employeeId, part: "targets" }, actor))).toEqual(["margin", "quarters", "targets"])
     expect(prisma.auditLog.findMany).not.toHaveBeenCalled()
     expect(prisma.salesTask.count).not.toHaveBeenCalled()
   })
@@ -62,15 +62,15 @@ describe.each([["one person", USER, undefined], ["the team", ADMIN, "all"]])("th
 })
 
 describe("the team part", () => {
-  it("sends only the people", async () => {
+  it("sends only the people and the totals", async () => {
     const payload = await getSalesDashboardPart({ employeeId: "all", part: "team" }, ADMIN)
-    expect(keysOf(payload)).toEqual(["team"])
+    expect(keysOf(payload)).toEqual(["team", "totals"])
     expect(payload.team).toHaveLength(1)
-    expect(prisma.auditLog.findMany).not.toHaveBeenCalled()
+    expect(prisma.salesTask.count).not.toHaveBeenCalled()
   })
 
   it("is refused to a Sales User, whatever the part", async () => {
-    for (const part of ["numbers", "actions", "targets", "team"] as const) {
+    for (const part of ["charts", "actions", "targets", "team"] as const) {
       await expect(getSalesDashboardPart({ employeeId: "all", part }, USER)).rejects.toMatchObject({ statusCode: 403 })
     }
   })

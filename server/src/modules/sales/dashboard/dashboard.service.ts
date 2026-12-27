@@ -24,20 +24,19 @@
  */
 
 import prisma from "../../../config/prisma"
-import { AppError } from "../../../middleware/errorHandler"
-import { Role, SalesRole } from "../../../generated/prisma/client"
+import type { SalesTrack } from "../../../generated/prisma/client"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { addDays } from "../../../utils/dates"
-import { officeDateOf, officeInstantOf } from "../../attendance/attendance.time"
+import { officeDateOf } from "../../attendance/attendance.time"
 import { bdt } from "../../dashboard/dashboard.format"
 import { toneFor } from "../../dashboard/dashboard.tone"
 import type { DashboardStat } from "../../dashboard/dashboard.types"
 import { dec, sum, toMoneyString, type Money } from "../../payroll/payroll.money"
-import { employeeIdFor, SELLER_ROLES } from "../sales.access"
-import { canDo } from "../sales.permissions"
+import { SELLER_ROLES } from "../sales.access"
+import { emptyForecast, forecastByOwner, forecastTotals } from "../sales.forecast"
 import { removalActionRows } from "./removal.dashboard"
 import { marginTotal, type MarginTotal } from "../sales.margin"
-import { WAITING_DAYS, waitingForMinutesWhere } from "../meetings/minutes.waiting"
+import { WAITING_DAYS } from "../meetings/minutes.waiting"
 import { weekStartOf } from "../sales.week"
 import { QUIET_DAYS, STUCK_DAYS } from "../sales.thresholds"
 import { currentQuarter, quarterOf, quarterRange } from "../targets/sales.quarters"
@@ -45,19 +44,11 @@ import { planQuarters, quarterOfDate, sumPlans, type PlannedQuarter, type Target
 import { phasesOf, presentQuarter, targetRange, winsByQuarter, yearRange } from "../targets/target.service"
 import type { DashboardPart } from "./dashboard.validators"
 import type { SalesActionRow, SalesDashboardPart, SalesDashboardPayload, SalesPerson, SalesTeamRow } from "../sales.types"
-import { liveContact } from "../contacts/contact.live"
+import { endedByQuarter, monthsWon, percentOfTarget } from "./charts.dashboard"
+import { assertMaySeeTeam, attendingFor, ownerFilter, salesPeople, subjectOf, type Subject } from "./dashboard.subject"
+import { CLOSING_DAYS, workWheres } from "./work.dashboard"
 
-const MS_PER_DAY = 86_400_000
-
-/** How far ahead the closing-soon row looks. */
-const CLOSING_DAYS = 30
-/** "This week" for meetings: today and the six days after it. */
-const WEEK_DAYS = 7
-
-/** The documented spelling for the team roll-up: `?employeeId=all`. */
-export const ALL_EMPLOYEES = "all"
-
-const CANNOT_SEE_TEAM = "You cannot see the whole team. Ask a Sales Admin."
+export { ALL_EMPLOYEES } from "./dashboard.subject"
 
 export interface SalesDashboardQuery {
   /** A uuid, or the literal "all" for the team roll-up. */
@@ -66,29 +57,14 @@ export interface SalesDashboardQuery {
   now?: Date
 }
 
-/** Who a set of figures is about: one person, or the whole hub. */
-type Subject = { employeeIds: string[] | null; userIds: string[] | null }
-
 /** A won deal, as much of it as this page needs. */
 type Win = {
   wonByEmployeeId: string | null
   amount: Money | null
   closedAt: Date | null
+  track: SalesTrack
   /** The margin lives on the products, so they come with the deal. */
   lines: { lineValue: Money | null; marginPercent: Money | null }[]
-}
-
-
-/** `null` means every account, used by the team roll-up. */
-function ownerFilter(employeeIds: string[] | null) {
-  return employeeIds ? { ownerEmployeeId: { in: employeeIds } } : {}
-}
-
-/** Meetings these people attend on our side. `null` means everybody's. */
-function attendingFor(subject: Subject) {
-  return subject.employeeIds
-    ? { attendees: { some: { side: "OURS" as const, employeeId: { in: subject.employeeIds } } } }
-    : {}
 }
 
 /** Count and value of a set of deals, with the unpriced ones named rather than zeroed. */
@@ -214,6 +190,7 @@ function winsInYear(employeeIds: string[], calendarYear: number): Promise<Win[]>
       wonByEmployeeId: true,
       amount: true,
       closedAt: true,
+      track: true,
       lines: { select: { lineValue: true, marginPercent: true } },
     },
   })
@@ -226,43 +203,25 @@ async function actionRows(
   /** Whose own week to report on: a Sales User reading their overview, or null for the roll-up. */
   writerEmployeeId: string | null
 ): Promise<SalesActionRow[]> {
-  // Office-local start of today, not the current instant. `expectedCloseDate`
-  // is date-only at UTC midnight, so a window opening at "now" drops
-  // everything due today the moment midnight passes.
-  const today = officeDateOf(now)
-  const closingBy = new Date(today.getTime() + CLOSING_DAYS * MS_PER_DAY)
-  const quietBefore = new Date(now.getTime() - QUIET_DAYS * MS_PER_DAY)
-  const stuckBefore = new Date(now.getTime() - STUCK_DAYS * MS_PER_DAY)
-  const owned = ownerFilter(subject.employeeIds)
-  const open = { ...owned, status: "ONGOING" as const }
-
-  // Meetings run on instants, so "today" is the office day's own start and end.
-  const dayStart = officeInstantOf(today, "00:00")
-  const meetingsBefore = (end: Date) =>
-    prisma.salesMeeting.count({
-      where: { status: "SCHEDULED", ...attendingFor(subject), scheduledAt: { gte: dayStart, lt: end } },
-    })
-  const assigned = subject.employeeIds ? { assignedToEmployeeId: { in: subject.employeeIds } } : {}
+  const where = workWheres(subject, now)
 
   // A writer reads their own figures; everybody else reads the roll-up.
   const mine = writerEmployeeId
-  const weekStart = weekStartOf(today)
+  const weekStart = weekStartOf(officeDateOf(now))
   const lastWeekStart = addDays(weekStart, -7)
 
   const [closing, unverified, quiet, stuck, meetingsToday, meetingsWeek, tasksDue, tasksOverdue, minutesWaiting, salesUsers, myFunnelOpen, funnelReviewed] = await Promise.all([
-    prisma.opportunity.count({
-      where: { ...open, expectedCloseDate: { gte: today, lte: closingBy } },
-    }),
-    prisma.salesAccount.count({ where: { ...owned, contacts: { none: { status: "VERIFIED", ...liveContact } } } }),
-    prisma.opportunity.count({ where: { ...open, lastActivityAt: { lt: quietBefore } } }),
-    prisma.opportunity.count({ where: { ...open, stageChangedAt: { lt: stuckBefore } } }),
-    meetingsBefore(officeInstantOf(addDays(today, 1), "00:00")),
-    meetingsBefore(officeInstantOf(addDays(today, WEEK_DAYS), "00:00")),
-    prisma.salesTask.count({ where: { status: "PENDING", ...assigned, dueOn: { lte: today } } }),
-    prisma.salesTask.count({ where: { status: "PENDING", ...assigned, dueOn: { lt: today } } }),
+    prisma.opportunity.count({ where: where.closing }),
+    prisma.salesAccount.count({ where: where.unverified }),
+    prisma.opportunity.count({ where: where.quiet }),
+    prisma.opportunity.count({ where: where.stuck }),
+    prisma.salesMeeting.count({ where: where.meetingsToday }),
+    prisma.salesMeeting.count({ where: where.meetings }),
+    prisma.salesTask.count({ where: where.tasks }),
+    prisma.salesTask.count({ where: where.tasksOverdue }),
     // The Meeting Minutes page's own rule, so this row, its badge and that
     // page's "Waiting for minutes" can never disagree.
-    prisma.salesMeeting.count({ where: waitingForMinutesWhere(subject.employeeIds, now) }),
+    prisma.salesMeeting.count({ where: where.minutes }),
     // How many active Sales Users there are. The Funnel row below says "Of N
     // Sales Users", and an admin's count of people not yet walked is out of it.
     mine
@@ -500,6 +459,32 @@ interface BandOneLabels {
   ongoing: string
 }
 
+const TEAM_LABELS: BandOneLabels = {
+  target: "Team Target",
+  achievement: "Team Achievement",
+  dealsWon: "Team Opportunities Won",
+  yearlyTarget: "Team Yearly Target",
+  yearlyAchievement: "Team Yearly Achievement",
+  marginWon: "Team Margin Won",
+  yearlyMargin: "Team Yearly Margin",
+  ongoing: "Team Ongoing",
+}
+const PERSON_LABELS: BandOneLabels = {
+  target: "Quarterly Target",
+  achievement: "Quarterly Achievement",
+  dealsWon: "Opportunities Won",
+  yearlyTarget: "Yearly Target",
+  yearlyAchievement: "Yearly Achievement",
+  marginWon: "Margin Won",
+  yearlyMargin: "Yearly Margin",
+  ongoing: "Ongoing",
+}
+
+const marginStats = (year: YearFigures, labels: BandOneLabels): DashboardStat[] => [
+  marginStat(labels.marginWon, year.marginQuarter, `Q${year.quarter}`),
+  marginStat(labels.yearlyMargin, year.marginYear, String(year.calendarYear)),
+]
+
 /** Band 1, built once and used by both the personal view and the roll-up. */
 function bandOne(
   year: YearFigures,
@@ -639,16 +624,9 @@ function bandOne(
 
 /** The names for the person picker, without the figures of every person. */
 export async function listSalesPeople(actor: AccessTokenPayload): Promise<SalesPerson[]> {
-  if (!(await canDo(actor, "team.dashboard"))) throw new AppError(403, CANNOT_SEE_TEAM)
+  await assertMaySeeTeam(actor)
   return (await salesPeople()).map((person) => ({ employeeId: person.id, employeeName: person.fullName }))
 }
-
-const salesPeople = () =>
-  prisma.employee.findMany({
-    where: { user: { salesRole: { not: null } } },
-    select: { id: true, fullName: true, userId: true },
-    orderBy: { fullName: "asc" },
-  })
 
 /** Band 2 and the menu numbers. One count for both, so they cannot disagree. */
 async function actionsPart(
@@ -675,175 +653,116 @@ export async function getSalesDashboardPart(
   query: SalesDashboardQuery & { part?: DashboardPart },
   actor: AccessTokenPayload
 ): Promise<SalesDashboardPart> {
-  const wants = (part: DashboardPart) => !query.part || query.part === part
-  const wantsPlan = wants("numbers") || wants("targets") || wants("team")
+  const everything = !query.part
+  const wants = (part: DashboardPart) => everything || query.part === part
+  // Only asked for by name: a browser with the old page open does not know them.
+  const charts = query.part === "charts"
+  const wantsPlan = charts || wants("targets") || wants("team")
   const now = query.now ?? new Date()
   const { calendarYear, quarter } = currentQuarter(now)
-  const ownEmployeeId = await employeeIdFor(actor)
-  const wantsTeam = query.employeeId === ALL_EMPLOYEES
-
-  // Looking at the whole team or at somebody else needs `team.dashboard`. A
-  // Sales Admin always has it. Asking about yourself never needs it.
-  const wantsOther = !!query.employeeId && !wantsTeam && query.employeeId !== ownEmployeeId
-  const mayViewTeam = wantsTeam || wantsOther ? await canDo(actor, "team.dashboard") : true
-  if (wantsTeam && !mayViewTeam) {
-    throw new AppError(403, CANNOT_SEE_TEAM)
-  }
-  if (wantsOther && !mayViewTeam) {
-    throw new AppError(403, "You can only see your own dashboard")
-  }
-
+  const { scope, employeeId, employeeName, people, subject, ownEmployeeId } = await subjectOf(query.employeeId, actor)
+  const isTeam = scope === "all"
+  const ids = people.map((person) => person.id)
   const phases = phasesOf(calendarYear, now)
   const window = quarterRange(calendarYear, quarter)
+  const wantsTeam = isTeam && wants("team")
+  const ownWork = !isTeam && actor.salesRole && SELLER_ROLES.includes(actor.salesRole) ? employeeId : null
 
-  // ── the whole team ───────────────────────────────────────────────────────
-  if (wantsTeam) {
-    const people = await salesPeople()
-    const ids = people.map((person) => person.id)
-    const subject: Subject = { employeeIds: ids, userIds: people.map((person) => person.userId) }
+  const [targets, wins, pipeline, actions, workedPeriod, workedAllTime, forecast, forecastBy, opportunities] = await Promise.all([
+    !wantsPlan ? [] : prisma.salesTarget.findMany({
+      where: { calendarYear, ...(isTeam ? {} : { employeeId: ids[0] }) },
+      select: { employeeId: true, amount: true, startDate: true, endDate: true },
+    }),
+    wantsPlan ? winsInYear(ids, calendarYear) : [],
+    everything ? pipelineFor(subject, calendarYear, quarter) : null,
+    wants("actions") ? actionsPart(subject, now, ownWork, actor) : null,
+    everything ? accountsWorkedOn(subject, { gte: window.start, lt: window.end }) : 0,
+    everything || query.part === "team" ? accountsWorkedOn(subject) : 0,
+    charts ? forecastTotals(ownerFilter(ids)) : null,
+    wantsTeam ? forecastByOwner(ownerFilter(ids)) : null,
+    query.part === "team" ? prisma.opportunity.count({ where: ownerFilter(ids) }) : 0,
+  ])
 
-    const [targets, wins, pipeline, actions, workedPeriod, workedAllTime, ongoingByPerson] = await Promise.all([
-      !wantsPlan ? [] : prisma.salesTarget.findMany({
-        where: { calendarYear },
-        select: { employeeId: true, amount: true, startDate: true, endDate: true },
-      }),
-      wantsPlan ? winsInYear(ids, calendarYear) : [],
-      wants("numbers") ? pipelineFor(subject, calendarYear, quarter) : null,
-      wants("actions") ? actionsPart(subject, now, null, actor) : null,
-      wants("numbers") ? accountsWorkedOn(subject, { gte: window.start, lt: window.end }) : 0,
-      wants("numbers") ? accountsWorkedOn(subject) : 0,
-      !wants("team") ? [] : Promise.all(
-        people.map((person) =>
-          prisma.opportunity.count({ where: { ownerEmployeeId: person.id, status: "ONGOING" } })
-        )
-      ),
-    ])
+  // Each person planned on their own wins first, then added up.
+  const perPerson = people.map((person) => {
+    const target = isTeam ? (targets.find((row) => row.employeeId === person.id) ?? null) : (targets[0] ?? null)
+    const bucket = winsByQuarter(isTeam ? wins.filter((win) => win.wonByEmployeeId === person.id) : wins)
+    const yearly = target ? dec(target.amount) : null
+    const range = target ? targetRange(target) : null
+    return { person, yearly, range, bucket, plan: planQuarters({ yearly, range, won: bucket.value, phases }) }
+  })
+  const bucket = winsByQuarter(wins)
+  const plan = isTeam ? sumPlans(perPerson.map((row) => row.plan), phases) : perPerson[0].plan
+  // A year nobody has a target in stays "not set", not a team target of zero.
+  const yearlyTargets = perPerson.flatMap((row) => (row.yearly === null ? [] : [row.yearly]))
+  const yearly = yearlyTargets.length > 0 ? sum(yearlyTargets) : null
+  const year = yearFigures(plan, bucket, wins, calendarYear, quarter, yearly, isTeam ? null : perPerson[0].range)
+  const labels = isTeam ? TEAM_LABELS : PERSON_LABELS
+  const quarters = plan.map((planned, index) => presentQuarter(planned, bucket.deals[index], bucket.unpriced[index]))
 
-    // Each person planned on their own wins first, then added up.
-    const targetBy = new Map(targets.map((row) => [row.employeeId, row]))
-    const perPerson = people.map((person) => {
-      const target = targetBy.get(person.id) ?? null
-      const bucket = winsByQuarter(wins.filter((win) => win.wonByEmployeeId === person.id))
-      const plan = planQuarters({
-        yearly: target ? dec(target.amount) : null,
-        range: target ? targetRange(target) : null,
-        won: bucket.value,
-        phases,
-      })
-      return { person, target, bucket, plan }
-    })
-
-    const teamPlan = sumPlans(perPerson.map((row) => row.plan), phases)
-    const teamBucket = winsByQuarter(wins)
-    const teamTargets = perPerson.flatMap((row) => (row.target ? [dec(row.target.amount)] : []))
-    const year = yearFigures(
-      teamPlan,
-      teamBucket,
-      wins,
-      calendarYear,
-      quarter,
-      // A year nobody has a target in stays "not set", not a team target of zero.
-      teamTargets.length > 0 ? sum(teamTargets) : null,
-      null
-    )
-
-    const team: SalesTeamRow[] = perPerson.map((row, index) => ({
+  const team: SalesTeamRow[] = !forecastBy ? [] : perPerson.map((row) => {
+    const yearWon = sum(row.bucket.value)
+    const open = forecastBy.get(row.person.id) ?? emptyForecast()
+    return {
       employeeId: row.person.id,
       employeeName: row.person.fullName,
       target: moneyOrNull(row.plan[quarter - 1].target),
       valueWon: toMoneyString(row.plan[quarter - 1].won),
       dealsWon: row.bucket.deals[quarter - 1],
-      ongoing: ongoingByPerson[index],
-    }))
-
-    return {
-      scope: "all",
-      employeeId: null,
-      employeeName: "Everyone",
-      calendarYear,
-      quarter,
-      ...(pipeline && { stats: bandOne(year, pipeline, { period: workedPeriod, allTime: workedAllTime }, {
-        target: "Team Target",
-        achievement: "Team Achievement",
-        dealsWon: "Team Opportunities Won",
-        yearlyTarget: "Team Yearly Target",
-        yearlyAchievement: "Team Yearly Achievement",
-        marginWon: "Team Margin Won",
-        yearlyMargin: "Team Yearly Margin",
-        ongoing: "Team Ongoing",
-      }) }),
-      ...(wants("targets") && { quarters: teamPlan.map((planned, index) =>
-        presentQuarter(planned, teamBucket.deals[index], teamBucket.unpriced[index])
-      ) }),
-      ...actions,
-      ...(wants("team") && { team }),
-      ...(!query.part && { notBuilt: [] }),
+      ongoing: sumCounts(Object.values(open).map((group) => group.count)),
+      yearlyTarget: moneyOrNull(row.yearly),
+      yearWon: toMoneyString(yearWon),
+      yearPercent: percentOfTarget(yearWon, row.yearly),
+      yearDealsWon: sumCounts(row.bucket.deals),
+      yearUnpricedWon: sumCounts(row.bucket.unpriced),
+      forecast: open,
     }
-  }
-
-  // ── one person ───────────────────────────────────────────────────────────
-  const subjectId = query.employeeId ?? ownEmployeeId
-  if (!subjectId) {
-    throw new AppError(
-      400,
-      "Your account has no employee record, so it has no sales figures of its own. Choose an employee instead."
-    )
-  }
-
-  const employee = await prisma.employee.findUnique({
-    where: { id: subjectId },
-    select: { id: true, fullName: true, userId: true },
   })
-  if (!employee) {
-    throw new AppError(404, "That employee does not exist")
-  }
-  const subject: Subject = { employeeIds: [employee.id], userIds: [employee.userId] }
-
-  const [targets, wins, pipeline, actions, workedPeriod, workedAllTime] = await Promise.all([
-    !wantsPlan ? [] : prisma.salesTarget.findMany({
-      where: { employeeId: employee.id, calendarYear },
-      select: { amount: true, startDate: true, endDate: true },
-    }),
-    wantsPlan ? winsInYear([employee.id], calendarYear) : [],
-    wants("numbers") ? pipelineFor(subject, calendarYear, quarter) : null,
-    wants("actions")
-      ? actionsPart(subject, now, actor.salesRole && SELLER_ROLES.includes(actor.salesRole) ? employee.id : null, actor)
-      : null,
-    wants("numbers") ? accountsWorkedOn(subject, { gte: window.start, lt: window.end }) : 0,
-    wants("numbers") ? accountsWorkedOn(subject) : 0,
-  ])
-
-  const target = targets[0] ?? null
-  const yearly = target ? dec(target.amount) : null
-  const bucket = winsByQuarter(wins)
-  const plan = planQuarters({
-    yearly,
-    range: target ? targetRange(target) : null,
-    won: bucket.value,
-    phases,
-  })
-  const year = yearFigures(plan, bucket, wins, calendarYear, quarter, yearly, target ? targetRange(target) : null)
 
   return {
-    scope: query.employeeId ? "employee" : "me",
-    employeeId: employee.id,
-    employeeName: employee.fullName,
+    scope,
+    employeeId,
+    employeeName,
     calendarYear,
     quarter,
-    ...(pipeline && { stats: bandOne(year, pipeline, { period: workedPeriod, allTime: workedAllTime }, {
-      target: "Quarterly Target",
-      achievement: "Quarterly Achievement",
-      dealsWon: "Opportunities Won",
-      yearlyTarget: "Yearly Target",
-      yearlyAchievement: "Yearly Achievement",
-      marginWon: "Margin Won",
-      yearlyMargin: "Yearly Margin",
-      ongoing: "Ongoing",
-    }) }),
-    ...(wants("targets") && { quarters: plan.map((planned, index) =>
-      presentQuarter(planned, bucket.deals[index], bucket.unpriced[index])
-    ) }),
+    ...(pipeline && { stats: bandOne(year, pipeline, { period: workedPeriod, allTime: workedAllTime }, labels) }),
+    ...(wants("targets") && { quarters }),
+    ...(query.part === "targets" && {
+      targets: perPerson.map((row) => ({
+        employeeId: row.person.id, employeeName: row.person.fullName, yearlyTarget: moneyOrNull(row.yearly),
+        isYou: row.person.id === ownEmployeeId,
+      })),
+      margin: marginStats(year, labels),
+    }),
     ...actions,
-    ...(!query.part && { notBuilt: [] }),
+    ...(wantsTeam && { team }),
+    ...(wantsTeam && !everything && { totals: { opportunities, accountsWorkedOn: workedAllTime } }),
+    ...(charts && {
+      charts: {
+        year: {
+          target: moneyOrNull(yearly),
+          won: toMoneyString(year.yearWon),
+          percent: percentOfTarget(year.yearWon, yearly),
+          dealsWon: year.yearDeals,
+          unpricedWonCount: year.yearUnpriced,
+        },
+        quarters,
+        months: monthsWon(wins),
+        forecast: forecast!,
+        ended: await endedByQuarter(ids, calendarYear, bucket.deals),
+        ...(isTeam && {
+          people: perPerson
+            .map((row) => {
+              const won = sum(row.bucket.value)
+              return {
+                employeeId: row.person.id, employeeName: row.person.fullName,
+                target: moneyOrNull(row.yearly), won: toMoneyString(won), percent: percentOfTarget(won, row.yearly),
+              }
+            })
+            .sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1)),
+        }),
+      },
+    }),
+    ...(everything && { notBuilt: [] }),
   }
 }
