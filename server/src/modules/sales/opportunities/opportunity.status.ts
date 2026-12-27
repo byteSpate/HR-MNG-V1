@@ -1,4 +1,4 @@
-import { copyDeliveries, createProjectIn, deleteProjectIn, isUntouched, projectForWin } from "../projects/project.make"
+import { copyDeliveries, createProjectIn, deleteProjectIn, dropCopiedDeliveries, isUntouched, projectForWin } from "../projects/project.make"
 import { saleTypeFor } from "./sale-type"
 import prisma from "../../../config/prisma"
 import type { Prisma, SalesStage } from "../../../generated/prisma/client"
@@ -100,10 +100,12 @@ export async function correctOpportunityStatus(id: string, body: CorrectOpportun
     const updated = await tx.opportunity.update({ where: { id }, data, include: INCLUDE })
     if (body.status === "WON") updated.project = await projectForWin(tx, current, saleType, actor)
     if (body.status === "WON") await ensureCustomerForAccount(tx, current.salesAccountId, "skip-on-conflict", actor.sub)
+    // History shows every field it is given, so the type goes in only when it changed.
+    const typeChange = current.saleType === saleType ? {} : { before: { saleType: current.saleType }, after: { saleType } }
     await writeAudit(tx, {
       entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
-      before: { status: current.status, ...salesChange.before } as Prisma.InputJsonObject,
-      after: { status: body.status, ...salesChange.after, ...(body.closedOn && closed ? { closedOn: body.closedOn } : {}) } as Prisma.InputJsonObject,
+      before: { status: current.status, ...typeChange.before, ...salesChange.before } as Prisma.InputJsonObject,
+      after: { status: body.status, ...typeChange.after, ...salesChange.after, ...(body.closedOn && closed ? { closedOn: body.closedOn } : {}) } as Prisma.InputJsonObject,
       note: liveProject ? `Removed project ${liveProject.serial}. Corrected: ${reason}` : `Corrected: ${reason}`,
     })
     await emitEvent(tx, {
@@ -132,6 +134,8 @@ export async function changeSaleType(id: string, saleType: "PRODUCT" | "PROJECT"
       const project = await createProjectIn(tx, current, actor)
       await copyDeliveries(tx, project.id, current.lines)
     } else if (current.project) {
+      // Rolled back with everything else if the project turns out to have work.
+      await dropCopiedDeliveries(tx, current.project.id, current.lines)
       if (!await isUntouched(tx, current.project.id)) throw new AppError(409, PROJECT_HAS_WORK)
       await deleteProjectIn(tx, current.project.id, actor)
     }

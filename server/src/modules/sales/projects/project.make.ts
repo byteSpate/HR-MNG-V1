@@ -51,6 +51,21 @@ export async function copyDeliveries(
   if (data.length) await tx.projectLineDone.createMany({ data })
 }
 
+/**
+ * Takes out the ticks that `copyDeliveries` brought in from the product page:
+ * same line, same day, same person. They are not work done in the project, and
+ * the delivery itself stays on the line. A tick made in the project is kept.
+ */
+export async function dropCopiedDeliveries(
+  tx: Prisma.TransactionClient, projectId: string,
+  lines: { id: string; deliveredOn: Date | null; deliveredBy: string | null }[],
+) {
+  const copied = lines.flatMap(line => line.deliveredOn && line.deliveredBy
+    ? [{ opportunityLineId: line.id, doneAt: line.deliveredOn, doneBy: line.deliveredBy }]
+    : [])
+  if (copied.length) await tx.projectLineDone.deleteMany({ where: { projectId, OR: copied } })
+}
+
 export async function isUntouched(tx: Prisma.TransactionClient, projectId: string, anyStatus = false): Promise<boolean> {
   await tx.$queryRaw`SELECT "id" FROM "Project" WHERE "id" = ${projectId} FOR UPDATE`
   const project = await tx.project.findUnique({
