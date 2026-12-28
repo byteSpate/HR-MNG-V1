@@ -8,7 +8,7 @@ import { findPlace, isPlaceThere } from "@/components/guide/places"
 import { Button } from "@/components/ui/button"
 import { FILL } from "@/lib/design/fills"
 import { UI } from "@/lib/guides/guides"
-import { digits, inWords, moveOn, nextStop, placeBox, type Box, type GuideLanguage, type GuideStep, type Words } from "@/lib/guides/run"
+import { backStop, digits, inWords, moveOn, nextStop, placeBox, type Box, type GuideLanguage, type GuideStep, type Words } from "@/lib/guides/run"
 import { cn } from "@/lib/utils"
 
 const EDGE = 6
@@ -23,8 +23,12 @@ interface View {
   x: number
   y: number
   docked: boolean
-  /** Where Next goes, or null at the end. */
+  /** In a look: where Next goes, or null at the end. */
   next: number | null
+  /** In a look: where Back goes, or null at the start. */
+  back: number | null
+  /** The page still loads, so more places may come. */
+  isLoading: boolean
 }
 
 /** Brings the place into view at once. A slow scroll would still be moving when the next stop starts. */
@@ -61,6 +65,9 @@ export function Spotlight({
   const { stops, isLook } = step
   const stop = stops[i]
   const next = isLook ? (view?.next ?? null) : i + 1 < stops.length ? i + 1 : null
+  // A press cannot be taken back, so Back only goes over words.
+  const back = isLook ? (view?.back ?? null) : i > 0 && !stops[i - 1].press ? i - 1 : null
+  const isWaiting = !!isLook && next === null && !!view?.isLoading
   const t = (words: Words) => inWords(words, language)
 
   const move = useEffectEvent((to: number | "end") => (to === "end" ? onClose() : onMove(to)))
@@ -92,7 +99,12 @@ export function Spotlight({
       const r = el.getBoundingClientRect()
       const hole = { x: r.x - EDGE, y: r.y - EDGE, width: r.width + 2 * EDGE, height: r.height + 2 * EDGE }
       const size = { width: box.current!.offsetWidth, height: box.current!.offsetHeight }
-      draw({ next: isLook ? nextStop(stops, i, isPlaceThere) : null, hole, ...placeBox(hole, size, { width: window.innerWidth, height: window.innerHeight }) })
+      draw({
+        next: isLook ? nextStop(stops, i, isPlaceThere) : null,
+        back: isLook ? backStop(stops, i, isPlaceThere) : null,
+        isLoading: document.querySelector('main [data-slot="skeleton"]') !== null,
+        hole, ...placeBox(hole, size, { width: window.innerWidth, height: window.innerHeight }),
+      })
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
@@ -168,13 +180,18 @@ export function Spotlight({
           >
             {language === "BN" ? "English" : "বাংলা"}
           </Button>
-          {/* A press cannot be taken back, so Back only goes over words. */}
-          {i > 0 && !stops[i - 1].press ? (
-            <Button variant="outline" size="sm" onClick={() => onMove(i - 1)}>{t(UI.back)}</Button>
+          {back !== null ? (
+            <Button variant="outline" size="sm" onClick={() => onMove(back)}>{t(UI.back)}</Button>
           ) : null}
           {stop.press ? null : (
-            <Button ref={nextButton} size="sm" className={FILL.action} onClick={next === null ? onFinish : () => onMove(next)}>
-              {t(next === null ? UI.finish : UI.next)}
+            <Button
+              ref={nextButton}
+              size="sm"
+              className={cn(FILL.action, "aria-disabled:opacity-50")}
+              aria-disabled={isWaiting}
+              onClick={isWaiting ? undefined : next === null ? onFinish : () => onMove(next)}
+            >
+              {t(next === null && !isWaiting ? UI.finish : UI.next)}
             </Button>
           )}
         </div>

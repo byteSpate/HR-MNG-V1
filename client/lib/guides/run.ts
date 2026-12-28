@@ -46,6 +46,12 @@ export function nextStop(stops: readonly Stop[], i: number, isThere: IsThere): n
   return next < 0 ? null : next
 }
 
+/** The place before this one that is on the page now, or null at the start. */
+export function backStop(stops: readonly Stop[], i: number, isThere: IsThere): number | null {
+  const back = stops.findLastIndex((stop, at) => at < i && isThere(stop.at))
+  return back < 0 ? null : back
+}
+
 /** After this long without its place, a window was closed. */
 const CLOSED_MS = 700
 /** After this long nothing will come any more. */

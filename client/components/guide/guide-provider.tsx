@@ -56,10 +56,10 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState<GuideId | FirstListId | null>(null)
   const [asked, setAsked] = useState(false)
   const [tour, setTour] = useState<{ guide: GuideId; step: string; i: number } | null>(null)
-  const [looking, setLooking] = useState<{ page: PageGuideId; href: string; i: number; hasArrived: boolean } | null>(null)
+  const [looking, setLooking] = useState<{ page: PageGuideId; from: string; href: string; i: number; hasArrived: boolean } | null>(null)
   // A look belongs to one page. It ends when the person goes somewhere else.
   if (looking && !looking.hasArrived && pathname === looking.href) setLooking({ ...looking, hasArrived: true })
-  if (looking?.hasArrived && pathname !== looking.href) setLooking(null)
+  if (looking && pathname !== looking.href && (looking.hasArrived || pathname !== looking.from)) setLooking(null)
 
   const { data: mine } = useQuery({
     queryKey: guidesKey(userId),
@@ -127,7 +127,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   const look = useCallback(
     (id: PageGuideId, href: string) => {
       toast.dismiss()
-      setLooking({ page: id, href, i: 0, hasArrived: false })
+      setLooking({ page: id, from: pathname, href, i: 0, hasArrived: false })
       if (href !== pathname) router.push(href)
     },
     [pathname, router]

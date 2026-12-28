@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url"
 import { FIRST_LISTS, listPages } from "./first-lists"
 import { GUIDES } from "./guides"
 import { PAGE_GUIDES, pageGuideAt, PAGES_WITHOUT_GUIDE, type PageGuideId } from "./pages"
-import { nextStop, type Stop } from "./run"
+import { backStop, nextStop, type Stop } from "./run"
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]))
@@ -87,4 +87,7 @@ test("a guide jumps over a place that is not on the page", () => {
   assert.equal(nextStop(stops, 0, on("title", "table")), 2)
   assert.equal(nextStop(stops, 0, on("title")), null)
   assert.equal(nextStop(stops, 2, on("title", "stats", "table")), null)
+  assert.equal(backStop(stops, 2, on("title", "table")), 0)
+  assert.equal(backStop(stops, 2, on("title", "stats", "table")), 1)
+  assert.equal(backStop(stops, 0, on("title")), null)
 })
