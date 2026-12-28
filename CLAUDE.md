@@ -63,8 +63,9 @@ There is no root-level package.json — always `cd server` or `cd client` first 
 `.github/workflows/ci.yml` runs on every PR and on `main`: server build and tests, database
 tests on a throwaway PostgreSQL, and client lint, tests and build. Unit tests get their
 settings from `server/vitest.config.ts`, so they need no `.env` and cannot reach a real database.
-On macOS a random route test sometimes fails (another request's status code, or
-`ECONNRESET`). Run that file again before you look for a bug.
+Test servers listen on 127.0.0.1 only (`server/src/test/supertest.testkit.ts`). Before that,
+another program on a Mac could answer a route test, so a random one failed with a 404 or
+`ECONNRESET`. If you see that again, it is a new problem: look for the cause.
 
 ### Deployment
 
@@ -167,7 +168,7 @@ Sora + Public Sans, type scale, the dark welcome band, buttons, tags, side menu,
 - **One design system (Phase 3, November 2026).** Pages use named sizes (`text-caption`
   12 up to `text-display` 28) and named colors (`text-ink-muted`, `border-line`,
   `bg-surface-subtle`, ...), defined in `app/globals.css` and `lib/design/tokens.ts`. Four big
-  sizes (`text-stat`, `text-hero-sm`, `text-hero`, `text-giant`) are for the landing page,
+  sizes (`text-stat`, `text-hero-sm`, `text-hero`, `text-giant`) are for
   sign-in, clock and 404 only. Use the pieces in `components/ds/` (`Heading`, `Text`, `Icon`,
   `Img`, `AppDialog`, `Amount`, `ScrollTable`, `LinesList`, `FormRow`). Never write
   `text-[12px]`, `bg-[#fff]`, a raw `<h1>`, or a raw `<img>`: ESLint errors and
@@ -286,8 +287,8 @@ what changed and why. Two things a future agent should know rather than rediscov
 
 Other standing facts:
 
-- No shared validation package between client/server (deliberate) — Zod schemas are
-  duplicated by hand on each side, as are the TS types in `client/lib/api/types.ts`.
+- No shared validation package between client/server (deliberate) — the server has the Zod
+  schemas, and the TS types are copied by hand into `client/lib/api/types.ts`. The client does not use Zod.
 - **Docs are in git since 2026-12-14** (the repo is PUBLIC). This file, `AGENTS.md`,
   `CONTEXT.md`, `DESIGN.md`, `PRODUCT.md`, `docs/adr`, `docs/agents`, `docs/features`,
   `docs/performance` and `docs/superpowers/ROADMAP.md` are committed. Private notes stay

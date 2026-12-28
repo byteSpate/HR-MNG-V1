@@ -372,13 +372,6 @@ export const templateSchema = z
   })
 export type TemplateBody = z.infer<typeof templateSchema>
 
-/** The stored template, or the default when there is none or it no longer reads. */
-export function readTemplate(stored: unknown): TemplateSection[] {
-  if (stored === null || stored === undefined) return DEFAULT_TEMPLATE
-  const parsed = templateSchema.safeParse({ sections: stored })
-  return parsed.success ? parsed.data.sections : DEFAULT_TEMPLATE
-}
-
 /** New minutes' sections: the template's, empty, with the outcome note in the marked one. */
 export function sectionsFromTemplate(
   template: TemplateSection[],

@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url"
+
 import { defineConfig } from "vitest/config"
 
 /**
@@ -31,5 +33,11 @@ export default defineConfig({
       APP_TIMEZONE: "Asia/Dhaka",
       PERF_LOG: "off",
     },
+  },
+  resolve: {
+    alias: [
+      // Opens test servers on 127.0.0.1 only. The file says why.
+      { find: /^supertest$/, replacement: fileURLToPath(new URL("./src/test/supertest.testkit.ts", import.meta.url)) },
+    ],
   },
 })

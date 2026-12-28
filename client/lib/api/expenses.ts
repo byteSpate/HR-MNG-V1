@@ -141,13 +141,6 @@ export function getClaimReceiptUrl(
   )
 }
 
-export function deleteClaimReceipt(accessToken: string, receiptId: string): Promise<void> {
-  return apiFetch<void>(`/api/expenses/receipts/${receiptId}`, {
-    method: "DELETE",
-    accessToken,
-  })
-}
-
 // ── Reports ───────────────────────────────────
 
 export interface ExpenseReportQuery {
