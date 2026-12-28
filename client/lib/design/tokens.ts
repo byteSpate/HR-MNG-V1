@@ -13,7 +13,7 @@ export const TYPE_SCALE = {
   "display": 28,
 } as const
 
-/** Big sizes for the landing page, sign-in page, clock and the 404. Not for app screens. */
+/** Big sizes for the sign-in page, clock and the 404. Not for app screens. */
 export const BIG_SCALE = {
   "stat": 32,
   "hero-sm": 40,
@@ -202,8 +202,6 @@ export const DECOR = {
   ],
   /** Minutes highlight colors. The server's RICH_HIGHLIGHTS: the PDF prints exactly these. */
   highlights: { yellow: "#FEF08A", green: "#BBF7D0", blue: "#BFDBFE", pink: "#FBCFE8" },
-  /** The landing page (not in use yet). */
-  landing: { green: "#7bc894", yellow: "#e5c170", featureIdle: "#a8b0ba" },
 } as const
 
 /** A named palette color as a CSS value, for inline styles: cssVar("ink") is "var(--color-ink)". */

@@ -402,7 +402,7 @@ clean, the impeccable detector returns `[]`, and `npm test` passes server-side
 
 One set of named sizes and colors. Pages no longer pick their own.
 
-- **Sizes** (in `app/globals.css` `@theme`): `text-caption` 12, `text-body-sm` 13, `text-body` 14, `text-lead` 15, `text-title-sm` 16, `text-title` 18, `text-heading` 22, `text-display` 28. Nothing is under 12. Four big sizes are for the landing page, sign-in page, clock and 404 only: `text-stat` 32, `text-hero-sm` 40, `text-hero` 60, `text-giant` 80 (`BIG_SCALE` in `lib/design/tokens.ts`).
+- **Sizes** (in `app/globals.css` `@theme`): `text-caption` 12, `text-body-sm` 13, `text-body` 14, `text-lead` 15, `text-title-sm` 16, `text-title` 18, `text-heading` 22, `text-display` 28. Nothing is under 12. Four big sizes are for the sign-in page, clock and 404 only: `text-stat` 32, `text-hero-sm` 40, `text-hero` 60, `text-giant` 80 (`BIG_SCALE` in `lib/design/tokens.ts`).
 - **Colors**: 23 names, for example `text-ink`, `text-ink-muted`, `border-line`, `bg-surface-subtle`, `text-danger`. Source of truth: `lib/design/tokens.ts`. A test checks every text and background pair for WCAG AA.
 - **Pieces** (`components/ds/`): `Heading` (levels `display`, `page`, `section`, `card`, `label`, `hero`), `Text`, `Icon`, `Img`, `AppDialog` and its frame parts, `Amount`, `ScrollTable`, `LinesList`, `FormRow`. `dialogWidthClass("sm|md|lg|xl")` sets a dialog width.
 - **How to add a page**: start from `PageHeader` and the record kit. Use `Heading` for headings, named sizes and colors for everything else. Never write `text-[12px]`, `bg-[#fff]`, a raw `<h1>`, or a raw `<img>`.

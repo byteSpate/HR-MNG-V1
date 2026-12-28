@@ -123,31 +123,6 @@ export function uploadClaimReceipt(
   })
 }
 
-export function listClaimReceipts(
-  accessToken: string,
-  claimId: string
-): Promise<ExpenseReceipt[]> {
-  return apiFetch<ExpenseReceipt[]>(`/api/expenses/${claimId}/receipts`, { accessToken })
-}
-
-/** Signed and short-lived — fetch it when the user clicks, never store it. */
-export function getClaimReceiptUrl(
-  accessToken: string,
-  receiptId: string
-): Promise<{ url: string; expiresAt: string }> {
-  return apiFetch<{ url: string; expiresAt: string }>(
-    `/api/expenses/receipts/${receiptId}/url`,
-    { accessToken }
-  )
-}
-
-export function deleteClaimReceipt(accessToken: string, receiptId: string): Promise<void> {
-  return apiFetch<void>(`/api/expenses/receipts/${receiptId}`, {
-    method: "DELETE",
-    accessToken,
-  })
-}
-
 // ── Reports ───────────────────────────────────
 
 export interface ExpenseReportQuery {
