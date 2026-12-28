@@ -468,12 +468,6 @@ export interface Settlement {
   claims?: Array<{ id: string; category: string; amount: string; currency: Currency }>
 }
 
-export interface ExitDetailsInput {
-  lastWorkingDay: string
-  exitReason: ExitReason
-  exitNote?: string
-}
-
 export interface SettlementOverrideInput {
   pendingSalary?: number
   gratuity?: number

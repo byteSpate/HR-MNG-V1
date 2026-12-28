@@ -1,5 +1,5 @@
 import { apiFetch } from "./client"
-import type { ExitDetailsInput, Settlement, SettlementOverrideInput } from "./types"
+import type { Settlement, SettlementOverrideInput } from "./types"
 
 export function listSettlements(accessToken: string): Promise<Settlement[]> {
   return apiFetch<Settlement[]>("/api/settlements", { accessToken })
@@ -54,18 +54,5 @@ export function paySettlement(accessToken: string, id: string): Promise<Settleme
   return apiFetch<Settlement>(`/api/settlements/id/${id}/pay`, {
     method: "POST",
     accessToken,
-  })
-}
-
-/** HR records the exit facts a settlement is computed from. */
-export function setExitDetails(
-  accessToken: string,
-  employeeId: string,
-  input: ExitDetailsInput
-): Promise<{ id: string }> {
-  return apiFetch<{ id: string }>(`/api/employees/${employeeId}/exit`, {
-    method: "PATCH",
-    accessToken,
-    body: JSON.stringify(input),
   })
 }
