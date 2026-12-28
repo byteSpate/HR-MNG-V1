@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { RiQuestionLine } from "@remixicon/react"
+import { RiBookOpenLine } from "@remixicon/react"
 
 import { Button } from "@/components/ui/button"
 import { FLOW, HELP, helpKeyFor } from "@/lib/help/accounting-help"
@@ -42,7 +42,7 @@ export function HelpTrigger() {
       className="size-9 rounded-sm border-line text-ink-muted hover:bg-surface-hover"
       render={<Link href={href} />}
     >
-      <RiQuestionLine className="size-4" />
+      <RiBookOpenLine className="size-4" />
     </Button>
   )
 }

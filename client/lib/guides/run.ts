@@ -19,6 +19,8 @@ export interface GuideStep {
   name: Words
   about: Words
   stops: readonly Stop[]
+  /** Only explains: the lit place cannot be pressed, and a place that is not there is left out. */
+  isLook?: boolean
 }
 
 export interface Guide {
@@ -37,6 +39,18 @@ export const digits = (n: number, language: GuideLanguage) =>
 type IsThere = (at: string) => boolean
 
 export const firstStop = (stops: readonly Stop[], isThere: IsThere) => stops.findIndex((stop) => isThere(stop.at))
+
+/** For a guide that only explains: the next place that is on the page now, or null at the end. */
+export function nextStop(stops: readonly Stop[], i: number, isThere: IsThere): number | null {
+  const next = stops.findIndex((stop, at) => at > i && isThere(stop.at))
+  return next < 0 ? null : next
+}
+
+/** The place before this one that is on the page now, or null at the start. */
+export function backStop(stops: readonly Stop[], i: number, isThere: IsThere): number | null {
+  const back = stops.findLastIndex((stop, at) => at < i && isThere(stop.at))
+  return back < 0 ? null : back
+}
 
 /** After this long without its place, a window was closed. */
 const CLOSED_MS = 700

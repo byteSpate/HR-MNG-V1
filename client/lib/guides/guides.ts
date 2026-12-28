@@ -15,7 +15,7 @@ export const UI = {
   showMe: w("Show me", "দেখিয়ে দিন"),
   showAgain: w("Show again", "আবার দেখান"),
   notNow: w("Not now", "এখন না"),
-  allDone: w("You know KPI now", "KPI আপনার শেখা হয়ে গেছে"),
+  allDone: w("You finished every step", "আপনার সব ধাপ শেষ"),
   allDoneAbout: w("To see the steps again, press the ? at the top.", "আবার দেখতে চাইলে ওপরের ? চাপুন।"),
   close: w("Close", "বন্ধ করুন"),
   next: w("Next", "পরেরটা"),
@@ -23,6 +23,9 @@ export const UI = {
   finish: w("Done", "শেষ"),
   skip: w("Skip", "বাদ দিন"),
   finished: w("Step done", "ধাপ শেষ"),
+
+  thisPage: w("How this page works", "এই পেজ কীভাবে কাজ করে"),
+  everyPage: w("Every other page has its own short guide. Press the ? at the top.", "অন্য সব পেজেরও ছোট গাইড আছে। ওপরের ? চাপুন।"),
 
   nothingYet: w("Nothing to do yet", "এখন কিছু করতে হবে না"),
   nothingYetAbout: w(
@@ -265,3 +268,4 @@ export const GUIDES = {
 
 export type GuideId = keyof typeof GUIDES
 export const guideOf = (id: GuideId): Guide => GUIDES[id]
+export const isGuide = (id: string): id is GuideId => Object.hasOwn(GUIDES, id)

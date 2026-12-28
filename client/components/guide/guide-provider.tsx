@@ -1,23 +1,31 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { Spotlight } from "@/components/guide/spotlight"
 import { addGuideMarks, getMyGuides, setGuideLanguage, type MyGuides } from "@/lib/api/guides"
 import { useSession } from "@/lib/auth/session-context"
-import { guideOf, HIDDEN, UI, type GuideId } from "@/lib/guides/guides"
-import { firstStop, inWords, type GuideLanguage } from "@/lib/guides/run"
+import type { FirstListId } from "@/lib/guides/first-lists"
+import { guideOf, HIDDEN, isGuide, UI, type GuideId } from "@/lib/guides/guides"
+import { LOOK, pageGuideAt, pageGuideOf, type PageGuideId } from "@/lib/guides/pages"
+import { firstStop, inWords, type GuideLanguage, type GuideStep } from "@/lib/guides/run"
 import { isPlaceThere } from "@/components/guide/places"
 
 /** One entry for each person: a session can end by itself, and the next person signs in in the same tab. */
 const guidesKey = (userId: string | undefined) => ["guides", userId]
 
+/** Every guide that is saved under a name. */
+export type AnyGuideId = GuideId | PageGuideId | FirstListId
+
 interface GuideContext {
-  /** The guide of the page that is open. */
-  guide: GuideId | null
-  setGuide: (guide: GuideId | null) => void
+  /** The list of steps on the page that is open. */
+  guide: GuideId | FirstListId | null
+  setGuide: (guide: GuideId | FirstListId | null) => void
+  /** The short look at the page that is open. */
+  page: PageGuideId | null
   /** Undefined until the server has answered. Then nothing of the guide is drawn. */
   mine: MyGuides | undefined
   language: GuideLanguage
@@ -25,11 +33,15 @@ interface GuideContext {
   /** The person asked for the steps with the `?`, after putting them away. */
   asked: boolean
   setAsked: (asked: boolean) => void
-  mark: (guide: GuideId, steps: string[]) => void
+  mark: (guide: AnyGuideId, steps: string[]) => void
   /** The work of one step was really done, with or without the guide. */
   done: (step: string) => void
   show: (guide: GuideId, step: string) => void
+  /** Opens the page if it is another one, then explains it. */
+  look: (page: PageGuideId, href: string) => void
 }
+
+const lookStep = (id: PageGuideId): GuideStep => ({ id: LOOK, ...pageGuideOf(id), isLook: true })
 
 const Context = createContext<GuideContext | null>(null)
 
@@ -38,20 +50,27 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   const { accessToken, user } = useSession()
   const userId = user?.id
   const queryClient = useQueryClient()
-  const [guide, setGuide] = useState<GuideId | null>(null)
+  const pathname = usePathname()
+  const router = useRouter()
+  const page = pageGuideAt(pathname)
+  const [guide, setGuide] = useState<GuideId | FirstListId | null>(null)
   const [asked, setAsked] = useState(false)
   const [tour, setTour] = useState<{ guide: GuideId; step: string; i: number } | null>(null)
+  const [looking, setLooking] = useState<{ page: PageGuideId; from: string; href: string; i: number; hasArrived: boolean } | null>(null)
+  // A look belongs to one page. It ends when the person goes somewhere else.
+  if (looking && !looking.hasArrived && pathname === looking.href) setLooking({ ...looking, hasArrived: true })
+  if (looking && pathname !== looking.href && (looking.hasArrived || pathname !== looking.from)) setLooking(null)
 
   const { data: mine } = useQuery({
     queryKey: guidesKey(userId),
     queryFn: () => getMyGuides(accessToken!),
-    enabled: !!accessToken && !!userId && guide !== null,
+    enabled: !!accessToken && !!userId && (guide !== null || page !== null),
     staleTime: Infinity,
   })
   const language = mine?.language ?? "EN"
 
   const mark = useCallback(
-    (id: GuideId, steps: string[]) => {
+    (id: AnyGuideId, steps: string[]) => {
       const before = queryClient.getQueryData<MyGuides>(guidesKey(userId))
       const have = before?.marks[id] ?? []
       const fresh = steps.filter((step) => !have.includes(step))
@@ -91,7 +110,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       const running = tour?.step === id
       if (running && step && tour.i === step.stops.length - 1) return finish()
       const owner = running ? tour.guide : guide
-      if (owner && guideOf(owner).steps.some((s) => s.id === id)) mark(owner, [id])
+      if (owner && isGuide(owner) && guideOf(owner).steps.some((s) => s.id === id)) mark(owner, [id])
     },
     [tour, step, guide, finish, mark]
   )
@@ -105,9 +124,18 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     setTour({ guide: id, step: stepId, i })
   }, [])
 
+  const look = useCallback(
+    (id: PageGuideId, href: string) => {
+      toast.dismiss()
+      setLooking({ page: id, from: pathname, href, i: 0, hasArrived: false })
+      if (href !== pathname) router.push(href)
+    },
+    [pathname, router]
+  )
+
   const value = useMemo(
-    () => ({ guide, setGuide, mine, language, setLanguage, asked, setAsked, mark, done, show }),
-    [guide, mine, language, setLanguage, asked, mark, done, show]
+    () => ({ guide, setGuide, page, mine, language, setLanguage, asked, setAsked, mark, done, show, look }),
+    [guide, page, mine, language, setLanguage, asked, mark, done, show, look]
   )
 
   return (
@@ -124,6 +152,20 @@ export function GuideProvider({ children }: { children: ReactNode }) {
           onMove={(i) => setTour({ ...tour, i })}
           onFinish={finish}
           onClose={() => setTour(null)}
+          onLanguage={setLanguage}
+        />
+      ) : null}
+      {looking?.hasArrived ? (
+        <Spotlight
+          key={`${looking.page}-${looking.i}`}
+          step={lookStep(looking.page)}
+          i={looking.i}
+          language={language}
+          onMove={(i) => setLooking({ ...looking, i })}
+          onFinish={() => { mark(looking.page, [LOOK]); setLooking(null) }}
+          // Put away, but not learned: the words by the `?` go, and a first list shows no tick.
+          onClose={() => { mark(looking.page, [HIDDEN]); setLooking(null) }}
+          onLanguage={setLanguage}
         />
       ) : null}
     </Context>
@@ -134,7 +176,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
 export const useGuide = () => useContext(Context)
 
 /** Tells the guide which one belongs to this page, for as long as the page is open. */
-export function useGuideOfPage(id: GuideId | null) {
+export function useGuideOfPage(id: GuideId | FirstListId | null) {
   const setGuide = useGuide()?.setGuide
   useEffect(() => {
     if (!setGuide || !id) return
@@ -143,4 +185,4 @@ export function useGuideOfPage(id: GuideId | null) {
   }, [setGuide, id])
 }
 
-export const isHidden = (mine: MyGuides | undefined, id: GuideId) => mine?.marks[id]?.includes(HIDDEN) ?? false
+export const isHidden = (mine: MyGuides | undefined, id: AnyGuideId) => mine?.marks[id]?.includes(HIDDEN) ?? false

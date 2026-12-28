@@ -296,7 +296,7 @@ export function PanelTable({
 
   if (rows.length === 0) {
     return (
-      <PanelShell>
+      <PanelShell guide="table">
         <div className="flex flex-col items-center gap-3 py-10 text-center">
           <span className="flex size-9 items-center justify-center rounded-md bg-surface-hover text-ink-muted">
             {EmptyIcon ? <EmptyIcon className="size-5" aria-hidden /> : <RiInboxLine className="size-5" aria-hidden />}
@@ -327,9 +327,9 @@ export function PanelTable({
 }
 
 /** The bordered white surface every panel state is drawn on. */
-function PanelShell({ children }: { children: ReactNode }) {
+function PanelShell({ guide, children }: { guide?: string; children: ReactNode }) {
   return (
-    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
+    <div data-guide={guide} className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
       {children}
     </div>
   )

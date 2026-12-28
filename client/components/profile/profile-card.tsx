@@ -39,7 +39,7 @@ export function ProfileCard({
   return (
     <div className="flex flex-col rounded-md border border-line bg-surface px-5 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="text-lead font-bold">{title}</div>
+        <div data-panel-title className="text-lead font-bold">{title}</div>
         {action}
       </div>
       <dl className="space-y-4">

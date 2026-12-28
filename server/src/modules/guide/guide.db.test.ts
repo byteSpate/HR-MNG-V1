@@ -39,6 +39,13 @@ describe("step guides", () => {
     expect((await read()).marks["kpi-me"]).toEqual(["hidden"])
   })
 
+  it("saves a page guide as read, and a first list only as put away", async () => {
+    expect((await mark("leave-me", ["look"])).status).toBe(204)
+    expect((await mark("first-employee", ["hidden"])).status).toBe(204)
+    expect((await mark("first-employee", ["look"])).status).toBe(400)
+    expect((await read()).marks).toEqual({ "leave-me": ["look"], "first-employee": ["hidden"] })
+  })
+
   it("remembers the language", async () => {
     expect((await call("put", "/api/guides/language", staff, { language: "BN" })).status).toBe(204)
     expect((await call("put", "/api/guides/language", staff, { language: "BN" })).status).toBe(204)

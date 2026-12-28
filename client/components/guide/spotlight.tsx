@@ -8,19 +8,27 @@ import { findPlace, isPlaceThere } from "@/components/guide/places"
 import { Button } from "@/components/ui/button"
 import { FILL } from "@/lib/design/fills"
 import { UI } from "@/lib/guides/guides"
-import { digits, inWords, moveOn, placeBox, type Box, type GuideLanguage, type GuideStep, type Words } from "@/lib/guides/run"
+import { backStop, digits, inWords, moveOn, nextStop, placeBox, type Box, type GuideLanguage, type GuideStep, type Words } from "@/lib/guides/run"
 import { cn } from "@/lib/utils"
 
 const EDGE = 6
 const PHONE = 640
 /** A list or a calendar that is open over the page. The guide steps aside for it. */
-const OPEN_LIST = '[role="listbox"], [data-slot="popover-content"]'
+const LISTS = '[role="listbox"], [data-slot="popover-content"]'
+/** A closed list can stay on the page with no size. */
+const isListOpen = () => [...document.querySelectorAll(LISTS)].some((el) => el.getBoundingClientRect().height > 0)
 
 interface View {
   hole: Box
   x: number
   y: number
   docked: boolean
+  /** In a look: where Next goes, or null at the end. */
+  next: number | null
+  /** In a look: where Back goes, or null at the start. */
+  back: number | null
+  /** The page still loads, so more places may come. */
+  isLoading: boolean
 }
 
 /** Brings the place into view at once. A slow scroll would still be moving when the next stop starts. */
@@ -41,6 +49,7 @@ export function Spotlight({
   onMove,
   onFinish,
   onClose,
+  onLanguage,
 }: {
   step: GuideStep
   i: number
@@ -48,13 +57,17 @@ export function Spotlight({
   onMove: (i: number) => void
   onFinish: () => void
   onClose: () => void
+  onLanguage: (language: GuideLanguage) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const nextButton = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<View | null>(null)
-  const { stops } = step
+  const { stops, isLook } = step
   const stop = stops[i]
-  const isLast = i === stops.length - 1
+  const next = isLook ? (view?.next ?? null) : i + 1 < stops.length ? i + 1 : null
+  // A press cannot be taken back, so Back only goes over words.
+  const back = isLook ? (view?.back ?? null) : i > 0 && !stops[i - 1].press ? i - 1 : null
+  const isWaiting = !!isLook && next === null && !!view?.isLoading
   const t = (words: Words) => inWords(words, language)
 
   const move = useEffectEvent((to: number | "end") => (to === "end" ? onClose() : onMove(to)))
@@ -77,7 +90,7 @@ export function Spotlight({
       const to = moveOn(stops, i, isPlaceThere, goneSince === null ? 0 : now - goneSince)
       if (to !== i) return move(to)
       frame = requestAnimationFrame(tick)
-      if (!el || document.querySelector(OPEN_LIST)) return draw(null)
+      if (!el || isListOpen()) return draw(null)
       if (!shown) {
         shown = true
         reveal(el, !!stop.press)
@@ -86,16 +99,21 @@ export function Spotlight({
       const r = el.getBoundingClientRect()
       const hole = { x: r.x - EDGE, y: r.y - EDGE, width: r.width + 2 * EDGE, height: r.height + 2 * EDGE }
       const size = { width: box.current!.offsetWidth, height: box.current!.offsetHeight }
-      draw({ hole, ...placeBox(hole, size, { width: window.innerWidth, height: window.innerHeight }) })
+      draw({
+        next: isLook ? nextStop(stops, i, isPlaceThere) : null,
+        back: isLook ? backStop(stops, i, isPlaceThere) : null,
+        isLoading: document.querySelector('main [data-slot="skeleton"]') !== null,
+        hole, ...placeBox(hole, size, { width: window.innerWidth, height: window.innerHeight }),
+      })
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [stops, i, stop])
+  }, [stops, i, stop, isLook])
 
   useEffect(() => {
     // Before the page hears it, so the first Escape closes the guide and not the window under it.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || document.querySelector(OPEN_LIST)) return
+      if (event.key !== "Escape" || isListOpen()) return
       event.stopImmediatePropagation()
       event.preventDefault()
       close()
@@ -121,9 +139,10 @@ export function Spotlight({
           ].map((style, part) => (
             <div key={part} aria-hidden className="pointer-events-auto fixed bg-scrim/50" style={style} />
           ))}
+          {/* In a guide that only explains, a press must not open a window under the words. */}
           <div
             aria-hidden
-            className="fixed rounded-md border-2 border-success-bright"
+            className={cn("fixed rounded-md border-2 border-success-bright", isLook && "pointer-events-auto")}
             style={{ left: hole.x, top: hole.y, width: hole.width, height: hole.height }}
           />
         </>
@@ -140,7 +159,7 @@ export function Spotlight({
       >
         <p className="text-caption font-semibold text-ink-muted">
           {t(step.name)}
-          {stops.length > 1 ? ` · ${digits(i + 1, language)}/${digits(stops.length, language)}` : ""}
+          {stops.length > 1 && !isLook ? ` · ${digits(i + 1, language)}/${digits(stops.length, language)}` : ""}
         </p>
         {/* On a phone, when the place fills the screen, only what to do stays. The words would cover the form. */}
         <p className={cn("mt-1 text-body leading-relaxed", view?.docked && stop.press && "max-sm:hidden")}>{t(stop.say)}</p>
@@ -151,14 +170,28 @@ export function Spotlight({
           </p>
         ) : null}
         <div className="mt-3 flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="mr-auto" onClick={onClose}>{t(UI.skip)}</Button>
-          {/* A press cannot be taken back, so Back only goes over words. */}
-          {i > 0 && !stops[i - 1].press ? (
-            <Button variant="outline" size="sm" onClick={() => onMove(i - 1)}>{t(UI.back)}</Button>
+          <Button variant="ghost" size="sm" onClick={onClose}>{t(UI.skip)}</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            lang={language === "BN" ? "en" : "bn"}
+            className="mr-auto"
+            onClick={() => onLanguage(language === "BN" ? "EN" : "BN")}
+          >
+            {language === "BN" ? "English" : "বাংলা"}
+          </Button>
+          {back !== null ? (
+            <Button variant="outline" size="sm" onClick={() => onMove(back)}>{t(UI.back)}</Button>
           ) : null}
           {stop.press ? null : (
-            <Button ref={nextButton} size="sm" className={FILL.action} onClick={isLast ? onFinish : () => onMove(i + 1)}>
-              {t(isLast ? UI.finish : UI.next)}
+            <Button
+              ref={nextButton}
+              size="sm"
+              className={cn(FILL.action, "aria-disabled:opacity-50")}
+              aria-disabled={isWaiting}
+              onClick={isWaiting ? undefined : next === null ? onFinish : () => onMove(next)}
+            >
+              {t(next === null && !isWaiting ? UI.finish : UI.next)}
             </Button>
           )}
         </div>

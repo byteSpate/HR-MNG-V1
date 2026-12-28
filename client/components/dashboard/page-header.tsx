@@ -97,6 +97,7 @@ export function MiniStat({
   const moving = index !== undefined
   return (
     <div
+      data-stat
       className={
         moving
           ? "rise-in rounded-md border border-line bg-surface px-5 py-4 transition-[transform,box-shadow] duration-180 ease-out hover:-translate-y-px hover:shadow-lift motion-reduce:transition-none"
