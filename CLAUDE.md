@@ -63,8 +63,9 @@ There is no root-level package.json — always `cd server` or `cd client` first 
 `.github/workflows/ci.yml` runs on every PR and on `main`: server build and tests, database
 tests on a throwaway PostgreSQL, and client lint, tests and build. Unit tests get their
 settings from `server/vitest.config.ts`, so they need no `.env` and cannot reach a real database.
-On macOS a random route test sometimes fails (another request's status code, or
-`ECONNRESET`). Run that file again before you look for a bug.
+Test servers listen on 127.0.0.1 only (`server/src/test/supertest.testkit.ts`). Before that,
+another program on a Mac could answer a route test, so a random one failed with a 404 or
+`ECONNRESET`. If you see that again, it is a new problem: look for the cause.
 
 ### Deployment
 
