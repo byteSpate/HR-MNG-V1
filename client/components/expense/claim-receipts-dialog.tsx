@@ -1,15 +1,16 @@
 "use client"
 
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiExternalLinkLine } from "@remixicon/react"
 
 import { ApiError } from "@/lib/api/client"
-import { getClaimReceiptUrl, listClaimReceipts } from "@/lib/api/expenses"
+import { getClaimReceiptUrl, listClaimReceipts, uploadClaimReceipt } from "@/lib/api/expenses"
 import type { ExpenseClaim } from "@/lib/api/types"
 import { PanelAlert } from "@/components/dashboard/record-kit"
 import { AppDialog } from "@/components/ds/app-dialog"
 import { Button } from "@/components/ui/button"
+import { DOCUMENT_ACCEPT, DOCUMENT_MAX_BYTES, FileUpload } from "@/components/ui/file-upload"
 import { Skeleton } from "@/components/ui/skeleton"
 
 function fileSize(bytes: number): string {
@@ -23,17 +24,21 @@ function addedOn(iso: string): string {
 
 /**
  * The receipts on one claim, for the person who sent it and for everyone who
- * reviews it. Read only. The server decides who may open them.
+ * reviews it. The person who sent it can add one while the claim is pending.
+ * The server decides who may open or add them.
  */
 export function ClaimReceiptsDialog({
   claim,
   accessToken,
+  canAdd,
   onClose,
 }: {
   claim: ExpenseClaim
   accessToken: string
+  canAdd: boolean
   onClose: () => void
 }) {
+  const queryClient = useQueryClient()
   const [opening, setOpening] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -41,6 +46,15 @@ export function ClaimReceiptsDialog({
     queryKey: ["expenses", "receipts", claim.id],
     queryFn: () => listClaimReceipts(accessToken, claim.id),
   })
+
+  async function add(file: File) {
+    try {
+      await uploadClaimReceipt(accessToken, claim.id, file)
+    } finally {
+      // After a refusal too: the claim may have been decided a moment ago.
+      await queryClient.invalidateQueries({ queryKey: ["expenses"] })
+    }
+  }
 
   async function open(id: string) {
     setOpening(id)
@@ -111,6 +125,20 @@ export function ClaimReceiptsDialog({
             ))}
           </ul>
         )}
+
+        {canAdd ? (
+          <div className="space-y-2 border-t border-line pt-3">
+            <FileUpload
+              accept={DOCUMENT_ACCEPT}
+              maxBytes={DOCUMENT_MAX_BYTES}
+              label="Add receipt"
+              onSelect={add}
+            />
+            <p className="text-caption text-ink-muted">
+              PDF or image, up to 10 MB. You can add a receipt until the claim is approved or rejected.
+            </p>
+          </div>
+        ) : null}
       </div>
     </AppDialog>
   )

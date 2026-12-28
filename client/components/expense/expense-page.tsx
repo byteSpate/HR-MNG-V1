@@ -106,7 +106,11 @@ const categoryIcon = (code: string) => CATEGORY_ICON[code.toUpperCase()] ?? RiRe
  * water jar for the…" is a description nobody can read. This wraps to two
  * lines and stops.
  */
-function claimCell(claim: ExpenseClaim, onViewReceipts: (claim: ExpenseClaim) => void) {
+function claimCell(
+  claim: ExpenseClaim,
+  onViewReceipts: (claim: ExpenseClaim) => void,
+  canAddReceipt: boolean
+) {
   const Icon = categoryIcon(claim.category.code)
   const route =
     claim.travelFrom || claim.travelTo
@@ -133,14 +137,14 @@ function claimCell(claim: ExpenseClaim, onViewReceipts: (claim: ExpenseClaim) =>
               </>
             ) : null}
           </div>
-          {receipts > 0 ? (
+          {receipts > 0 || canAddReceipt ? (
             <Button
               variant="link"
               className="mt-1 h-auto gap-1 p-0 text-caption font-semibold underline"
               onClick={() => onViewReceipts(claim)}
             >
               <RiAttachment2 className="size-3.5" aria-hidden />
-              {receipts === 1 ? "View receipt" : `View ${receipts} receipts`}
+              {receipts === 0 ? "Add receipt" : receipts === 1 ? "View receipt" : `View ${receipts} receipts`}
             </Button>
           ) : (
             <div className="mt-1 text-caption text-ink-muted">No receipt</div>
@@ -154,13 +158,14 @@ function claimCell(claim: ExpenseClaim, onViewReceipts: (claim: ExpenseClaim) =>
 function claimRow(
   claim: ExpenseClaim,
   onViewReceipts: (claim: ExpenseClaim) => void,
+  canAddReceipt: boolean,
   extra: TableCell[]
 ): TableCell[] {
   return [
     // Name, then category and the note under it, behind a category glyph.
     // `name` is null only on claims filed before the field existed, and those
     // fall back to the category so no row is ever unlabelled.
-    claimCell(claim, onViewReceipts),
+    claimCell(claim, onViewReceipts, canAddReceipt),
     // Was the raw `expenseDate`, which rendered as
     // "2026-07-06T00:00:00.000Z" — the API sends a full ISO timestamp and
     // this cell printed it verbatim.
@@ -300,7 +305,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
         const why = err instanceof ApiError ? err.message : "the upload failed"
         return {
           claim,
-          receiptError: `Your claim was saved, but the receipt was not attached (${why}). Open the claim to try again.`,
+          receiptError: `Your claim was saved, but the receipt was not attached (${why}). To try again, click Add receipt on the claim.`,
         }
       }
     },
@@ -422,7 +427,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
   const all = allQuery.data ?? []
 
   const mineRows: TableCell[][] = mine.map((claim) =>
-    claimRow(claim, setViewingReceipts, [
+    claimRow(claim, setViewingReceipts, claim.status === "PENDING", [
       {
         // Which payslip paid it — that link is what makes REIMBURSED
         // checkable rather than a label somebody set.
@@ -510,7 +515,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
           } as TableCell,
         ]
       : []),
-    ...claimRow(claim, setViewingReceipts, [
+    ...claimRow(claim, setViewingReceipts, false, [
       { text: claim.employee?.fullName ?? "—", sub: claim.employee?.employeeCode },
       isReviewer && claim.status === "PENDING"
         ? {
@@ -755,6 +760,8 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
         <ClaimReceiptsDialog
           claim={viewingReceipts}
           accessToken={accessToken!}
+          // Staff see only their own claims here. Receipts lock once it is decided.
+          canAdd={isStaff && viewingReceipts.status === "PENDING"}
           onClose={() => setViewingReceipts(null)}
         />
       ) : null}
