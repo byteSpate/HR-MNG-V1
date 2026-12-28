@@ -24,7 +24,18 @@ export function PeriodSelect({
   return (
     <Select value={value} onValueChange={(next) => next && onChange(next as string)}>
       <SelectTrigger aria-label="KPI period" className="h-9 max-w-full border-line text-body-sm font-semibold">
-        <SelectValue>{() => (chosen ? `${chosen.name} (${periodLabel(chosen)})` : "Choose a period")}</SelectValue>
+        <SelectValue>
+          {() =>
+            chosen ? (
+              <span className="truncate">
+                {chosen.name}
+                <span className="max-sm:hidden"> ({periodLabel(chosen)})</span>
+              </span>
+            ) : (
+              "Choose a period"
+            )
+          }
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {periods.map((period) => (
