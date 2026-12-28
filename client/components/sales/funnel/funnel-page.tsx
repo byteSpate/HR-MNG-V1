@@ -319,7 +319,7 @@ export function FunnelPage() {
                 A Sales User who may read the team (`team.funnel`) gets the
                 list alone, with no control that cannot work for them. */}
             {!isAdmin ? null : meetingQuery.isError && meetingQuery.data === undefined ? (
-              <div className="space-y-2 rounded-lg border border-line bg-surface px-4 py-4">
+              <div className="space-y-2 rounded-md border border-line bg-surface px-4 py-4">
                 <PanelAlert>{toMessage(meetingQuery.error)}</PanelAlert>
                 <Button variant="outline" size="sm" onClick={() => void meetingQuery.refetch()}>
                   Try again
@@ -391,7 +391,7 @@ export function FunnelPage() {
         {isAdmin && meetingOpen && grid ? (
           alreadyWalked ? (
             <>
-              <span className="inline-flex items-center gap-1 rounded-full bg-success-tint px-3 py-1 text-sm font-medium text-success">
+              <span className="inline-flex items-center gap-1 rounded-full bg-success-tint px-3 py-1 text-body font-medium text-success">
                 <RiCheckLine className="size-4" aria-hidden />
                 Walked this week
               </span>
@@ -461,7 +461,7 @@ export function FunnelPage() {
       {/* The quarter strip (owner, 2026-10-13). Hidden while a new view loads,
           for the same reason as the totals. */}
       {firstPageSeen ? (
-        <div className="space-y-3 rounded-lg border border-line bg-surface-subtle px-4 py-3">
+        <div className="space-y-3 rounded-md border border-line bg-surface px-4 py-4 sm:px-5">
           <div className="flex flex-wrap items-end gap-4">
             <QuarterPicker
               label="Closing in"
@@ -529,7 +529,7 @@ export function FunnelPage() {
               onOpenPanel={setPanelId}
             />
           </div>
-          <p className={cn("text-xs", TONE.muted)}>
+          <p className={cn("text-caption", TONE.muted)}>
             Open a row to see every quote, the stage, the products and the remarks. Quotes, products
             and the status change on the Opportunity itself.
           </p>

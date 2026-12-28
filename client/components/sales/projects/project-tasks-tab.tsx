@@ -87,7 +87,7 @@ export function ProjectTasksTab({ project, onSaved }: { project: ProjectSummary;
     const moduleName = project.lines.find((l) => l.id === task.moduleId)?.product
     const late = task.status === "PENDING" ? afterMilestoneText(task.dueOn, milestone) : null
     return (
-      <li key={task.id} className="grid gap-1 py-2.5">
+      <li key={task.id} className="grid gap-1 py-3">
         <div className="flex items-start justify-between gap-3">
           <span className={`min-w-0 text-body-sm font-semibold [overflow-wrap:anywhere] ${task.status === "CANCELLED" ? TONE.muted : ""}`}>{task.title}</span>
           <span className="shrink-0"><Tag label={TASK_STATUS_LABEL[task.status]} tone={STATUS_TONE[task.status]} /></span>

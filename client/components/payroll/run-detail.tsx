@@ -187,7 +187,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
   }
   if (runQuery.isError || !run) {
     return (
-      <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
+      <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-danger">
         Failed to load this run.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => runQuery.refetch()}>
           Retry
@@ -350,7 +350,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       </div>
 
       {processMutation.isPending ? (
-        <div role="status" className="rounded-md border border-line bg-surface px-5 py-3.5 text-caption text-ink-muted">
+        <div role="status" className="rounded-md border border-line bg-surface px-5 py-3 text-caption text-ink-muted">
           Working out every payslip. This can take a minute. Please wait.
         </div>
       ) : null}
@@ -366,13 +366,13 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       />
 
       {run.rejectionNote ? (
-        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3.5 text-caption text-danger">
+        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3 text-caption text-danger">
           Returned to draft: {run.rejectionNote}
         </div>
       ) : null}
 
       {actionError ? (
-        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3.5 text-caption text-danger">
+        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3 text-caption text-danger">
           {actionError}
         </div>
       ) : null}
@@ -384,7 +384,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       ) : null}
 
       {run.accounting && (!run.accounting.accrual.ok || !run.accounting.payment.ok) ? (
-        <div className="rounded-md border border-warning-line bg-warning-tint p-4 text-sm">
+        <div className="rounded-md border border-warning-line bg-warning-tint p-4 text-body">
           <p className="font-medium">This run cannot be posted to the ledger yet</p>
           {!run.accounting.accrual.ok ? <p className="mt-1">Approving accrues to <strong>{run.accounting.accrual.label}</strong>, which is {run.accounting.accrual.status === "MISSING" ? "not covered by any financial year" : run.accounting.accrual.status.toLowerCase()}.</p> : null}
           {!run.accounting.payment.ok ? <p className="mt-1">Disbursing posts to <strong>{run.accounting.payment.label}</strong>, which is {run.accounting.payment.status === "MISSING" ? "not covered by any financial year" : run.accounting.payment.status.toLowerCase()}.</p> : null}
@@ -395,7 +395,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
         <>
           {/* Run totals are BDT only — the one denomination that can be summed
               across currencies. */}
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <MiniStat label="Payslips" value={String(run.payslipCount ?? payslips.length)} sub="This run" />
             <MiniStat
               label="Gross (BDT)"
@@ -427,7 +427,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
           />
 
           {canPick ? (
-            <div className="space-y-3 rounded-md border border-line bg-surface px-5.5 py-5">
+            <div className="space-y-3 rounded-md border border-line bg-surface px-5 py-5">
               <div className="text-body-sm font-bold">Who is paid in this run</div>
               <p className="text-caption leading-relaxed text-ink-muted">
                 Untick a person to leave them out of this run. Then press Reprocess. Nobody is left
@@ -437,7 +437,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
               {(run.excludedEmployees ?? []).length > 0 ? (
                 <ul className="space-y-1.5">
                   {(run.excludedEmployees ?? []).map((person) => (
-                    <li key={person.id} className="flex items-center gap-2.5 text-body-sm">
+                    <li key={person.id} className="flex items-center gap-2 text-body-sm">
                       <Checkbox
                         aria-label={`Pay ${person.fullName} in this run`}
                         checked={!currentLeftOut.includes(person.id)}
@@ -461,13 +461,13 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       ) : null}
 
       {payslips.some((p) => isNegativeMoney(p.netPay)) ? (
-        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3.5 text-caption text-danger">
+        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3 text-caption text-danger">
           One or more payslips compute a negative net pay. HR resolves this with an adjustment.
         </div>
       ) : null}
 
       {canEmail ? (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5 py-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-lead font-bold">Bank files and payslips</div>

@@ -90,9 +90,10 @@ async function newTaskData(tx: Prisma.TransactionClient, { row, employeeId }: Lo
   // not about who is asking.
   await requireOnProject(tx, row, assigneeId)
   requireOwnParts(row, body)
+  const dueOn = realDate(body.dueOn)
   return {
     origin: "PROJECT" as const, projectId: row.id, salesAccountId: row.salesAccountId, opportunityId: row.opportunityId,
-    title: body.title, dueOn: realDate(body.dueOn), priority: "NORMAL" as const,
+    title: body.title, dueOn, firstDueOn: dueOn, priority: "NORMAL" as const,
     milestoneId: body.milestoneId,
     opportunityLineId: body.moduleId,
     assignedToEmployeeId: assigneeId,

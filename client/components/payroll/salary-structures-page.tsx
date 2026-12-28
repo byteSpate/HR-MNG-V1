@@ -223,7 +223,7 @@ function StructureCard({
     <div
       className={cn(
         "flex flex-col rounded-md border bg-surface transition-[border-color,box-shadow] duration-180 ease-out",
-        "hover:border-line-strong hover:shadow-[0_10px_24px_-16px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)]",
+        "hover:border-line-strong hover:shadow-lift",
         // An inactive structure is still real and still pays the people on it,
         // so it is marked rather than dimmed into unreadability.
         structure.isActive ? "border-line" : "border-dashed border-line-strong",
@@ -261,7 +261,7 @@ function StructureCard({
               <Button
                 variant="ghost"
                 onClick={onEdit}
-                className="h-auto gap-1 rounded-md px-2 py-1 text-caption font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-body"
+                className="h-7 gap-1 rounded-md px-2 text-caption font-semibold text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-body"
               >
                 <RiPencilLine className="size-3.5" aria-hidden />
                 Edit
@@ -283,7 +283,7 @@ function StructureCard({
                 <Button
                   variant="ghost"
                   onClick={onAskDelete}
-                  className="h-auto gap-1 rounded-md px-2 py-1 text-caption font-semibold text-ink-muted transition-colors hover:bg-danger-tint hover:text-danger"
+                  className="h-7 gap-1 rounded-md px-2 text-caption font-semibold text-ink-muted transition-colors hover:bg-danger-tint hover:text-danger"
                 >
                   <RiDeleteBinLine className="size-3.5" aria-hidden />
                   Delete
@@ -305,9 +305,9 @@ function StructureCard({
               figures and are unaffected.
             </span>
           </div>
-          <div className="mt-2.5 flex gap-2">
+          <div className="mt-2 flex gap-2">
             <Button
-              className={`h-auto rounded-md px-3.5 py-2 text-caption font-bold ${FILL.danger}`}
+              className={`h-auto rounded-md px-3 py-2 text-caption font-bold ${FILL.danger}`}
               disabled={deleting}
               onClick={onConfirmDelete}
             >
@@ -345,7 +345,7 @@ function StructureCard({
           </dl>
 
           {/* The three figures a structure is judged by, on one line. */}
-          <div className="mt-auto flex flex-wrap gap-x-6 gap-y-1 border-t border-surface-sunken bg-surface-subtle px-5 py-2.5 text-caption">
+          <div className="mt-auto flex flex-wrap gap-x-6 gap-y-1 border-t border-surface-sunken bg-surface-subtle px-5 py-3 text-caption">
             <Total label="Gross" value={formatMoney(totals.gross.toFixed(2), structure.currency)} />
             <Total
               label="Deductions"
@@ -393,7 +393,7 @@ function Line({
         )}
         <span className={cn("truncate", tone === "basic" && "font-semibold")}>{label}</span>
         {code ? (
-          <span className="shrink-0 rounded bg-surface-hover px-1 font-mono text-caption text-ink-muted">
+          <span className="shrink-0 rounded-sm bg-surface-hover px-1 font-mono text-caption text-ink-muted">
             {code}
           </span>
         ) : null}
@@ -509,7 +509,7 @@ export function SalaryStructuresPage() {
           </div>
           {canWrite && !draft ? (
             <Button
-              className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+              className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
               onClick={() => setDraft({ ...BLANK_DRAFT, components: [{ ...BLANK_COMPONENT }] })}
             >
               <RiAddLine className="size-4" aria-hidden />
@@ -521,7 +521,7 @@ export function SalaryStructuresPage() {
         {draft ? (
           // A left rule and a tint so the editor does not read as one more
           // card in the list it sits above.
-          <div className="space-y-4 rounded-md border border-line border-l-3 border-l-ink bg-surface-subtle px-5.5 py-5">
+          <div className="space-y-4 rounded-md border border-line border-l-3 border-l-ink bg-surface-subtle px-5 py-5">
             <div className="flex items-center gap-2">
               <RiWallet3Line className="size-4 text-ink-muted" aria-hidden />
               <Heading level="section">
@@ -531,7 +531,7 @@ export function SalaryStructuresPage() {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <Label htmlFor="s-name" className="mb-1.5 text-xs font-bold">
+                <Label htmlFor="s-name" className="mb-1.5 text-caption font-bold">
                   Name
                 </Label>
                 <Input
@@ -542,7 +542,7 @@ export function SalaryStructuresPage() {
                 />
               </div>
               <div>
-                <Label htmlFor="s-currency" className="mb-1.5 text-xs font-bold">
+                <Label htmlFor="s-currency" className="mb-1.5 text-caption font-bold">
                   Currency
                 </Label>
                 <Select
@@ -562,7 +562,7 @@ export function SalaryStructuresPage() {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="s-basic" className="mb-1.5 text-xs font-bold">
+                <Label htmlFor="s-basic" className="mb-1.5 text-caption font-bold">
                   {/* "Basic" only means something once pay is split. With no
                       components it is simply the salary. */}
                   {draft.components.length > 0 ? "Basic" : "Monthly salary"}
@@ -688,7 +688,7 @@ export function SalaryStructuresPage() {
                     <Button
                       variant="ghost"
                       aria-label={`Remove ${c.label || "component"}`}
-                      className="h-auto justify-start gap-1 rounded-md px-2 py-1 text-caption font-semibold text-ink-muted transition-colors hover:bg-danger-tint hover:text-danger sm:justify-center"
+                      className="h-7 justify-start gap-1 rounded-md px-2 text-caption font-semibold text-ink-muted transition-colors hover:bg-danger-tint hover:text-danger sm:justify-center"
                       onClick={() =>
                         patch({ components: draft.components.filter((_, j) => j !== i) })
                       }
@@ -790,7 +790,7 @@ export function SalaryStructuresPage() {
             ))}
           </div>
         ) : structuresQuery.isError ? (
-          <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
+          <div className="rounded-md border border-line bg-surface px-5 py-8 text-center">
             <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
               <RiErrorWarningLine className="size-5" aria-hidden />
             </span>
@@ -799,7 +799,7 @@ export function SalaryStructuresPage() {
               Nothing has changed. Check the connection and try again.
             </p>
             <Button
-              className="mt-3 h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+              className="mt-3 h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
               onClick={() => structuresQuery.refetch()}
             >
               <RiRefreshLine className="size-4" aria-hidden />
@@ -809,7 +809,7 @@ export function SalaryStructuresPage() {
         ) : structures.length === 0 ? (
           // The old empty state said payroll could not run and then offered
           // nothing to do about it.
-          <div className="rounded-md border border-line bg-surface px-5.5 py-10 text-center">
+          <div className="rounded-md border border-line bg-surface px-5 py-10 text-center">
             <span className="mx-auto mb-3 flex size-9 items-center justify-center rounded-md bg-surface-hover text-ink-muted">
               <RiWallet3Line className="size-5" aria-hidden />
             </span>
@@ -820,7 +820,7 @@ export function SalaryStructuresPage() {
             </p>
             {canWrite && !draft ? (
               <Button
-                className="mt-3 h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+                className="mt-3 h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
                 onClick={() =>
                   setDraft({ ...BLANK_DRAFT, components: [{ ...BLANK_COMPONENT }] })
                 }

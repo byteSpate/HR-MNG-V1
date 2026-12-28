@@ -101,13 +101,13 @@ export function DocumentsCard({
   )
 
   return (
-    <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
+    <div className="flex flex-col rounded-md border border-line bg-surface px-5 py-5">
       <div className="mb-4 text-lead font-bold">Documents</div>
 
       {canManage ? (
-        <div className="mb-4 flex flex-wrap items-end gap-2.5 border-b border-surface-sunken pb-4">
+        <div className="mb-4 flex flex-wrap items-end gap-2 border-b border-surface-sunken pb-4">
           <div>
-            <Label htmlFor="uploadType" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="uploadType" className="mb-1.5 text-caption font-bold">
               Type
             </Label>
             {/* `items` is what makes the closed trigger read "National ID"
@@ -141,7 +141,7 @@ export function DocumentsCard({
       {documents.length === 0 && !canManage ? (
         <p className="text-body-sm text-ink-muted">No documents on file.</p>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className="space-y-2">
           {documents.map((doc) => (
             <li key={doc.id} className="flex items-center justify-between gap-3">
               <div className="min-w-0">

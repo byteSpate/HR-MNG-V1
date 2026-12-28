@@ -3,7 +3,6 @@ import type {
   HeatmapGroupView,
   HeatmapListLevel,
   HeatmapOverview,
-  HeatmapOverviewProduct,
   HeatmapPartView,
   HeatmapProductView,
 } from "@/lib/api/types"
@@ -97,18 +96,6 @@ export function nextPartMark(current: "GREEN" | "RED" | null, pressed: "GREEN" |
 /** "All ticks" or "All crosses": clears when every part already has it, and sets it otherwise. */
 export function allMarkTarget(product: HeatmapProductView, pressed: "GREEN" | "RED"): HeatmapMarkBody {
   return product.parts.length > 0 && product.parts.every((p) => p.mark === pressed) ? "NONE" : pressed
-}
-
-/**
- * The widths of a product's bar on the dashboard, as shares of all accounts in
- * scope. Null when there are no accounts: a bar for nobody would be a number
- * nobody measured.
- */
-export function barShares(product: HeatmapOverviewProduct, accounts: number): { green: number; red: number; rest: number } | null {
-  if (accounts <= 0) return null
-  const green = (product.green / accounts) * 100
-  const red = (product.red / accounts) * 100
-  return { green, red, rest: 100 - green - red }
 }
 
 /** The top line of the dashboard band. */

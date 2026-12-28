@@ -213,7 +213,7 @@ function EditForm({
       <form onSubmit={handleSubmit} className="space-y-4">
         {offered.map((field) => (
           <div key={field.key}>
-            <Label htmlFor={field.key} className="mb-1.5 text-xs font-bold">
+            <Label htmlFor={field.key} className="mb-1.5 text-caption font-bold">
               {field.label}
             </Label>
             {field.kind === "select" ? (

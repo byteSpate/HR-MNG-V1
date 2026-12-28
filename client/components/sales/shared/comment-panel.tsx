@@ -195,7 +195,7 @@ export function CommentPanel({
   const items = query.data?.items ?? []
 
   return (
-    <section className="rounded-md border border-line bg-surface px-5.5 py-5">
+    <section className="rounded-md border border-line bg-surface px-5 py-5">
       <Heading level="section">{label}</Heading>
 
       {canWrite ? (
@@ -210,8 +210,8 @@ export function CommentPanel({
                   aria-pressed={kind === k}
                   className={
                     kind === k
-                      ? "h-7 rounded-md bg-action px-2.5 text-caption font-bold text-on-dark hover:bg-action-hover"
-                      : "h-7 rounded-md border border-line bg-surface px-2.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                      ? "h-7 rounded-md bg-action px-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+                      : "h-7 rounded-md border border-line bg-surface px-2 text-caption font-bold text-ink hover:bg-surface-subtle"
                   }
                 >
                   {KIND_LABEL[k]}

@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 
-const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-body"
 
 /**
  * Hand the software part of a Networking Opportunity to the Software team

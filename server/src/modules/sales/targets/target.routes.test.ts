@@ -4,7 +4,7 @@ import request from "supertest"
 vi.mock("./target.service", () => ({
   getTargetYear: vi.fn(), setSalesTarget: vi.fn(),
 }))
-vi.mock("../dashboard/dashboard.service", () => ({ getSalesDashboard: vi.fn() }))
+vi.mock("../dashboard/dashboard.service", () => ({ getSalesDashboardPart: vi.fn() }))
 // The permission gate reads the switch table. Without this the test reaches
 // whatever database DATABASE_URL names. No rows: every switch keeps its default.
 vi.mock("../../../config/prisma", () => ({
@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(targets.getTargetYear).mockResolvedValue({ quarters: [] } as any)
   vi.mocked(targets.setSalesTarget).mockResolvedValue({ quarter: 1 } as any)
-  vi.mocked(salesDashboard.getSalesDashboard).mockResolvedValue({ stats: [], actions: [] } as any)
+  vi.mocked(salesDashboard.getSalesDashboardPart).mockResolvedValue({ stats: [], actions: [] } as any)
 })
 
 describe("targets and the dashboard", () => {

@@ -41,8 +41,35 @@ model User {
   emailChangeRequests   EmailChangeRequest[]
   salesCommentsAuthored SalesComment[]
   notifications         Notification[]
+  guideMarks            GuideMark[]
+  guideSetting          GuideSetting?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
+}
+
+/// One step of an in-app guide that this person finished, or `hidden` when they
+/// put the guide away. A row is only ever added, so two open tabs cannot undo each other.
+model GuideMark {
+  userId    String
+  /// Which guide, like kpi-me. The list is in modules/guide/guide.steps.ts.
+  guide     String
+  step      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, guide, step])
+}
+
+/// The language this person reads the guides in. The app itself stays in English.
+model GuideSetting {
+  userId   String        @id
+  language GuideLanguage
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum GuideLanguage {
+  EN
+  BN
 }
 
 /// The three colour themes. Legacy (the original look) is the default, so nobody
@@ -295,6 +322,7 @@ model Employee {
   opportunitiesOwned       Opportunity[]              @relation("OpportunityOwner")
   weeklyReports            WeeklyReport[]
   opportunitiesWon         Opportunity[]              @relation("OpportunityWonBy")
+  opportunitiesFirstOwned  Opportunity[]              @relation("OpportunityFirstOwner")
   salesComments            SalesComment[]
   salesTargets             SalesTarget[]
   salesMeetingAttendances  SalesMeetingAttendee[]
@@ -308,6 +336,8 @@ model Employee {
   // are genuinely different: running a Project, and being on its Team.
   managedProjects          Project[]                  @relation("ProjectManager")
   projectTeams             ProjectTeamMember[]        @relation("ProjectTeamMember")
+
+  kpiScorecards KpiScorecard[]
 }
 
 enum EmployeeChangeField {
@@ -3236,6 +3266,12 @@ model Opportunity {
   wonByEmployeeId String?
   wonBy           Employee? @relation("OpportunityWonBy", fields: [wonByEmployeeId], references: [id], onDelete: Restrict)
 
+  /// Who owned it on the day it was added. Never moves, so a later owner does
+  /// not take the credit for a new deal (KPI "New opportunities"). Null for an
+  /// old deal whose first owner is not in the audit log.
+  firstOwnerEmployeeId String?
+  firstOwner           Employee? @relation("OpportunityFirstOwner", fields: [firstOwnerEmployeeId], references: [id], onDelete: Restrict)
+
   lastActivityAt DateTime @default(now())
   createdBy      String?
   createdAt      DateTime @default(now())
@@ -3270,6 +3306,8 @@ model Opportunity {
   @@index([status, stage])
   /// The quarterly achievement query.
   @@index([wonByEmployeeId, closedAt])
+  /// The "New opportunities" KPI.
+  @@index([firstOwnerEmployeeId, createdAt])
   /// The funnel's own query, and the only one it runs per person: the deals
   /// this employee has quoted, newest offer first (§27.6). Equality column
   /// first, range/sort column second. Added with the query rather than on
@@ -3741,6 +3779,11 @@ model SalesMeeting {
   /// A short note on how it went. Full minutes arrive in phase 4.
   outcome      String?
   completedAt  DateTime?
+  /// Where it was and who from our side was there, saved when it was completed.
+  /// The KPI "Customer visits" reads these, because the attendees and the mode
+  /// can still be edited later. Null mode: an old meeting we cannot be sure of.
+  completedMode        SalesMeetingMode?
+  completedEmployeeIds String[]
 
   createdBy String?
   createdAt DateTime @default(now())
@@ -3867,11 +3910,22 @@ model SalesTask {
   completedAt  DateTime?
   completedBy  String?
 
+  /// The KPI "Follow-ups on time" reads the next three. `dueOn` can be moved
+  /// and `completedAt` is a day the person picks, so neither can prove that
+  /// something was on time.
+  /// The due day it was made with. Never moves. Null: an old task, not known.
+  firstDueOn   DateTime?
+  /// The moment Done was pressed. Cleared when the task is opened again.
+  doneMarkedAt DateTime?
+  /// Made with "I did this", so it never had a due day to keep.
+  loggedDone   Boolean   @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status, dueOn])
   @@index([assignedToEmployeeId, status, dueOn])
+  @@index([assignedToEmployeeId, firstDueOn])
   @@index([funnelMeetingId])
   @@index([salesAccountId, status])
   @@index([projectId, status])
@@ -4181,4 +4235,189 @@ model ProjectChange {
   updatedAt DateTime              @updatedAt
 
   @@index([projectId, askedOn])
+}
+
+/// A stretch of time that people are measured over, such as 1 December to
+/// 31 March. Both days are included. `kpi.period.ts` turns them into instants.
+model KpiPeriod {
+  id       String   @id @default(uuid())
+  name     String   @unique
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+
+  scorecards KpiScorecard[]
+
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum KpiScorecardStatus {
+  /// HR is still writing the targets. The employee cannot see it.
+  DRAFT
+  /// The lines add up to 100 marks and the employee can see them.
+  ACTIVE
+}
+
+/// One person's targets for one period. A person never has two scorecards for
+/// periods that overlap; the service checks that while it holds the employee row.
+model KpiScorecard {
+  id         String             @id @default(uuid())
+  periodId   String
+  period     KpiPeriod          @relation(fields: [periodId], references: [id])
+  employeeId String
+  employee   Employee           @relation(fields: [employeeId], references: [id])
+  status     KpiScorecardStatus @default(DRAFT)
+  /// Goes up by one on every change, so a save from an old page is refused.
+  revision   Int                @default(1)
+
+  lines   KpiLine[]
+  reviews KpiReview[]
+
+  startedAt   DateTime?
+  /// Set while the score is final. Nothing on the scorecard can change then.
+  finalizedAt DateTime?
+  startedBy String?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([periodId, employeeId])
+  @@index([employeeId])
+}
+
+enum KpiReviewKind {
+  /// The score as it was at the end of one month.
+  MONTHLY
+  FINAL
+}
+
+/// A saved score. It never changes: a new check, or a new final score after
+/// reopening, is a new version, and the old one stays.
+model KpiReview {
+  id          String        @id @default(uuid())
+  scorecardId String
+  scorecard   KpiScorecard  @relation(fields: [scorecardId], references: [id], onDelete: Cascade)
+  kind        KpiReviewKind
+  /// First day of the month. A final score uses the last month of its period.
+  month       DateTime      @db.Date
+  version     Int
+
+  score         Decimal @db.Decimal(5, 2)
+  measuredMarks Decimal @db.Decimal(5, 2)
+  /// Only for FINAL.
+  rating        String?
+  /// Every target, result and deal as they were. See kpi.review.service.ts.
+  snapshot      Json
+  comment       String?
+  /// Why the month was checked again.
+  reason        String?
+
+  reviewedBy   String
+  reviewerName String
+  createdAt    DateTime @default(now())
+
+  /// The person's own answer. They can give it once for each version.
+  agreed    Boolean?
+  reply     String?
+  repliedAt DateTime?
+
+  /// Only for FINAL: when a Super Admin opened the scorecard again.
+  reopenedAt   DateTime?
+  reopenedBy   String?
+  reopenReason String?
+
+  @@unique([scorecardId, kind, month, version])
+}
+
+enum KpiLineKind {
+  /// So many of something: 10 wins.
+  COUNT
+  /// A part of a whole: 90% on time.
+  RATE
+  /// Something to hand over by a day.
+  DELIVERABLE
+}
+
+model KpiLine {
+  id          String       @id @default(uuid())
+  scorecardId String
+  scorecard   KpiScorecard @relation(fields: [scorecardId], references: [id], onDelete: Cascade)
+  position    Int
+  title       String
+  description String?
+  kind        KpiLineKind
+  /// "wins", "visits". Always "%" for RATE and null for DELIVERABLE.
+  unit        String?
+  /// Null for DELIVERABLE, whose target is its checkpoints.
+  target      Decimal?     @db.Decimal(14, 2)
+  marks       Decimal      @db.Decimal(5, 2)
+
+  /// A key from `kpi.metrics.ts` when the app counts it. Null means by hand.
+  metricKey     String?
+  /// Which version of the counting rule this line was set with.
+  metricVersion Int?
+
+  checkpoints KpiCheckpoint[]
+  entries     KpiEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([scorecardId, position])
+}
+
+/// A day inside a line. For DELIVERABLE it carries part of the line's marks.
+/// For COUNT it is the number planned by that day.
+model KpiCheckpoint {
+  id      String   @id @default(uuid())
+  lineId  String
+  line    KpiLine  @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  label   String
+  dueOn   DateTime @db.Date
+  planned Decimal? @db.Decimal(14, 2)
+  marks   Decimal? @db.Decimal(5, 2)
+
+  entries KpiEntry[]
+
+  @@index([lineId, dueOn])
+}
+
+enum KpiEntryStatus {
+  WAITING
+  /// Only these count.
+  ACCEPTED
+  REFUSED
+}
+
+/// One result a person added by hand, with proof. HR accepts or refuses it.
+model KpiEntry {
+  id           String         @id @default(uuid())
+  lineId       String
+  line         KpiLine        @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  /// Only for DELIVERABLE: which due date this finishes.
+  checkpointId String?
+  checkpoint   KpiCheckpoint? @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+
+  /// The day the work was done, not the day it was typed.
+  doneOn   DateTime @db.Date
+  /// Only for COUNT.
+  quantity Decimal? @db.Decimal(14, 2)
+  /// Only for RATE: 18 (part) of 20 (whole).
+  part     Int?
+  whole    Int?
+  proofUrl String
+  note     String?
+
+  status         KpiEntryStatus @default(WAITING)
+  decidedBy      String?
+  decidedAt      DateTime?
+  decisionReason String?
+
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lineId, status])
+  @@index([checkpointId])
 }

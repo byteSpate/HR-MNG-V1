@@ -71,7 +71,7 @@ function StructureForm({
         </div>
 
         <div>
-          <Label htmlFor="structure" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="structure" className="mb-1.5 text-caption font-bold">
             Structure
           </Label>
           <Select value={selected} onValueChange={(v) => setSelected((v as string) ?? NONE)}>

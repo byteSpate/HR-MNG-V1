@@ -115,7 +115,7 @@ export function CreateRecoveryDialog({
             <>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <Label className="mb-1.5 block text-xs font-bold">Asset</Label>
+                  <Label className="mb-1.5 block text-caption font-bold">Asset</Label>
                   <Select items={assetItems} value={assetId} onValueChange={(v) => v && setAssetId(v)}>
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="Choose an asset" />
@@ -130,7 +130,7 @@ export function CreateRecoveryDialog({
                   </Select>
                 </div>
                 <div>
-                  <Label className="mb-1.5 block text-xs font-bold">Employee</Label>
+                  <Label className="mb-1.5 block text-caption font-bold">Employee</Label>
                   <SearchSelect
                     items={(employeesQuery.data ?? []).map((e: EmployeeView) => ({ value: e.id, label: `${e.work.fullName} · ${e.employment?.employeeCode ?? ""}` }))}
                     value={employeeId}
@@ -171,7 +171,7 @@ export function CreateRecoveryDialog({
               ) : null}
 
               <div>
-                <Label htmlFor="recovery-amount" className="mb-1.5 block text-xs font-bold">
+                <Label htmlFor="recovery-amount" className="mb-1.5 block text-caption font-bold">
                   Amount
                 </Label>
                 <Input
@@ -188,7 +188,7 @@ export function CreateRecoveryDialog({
               </div>
 
               <div>
-                <Label htmlFor="recovery-reason" className="mb-1.5 block text-xs font-bold">
+                <Label htmlFor="recovery-reason" className="mb-1.5 block text-caption font-bold">
                   Reason
                 </Label>
                 <Textarea

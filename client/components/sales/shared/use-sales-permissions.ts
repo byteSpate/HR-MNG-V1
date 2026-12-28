@@ -32,7 +32,7 @@ export function useSalesPermissions() {
     // A Sales Manager has every power except `target.set`, which follows the switch.
     can: (key: SalesPermissionKey) =>
       permissionAllows({ isAdmin: isAdmin || (isLead && key !== "target.set"), permissions: query.data?.permissions, key }),
-    /** False until the first answer, for a Sales User. A Sales Admin is ready at once. */
-    ready: isAdmin || query.isSuccess,
+    /** False until the first answer, for a Sales User. A failed read counts as an answer, so no page waits for ever. */
+    ready: isAdmin || query.isSuccess || query.isError,
   }
 }

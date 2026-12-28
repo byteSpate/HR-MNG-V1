@@ -29,9 +29,9 @@ export function QuarterPicker({
   const text = options.find((o) => o.value === value)?.label ?? value
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-ink-muted">{label}</span>
+      <span className="text-caption font-medium text-ink-muted">{label}</span>
       <Select value={value} onValueChange={(next) => next && onChange(next)}>
-        <SelectTrigger className="h-8 w-56 text-sm">
+        <SelectTrigger className="h-8 w-56 text-body">
           <SelectValue>{() => text}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -46,7 +46,7 @@ export function QuarterPicker({
   )
 }
 
-const muted = (text: string) => <span className={cn("text-xs", TONE.muted)}>{text}</span>
+const muted = (text: string) => <span className={cn("text-caption", TONE.muted)}>{text}</span>
 
 /** A quarter with nothing won says so in words. ৳0 would read as a result (UI rule 1). */
 export const nothingWon = (won: string) => Number(won) === 0
@@ -59,10 +59,10 @@ export function FunnelSummaryStrip({ summary }: { summary: FunnelSummary }) {
   const coverage = coverageText(summary)
   const heads = ["Quarter", "Target", "Won", "Gap", "Open quoted", "Coverage", "Quotes missing"]
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-surface">
+    <div className="overflow-hidden rounded-md border border-line bg-surface">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-190 border-collapse text-sm" aria-label={`Targets for ${summary.quarterLabel}`}>
-          <thead className="bg-surface-subtle text-xs uppercase tracking-wide text-ink-muted">
+        <table className="w-full min-w-190 border-collapse text-body" aria-label={`Targets for ${summary.quarterLabel}`}>
+          <thead className="bg-surface-subtle text-caption uppercase tracking-wide text-ink-muted">
             <tr>
               {heads.map((h, i) => (
                 <th key={h} scope="col" className={cn("px-4 py-2 font-medium", i === 0 ? "text-left" : "text-right")}>
@@ -73,23 +73,23 @@ export function FunnelSummaryStrip({ summary }: { summary: FunnelSummary }) {
           </thead>
           <tbody>
             <tr className="border-t border-surface-sunken">
-              <td className="px-4 py-2.5 font-medium">{summary.quarterLabel}</td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
+              <td className="px-4 py-3 font-medium">{summary.quarterLabel}</td>
+              <td className="px-4 py-3 text-right tabular-nums">
                 {summary.target === null ? muted("No target set") : taka(summary.target)}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums text-success">
+              <td className="px-4 py-3 text-right tabular-nums text-success">
                 {nothingWon(summary.won) ? muted("Nothing won yet") : taka(summary.won)}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
+              <td className="px-4 py-3 text-right tabular-nums">
                 {summary.gap === null ? muted("No target set") : summary.targetMet ? "Target met" : taka(summary.gap)}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
+              <td className="px-4 py-3 text-right tabular-nums">
                 {summary.openQuoted === null ? muted("No open quotes") : taka(summary.openQuoted)}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">{summary.coverage === null ? muted(coverage) : coverage}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{summary.coverage === null ? muted(coverage) : coverage}</td>
               <td
                 className={cn(
-                  "px-4 py-2.5 text-right tabular-nums",
+                  "px-4 py-2 text-right tabular-nums",
                   summary.quoteMissingCount > 0 && "font-medium text-warning"
                 )}
               >

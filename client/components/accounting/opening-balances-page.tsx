@@ -168,14 +168,14 @@ function AmountGrid({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
-        <p className="pb-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-end gap-3 rounded-md border border-line bg-surface p-3">
+        <p className="pb-2 text-body text-muted-foreground">
           Dated {formatLedgerDate(year.startDate)}
         </p>
         {journal && (
           <div className="pb-2">
             <Badge variant="secondary">{JOURNAL_STATUS_LABEL[journal.status]}</Badge>{" "}
-            <Link href={`journals/${journal.id}`} className="text-sm underline">
+            <Link href={`journals/${journal.id}`} className="text-body underline">
               {journal.journalNo}
             </Link>
           </div>
@@ -197,13 +197,13 @@ function AmountGrid({
       </div>
 
       {!isEditable && (
-        <p className="rounded-lg border bg-muted/40 p-3 text-sm">
+        <p className="rounded-md border bg-muted/40 p-3 text-body">
           These opening balances are posted and can no longer be changed here. A correction goes
           through a reversal on the journal itself.
         </p>
       )}
 
-      <div className="rounded-lg border">
+      <div className="rounded-md border border-line bg-surface">
         <Table>
           <TableHeader>
             <TableRow>
@@ -220,7 +220,7 @@ function AmountGrid({
                 <TableCell>
                   {a.name}
                   {!a.isActive && (
-                    <span className="ml-2 text-xs text-muted-foreground">
+                    <span className="ml-2 text-caption text-muted-foreground">
                       retired, kept here because this journal already uses it
                     </span>
                   )}
@@ -255,7 +255,7 @@ function AmountGrid({
         {/* Sticky, because this grid is longer than a screen. */}
         <div
           className={cn(
-            "sticky bottom-0 grid grid-cols-2 items-center gap-x-3 gap-y-1 border-t px-4 py-3 text-sm font-medium tabular-nums md:grid-cols-[1fr_160px_160px] md:gap-2",
+            "sticky bottom-0 grid grid-cols-2 items-center gap-x-3 gap-y-1 border-t px-4 py-3 text-body font-medium tabular-nums md:grid-cols-[1fr_160px_160px] md:gap-2",
             isBalanced ? "bg-muted" : "bg-destructive/10"
           )}
         >
@@ -270,11 +270,11 @@ function AmountGrid({
             )}
           </span>
           <span className="text-right">
-            <span className="mr-2 text-xs font-bold md:hidden">Debit</span>
+            <span className="mr-2 text-caption font-bold md:hidden">Debit</span>
             {fromPaisa(debitPaisa || 0)}
           </span>
           <span className="text-right">
-            <span className="mr-2 text-xs font-bold md:hidden">Credit</span>
+            <span className="mr-2 text-caption font-bold md:hidden">Credit</span>
             {fromPaisa(creditPaisa || 0)}
           </span>
         </div>
@@ -375,14 +375,14 @@ export function OpeningBalancesPage() {
       {years.isLoading || accounts.isLoading ? (
         <Skeleton className="h-96 w-full" />
       ) : (years.data ?? []).length === 0 ? (
-        <p className="rounded-lg border p-10 text-center text-sm text-muted-foreground">
+        <p className="rounded-md border border-line bg-surface p-10 text-center text-body text-muted-foreground">
           Create a financial year first. Opening balances are entered against the first one.
         </p>
       ) : (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
+          <div className="flex flex-wrap items-end gap-3 rounded-md border border-line bg-surface p-3">
             <div className="grid gap-1">
-              <label className="text-xs text-muted-foreground">Financial year</label>
+              <label className="text-caption text-muted-foreground">Financial year</label>
               <Select
                 items={yearItems}
                 value={effectiveYearId}

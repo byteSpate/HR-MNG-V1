@@ -41,9 +41,9 @@ import { Heading } from "@/components/ds/heading"
 
 const KINDS = Object.keys(MINUTES_KIND_LABEL) as MinutesKind[]
 
-const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const QUIET =
-  "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+  "h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 
 export function SalesSettingsPage() {
   const { status } = useSession()
@@ -73,7 +73,7 @@ export function SalesSettingsPage() {
 }
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">{children}</section>
+  return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">{children}</section>
 }
 
 function PanelLoading() {
@@ -277,7 +277,7 @@ function TemplateEditor({
                 aria-label={`Heading of section ${index + 1}`}
                 value={section.heading}
                 onChange={(e) => update(index, { heading: e.target.value })}
-                className="h-9 min-w-[12rem] flex-1 font-semibold"
+                className="h-9 min-w-48 flex-1 font-semibold"
               />
               <Select
                 value={section.kind}
@@ -343,7 +343,7 @@ function TemplateEditor({
         variant="ghost"
         disabled={save.isPending}
         onClick={() => change([...sections, { heading: "", kind: "PARAGRAPHS" }])}
-        className="mt-2 h-auto px-2 py-1 text-caption font-bold text-ink-soft hover:bg-surface-hover"
+        className="mt-2 h-7 px-2 text-caption font-bold text-ink-soft hover:bg-surface-hover"
       >
         <RiAddLine className="size-3.5" aria-hidden />
         Add a section

@@ -111,7 +111,7 @@ export function ReturnDialog({
 
         <div className="space-y-4">
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Condition on return</Label>
+            <Label className="mb-1.5 text-caption font-bold">Condition on return</Label>
             <Select value={conditionIn} onValueChange={(v) => v && setConditionIn(v as AssetCondition)}>
               <SelectTrigger className="w-full">
                 <SelectValue>{(v: string | null) => CONDITION_LABEL[(v as AssetCondition) ?? "GOOD"]}</SelectValue>
@@ -139,7 +139,7 @@ export function ReturnDialog({
               {recoveryOpen ? (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <Label htmlFor="recovery-amount" className="mb-1.5 text-xs font-bold">
+                    <Label htmlFor="recovery-amount" className="mb-1.5 text-caption font-bold">
                       Amount
                     </Label>
                     <Input
@@ -151,7 +151,7 @@ export function ReturnDialog({
                     />
                   </div>
                   <div>
-                    <Label htmlFor="recovery-reason" className="mb-1.5 text-xs font-bold">
+                    <Label htmlFor="recovery-reason" className="mb-1.5 text-caption font-bold">
                       Reason
                     </Label>
                     <Textarea
@@ -168,7 +168,7 @@ export function ReturnDialog({
           ) : null}
 
           <div>
-            <Label htmlFor="return-note" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="return-note" className="mb-1.5 text-caption font-bold">
               Note <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Textarea
@@ -180,14 +180,14 @@ export function ReturnDialog({
           </div>
 
           <div>
-            <Label className="mb-1.5 text-xs font-bold">
+            <Label className="mb-1.5 text-caption font-bold">
               Condition photos <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <div className="flex flex-wrap items-center gap-2">
               {photos.map((file, i) => (
                 <span
                   key={`${file.name}-${i}`}
-                  className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+                  className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-caption"
                 >
                   {file.name}
                   <Button

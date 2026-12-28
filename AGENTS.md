@@ -11,6 +11,12 @@ HR & Payroll management system: two independent projects (not a monorepo — no 
 
 Roles (defined once as the Prisma `Role` enum in `server`, hand-mirrored as a TS union in `client/lib/api/types.ts` — keep both in sync manually when it changes): `SUPER_ADMIN, HR_ADMIN, FINANCE_OFFICER, REPORTING_MANAGER, EMPLOYEE`, mapped 1:1 to the route groups `/admin`, `/hr`, `/finance`, `/manager`, `/employee`.
 
+## Web pages
+
+Before you make or change a page in `client/`, read `DESIGN.md` (repo root). After the change, follow
+`.claude/skills/frontend-design/SKILL.md`: take pictures of the real page at phone, tablet and desktop
+size, look at them, and fix what is wrong.
+
 ## Commands
 
 ### server/

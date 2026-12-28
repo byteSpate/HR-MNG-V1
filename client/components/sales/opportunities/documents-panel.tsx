@@ -135,7 +135,7 @@ export function DocumentsPanel({
       ) : (
         <ul className="divide-y divide-line">
           {documentFamilies(query.data).map(({ latest: d, older }) => (
-            <li key={d.familyId} className="grid gap-1 py-2.5">
+            <li key={d.familyId} className="grid gap-1 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 {name(d)}
                 {d.kind === "GENERAL" ? (

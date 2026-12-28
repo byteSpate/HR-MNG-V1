@@ -170,7 +170,7 @@ export function SettingsPage() {
                  bottom border so the active tab sits on the list's hairline.
                  The colour is set on `border-b` alone, because `data-active:
                  border-*` would paint all four sides of the trigger. */
-              className="h-auto flex-none gap-2 rounded-none border-b-2 border-transparent px-0 pt-0 pb-2.5 pointer-coarse:min-h-10 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
+              className="h-auto flex-none gap-2 rounded-none border-b-2 border-transparent px-0 pt-0 pb-2 pointer-coarse:min-h-11 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
             >
               <Icon className="size-4 shrink-0" aria-hidden />
               {label}

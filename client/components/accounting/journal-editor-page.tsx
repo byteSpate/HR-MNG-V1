@@ -181,17 +181,17 @@ function JournalForm({
   })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pt-5 sm:pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Button variant="ghost" size="sm" onClick={() => onSaved("")}>
+          <Button variant="ghost" size="sm" className="-ml-2" onClick={() => onSaved("")}>
             <RiArrowLeftLine className="size-4" /> Register
           </Button>
-          <Heading level="page" className="mt-1 text-2xl">
+          <Heading level="page" className="mt-1">
             {journal ? journal.journalNo : "New journal"}
           </Heading>
           {journal && (
-            <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="mt-1 flex items-center gap-2 text-body text-muted-foreground">
               <Badge variant="secondary">{JOURNAL_STATUS_LABEL[journal.status]}</Badge>
               <span>{JOURNAL_TYPE_LABEL[journal.type]}</span>
             </div>
@@ -242,7 +242,7 @@ function JournalForm({
       </div>
 
       {journal?.status === "PENDING_APPROVAL" && (
-        <p className="rounded-lg border bg-muted/40 p-3 text-sm">
+        <p className="rounded-md border bg-muted/40 p-3 text-body">
           Awaiting approval. Edits you save here are recorded and go to the approver as they
           stand.
         </p>
@@ -251,7 +251,7 @@ function JournalForm({
       {journal && <ApprovalNotice journal={journal} dirty={dirty} />}
 
       {journal?.rejectionNote && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-body">
           <span className="font-medium">Sent back:</span> {journal.rejectionNote}
         </div>
       )}
@@ -286,12 +286,12 @@ function JournalForm({
 
       {/* The disabled Submit always says why. */}
       {problem && !balance.isBalanced && (
-        <p className="text-sm text-destructive" role="status">
+        <p className="text-body text-destructive" role="status">
           {problem}
         </p>
       )}
       {problem && balance.isBalanced && (
-        <p className="text-sm text-muted-foreground" role="status">
+        <p className="text-body text-muted-foreground" role="status">
           {problem}
         </p>
       )}
@@ -330,7 +330,7 @@ export function JournalEditorPage({ journalId }: { journalId?: string }) {
 
   if (journalId && journal.isError) {
     return (
-      <div className="rounded-lg border p-10 text-center text-sm">
+      <div className="rounded-md border border-line bg-surface p-10 text-center text-body">
         <p className="text-muted-foreground">This journal could not be loaded.</p>
         <Button variant="outline" size="sm" className="mt-3" onClick={() => journal.refetch()}>
           Try again

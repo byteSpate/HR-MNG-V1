@@ -56,11 +56,11 @@ export function AttendanceCalendar({
           month={new Date(year, month - 1, 1)}
           modifiers={modifiers}
           modifiersClassNames={{
-            present: "bg-success-tint text-success font-bold rounded",
-            late: "bg-warning-tint text-warning font-bold rounded",
-            absent: "bg-danger-line text-danger font-bold rounded",
-            leave: "bg-line text-info font-bold rounded",
-            holiday: "bg-surface-sunken text-ink-soft font-bold rounded",
+            present: "bg-success-tint text-success font-bold rounded-sm",
+            late: "bg-warning-tint text-warning font-bold rounded-sm",
+            absent: "bg-danger-line text-danger font-bold rounded-sm",
+            leave: "bg-line text-info font-bold rounded-sm",
+            holiday: "bg-surface-sunken text-ink-soft font-bold rounded-sm",
             off: "text-line-strong",
           }}
           // Navigation is driven by the page's month switcher, so the
@@ -76,7 +76,7 @@ export function AttendanceCalendar({
           {LEGEND.map((item) => (
             <div key={item.key} className="flex items-center gap-1.5 text-caption text-ink-muted">
               <span
-                className="size-2.5 rounded-full"
+                className="size-2 rounded-full"
                 style={{ background: item.swatch }}
                 aria-hidden="true"
               />
@@ -86,12 +86,12 @@ export function AttendanceCalendar({
         </div>
       </div>
 
-      <div className="rounded-md border border-line bg-surface p-5.5">
+      <div className="rounded-md border border-line bg-surface p-5">
         <div className="text-body-sm font-bold">Holidays this month</div>
         {monthHolidays.length === 0 ? (
           <div className="mt-2 text-caption text-ink-muted">No holidays this month.</div>
         ) : (
-          <ul className="mt-2.5 space-y-2">
+          <ul className="mt-2 space-y-2">
             {monthHolidays.map((holiday) => (
               <li key={holiday.id} className="flex items-baseline justify-between gap-3">
                 <span className="text-body-sm font-semibold">{holiday.name}</span>

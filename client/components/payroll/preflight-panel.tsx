@@ -21,7 +21,7 @@ export function PreflightPanel({ report }: { report: PreflightReport }) {
   }
 
   return (
-    <div className="rounded-md border border-line bg-surface px-5.5 py-5">
+    <div className="rounded-md border border-line bg-surface px-5 py-5">
       <div className="text-lead font-bold">
         {report.blockers.length} thing{report.blockers.length === 1 ? "" : "s"} to clear before
         processing
@@ -30,7 +30,7 @@ export function PreflightPanel({ report }: { report: PreflightReport }) {
         Processing stays disabled until each of these is resolved.
       </div>
 
-      <ul className="mt-4 space-y-3.5">
+      <ul className="mt-4 space-y-4">
         {report.blockers.map((blocker) => {
           const meta = BLOCKER_FIX[blocker.code]
           return (
@@ -40,7 +40,7 @@ export function PreflightPanel({ report }: { report: PreflightReport }) {
               <div className="mt-1.5 text-caption text-ink-muted">{meta.fix}</div>
 
               {blocker.employees.length > 0 ? (
-                <ul className="mt-2.5 space-y-1">
+                <ul className="mt-2 space-y-1">
                   {blocker.employees.map((employee) => (
                     <li
                       key={employee.employeeId}

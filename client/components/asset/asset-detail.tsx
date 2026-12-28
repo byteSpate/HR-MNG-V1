@@ -104,7 +104,7 @@ export function AssetDetail({
             <Skeleton className="h-40 w-full" />
           </div>
         ) : assetQuery.isError ? (
-          <div className="p-4 text-sm text-destructive">
+          <div className="p-4 text-body text-destructive">
             Failed to load this asset.{" "}
             <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => assetQuery.refetch()}>
               Retry
@@ -123,14 +123,14 @@ export function AssetDetail({
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className={STATUS_TONE[asset.status]}>{STATUS_LABEL[asset.status]}</Badge>
                 {heldBy ? (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     Held by {heldBy.fullName} ({heldBy.employeeCode})
                     {heldBy.acknowledgedAt === null ? " · not confirmed yet" : ""}
                   </span>
                 ) : null}
               </div>
 
-              <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-body sm:grid-cols-2">
                 <Field label="Serial number" value={asset.serialNumber ?? "Not recorded"} />
                 <Field label="Model" value={asset.model ?? "Not recorded"} />
                 <Field label="Location" value={asset.location ?? "Not recorded"} />
@@ -191,7 +191,7 @@ export function AssetDetail({
                   the first invoice impossible. */}
               {assetAttachments.length > 0 || onAssign ? (
                 <div>
-                  <div className="mb-1.5 text-xs font-bold text-muted-foreground uppercase">
+                  <div className="mb-1.5 text-caption font-bold text-muted-foreground uppercase">
                     Photos &amp; documents
                   </div>
                   <AttachmentGallery
@@ -209,26 +209,26 @@ export function AssetDetail({
               ) : null}
 
               <div>
-                <div className="mb-2 text-xs font-bold text-muted-foreground uppercase">History</div>
+                <div className="mb-2 text-caption font-bold text-muted-foreground uppercase">History</div>
                 {timeline.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No handover or repair history yet.</p>
+                  <p className="text-body text-muted-foreground">No handover or repair history yet.</p>
                 ) : (
                   <ol className="space-y-3">
                     {timeline.map((entry) =>
                       entry.kind === "assignment" ? (
                         <li key={`a-${entry.assignment.id}`} className="rounded-md border p-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-sm font-semibold">
+                            <span className="text-body font-semibold">
                               {entry.assignment.employee?.fullName ?? entry.assignment.employeeId}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-caption text-muted-foreground">
                               {formatAssetDate(entry.assignment.assignedAt)}
                               {entry.assignment.returnedAt
                                 ? ` – ${formatAssetDate(entry.assignment.returnedAt)}`
                                 : " – present"}
                             </span>
                           </div>
-                          <div className="mt-1 text-xs text-muted-foreground">
+                          <div className="mt-1 text-caption text-muted-foreground">
                             {CONDITION_LABEL[entry.assignment.conditionOut]}
                             {" → "}
                             {entry.assignment.conditionIn
@@ -236,17 +236,17 @@ export function AssetDetail({
                               : "not yet returned"}
                           </div>
                           {entry.assignment.acknowledgedAt === null && !entry.assignment.returnedAt ? (
-                            <div className="mt-1 text-xs font-semibold text-warning">
+                            <div className="mt-1 text-caption font-semibold text-warning">
                               Unacknowledged
                             </div>
                           ) : null}
                           {entry.assignment.issueNote ? (
-                            <div className="mt-1 text-xs text-muted-foreground">
+                            <div className="mt-1 text-caption text-muted-foreground">
                               Issued: {entry.assignment.issueNote}
                             </div>
                           ) : null}
                           {entry.assignment.returnNote ? (
-                            <div className="mt-1 text-xs text-muted-foreground">
+                            <div className="mt-1 text-caption text-muted-foreground">
                               Returned: {entry.assignment.returnNote}
                             </div>
                           ) : null}
@@ -262,22 +262,22 @@ export function AssetDetail({
                       ) : (
                         <li key={`r-${entry.repair.id}`} className="rounded-md border p-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-sm font-semibold">
+                            <span className="text-body font-semibold">
                               Repair{entry.repair.vendor ? ` · ${entry.repair.vendor}` : ""}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-caption text-muted-foreground">
                               {formatAssetDate(entry.repair.sentAt)}
                               {entry.repair.returnedAt
                                 ? ` – ${formatAssetDate(entry.repair.returnedAt)}`
                                 : " – open"}
                             </span>
                           </div>
-                          <div className="mt-1 text-xs text-muted-foreground">{entry.repair.fault}</div>
+                          <div className="mt-1 text-caption text-muted-foreground">{entry.repair.fault}</div>
                           {entry.repair.isWarranty ? (
-                            <div className="mt-1 text-xs text-muted-foreground">Under warranty</div>
+                            <div className="mt-1 text-caption text-muted-foreground">Under warranty</div>
                           ) : null}
                           {entry.repair.outcome ? (
-                            <div className="mt-1 text-xs text-muted-foreground">
+                            <div className="mt-1 text-caption text-muted-foreground">
                               Outcome: {entry.repair.outcome}
                               {entry.repair.conditionAfter
                                 ? ` (${CONDITION_LABEL[entry.repair.conditionAfter]})`
@@ -285,7 +285,7 @@ export function AssetDetail({
                             </div>
                           ) : null}
                           {hasCosts && entry.repair.cost ? (
-                            <div className="mt-1 text-xs text-muted-foreground">
+                            <div className="mt-1 text-caption text-muted-foreground">
                               Cost: {formatMoney(entry.repair.cost, entry.repair.currency)}
                             </div>
                           ) : null}

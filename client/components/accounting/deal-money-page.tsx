@@ -42,7 +42,7 @@ function parseHighlight(raw: string | null): MoneyHighlight | null {
 function DealMoneyPageSkeleton() {
   return (
     <div className="space-y-5">
-      <div className="space-y-2 pt-5 pb-4 sm:pt-7 sm:pb-5.5">
+      <div className="space-y-2 pt-5 pb-4 sm:pt-6 sm:pb-5">
         <Skeleton className="h-3 w-20" />
         <Skeleton className="h-6 w-72" />
         <Skeleton className="h-3 w-48" />
@@ -51,7 +51,7 @@ function DealMoneyPageSkeleton() {
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
             <Skeleton className="h-3 w-14" />
-            <Skeleton className="mt-2.5 h-6 w-24" />
+            <Skeleton className="mt-2 h-6 w-24" />
           </div>
         ))}
       </div>

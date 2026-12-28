@@ -89,14 +89,14 @@ export function ProjectLogForm({ projectId }: { projectId: string }) {
               setNoWork(e.target.checked)
               setSaved(false)
             }}
-            className="size-4 rounded border-line-strong"
+            className="size-4 rounded-sm border-line-strong"
           />
           No work on this Project that day
         </label>
         <Button
           type="submit"
           disabled={!canSave}
-          className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+          className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           {save.isPending ? "Saving…" : "Save"}
         </Button>

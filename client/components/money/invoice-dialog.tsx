@@ -154,7 +154,7 @@ export function InvoiceDialog({
         <div className="max-h-[64vh] space-y-4 overflow-y-auto pr-1">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Customer PO" htmlFor="inv-po">
-              <div className="flex h-9 items-center rounded-md border border-line bg-surface-subtle px-3 text-sm">{poLabel}</div>
+              <div className="flex h-9 items-center rounded-md border border-line bg-surface-subtle px-3 text-body">{poLabel}</div>
             </Field>
             <Field label="Invoice number" htmlFor="inv-number" hint="Required. As printed on the real invoice.">
               <Input id="inv-number" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} placeholder="As printed on the invoice" />

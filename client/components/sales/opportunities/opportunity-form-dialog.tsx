@@ -437,7 +437,7 @@ function OpportunityFields({
             id="opp-track"
             value={track}
             onChange={(e) => setTrack(e.target.value as SalesTrack)}
-            className="h-9 w-full rounded-[var(--radius)] border border-[var(--border)] bg-surface px-2.5 text-body-sm"
+            className="h-9 w-full rounded-md border border-[var(--border)] bg-surface px-3 text-body-sm"
           >
             {TRACKS.map((t) => <option key={t} value={t}>{TRACK_LABEL[t]}</option>)}
           </select>
@@ -541,7 +541,7 @@ function OpportunityFields({
       {/* Offered, not assumed: a collaborator gets the whole account, which
           is a bigger thing than running one deal. */}
       {needsAssignment ? (
-        <div className="space-y-1.5 rounded-md border border-warning-line bg-warning-tint px-3 py-2.5">
+        <div className="space-y-1.5 rounded-md border border-warning-line bg-warning-tint px-3 py-2">
           <p className="text-caption leading-relaxed text-warning">
             {chosenName ?? "This person"} is not on {account.name} yet, so they could not open this
             Opportunity. Adding them as a collaborator gives them the account as well.

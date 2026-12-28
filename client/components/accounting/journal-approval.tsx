@@ -137,7 +137,7 @@ export function ApprovalNotice({ journal, dirty }: { journal: Journal; dirty?: b
 
   if (dirty) {
     return (
-      <p className="rounded-lg border border-warning-line bg-warning-tint p-3 text-sm">
+      <p className="rounded-md border border-warning-line bg-warning-tint p-3 text-body">
         You have unsaved edits. Approving posts the journal as it is saved, not as it is on
         screen. Save your changes first, or reload to discard them.
       </p>

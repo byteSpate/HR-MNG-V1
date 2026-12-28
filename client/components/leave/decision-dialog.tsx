@@ -47,7 +47,7 @@ export function DecisionDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label htmlFor="decision-note" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="decision-note" className="mb-1.5 text-caption font-bold">
               Reason
             </Label>
             <Textarea
@@ -59,7 +59,7 @@ export function DecisionDialog({
             />
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-md border border-line bg-surface-hover p-3">
+          <div className="flex items-start gap-2 rounded-md border border-line bg-surface-hover p-3">
             <Checkbox id="notify-employee" disabled className="mt-0.5" />
             <div>
               <Label htmlFor="notify-employee" className="text-body-sm font-semibold text-ink-muted">

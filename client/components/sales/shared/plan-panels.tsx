@@ -57,7 +57,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 const PANEL_ROWS = 6
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">{children}</div>
+  return <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">{children}</div>
 }
 
 function PanelHeading({ title, action }: { title: string; action?: React.ReactNode }) {
@@ -69,7 +69,7 @@ function PanelHeading({ title, action }: { title: string; action?: React.ReactNo
   )
 }
 
-const ADD_BUTTON = "h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+const ADD_BUTTON = "h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 
 function PanelLoading({ title }: { title: string }) {
   return (
@@ -87,14 +87,14 @@ function PanelBroken({ title, onRetry }: { title: string; onRetry: () => void })
   return (
     <Panel>
       <PanelHeading title={title} />
-      <div className="flex flex-col items-center gap-2.5 py-4 text-center">
+      <div className="flex flex-col items-center gap-2 py-4 text-center">
         <span className="flex size-8 items-center justify-center rounded-md bg-danger-tint text-danger">
           <RiErrorWarningLine className="size-4" aria-hidden />
         </span>
         <div className="text-caption font-semibold text-ink-muted">This could not be loaded</div>
         <Button
           onClick={onRetry}
-          className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+          className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           <RiRefreshLine className="size-3.5" aria-hidden />
           Retry
@@ -215,7 +215,7 @@ export function MeetingRow({
               <div className="mt-1 text-caption text-ink-muted">Cancelled: {meeting.cancelReason}</div>
             ) : null}
             {meeting.outcome ? (
-              <div className="mt-1.5 rounded-md bg-surface-subtle px-2.5 py-2 text-caption leading-relaxed whitespace-pre-wrap text-ink-soft">
+              <div className="mt-1.5 rounded-md bg-surface-subtle px-2 py-2 text-caption leading-relaxed whitespace-pre-wrap text-ink-soft">
                 {meeting.outcome}
               </div>
             ) : null}

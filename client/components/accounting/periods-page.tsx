@@ -129,14 +129,14 @@ export function PeriodsPage() {
       {years.isPending ? (
         <Skeleton className="h-64 w-full" />
       ) : years.isError ? (
-        <div className="rounded-lg border p-10 text-center text-sm">
+        <div className="rounded-md border border-line bg-surface p-10 text-center text-body">
           <p className="text-muted-foreground">Financial years could not be loaded.</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => years.refetch()}>
             Try again
           </Button>
         </div>
       ) : (years.data ?? []).length === 0 ? (
-        <p className="rounded-lg border p-10 text-center text-sm text-muted-foreground">
+        <p className="rounded-md border border-line bg-surface p-10 text-center text-body text-muted-foreground">
           No financial year yet. Create one before posting anything. A journal cannot exist
           without a period to fall into.{" "}
           <HelpLink>How does this work?</HelpLink>
@@ -151,10 +151,10 @@ export function PeriodsPage() {
               last?.status === "OPEN"
 
             return (
-              <section key={fy.id} className="rounded-lg border">
+              <section key={fy.id} className="rounded-md border border-line bg-surface">
                 <header className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
                   <Heading level="section">{fy.name}</Heading>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-body text-muted-foreground">
                     {formatLedgerDate(fy.startDate)} – {formatLedgerDate(fy.endDate)}
                   </span>
                   <Badge variant={fy.status === "OPEN" ? "default" : "secondary"}>
@@ -186,7 +186,7 @@ export function PeriodsPage() {
                 </header>
 
                 {fy.status === "OPEN" && !readyForYearEnd && (
-                  <p className="border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+                  <p className="border-b bg-muted/40 px-4 py-2 text-caption text-muted-foreground">
                     Year-end becomes available once every month except {last ? monthLabel(last.year, last.month) : "the last"} is
                     closed. The closing entry is dated {formatLedgerDate(fy.endDate)} and has to
                     post into an open period like any other.
@@ -195,7 +195,7 @@ export function PeriodsPage() {
 
                 <ul className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
                   {fy.periods.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-background px-4 py-2.5 text-sm">
+                    <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-background px-4 py-3 text-body">
                       <span className="min-w-28">{monthLabel(p.year, p.month)}</span>
                       <Badge variant={TONE_VARIANT[PERIOD_STATUS_TONE[p.status]]}>
                         {p.status === "OPEN" ? "Open" : p.status === "CLOSED" ? "Closed" : "Locked"}
@@ -223,7 +223,7 @@ export function PeriodsPage() {
 
                       {p.reopenReason && p.status === "OPEN" && (
                         <span
-                          className="ml-auto min-w-0 max-w-full truncate text-xs text-muted-foreground"
+                          className="ml-auto min-w-0 max-w-full truncate text-caption text-muted-foreground"
                           title={p.reopenReason}
                         >
                           Reopened: {p.reopenReason}
@@ -255,7 +255,7 @@ export function PeriodsPage() {
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">Must be the first of a month.</p>
+            <p className="text-caption text-muted-foreground">Must be the first of a month.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setNewYearOpen(false)}>Cancel</Button>

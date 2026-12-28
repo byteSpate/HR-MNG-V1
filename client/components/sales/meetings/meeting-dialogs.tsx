@@ -660,7 +660,7 @@ function NextStepsBox({
             type="button"
             variant="ghost"
             onClick={() => onChange(steps.filter((_, j) => j !== i))}
-            className="h-auto rounded-md px-2.5 py-1.5 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+            className="h-8 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
           >
             Remove
           </Button>
@@ -671,7 +671,7 @@ function NextStepsBox({
           type="button"
           variant="outline"
           onClick={onAdd}
-          className="h-auto rounded-md px-3 py-1.5 text-caption font-bold"
+          className="h-8 rounded-md px-3 text-caption font-bold"
         >
           {steps.length === 0 ? "Add a next step" : "Add another"}
         </Button>
@@ -746,7 +746,7 @@ function MeetingStatusForm({
             variant="ghost"
             onClick={onDone}
             disabled={start.isPending}
-            className="h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+            className="h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
           >
             Not now
           </Button>
@@ -754,7 +754,7 @@ function MeetingStatusForm({
             type="button"
             onClick={() => start.mutate(meeting.id)}
             disabled={start.isPending}
-            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             {start.isPending ? "Opening…" : "Write the minutes"}
           </Button>

@@ -87,18 +87,18 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
 
   return (
     <>
-      <div className="pt-7 pb-4">
+      <div className="pt-6 pb-4">
         <BackLink href="/sales/opportunities" label="Opportunities" />
       </div>
 
       {sessionStatus === "loading" || query.isPending ? (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5 py-5">
           <Skeleton className="h-5 w-56" />
-          <Skeleton className="mt-2.5 h-3.5 w-72" />
+          <Skeleton className="mt-2 h-3.5 w-72" />
         </div>
       ) : query.isError ? (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
-          <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
+        <div className="rounded-md border border-line bg-surface px-5 py-8 text-center">
+          <span className="mx-auto mb-2 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
           </span>
           {/* Verbatim: "does not exist, or is not yours" already says it. */}
@@ -106,8 +106,8 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
         </div>
       ) : deal ? (
         <>
-          <div className="rounded-md border border-line bg-surface px-5.5 py-5">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="rounded-md border border-line bg-surface px-5 py-5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className={`font-mono text-caption ${TONE.muted}`}>{deal.serial}</span>
               <Heading level="page" className="[overflow-wrap:anywhere] sm:text-display">{deal.name}</Heading>
               <Tag
@@ -120,7 +120,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                   <Button
                     type="button"
                     onClick={() => setEditOpen(true)}
-                    className="h-auto rounded-md border border-line bg-surface px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                    className="h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
                   >
                     Edit
                   </Button>
@@ -137,11 +137,11 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                 canManage && can("opportunity.hand_over") && deal.track === "NETWORKING" && deal.softwareNeeded === true && !deal.handedOverTo
               if (!canHandOver) return null
               return (
-                <div className="mt-2.5">
+                <div className="mt-2">
                   <Button
                     type="button"
                     onClick={() => setHandOverOpen(true)}
-                    className="h-auto rounded-md border border-line bg-surface px-2.5 py-1.5 text-caption font-bold text-ink hover:bg-surface-subtle"
+                    className="h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
                   >
                     Hand software to the Software team
                   </Button>
@@ -149,7 +149,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
               )
             })()}
 
-            <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
               <Link
                 href={`/sales/accounts/${deal.salesAccountId}`}
                 className="font-semibold hover:underline pointer-coarse:inline-block pointer-coarse:py-3"

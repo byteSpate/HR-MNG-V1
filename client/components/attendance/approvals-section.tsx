@@ -151,7 +151,7 @@ export function ApprovalsSection({
             setTab(next)
             setSelected(new Set())
           }}
-          className="mb-3.5 shrink-0"
+          className="mb-4 shrink-0"
         />
       </div>
 
@@ -173,7 +173,7 @@ export function ApprovalsSection({
               onClick={() =>
                 decideMutation.mutate({ ids: [...selected], decision: "APPROVE" })
               }
-              className="h-auto rounded-md bg-action px-4 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+              className="h-9 rounded-md bg-action px-4 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               Approve
             </Button>
@@ -184,7 +184,7 @@ export function ApprovalsSection({
                 setActionError(null)
                 setRejecting(true)
               }}
-              className="h-auto rounded-md px-4 py-2 text-caption font-bold"
+              className="h-9 rounded-md px-4 text-caption font-bold"
             >
               Reject
             </Button>

@@ -97,7 +97,7 @@ function ExitForm({
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <Label htmlFor="lastWorkingDay" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="lastWorkingDay" className="mb-1.5 text-caption font-bold">
             Last working day
           </Label>
           <Input
@@ -109,7 +109,7 @@ function ExitForm({
           />
         </div>
         <div>
-          <Label htmlFor="exitReason" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="exitReason" className="mb-1.5 text-caption font-bold">
             Reason
           </Label>
           <Select
@@ -130,7 +130,7 @@ function ExitForm({
           </Select>
         </div>
         <div>
-          <Label htmlFor="exitNote" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="exitNote" className="mb-1.5 text-caption font-bold">
             Note (optional)
           </Label>
           <Textarea id="exitNote" value={exitNote} onChange={(e) => setExitNote(e.target.value)} />

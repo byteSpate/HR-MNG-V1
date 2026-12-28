@@ -25,7 +25,7 @@ interface FunnelTeamListProps {
 /** Null means nothing is priced, which is not the same as ৳0. */
 function Money({ amount }: { amount: string | null }) {
   return amount === null ? (
-    <span className={cn("text-xs", TONE.muted)}>No prices yet</span>
+    <span className={cn("text-caption", TONE.muted)}>No prices yet</span>
   ) : (
     <>{taka(amount)}</>
   )
@@ -34,9 +34,9 @@ function Money({ amount }: { amount: string | null }) {
 export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
   if (team.rows.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-surface px-6 py-10 text-center">
-        <p className="text-sm font-medium text-ink-body">Nobody is in the Sales Hub yet</p>
-        <p className={cn("mt-1 text-sm", TONE.muted)}>
+      <div className="rounded-md border border-line bg-surface px-6 py-10 text-center">
+        <p className="text-body font-medium text-ink-body">Nobody is in the Sales Hub yet</p>
+        <p className={cn("mt-1 text-body", TONE.muted)}>
           Give somebody a sales role and their funnel will appear here.
         </p>
       </div>
@@ -47,16 +47,16 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
 
   return (
     <div className="space-y-3">
-      <p className={cn("text-sm", TONE.muted)}>
+      <p className={cn("text-body", TONE.muted)}>
         Reviewing the week of {team.weekStart}. {walked} of {team.rows.length} walked so far. Targets are for {team.quarterLabel} and count only the
         Opportunities each person owns. Shared Opportunities show for each person, so do not add these rows together.
       </p>
 
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="overflow-hidden rounded-md border border-line bg-surface">
         <div className="overflow-x-auto">
           {/* One line per value, so rows stay one height (owner, 2026-10-19). */}
-          <table className="w-full min-w-350 border-collapse text-sm [&_td]:whitespace-nowrap">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wide text-ink-muted">
+          <table className="w-full min-w-350 border-collapse text-body [&_td]:whitespace-nowrap">
+            <thead className="bg-surface-subtle text-caption uppercase tracking-wide text-ink-muted">
               <tr>
                 <th scope="col" className="px-4 py-2 text-left font-medium">
                   Person
@@ -91,7 +91,7 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
                   onClick={() => onOpen(row.employeeId)}
                   className="cursor-pointer border-t border-surface-sunken hover:bg-surface-subtle"
                 >
-                  <td className="px-4 py-2.5 font-medium text-ink-body">
+                  <td className="px-4 py-3 font-medium text-ink-body">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -103,51 +103,51 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
                       {row.employeeName}
                     </button>
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{row.openTakeOuts}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{row.dealCount}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
+                  <td className="px-4 py-3 text-right tabular-nums">{row.openTakeOuts}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{row.dealCount}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">
                     <Money amount={row.quoted} />
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-success">
+                  <td className="px-4 py-3 text-right tabular-nums text-success">
                     <Money amount={row.stillOpen} />
                   </td>
                   {/* The quarter against the target (owner, 2026-10-13). A missing
                       target is said in words, never as ৳0. */}
-                  <td className="px-4 py-2.5 text-right tabular-nums">
-                    {row.summary.target === null ? <span className={cn("text-xs", TONE.muted)}>No target set</span> : taka(row.summary.target)}
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {row.summary.target === null ? <span className={cn("text-caption", TONE.muted)}>No target set</span> : taka(row.summary.target)}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
-                    {nothingWon(row.summary.won) ? <span className={cn("text-xs", TONE.muted)}>Nothing won yet</span> : taka(row.summary.won)}
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {nothingWon(row.summary.won) ? <span className={cn("text-caption", TONE.muted)}>Nothing won yet</span> : taka(row.summary.won)}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
+                  <td className="px-4 py-3 text-right tabular-nums">
                     {row.summary.gap === null ? (
-                      <span className={cn("text-xs", TONE.muted)}>—</span>
+                      <span className={cn("text-caption", TONE.muted)}>—</span>
                     ) : row.summary.targetMet ? (
                       "Target met"
                     ) : (
                       taka(row.summary.gap)
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
+                  <td className="px-4 py-3 text-right tabular-nums">
                     <Money amount={row.summary.openQuoted} />
                   </td>
                   {/* The small muted text sits in a span, as in the cells beside it, so it shares their baseline. */}
-                  <td className="px-4 py-2.5 text-right tabular-nums">
-                    <span className={cn(row.summary.coverage === null && "text-xs " + TONE.muted)}>{coverageText(row.summary)}</span>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    <span className={cn(row.summary.coverage === null && "text-caption " + TONE.muted)}>{coverageText(row.summary)}</span>
                   </td>
-                  <td className={cn("px-4 py-2.5 text-right tabular-nums", row.summary.quoteMissingCount > 0 && "font-medium text-warning")}>
+                  <td className={cn("px-4 py-3 text-right tabular-nums", row.summary.quoteMissingCount > 0 && "font-medium text-warning")}>
                     {row.summary.quoteMissingCount}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     {row.reviewed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-success-tint px-2 py-0.5 text-xs font-medium text-success">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-success-tint px-2 py-0.5 text-caption font-medium text-success">
                         <RiCheckLine className="size-3.5" aria-hidden />
                         Walked
                       </span>
                     ) : (
                       // Not a red warning: a funnel not yet walked on Saturday
                       // morning is the normal state, not a failure.
-                      <span className={cn("text-xs", TONE.muted)}>Not yet</span>
+                      <span className={cn("text-caption", TONE.muted)}>Not yet</span>
                     )}
                   </td>
                 </tr>

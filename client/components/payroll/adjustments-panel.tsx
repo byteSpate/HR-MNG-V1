@@ -105,13 +105,13 @@ export function AdjustmentsPanel({ month, year }: { month: number; year: number 
       </div>
 
       {error ? (
-        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3.5 text-caption text-danger">
+        <div className="rounded-md border border-danger-line bg-danger-tint px-5 py-3 text-caption text-danger">
           {error}
         </div>
       ) : null}
 
       {adjustments.length === 0 ? (
-        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
+        <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">
           No adjustments for this month.
         </div>
       ) : (

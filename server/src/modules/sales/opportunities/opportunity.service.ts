@@ -191,7 +191,7 @@ export async function createOpportunity(body: CreateOpportunityBody, actor: Acce
         amount: body.amount === undefined ? null : dec(body.amount),
         expectedCloseDate: day(body.expectedCloseDate),
         oemAccountManager: body.oemAccountManager ?? null,
-        ownerEmployeeId: owner.id, stage: firstStageFor(body.track), status: "ONGOING",
+        ownerEmployeeId: owner.id, firstOwnerEmployeeId: owner.id, stage: firstStageFor(body.track), status: "ONGOING",
         stageChangedAt: now, lastActivityAt: now, createdBy: actor.sub,
         ...(body.meetingId ? { meetingId: body.meetingId } : {}),
       },

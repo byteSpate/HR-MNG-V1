@@ -44,7 +44,7 @@ export function InboxRow({
   )
 
   const mine = item.source === "MINE"
-  const rowClass = "block w-full px-3.5 py-2.5 text-left transition-colors hover:bg-surface-hover"
+  const rowClass = "block w-full px-3 py-2 text-left transition-colors hover:bg-surface-hover"
 
   return (
     <li className="border-b border-surface-sunken last:border-b-0">
@@ -57,7 +57,7 @@ export function InboxRow({
           {body}
         </button>
       ) : (
-        <div className="px-3.5 py-2.5">{body}</div>
+        <div className="px-3 py-2">{body}</div>
       )}
     </li>
   )

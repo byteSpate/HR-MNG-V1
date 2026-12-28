@@ -22,7 +22,7 @@ type SortKey = "invoiceNumber" | "dueDate" | "accountName" | "opportunityName" |
 
 /** Exact money, paisa included: a payment figure is never rounded away. */
 const money = (v: string) => `৳${Number(v).toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+export const invoiceDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
 
 const STATUS_CLASS: Record<PaymentRow["status"], string> = {
   PAID: "bg-surface-sunken text-success",
@@ -120,7 +120,7 @@ export function PaymentsTable({
         />
       </div>
       <div className="overflow-x-auto rounded-md border border-line bg-surface">
-        <table className="w-full min-w-[46rem] border-collapse text-caption">
+        <table className="w-full min-w-184 border-collapse text-caption">
           <thead>
             <tr className="bg-surface-subtle text-left text-caption font-bold tracking-wide text-ink-muted uppercase">
               {columns.map((c) => {
@@ -153,7 +153,7 @@ export function PaymentsTable({
                         {r.invoiceNumber}
                       </span>
                     </td>
-                    <td className={cell}>{day(r.dueDate)}</td>
+                    <td className={cell}>{invoiceDay(r.dueDate)}</td>
                     {showAccount ? (
                       <td className={cell}>
                         <Link href={`/sales/accounts/${r.accountId}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{r.accountName}</Link>
@@ -169,13 +169,13 @@ export function PaymentsTable({
                     <td className={cn(cell, "text-right tabular-nums")}>{percentText(r.percentPaid)}</td>
                     <td className={cn(cell, "text-right font-semibold tabular-nums")}>{money(r.balance)}</td>
                     <td className={cell}>
-                      <span className={cn("rounded px-1.5 py-0.5 text-caption font-bold", STATUS_CLASS[r.status])}>{STATUS_WORD[r.status]}</span>
+                      <span className={cn("rounded-sm px-1.5 py-0.5 text-caption font-bold", STATUS_CLASS[r.status])}>{STATUS_WORD[r.status]}</span>
                     </td>
                   </tr>
                   {open ? (
                     <tr>
-                      <td colSpan={columns.length} className="border-b border-surface-sunken bg-surface px-4 py-2.5">
-                        <div className={`mb-1 text-caption ${TONE.muted}`}>Invoice date {day(r.date)}</div>
+                      <td colSpan={columns.length} className="border-b border-surface-sunken bg-surface px-4 py-3">
+                        <div className={`mb-1 text-caption ${TONE.muted}`}>Invoice date {invoiceDay(r.date)}</div>
                         {r.receipts.length === 0 ? (
                           <p className={`text-caption ${TONE.muted}`}>No payment received yet.</p>
                         ) : (
@@ -183,7 +183,7 @@ export function PaymentsTable({
                             {r.receipts.map((p) => (
                               <li key={`${p.number}-${p.date}`} className="flex flex-wrap gap-x-3">
                                 <span className="font-semibold">{p.number}</span>
-                                <span>{day(p.date)}</span>
+                                <span>{invoiceDay(p.date)}</span>
                                 <span className={TONE.muted}>{paymentMethodLabel(p.method as never)}</span>
                                 <span className="tabular-nums">{money(p.amount)}</span>
                               </li>

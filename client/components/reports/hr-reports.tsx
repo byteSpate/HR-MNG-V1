@@ -125,7 +125,7 @@ export function LeaveReports({ accessToken }: { accessToken: string }) {
       filters={
         <>
           <div>
-            <Label className="mb-1.5 block text-xs font-bold">Period</Label>
+            <Label className="mb-1.5 block text-caption font-bold">Period</Label>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((option) => (
                 <Button
@@ -141,7 +141,7 @@ export function LeaveReports({ accessToken }: { accessToken: string }) {
             </div>
           </div>
           <div className="w-40">
-            <Label className="mb-1.5 block text-xs font-bold">From</Label>
+            <Label className="mb-1.5 block text-caption font-bold">From</Label>
             <DatePicker
               value={from}
               onChange={(v) => {
@@ -151,7 +151,7 @@ export function LeaveReports({ accessToken }: { accessToken: string }) {
             />
           </div>
           <div className="w-40">
-            <Label className="mb-1.5 block text-xs font-bold">To</Label>
+            <Label className="mb-1.5 block text-caption font-bold">To</Label>
             <DatePicker
               value={to}
               min={from || undefined}

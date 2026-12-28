@@ -55,8 +55,8 @@ export function GuideRail({ items }: { items: RailItem[] }) {
                 href={`#${item.id}`}
                 className={
                   active
-                    ? "-ml-px block border-l-2 border-ink py-1 pl-3.5 text-caption font-bold text-ink"
-                    : "-ml-px block border-l-2 border-transparent py-1 pl-3.5 text-caption text-ink-muted hover:text-ink-soft"
+                    ? "-ml-px block border-l-2 border-ink py-1 pl-3 text-caption font-bold text-ink"
+                    : "-ml-px block border-l-2 border-transparent py-1 pl-3 text-caption text-ink-muted hover:text-ink-soft"
                 }
               >
                 {item.number} · {item.label}

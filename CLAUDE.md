@@ -155,7 +155,17 @@ Testing: Vitest + Supertest. Service/unit tests mock the Prisma client (`vi.mock
 the motion vocabulary, and a record of the August 2026 UI pass. Read it before any
 non-trivial frontend work. The parts that will bite you if you don't:
 
-Before UI work, read the canvas in `taste/hr-mng-app`: its `:root` values, header rules
+**`DESIGN.md` (repo root) is the design guide. Every time you make or change a page:**
+
+1. Read `DESIGN.md` first. It has the spacing steps, grid, screen sizes, text, corners and heights.
+2. After the change, use the `frontend-design` skill. It takes pictures of the real page at 390,
+   768 and 1440 px and measures them. Look at the pictures and fix what is wrong, without being asked.
+3. Say which pages and sizes you looked at.
+
+Two hooks in `.claude/settings.json` remind you of this. Emails follow
+`docs/features/email-design.md` instead.
+
+Also read the canvas in `taste/hr-mng-app` if it is on this computer (it is not in git): its `:root` values, header rules
 and the pieces of the kinds the work needs. It shows the app's look as live code (palette,
 Sora + Public Sans, type scale, the dark welcome band, buttons, tags, side menu, table).
 
@@ -174,6 +184,10 @@ Sora + Public Sans, type scale, the dark welcome band, buttons, tags, side menu,
   `text-[12px]`, `bg-[#fff]`, a raw `<h1>`, or a raw `<img>`: ESLint errors and
   `npm run check:design` (debt must stay 0) stop it. The bullet below about two palettes
   is the history. Full notes are in `docs/features/ui.md`.
+- **One scale for space, corners, heights and shadows (December 2026).** The values are `SPACE`,
+  `RADIUS`, `CONTROL`, `PAGE_WIDTH` and `SHADOWS` in `lib/design/tokens.ts`. Allowed spacing steps:
+  0, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20. Never `p-2.5`, `gap-7`, `rounded-[4px]`,
+  `text-sm`, `shadow-md` or `h-auto py-2` on a button. `npm run check:design` names the file and line.
 - **Two palettes run at once.** shadcn oklch tokens in `components/ui/*`; a hand-picked hex
   palette (`TONE` in `record-kit.tsx`) everywhere else, written as Tailwind class strings so
   the scanner sees them. Consequence: the `.dark` block in `globals.css` would re-theme only

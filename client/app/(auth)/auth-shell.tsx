@@ -43,7 +43,7 @@ export function AuthShell({
         */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-[26rem] rounded-full opacity-45 blur-3xl"
+          className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-104 rounded-full opacity-45 blur-3xl"
           style={{ background: "radial-gradient(circle, var(--color-brand-red) 0%, transparent 68%)" }}
         />
         <div
@@ -55,10 +55,11 @@ export function AuthShell({
         <BrandLogo tone="dark" width={186} className="self-start" />
 
         <div className="my-auto hidden max-w-105 md:block">
-          <Heading level="hero" className="text-stat leading-[1.12]">
+          {/* A paragraph, not a heading: the page title is the sign-in form's own. */}
+          <p className="font-heading text-stat leading-tight font-bold tracking-tighter text-balance text-on-dark">
             One login. Your whole working month.
-          </Heading>
-          <p className="mt-4.5 max-w-[46ch] text-body leading-[1.7] text-on-dark/60">
+          </p>
+          <p className="mt-4 max-w-[46ch] text-body leading-relaxed text-on-dark/60">
             Check in, request leave, read payslips, approve claims. Whatever your role, it is behind
             this door.
           </p>
@@ -68,15 +69,15 @@ export function AuthShell({
             printing it twice on one panel reads as a mistake. */}
       </aside>
 
-      <main className="flex flex-1 items-start justify-center px-5 pt-10 pb-12 md:items-center md:px-7 md:py-10">
+      <main className="flex flex-1 items-start justify-center px-5 pt-10 pb-12 md:items-center md:px-6 md:py-10">
         <div className="w-full max-w-100">
           <Heading level="display">{title}</Heading>
-          <p className="mt-2 mb-7 text-body-sm text-ink-muted">{subtitle}</p>
+          <p className="mt-2 mb-6 text-body-sm text-ink-muted">{subtitle}</p>
 
           {children}
 
           {footer ? (
-            <div className="mt-6 border-t border-line pt-5 text-center text-caption leading-[1.6] text-ink-muted">
+            <div className="mt-6 border-t border-line pt-5 text-center text-caption leading-relaxed text-ink-muted">
               {footer}
             </div>
           ) : null}

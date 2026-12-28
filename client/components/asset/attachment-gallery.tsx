@@ -50,7 +50,7 @@ function AttachmentThumb({
           type="button"
           onClick={() => void open()}
           disabled={busy}
-          className="rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+          className="rounded-md px-2 py-1.5 text-caption font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
         >
           {busy ? "Opening…" : attachment.fileName}
         </Button>
@@ -116,7 +116,7 @@ export function AttachmentUploader({
     <div className="mt-2 space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <Select value={kind} onValueChange={(v) => setKind((v as AssetAttachmentKind) ?? "PHOTO")}>
-          <SelectTrigger className="h-8 w-auto min-w-30 text-xs" aria-label="File kind">
+          <SelectTrigger className="h-8 w-auto min-w-30 text-caption" aria-label="File kind">
             <SelectValue>{() => ASSET_KINDS.find((k) => k.value === kind)?.label ?? "Photo"}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -133,7 +133,7 @@ export function AttachmentUploader({
           variant="outline"
           disabled={uploadMutation.isPending}
           onClick={() => inputRef.current?.click()}
-          className="h-8 gap-1.5 px-2.5 text-xs font-semibold"
+          className="h-8 gap-1.5 px-3 text-caption font-semibold"
         >
           <RiUploadLine className="size-3.5" aria-hidden />
           {uploadMutation.isPending ? "Uploading…" : "Add file"}
@@ -188,7 +188,7 @@ export function AttachmentGallery({
   })
 
   if (attachments.length === 0) {
-    return emptyLabel ? <p className="text-xs text-muted-foreground">{emptyLabel}</p> : null
+    return emptyLabel ? <p className="text-caption text-muted-foreground">{emptyLabel}</p> : null
   }
 
   return (

@@ -38,6 +38,8 @@ import eventRoutes from "./modules/event/event.routes"
 import expenseRoutes from "./modules/expense/expense.routes"
 import employeeRoutes from "./modules/employee/employee.routes"
 import depreciationRoutes from "./modules/depreciation/depreciation.routes"
+import guideRoutes from "./modules/guide/guide.routes"
+import kpiRoutes from "./modules/kpi/kpi.routes"
 import leaveRoutes from "./modules/leave/leave.routes"
 import settlementRoutes from "./modules/settlement/settlement.routes"
 import payrollRoutes from "./modules/payroll/payroll.routes"
@@ -92,6 +94,8 @@ export const apiMounts: [string, Router][] = [
   ["/api/employees", employeeRoutes],
   ["/api/departments", departmentRoutes],
   ["/api/leave", leaveRoutes],
+  ["/api/kpi", kpiRoutes],
+  ["/api/guides", guideRoutes],
   ["/api/attendance", attendanceRoutes],
   ["/api/payroll", payrollRoutes],
   ["/api/expenses", expenseRoutes],

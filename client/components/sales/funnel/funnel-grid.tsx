@@ -95,11 +95,11 @@ export function FunnelGridTable({
   // facts, so they get different sentences.
   if (grid.rows.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-surface px-6 py-10 text-center">
+      <div className="rounded-md border border-line bg-surface px-6 py-10 text-center">
         {filtersActive ? (
           <>
-            <p className="text-sm font-medium text-ink-body">No Opportunities match these filters</p>
-            <p className={cn("mt-1 text-sm", TONE.muted)}>
+            <p className="text-body font-medium text-ink-body">No Opportunities match these filters</p>
+            <p className={cn("mt-1 text-body", TONE.muted)}>
               Opportunities are quoted, but none of them passes the filters above.
             </p>
             <Button variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
@@ -108,8 +108,8 @@ export function FunnelGridTable({
           </>
         ) : (
           <>
-            <p className="text-sm font-medium text-ink-body">Nothing quoted yet</p>
-            <p className={cn("mt-1 text-sm", TONE.muted)}>
+            <p className="text-body font-medium text-ink-body">Nothing quoted yet</p>
+            <p className={cn("mt-1 text-body", TONE.muted)}>
               An Opportunity joins the funnel when its quotation is submitted, and stays here afterwards.
             </p>
           </>
@@ -163,11 +163,11 @@ export function FunnelGridTable({
         </PanelNotice>
       ) : null}
 
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="overflow-hidden rounded-md border border-line bg-surface">
         {/* The grid scrolls in here. The page body never scrolls sideways. */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-350 border-collapse text-sm">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wide text-ink-muted">
+          <table className="w-full min-w-350 border-collapse text-body">
+            <thead className="bg-surface-subtle text-caption uppercase tracking-wide text-ink-muted">
               <tr>
                 {head("sn", "S/N", "w-14 text-center")}
                 {head("date", "Date", "w-28")}
@@ -252,7 +252,7 @@ function FunnelGridRow({
         <td className="px-2 py-1.5">
           <button type="button" onClick={onToggle} className="text-left hover:underline pointer-coarse:py-3">
             <span className="block truncate font-medium text-ink-body">{row.accountName}</span>
-            <span className={cn("block text-xs tabular-nums", TONE.muted)}>{row.serial}</span>
+            <span className={cn("block text-caption tabular-nums", TONE.muted)}>{row.serial}</span>
           </button>
         </td>
 
@@ -270,7 +270,7 @@ function FunnelGridRow({
             {row.latestQuote ? (
               <>
                 <span className="block font-medium tabular-nums text-ink-body">{taka(row.latestQuote.amount)}</span>
-                <span className={cn("block text-xs whitespace-nowrap", TONE.muted)}>
+                <span className={cn("block text-caption whitespace-nowrap", TONE.muted)}>
                   {longDay(row.latestQuote.quotedOn)} · Quote {row.quoteCount}
                 </span>
               </>
@@ -324,7 +324,7 @@ function FunnelGridRow({
         <td className="px-2 py-1.5">
           <span
             className={cn(
-              "inline-block rounded-full px-2 py-0.5 text-xs font-medium",
+              "inline-block rounded-full px-2 py-0.5 text-caption font-medium",
               STATUS_TONE[row.status]
             )}
           >
@@ -336,7 +336,7 @@ function FunnelGridRow({
             open take-outs, and a way to give another (owner, 2026-11-02). */}
         {onOpenPanel ? (
           <td className="px-2 py-1.5">
-            <div className="flex min-w-[7.5rem] flex-col items-start gap-1">
+            <div className="flex min-w-30 flex-col items-start gap-1">
               <Button
                 type="button"
                 variant="outline"
@@ -348,7 +348,7 @@ function FunnelGridRow({
                 Take-out
               </Button>
               {takeOut ? (
-                <span className={cn("block max-w-[9rem] truncate text-xs", TONE.muted)}>
+                <span className={cn("block max-w-36 truncate text-caption", TONE.muted)}>
                   {takeOut.count === 1 ? "1 open" : `${takeOut.count} open`}: {takeOut.latest}
                 </span>
               ) : null}

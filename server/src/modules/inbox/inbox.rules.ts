@@ -57,6 +57,7 @@ const RULES: Record<string, Rule> = {
   "employee.national_id_change_requested": toRoles("IMPORTANT", HR),
   "payroll.run.submitted": toRoles("IMPORTANT", SUPER),
   "settlement.calculated": toRoles("IMPORTANT", SUPER),
+  "kpi.result.added": toRoles("IMPORTANT", HR),
   "asset.assigned": toSubject("IMPORTANT"),
   "sales.task.created": toSubject("IMPORTANT"),
   "attendance.auto_closed": toSubject("IMPORTANT"),
@@ -74,6 +75,12 @@ const RULES: Record<string, Rule> = {
   "asset.request.rejected": toSubject("PRIMARY"),
   "asset.returned": toSubject("PRIMARY"),
   "asset.recovery.collected": toSubject("PRIMARY"),
+  "kpi.result.accepted": toSubject("PRIMARY"),
+  "kpi.result.refused": toSubject("PRIMARY"),
+  "kpi.month.checked": toSubject("PRIMARY"),
+  "kpi.final.saved": toSubject("PRIMARY"),
+  "kpi.final.reopened": toSubject("PRIMARY"),
+  "kpi.review.answered": toRoles("PRIMARY", HR),
   "settlement.approved": toSubject("PRIMARY"),
   "settlement.paid": toSubject("PRIMARY"),
   "employee.bank_changed": toSubject("PRIMARY"),
@@ -108,6 +115,7 @@ export const REQUEST_KINDS: ReadonlySet<string> = new Set([
   "employee.national_id_change_requested",
   "payroll.run.submitted",
   "settlement.calculated",
+  "kpi.result.added",
 ])
 
 /** Decisions that end a request. Every open Important row for it closes, for every approver. */
@@ -120,6 +128,8 @@ const CLOSES = new Set([
   "attendance.decided",
   "asset.request.approved",
   "asset.request.rejected",
+  "kpi.result.accepted",
+  "kpi.result.refused",
   "payroll.run.approved",
   "payroll.run.rejected",
   "settlement.approved",

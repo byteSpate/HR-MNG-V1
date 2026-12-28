@@ -24,7 +24,7 @@ import { Heading } from "@/components/ds/heading"
  * only place that format is stated.
  */
 export const AUTH_INPUT =
-  "h-11 w-full rounded-lg border-line bg-surface text-body text-ink placeholder:text-ink-muted focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-ink/12"
+  "h-11 w-full rounded-md border-line bg-surface text-body text-ink placeholder:text-ink-muted focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-ink/12"
 
 export function AuthField({
   label,
@@ -77,7 +77,7 @@ export function AuthError({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2.5 rounded-lg border border-danger-line bg-danger-tint px-3.5 py-2.5 text-caption leading-relaxed font-semibold text-danger"
+      className="flex items-start gap-2 rounded-md border border-danger-line bg-danger-tint px-3 py-2 text-caption leading-relaxed font-semibold text-danger"
     >
       <RiErrorWarningLine className="mt-px size-4 shrink-0" aria-hidden />
       <span>{children}</span>
@@ -114,14 +114,14 @@ export function AuthNotice({
   children: ReactNode
 }) {
   return (
-    <div className="rounded-lg border border-line bg-surface px-5 py-4.5">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className="shrink-0 text-ink [&>svg]:size-4.5">
+    <div className="rounded-md border border-line bg-surface px-5 py-4">
+      <div className="flex items-center gap-2">
+        <span aria-hidden className="shrink-0 text-ink [&>svg]:size-4">
           {icon}
         </span>
         <Heading level="section">{title}</Heading>
       </div>
-      <div className="mt-2.5 grid gap-2.5 text-caption leading-relaxed text-ink-muted">
+      <div className="mt-2 grid gap-2 text-caption leading-relaxed text-ink-muted">
         {children}
       </div>
     </div>
@@ -178,7 +178,7 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
   const level = STRENGTH_LEVELS[filled - 1]
 
   return (
-    <div className="flex items-center gap-2.5 pt-0.5" aria-live="polite">
+    <div className="flex items-center gap-2 pt-0.5" aria-live="polite">
       <div className="flex flex-1 gap-1">
         {STRENGTH_LEVELS.map((_, i) => (
           <span
@@ -210,7 +210,7 @@ export function AuthSubmit({
       type="submit"
       disabled={submitting}
       className={cn(
-        "h-11 w-full rounded-lg bg-action text-body font-bold text-on-dark",
+        "h-11 w-full rounded-md bg-action text-body font-bold text-on-dark",
         "hover:bg-action-hover disabled:opacity-60"
       )}
     >

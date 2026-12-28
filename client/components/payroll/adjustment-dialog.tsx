@@ -71,7 +71,7 @@ export function AdjustmentDialog({
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="adj-employee" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="adj-employee" className="mb-1.5 text-caption font-bold">
               Employee
             </Label>
             <SearchSelect
@@ -85,7 +85,7 @@ export function AdjustmentDialog({
           </div>
 
           <div>
-            <Label htmlFor="adj-kind" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="adj-kind" className="mb-1.5 text-caption font-bold">
               Type
             </Label>
             <Select items={PRESET_ITEMS} value={preset} onValueChange={(v) => setPreset(v as string)}>
@@ -104,7 +104,7 @@ export function AdjustmentDialog({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="adj-amount" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="adj-amount" className="mb-1.5 text-caption font-bold">
                 Amount
               </Label>
               <Input
@@ -117,7 +117,7 @@ export function AdjustmentDialog({
               />
             </div>
             <div>
-              <Label htmlFor="adj-currency" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="adj-currency" className="mb-1.5 text-caption font-bold">
                 Currency
               </Label>
               {/* HR thinks in BDT; the server converts into the employee's
@@ -135,7 +135,7 @@ export function AdjustmentDialog({
           </div>
 
           <div>
-            <Label htmlFor="adj-reason" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="adj-reason" className="mb-1.5 text-caption font-bold">
               Reason (required)
             </Label>
             <Textarea

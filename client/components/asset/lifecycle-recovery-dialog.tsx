@@ -50,7 +50,7 @@ export function LifecycleRecoveryDialog({
           </p>
 
           <div>
-            <Label htmlFor="lifecycle-note" className="mb-1.5 block text-xs font-bold">
+            <Label htmlFor="lifecycle-note" className="mb-1.5 block text-caption font-bold">
               {isLost ? "How it was lost" : "Why it is being retired"}
             </Label>
             <Textarea
@@ -75,7 +75,7 @@ export function LifecycleRecoveryDialog({
               {recoveryOpen ? (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <Label htmlFor="lost-recovery-amount" className="mb-1.5 block text-xs font-bold">
+                    <Label htmlFor="lost-recovery-amount" className="mb-1.5 block text-caption font-bold">
                       Amount
                     </Label>
                     <Input
@@ -87,7 +87,7 @@ export function LifecycleRecoveryDialog({
                     />
                   </div>
                   <div>
-                    <Label htmlFor="lost-recovery-reason" className="mb-1.5 block text-xs font-bold">
+                    <Label htmlFor="lost-recovery-reason" className="mb-1.5 block text-caption font-bold">
                       Reason
                     </Label>
                     <Textarea

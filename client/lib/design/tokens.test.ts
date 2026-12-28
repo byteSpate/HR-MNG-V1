@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BIG_SCALE, PALETTE, THEMES, THEME_OVERRIDES, TYPE_SCALE, TEXT_ON_SURFACE_PAIRS, contrast, themePalette } from "./tokens";
+import { BIG_SCALE, BREAKPOINTS, CONTROL, PAGE_WIDTH, PALETTE, RADIUS, SHADOWS, SPACE, THEMES, THEME_OVERRIDES, TYPE_SCALE, TEXT_ON_SURFACE_PAIRS, contrast, themePalette } from "./tokens";
 
 const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf8");
 
@@ -64,4 +64,24 @@ test("every theme passes WCAG AA for every text and background pair", () => {
       assert.ok(ratio >= 4.5, `${attr}: ${fg} on ${bg} is ${ratio.toFixed(2)} to 1`);
     }
   }
+});
+
+test("corners, page widths and shadows exist as CSS variables with the same values", () => {
+  for (const [name, px] of Object.entries(RADIUS)) assert.match(css, new RegExp(`--radius-${name}: ${px}px;`), name);
+  for (const [name, px] of Object.entries(PAGE_WIDTH)) assert.match(css, new RegExp(`--container-${name}: ${px}px;`), name);
+  for (const name of SHADOWS) assert.match(css, new RegExp(`--shadow-${name}: `), name);
+});
+
+test("space goes up in even steps, and every control height sits on the 4px grid", () => {
+  SPACE.forEach((px, i) => {
+    assert.equal(px % 2, 0, `${px}px`);
+    if (i) assert.ok(px > SPACE[i - 1]);
+  });
+  for (const [name, px] of Object.entries(CONTROL)) assert.equal(px % 4, 0, name);
+  assert.ok(CONTROL.touch >= 44);
+});
+
+test("the app uses Tailwind's own breakpoints, so globals.css must not change them", () => {
+  assert.deepEqual(Object.values(BREAKPOINTS), [640, 768, 1024, 1280, 1536]);
+  assert.doesNotMatch(css, /--breakpoint-/);
 });

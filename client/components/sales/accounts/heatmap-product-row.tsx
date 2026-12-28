@@ -54,7 +54,7 @@ function MarkButton({
             : "border-warning-line text-danger enabled:hover:bg-danger-tint disabled:opacity-50",
       )}
     >
-      <Icon className="size-[18px]" aria-hidden />
+      <Icon className="size-4" aria-hidden />
     </button>
   )
 }
@@ -82,7 +82,7 @@ function NoteForm({ note, pending, onSave }: { note: string | null; pending: boo
       <Button
         type="submit"
         disabled={!changed || pending}
-        className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+        className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
       >
         Save note
       </Button>
@@ -144,7 +144,7 @@ export function HeatmapProductRow({
         className="flex w-full min-w-0 items-stretch gap-3 text-left focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
       >
         <span className={cn("w-1.5 shrink-0", tone.stripe)} aria-hidden />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-2">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-body-sm font-bold [overflow-wrap:anywhere]">{product.title}</span>
             <span className={cn("text-caption font-bold", tone.text)}>{tone.word}</span>
@@ -173,7 +173,7 @@ export function HeatmapProductRow({
                     aria-label="Tick every part"
                     onClick={() => all.mutate(allMarkTarget(product, "GREEN"))}
                     className={cn(
-                      "h-auto rounded-md border px-3 py-1.5 text-caption font-bold",
+                      "h-8 rounded-md border px-3 text-caption font-bold",
                       allTicked ? "border-success bg-success text-on-dark hover:bg-success-hover" : "border-success-line text-success hover:bg-surface-sunken",
                     )}
                   >
@@ -187,7 +187,7 @@ export function HeatmapProductRow({
                     aria-label="Cross every part"
                     onClick={() => all.mutate(allMarkTarget(product, "RED"))}
                     className={cn(
-                      "h-auto rounded-md border px-3 py-1.5 text-caption font-bold",
+                      "h-8 rounded-md border px-3 text-caption font-bold",
                       allCrossed ? "border-danger bg-danger text-on-dark hover:bg-danger-hover" : "border-warning-line text-danger hover:bg-danger-tint",
                     )}
                   >
@@ -203,7 +203,7 @@ export function HeatmapProductRow({
 
               <ul className="grid gap-1">
                 {product.parts.map((p) => (
-                  <li key={p.id} className="flex min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5">
+                  <li key={p.id} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5">
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="text-caption font-semibold [overflow-wrap:anywhere]">{p.title}</span>
                       {p.note ? <span className={`text-caption leading-snug ${TONE.muted}`}>{p.note}</span> : null}

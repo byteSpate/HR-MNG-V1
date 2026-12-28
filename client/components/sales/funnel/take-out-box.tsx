@@ -87,7 +87,7 @@ export function TakeOutBox({
         <Button
           type="submit"
           disabled={title.trim().length < 1 || save.isPending}
-          className="h-auto rounded-md bg-action px-3 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+          className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
         >
           {save.isPending ? "Saving…" : "Give take-out"}
         </Button>

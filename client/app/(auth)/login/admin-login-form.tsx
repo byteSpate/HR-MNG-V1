@@ -74,7 +74,7 @@ export function AdminLoginForm() {
 
       <AuthSubmit submitting={submitting} label="Sign in" pendingLabel="Signing in…" />
 
-      <p className="text-center text-caption leading-[1.6] text-ink-muted">
+      <p className="text-center text-caption leading-relaxed text-ink-muted">
         Administrator accounts sign in with a work email. Staff use their employee ID on the other
         tab.
       </p>

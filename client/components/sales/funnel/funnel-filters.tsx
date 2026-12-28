@@ -62,7 +62,7 @@ const STATUS_OPTIONS: { value: OpportunityStatus; label: string }[] = [
  * nothing in view is priced, and zero would be a claim nobody made.
  */
 function Figure({ amount, className }: { amount: string | null; className: string }) {
-  if (amount === null) return <span className={cn("text-sm font-normal", TONE.muted)}>No prices yet</span>
+  if (amount === null) return <span className={cn("text-body font-normal", TONE.muted)}>No prices yet</span>
   return <span className={className}>{taka(amount)}</span>
 }
 
@@ -74,10 +74,10 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
   const accountText = accounts.find((a) => a.id === value.salesAccountId)?.name ?? EVERY_ACCOUNT
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3">
+    <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-line bg-surface px-4 py-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-ink-muted">Opportunity status</span>
+          <span className="text-caption font-medium text-ink-muted">Opportunity status</span>
           <Select
             value={value.status ?? ALL}
             onValueChange={(next) =>
@@ -87,7 +87,7 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
               })
             }
           >
-            <SelectTrigger className="h-8 w-40 text-sm">
+            <SelectTrigger className="h-8 w-40 text-body">
               <SelectValue>{() => statusText}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -102,12 +102,12 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-ink-muted">Track</span>
+          <span className="text-caption font-medium text-ink-muted">Track</span>
           <Select
             value={value.track ?? ALL}
             onValueChange={(next) => set({ track: next && next !== ALL ? (next as SalesTrack) : undefined })}
           >
-            <SelectTrigger className="h-8 w-48 text-sm">
+            <SelectTrigger className="h-8 w-48 text-body">
               <SelectValue>{() => trackText}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -122,12 +122,12 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-ink-muted">Account</span>
+          <span className="text-caption font-medium text-ink-muted">Account</span>
           <Select
             value={value.salesAccountId ?? ALL}
             onValueChange={(next) => set({ salesAccountId: next && next !== ALL ? next : undefined })}
           >
-            <SelectTrigger className="h-8 w-56 text-sm">
+            <SelectTrigger className="h-8 w-56 text-body">
               <SelectValue>{() => accountText}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -142,41 +142,41 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-ink-muted">Forecast</span>
+          <span className="text-caption font-medium text-ink-muted">Forecast</span>
           <ForecastSelect
             value={value.forecast}
             // A forecast group holds ongoing Opportunities only.
             onChange={(forecast) => set({ forecast, ...(forecast && value.status !== "ONGOING" ? { status: undefined } : {}) })}
-            className="h-8 w-40 text-sm"
+            className="h-8 w-40 text-body"
           />
         </label>
 
-        <label className="flex items-center gap-2 pb-1.5 text-sm">
+        <label className="flex items-center gap-2 pb-1.5 text-body">
           <input
             type="checkbox"
             checked={Boolean(value.owned)}
             onChange={(e) => set({ owned: e.target.checked || undefined })}
-            className="size-4 rounded border-line-strong pointer-coarse:size-7"
+            className="size-4 rounded-sm border-line-strong pointer-coarse:size-7"
           />
           {ownerName ? `Only the ones ${ownerName} owns` : "Only the ones I own"}
         </label>
 
-        <label className="flex items-center gap-2 pb-1.5 text-sm">
+        <label className="flex items-center gap-2 pb-1.5 text-body">
           <input
             type="checkbox"
             checked={Boolean(value.hideClosed)}
             onChange={(e) => set({ hideClosed: e.target.checked })}
-            className="size-4 rounded border-line-strong pointer-coarse:size-7"
+            className="size-4 rounded-sm border-line-strong pointer-coarse:size-7"
           />
           Hide lost and cancelled
         </label>
 
-        <label className="flex items-center gap-2 pb-1.5 text-sm">
+        <label className="flex items-center gap-2 pb-1.5 text-body">
           <input
             type="checkbox"
             checked={Boolean(value.changedLastWeek)}
             onChange={(e) => set({ changedLastWeek: e.target.checked })}
-            className="size-4 rounded border-line-strong pointer-coarse:size-7"
+            className="size-4 rounded-sm border-line-strong pointer-coarse:size-7"
           />
           Changed in the last week
         </label>
@@ -188,37 +188,37 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
       {totals ? (
         <dl className="flex items-end gap-6">
           <div className="text-right">
-            <dt className={cn("text-xs", TONE.muted)}>Quoted</dt>
+            <dt className={cn("text-caption", TONE.muted)}>Quoted</dt>
             <dd>
               <Figure
                 amount={totals.quoted}
-                className="text-base font-semibold tabular-nums text-ink-body"
+                className="text-title-sm font-semibold tabular-nums text-ink-body"
               />
             </dd>
-            <dd className={cn("text-xs", TONE.muted)}>
+            <dd className={cn("text-caption", TONE.muted)}>
               {totals.quotedCount} {totals.quotedCount === 1 ? "Opportunity" : "Opportunities"}
             </dd>
           </div>
           <div className="text-right">
-            <dt className={cn("text-xs", TONE.muted)}>Still open</dt>
+            <dt className={cn("text-caption", TONE.muted)}>Still open</dt>
             <dd>
               <Figure
                 amount={totals.stillOpen}
-                className="text-base font-semibold tabular-nums text-success"
+                className="text-title-sm font-semibold tabular-nums text-success"
               />
             </dd>
-            <dd className={cn("text-xs", TONE.muted)}>
+            <dd className={cn("text-caption", TONE.muted)}>
               {totals.stillOpenCount} {totals.stillOpenCount === 1 ? "Opportunity" : "Opportunities"}
             </dd>
           </div>
           {/* Said out loud rather than folded into the totals as zero. */}
           {totals.unpricedCount > 0 ? (
             <div className="text-right">
-              <dt className={cn("text-xs", TONE.muted)}>No price yet</dt>
-              <dd className="text-base font-semibold tabular-nums text-warning">
+              <dt className={cn("text-caption", TONE.muted)}>No price yet</dt>
+              <dd className="text-title-sm font-semibold tabular-nums text-warning">
                 {totals.unpricedCount}
               </dd>
-              <dd className={cn("text-xs", TONE.muted)}>in neither figure</dd>
+              <dd className={cn("text-caption", TONE.muted)}>in neither figure</dd>
             </div>
           ) : null}
         </dl>

@@ -106,12 +106,12 @@ const RichTextEditor = dynamic(
 const FOLLOW_UP_DAYS = 15
 const KINDS = Object.keys(MINUTES_KIND_LABEL) as MinutesKind[]
 
-const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const OUTLINE =
-  "h-auto rounded-md border border-line bg-surface px-3.5 py-2 text-caption font-bold text-ink hover:bg-surface-subtle"
+  "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
 const QUIET =
-  "h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
-const ADD = "h-auto px-2 py-1 text-caption font-bold text-ink-soft hover:bg-surface-hover"
+  "h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+const ADD = "h-7 px-2 text-caption font-bold text-ink-soft hover:bg-surface-hover"
 
 // ── the draft ────────────────────────────────────────────────────────────────
 
@@ -635,7 +635,7 @@ function MinutesDocument({
             {detail.sends.length === 0 ? (
               <p className={`text-caption ${TONE.muted}`}>None yet. Each copy you download for sending is kept here.</p>
             ) : (
-              <ul className="grid gap-2.5">
+              <ul className="grid gap-2">
                 {detail.sends.map((send) => (
                   <li key={send.id} className="flex items-start justify-between gap-2 text-caption">
                     <div className="min-w-0">
@@ -649,7 +649,7 @@ function MinutesDocument({
                       variant="ghost"
                       disabled={copy.isPending}
                       onClick={() => copy.mutate(send)}
-                      className="h-auto shrink-0 px-2 py-1 text-caption font-bold text-ink-soft hover:bg-surface-hover"
+                      className="h-7 shrink-0 px-2 text-caption font-bold text-ink-soft hover:bg-surface-hover"
                     >
                       Download
                     </Button>
@@ -679,7 +679,7 @@ function MinutesDocument({
               type="button"
               variant="ghost"
               onClick={() => setDeleteOpen(true)}
-              className="h-auto justify-self-start rounded-md px-3 py-2 text-caption font-bold text-ink-muted hover:bg-danger-tint hover:text-danger"
+              className="h-9 justify-self-start rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-danger-tint hover:text-danger"
             >
               <RiDeleteBinLine className="size-4" aria-hidden />
               Delete these minutes
@@ -728,7 +728,7 @@ function MinutesDocument({
 
 function Card({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
+    <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
       {title ? <Heading level="section" className="mb-3">{title}</Heading> : null}
       {children}
     </section>
@@ -1028,7 +1028,7 @@ function SectionCard({
           aria-label={`Heading of section ${number}`}
           value={section.heading}
           onChange={(e) => onChange({ ...section, heading: e.target.value })}
-          className="h-9 min-w-[10rem] flex-1 font-semibold"
+          className="h-9 min-w-40 flex-1 font-semibold"
         />
         <span className={`text-caption ${TONE.muted}`}>{MINUTES_KIND_LABEL[section.kind]}</span>
         {section.kind === "PARAGRAPHS" || section.kind === "BULLETS" || section.kind === "SUBTOPICS" ? (

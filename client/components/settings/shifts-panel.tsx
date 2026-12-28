@@ -341,7 +341,7 @@ function ShiftEditDialog({
                     role="checkbox"
                     aria-checked={active}
                     onClick={() => toggleDay(day)}
-                    className={`rounded-md border px-2.5 py-1.5 text-caption font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ink/25 active:translate-y-px ${
+                    className={`rounded-md border px-2 py-1.5 text-caption font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ink/25 active:translate-y-px ${
                       active
                         ? "border-ink bg-action text-on-dark hover:bg-action-hover"
                         : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink-body"

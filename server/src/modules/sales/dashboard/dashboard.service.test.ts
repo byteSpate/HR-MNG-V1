@@ -9,7 +9,7 @@ vi.mock("../../../config/prisma", () => ({
     // The removal-requests row for a Sales Admin counts the pending ones.
     salesCollaboratorRemoval: { count: vi.fn().mockResolvedValue(0) },
     salesTarget: { findMany: vi.fn() },
-    opportunity: { findMany: vi.fn(), count: vi.fn() },
+    opportunity: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn().mockResolvedValue([]) },
     salesAccount: { count: vi.fn(), findMany: vi.fn() },
     salesCommunication: { findMany: vi.fn() },
     salesMeeting: { count: vi.fn(), findMany: vi.fn() },

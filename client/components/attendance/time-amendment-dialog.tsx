@@ -67,7 +67,7 @@ export function TimeAmendmentDialog({
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="amend-in" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="amend-in" className="mb-1.5 text-caption font-bold">
                 Check in
               </Label>
               <Input
@@ -78,7 +78,7 @@ export function TimeAmendmentDialog({
               />
             </div>
             <div>
-              <Label htmlFor="amend-out" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="amend-out" className="mb-1.5 text-caption font-bold">
                 Check out
               </Label>
               <Input
@@ -94,7 +94,7 @@ export function TimeAmendmentDialog({
           </p>
 
           <div>
-            <Label htmlFor="amend-note" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="amend-note" className="mb-1.5 text-caption font-bold">
               Reason
             </Label>
             <Textarea

@@ -9,6 +9,7 @@ import { guardDecision, roleMayOpen } from "@/lib/auth/return-to"
 import { useSession } from "@/lib/auth/session-context"
 import { Header } from "@/components/dashboard/header"
 import { Sidebar } from "@/components/dashboard/sidebar"
+import { GuideProvider } from "@/components/guide/guide-provider"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import type { NavGroup } from "@/components/dashboard/types"
 import { useTrackInAppMoves } from "@/lib/nav/in-app-back"
@@ -20,7 +21,7 @@ export function DashboardShell({
   systemLabel,
   accessLabel,
   badges,
-  mainClassName = "max-w-305 2xl:max-w-400",
+  mainClassName = "max-w-page 2xl:max-w-page-wide",
   profileHref: profileHrefOverride,
   children,
 }: {
@@ -94,12 +95,14 @@ export function DashboardShell({
       />
       {/* Deliberately not SidebarInset: that renders its own <main>, and the
           content area below already is one. Nested <main> is invalid. */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header profileHref={profileHref} />
-        <main className={cn("mx-auto flex w-full flex-1 flex-col px-4 pb-8 sm:px-6 lg:px-7", mainClassName)}>
-          {children}
-        </main>
-      </div>
+      <GuideProvider>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header profileHref={profileHref} />
+          <main className={cn("mx-auto flex w-full flex-1 flex-col px-4 pb-8 sm:px-6 lg:px-8", mainClassName)}>
+            {children}
+          </main>
+        </div>
+      </GuideProvider>
     </SidebarProvider>
   )
 }

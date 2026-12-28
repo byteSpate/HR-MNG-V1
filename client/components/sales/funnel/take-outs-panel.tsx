@@ -77,7 +77,7 @@ export function TakeOutsPanel({
   }
   if (query.isPending) {
     return (
-      <div role="status" aria-busy="true" aria-label="Loading take-outs" className="space-y-3 rounded-lg border border-line bg-surface px-4 py-4">
+      <div role="status" aria-busy="true" aria-label="Loading take-outs" className="space-y-3 rounded-md border border-line bg-surface px-4 py-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-4 w-48" />
         <Skeleton className="h-4 w-40" />
@@ -87,9 +87,9 @@ export function TakeOutsPanel({
 
   const { employee, weekStart, takeOuts } = query.data
   return (
-    <section aria-label={`Take-outs for ${employee.fullName}`} className="grid gap-3 rounded-lg border border-line bg-surface px-4 py-4">
+    <section aria-label={`Take-outs for ${employee.fullName}`} className="grid gap-3 rounded-md border border-line bg-surface px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Heading level="card">Take-outs</Heading>
+        <Heading level="card" as="h2">Take-outs</Heading>
         <span className={cn("text-caption tabular-nums", TONE.muted)}>Week of {onDay(weekStart)}</span>
       </div>
       <TakeOutLines title="Open" items={takeOuts.open} empty="No open take-outs." />

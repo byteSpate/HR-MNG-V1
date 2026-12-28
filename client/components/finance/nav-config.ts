@@ -87,6 +87,7 @@ export const navGroups: NavGroup[] = [
     label: "Account",
     items: [
       { label: "Settings", href: "/finance/settings", icon: "RiSettingsLine" },
+      { label: "My KPI", href: "/finance/kpi", icon: "RiFocus3Line" },
       { label: "My Profile", href: "/finance/profile", icon: "RiUser3Line" },
     ],
   },

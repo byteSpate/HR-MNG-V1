@@ -67,7 +67,7 @@ function NameForm({
       </DialogHeader>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <Label htmlFor="edit-full-name" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="edit-full-name" className="mb-1.5 text-caption font-bold">
             Full name
           </Label>
           <Input

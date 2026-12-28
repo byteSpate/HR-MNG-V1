@@ -46,7 +46,7 @@ function VatSummarySkeleton() {
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="rounded-md border border-line bg-surface px-5 py-4">
           <Skeleton className="h-3 w-20" />
-          <Skeleton className="mt-2.5 h-6 w-24" />
+          <Skeleton className="mt-2 h-6 w-24" />
         </div>
       ))}
     </div>

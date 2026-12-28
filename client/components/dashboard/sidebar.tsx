@@ -10,6 +10,7 @@ import { RiArrowRightSLine, RiLoader4Line, RiLogoutBoxRLine } from "@remixicon/r
 import { cn } from "@/lib/utils"
 import { BrandLogo } from "@/components/brand/brand"
 import { icons } from "@/components/dashboard/icons"
+import { isInside } from "@/components/dashboard/nav-active"
 import { UserAvatar } from "@/components/dashboard/user-avatar"
 import { getDashboard } from "@/lib/api/dashboard"
 import { useSession } from "@/lib/auth/session-context"
@@ -47,7 +48,7 @@ const GRADIENT = {
 /** Shared so a parent row and a leaf row are the same control at a glance. */
 function itemClasses(active: boolean) {
   return cn(
-    "h-auto rounded px-3 py-2 text-body-sm transition-colors",
+    "h-9 rounded-sm px-3 text-body-sm transition-colors",
     active ? cn(FILL.railActive, "font-bold data-active:font-bold") : cn(FILL.railItem, "font-medium")
   )
 }
@@ -55,7 +56,7 @@ function itemClasses(active: boolean) {
 function NavBadge({ count }: { count?: number }) {
   if (!count) return null
   return (
-    <span className="grid h-[17px] min-w-4.5 place-items-center rounded bg-line-strong px-1 text-caption font-extrabold text-ink-strong">
+    <span className="grid h-5 min-w-5 place-items-center rounded-sm bg-line-strong px-1 text-caption font-extrabold text-ink-strong">
       {count}
     </span>
   )
@@ -83,7 +84,7 @@ function NavLeaf({
         onClick={onNavigate}
         className={itemClasses(active)}
       >
-        <Icon className={cn("size-[17px] shrink-0", active ? "opacity-100" : "opacity-75")} />
+        <Icon className={cn("size-4 shrink-0", active ? "opacity-100" : "opacity-75")} />
         <span className="flex-1">{item.label}</span>
         <NavBadge count={badge} />
       </SidebarMenuButton>
@@ -104,18 +105,18 @@ function NavLeaf({
 function NavParent({
   item,
   pathname,
+  rootHref,
   badges,
   onNavigate,
 }: {
   item: NavItem
   pathname: string
+  rootHref: string
   badges: Record<string, number>
   onNavigate: () => void
 }) {
   const children = item.children ?? []
-  const holdsCurrent = children.some(
-    (child) => pathname === child.href || pathname.startsWith(`${child.href}/`)
-  )
+  const holdsCurrent = children.some((child) => isInside(pathname, child.href, rootHref))
   const [open, setOpen] = useState(holdsCurrent)
   const [routeWasInside, setRouteWasInside] = useState(holdsCurrent)
 
@@ -147,7 +148,7 @@ function NavParent({
         aria-controls={panelId}
         className={itemClasses(holdsCurrent)}
       >
-        <Icon className={cn("size-[17px] shrink-0", holdsCurrent ? "opacity-100" : "opacity-75")} />
+        <Icon className={cn("size-4 shrink-0", holdsCurrent ? "opacity-100" : "opacity-75")} />
         <span className="flex-1 text-left">{item.label}</span>
         <NavBadge count={total} />
         <RiArrowRightSLine
@@ -173,7 +174,7 @@ function NavParent({
                   isActive={active}
                   onClick={onNavigate}
                   className={cn(
-                    "h-auto rounded px-2.5 py-1.5 text-caption transition-colors",
+                    "h-8 rounded-sm px-3 text-caption transition-colors",
                     active ? cn(FILL.railActive, "font-bold data-active:font-bold") : cn(FILL.railItem, "font-medium")
                   )}
                 >
@@ -200,11 +201,7 @@ function activeLeafHref(groups: NavGroup[], pathname: string, rootHref: string):
   let best: string | null = null
   for (const item of groups.flatMap((group) => group.items)) {
     if (item.children?.length) continue
-    const inside =
-      item.href === rootHref
-        ? pathname === item.href
-        : pathname === item.href || pathname.startsWith(`${item.href}/`)
-    if (inside && (best === null || item.href.length > best.length)) best = item.href
+    if (isInside(pathname, item.href, rootHref) && (best === null || item.href.length > best.length)) best = item.href
   }
   return best
 }
@@ -258,8 +255,8 @@ export function Sidebar({
 
   return (
     <UiSidebar collapsible="offcanvas" className="border-r-0">
-      <div className={cn("flex h-full flex-col border-r border-rail-edge bg-linear-to-b px-3 pt-[18px] pb-3.5 text-rail-ink", GRADIENT[tone])}>
-        <SidebarHeader className="mb-1.5 gap-4 p-0 px-2.5 pt-1 pb-4">
+      <div className={cn("flex h-full flex-col border-r border-rail-edge bg-linear-to-b px-3 pt-4 pb-4 text-rail-ink", GRADIENT[tone])}>
+        <SidebarHeader className="mb-1.5 gap-4 p-0 px-2 pt-1 pb-4">
           {/* The lockup already carries the tagline, so the only line worth
               adding here is which system you are in. */}
           <div className="grid gap-2">
@@ -285,7 +282,7 @@ export function Sidebar({
         <SidebarContent className="flex-1 gap-0 overflow-y-auto">
           {navGroups.map((group) => (
             <SidebarGroup key={group.label} className="p-0">
-              <SidebarGroupLabel className="h-auto px-3 pt-3.5 pb-1.5 text-caption font-bold tracking-[1.2px] text-rail-muted uppercase">
+              <SidebarGroupLabel className="h-auto px-3 pt-3 pb-1.5 text-caption font-bold tracking-widest text-rail-muted uppercase">
                 {group.label}
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -296,6 +293,7 @@ export function Sidebar({
                         key={item.href}
                         item={item}
                         pathname={pathname}
+                        rootHref={rootHref}
                         badges={badges}
                         onNavigate={() => setOpenMobile(false)}
                       />
@@ -317,7 +315,7 @@ export function Sidebar({
 
         <SidebarFooter className="mt-3 flex-row items-center gap-1 rounded-md border border-rail-ink/[0.09] bg-rail-ink/[0.07] p-1.5 transition-colors duration-200 ease-out-quint hover:border-rail-ink/15 motion-reduce:transition-none">
           {loading ? (
-            <div className="flex flex-1 items-center gap-2.5 px-1.5 py-1">
+            <div className="flex flex-1 items-center gap-2 px-1.5 py-1">
               <Skeleton className="size-8 shrink-0 rounded-full bg-rail-ink/12" />
               <div className="grid flex-1 gap-1.5">
                 <Skeleton className="h-2.5 w-24 bg-rail-ink/12" />
@@ -332,7 +330,7 @@ export function Sidebar({
             <Link
               href={profileHref}
               onClick={() => setOpenMobile(false)}
-              className="flex min-w-0 flex-1 items-center gap-2.5 rounded px-1.5 py-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-rail-hover focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-99 motion-reduce:transition-none"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1.5 py-1 transition-[transform,background-color] duration-150 ease-out-quint hover:bg-rail-hover focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-99 motion-reduce:transition-none"
             >
               <UserAvatar name={name} avatarUrl={avatarUrl} className="size-8" />
               <div className="min-w-0 flex-1 leading-tight">
@@ -349,7 +347,7 @@ export function Sidebar({
             disabled={signingOut}
             title="Sign out"
             aria-label="Sign out"
-            className="grid size-7 shrink-0 place-items-center rounded text-rail-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-rail-hover hover:text-rail-ink focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-92 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
+            className="grid size-7 shrink-0 place-items-center rounded-sm text-rail-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-rail-hover hover:text-rail-ink focus-visible:ring-2 focus-visible:ring-rail-ink/60 focus-visible:outline-none active:scale-92 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
           >
             {signingOut ? (
               <RiLoader4Line className="size-4 animate-spin" aria-hidden="true" />

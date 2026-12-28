@@ -32,11 +32,11 @@ const isTab = (v: string | null): v is InboxTab => v === "important" || v === "p
 
 function ListSkeleton() {
   return (
-    <ul className="rounded-lg border border-line bg-surface">
+    <ul className="rounded-md border border-line bg-surface">
       {[0, 1, 2, 3].map((i) => (
-        <li key={i} className="border-b border-surface-sunken px-3.5 py-3 last:border-b-0">
-          <div className="h-3 w-56 animate-pulse rounded bg-surface-sunken" />
-          <div className="mt-1.5 h-2.5 w-32 animate-pulse rounded bg-surface-hover" />
+        <li key={i} className="border-b border-surface-sunken px-3 py-3 last:border-b-0">
+          <div className="h-3 w-56 animate-pulse rounded-sm bg-surface-sunken" />
+          <div className="mt-1.5 h-2.5 w-32 animate-pulse rounded-sm bg-surface-hover" />
         </li>
       ))}
     </ul>
@@ -113,7 +113,7 @@ function NotificationsPageInner() {
             <TabsTrigger
               key={value}
               value={value}
-              className="h-auto flex-none rounded-none border-b-2 border-transparent px-0 pt-0 pb-2.5 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
+              className="h-auto flex-none rounded-none border-b-2 border-transparent px-0 pt-0 pb-2 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
             >
               {label}
             </TabsTrigger>
@@ -158,12 +158,12 @@ function NotificationsPageInner() {
             </Button>
           </PanelAlert>
         ) : items.length === 0 ? (
-          <div className="rounded-lg border border-line bg-surface px-3.5 py-6 text-center text-body-sm text-ink-muted">
+          <div className="rounded-md border border-line bg-surface px-4 py-6 text-center text-body-sm text-ink-muted">
             {emptyText(tab, unreadOnly)}
           </div>
         ) : (
           <>
-            <ul className="rounded-lg border border-line bg-surface">
+            <ul className="rounded-md border border-line bg-surface">
               {items.map((item) => (
                 <InboxRow key={item.id} item={item} home={home} onOpen={onOpen} />
               ))}

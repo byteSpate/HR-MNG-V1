@@ -60,7 +60,7 @@ function CustodyStrip({
   const action = heldBy ? onReturn : onHandOver
 
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-surface-hover px-3.5 py-2.5 text-caption text-ink-muted">
+    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-surface-hover px-3 py-2 text-caption text-ink-muted">
       <span className="min-w-0 flex-1">
         {heldBy ? (
           <>
@@ -241,7 +241,7 @@ function AssetForm({
       <div className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Category</Label>
+            <Label className="mb-1.5 text-caption font-bold">Category</Label>
             <Select value={categoryId} onValueChange={(v) => setCategoryId(v ?? "")}>
               <SelectTrigger className="w-full">
                 <SelectValue>
@@ -260,7 +260,7 @@ function AssetForm({
             </Select>
           </div>
           <div>
-            <Label htmlFor="asset-name" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-name" className="mb-1.5 text-caption font-bold">
               Name
             </Label>
             <Input id="asset-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -269,7 +269,7 @@ function AssetForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="asset-serial" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-serial" className="mb-1.5 text-caption font-bold">
               Serial number{" "}
               <span className="font-normal text-muted-foreground">
                 {serialRequired ? `(required for ${selectedCategory!.name})` : "(optional)"}
@@ -282,7 +282,7 @@ function AssetForm({
             />
           </div>
           <div>
-            <Label className="mb-1.5 text-xs font-bold">
+            <Label className="mb-1.5 text-caption font-bold">
               Department <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Select value={departmentId} onValueChange={(v) => setDepartmentId(v ?? "")}>
@@ -306,13 +306,13 @@ function AssetForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="asset-model" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-model" className="mb-1.5 text-caption font-bold">
               Model <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input id="asset-model" value={model} onChange={(e) => setModel(e.target.value)} />
           </div>
           <div>
-            <Label htmlFor="asset-location" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-location" className="mb-1.5 text-caption font-bold">
               Location <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input id="asset-location" value={location} onChange={(e) => setLocation(e.target.value)} />
@@ -321,7 +321,7 @@ function AssetForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <Label htmlFor="asset-cost" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-cost" className="mb-1.5 text-caption font-bold">
               Purchase cost <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input
@@ -334,7 +334,7 @@ function AssetForm({
             />
           </div>
           <div>
-            <Label htmlFor="asset-currency" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-currency" className="mb-1.5 text-caption font-bold">
               Currency
             </Label>
             <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
@@ -348,7 +348,7 @@ function AssetForm({
             </Select>
           </div>
           <div>
-            <Label htmlFor="asset-purchase-date" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-purchase-date" className="mb-1.5 text-caption font-bold">
               Purchase date <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input
@@ -362,13 +362,13 @@ function AssetForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="asset-vendor" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-vendor" className="mb-1.5 text-caption font-bold">
               Vendor <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input id="asset-vendor" value={vendor} onChange={(e) => setVendor(e.target.value)} />
           </div>
           <div>
-            <Label htmlFor="asset-warranty" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="asset-warranty" className="mb-1.5 text-caption font-bold">
               Warranty expiry <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Input
@@ -381,7 +381,7 @@ function AssetForm({
         </div>
 
         <div>
-          <Label htmlFor="asset-notes" className="mb-1.5 text-xs font-bold">
+          <Label htmlFor="asset-notes" className="mb-1.5 text-caption font-bold">
             Notes <span className="font-normal text-muted-foreground">(optional)</span>
           </Label>
           <Textarea

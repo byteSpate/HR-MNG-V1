@@ -60,7 +60,7 @@ export function AvatarLightbox({
             alt={alt}
             width={900}
             height={900}
-            className="block h-auto max-h-[82svh] w-auto max-w-[90vw] rounded-2xl object-contain shadow-[0_24px_60px_-12px_color-mix(in_srgb,var(--color-ink-strong)_55%,transparent)]"
+            className="block h-auto max-h-[82svh] w-auto max-w-[90vw] rounded-2xl object-contain shadow-float"
           />
           {/* Inside the frame, not floating off the corner: the image can be
               90vw on a phone, where an outset control clips off-screen. The

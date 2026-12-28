@@ -39,7 +39,7 @@ export function HelpTrigger() {
       size="icon"
       aria-label={`How ${entry.title} works`}
       title={`How ${entry.title} works`}
-      className="size-8.5 rounded border-line text-ink-muted hover:bg-surface-hover"
+      className="size-9 rounded-sm border-line text-ink-muted hover:bg-surface-hover"
       render={<Link href={href} />}
     >
       <RiQuestionLine className="size-4" />

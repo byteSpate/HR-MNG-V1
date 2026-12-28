@@ -10,6 +10,7 @@ import type {
 } from "../../generated/prisma/client"
 import type { DashboardStat, Tone as DashboardTone } from "../dashboard/dashboard.types"
 import type { ForecastKey } from "./sales.forecast"
+import type { ForecastTotals } from "./sales.forecast"
 import type { SalesTargetQuarter } from "./targets/target.service"
 import type { MinutesKind, SectionContent } from "./minutes/minutes.content"
 
@@ -519,6 +520,69 @@ export interface SalesTeamRow {
   valueWon: string
   dealsWon: number
   ongoing: number
+  /** The whole year: the target as it was set, and what was won against it. */
+  yearlyTarget: string | null
+  yearWon: string
+  /** Null with no target. Never 0. */
+  yearPercent: number | null
+  yearDealsWon: number
+  yearUnpricedWon: number
+  /** This person's open Opportunities, by how sure they are. */
+  forecast: ForecastTotals
+}
+
+/** One month of won deal value, split by team. */
+export interface SalesMonthWon {
+  /** 1 to 12. */
+  month: number
+  networking: string
+  software: string
+  dealsWon: number
+  unpricedWonCount: number
+}
+
+export interface SalesEndedQuarter {
+  quarter: number
+  won: number
+  lost: number
+  cancelled: number
+}
+
+/** Everything the charts on the Overview draw. */
+export interface SalesCharts {
+  year: { target: string | null; won: string; percent: number | null; dealsWon: number; unpricedWonCount: number }
+  quarters: SalesTargetQuarter[]
+  months: SalesMonthWon[]
+  forecast: ForecastTotals
+  ended: SalesEndedQuarter[]
+  /** Only for the whole team. The best result first. */
+  people?: { employeeId: string; employeeName: string; target: string | null; won: string; percent: number | null }[]
+}
+
+/** The first records behind one line of "What needs doing". */
+export interface SalesWorkList {
+  total: number
+  rows: {
+    id: string
+    title: string
+    account: string | null
+    /** Only for an Opportunity. Null is "no price yet". */
+    amount?: string | null
+    on: string | null
+    who: string | null
+    /** Role-agnostic, as every sales href is. */
+    href: string
+  }[]
+}
+
+export interface SalesWorkloadRow {
+  employeeId: string
+  employeeName: string
+  closing: number
+  tasks: number
+  quiet: number
+  stuck: number
+  unverified: number
 }
 
 export interface SalesDashboardPayload {
@@ -535,6 +599,12 @@ export interface SalesDashboardPayload {
   actions: SalesActionRow[]
   /** Present only for the admin roll-up. */
   team?: SalesTeamRow[]
+  /** The next four are sent only when a page asks for its own part. */
+  charts?: SalesCharts
+  /** `isYou`: nobody but an admin may set their own target. */
+  targets?: { employeeId: string; employeeName: string; yearlyTarget: string | null; isYou: boolean }[]
+  margin?: DashboardStat[]
+  totals?: { opportunities: number; accountsWorkedOn: number }
   /** Keyed by href, counted once, so a card and its nav badge cannot drift. */
   badges: Record<string, number>
   /**
@@ -543,6 +613,15 @@ export interface SalesDashboardPayload {
    * measured.
    */
   notBuilt: string[]
+}
+
+/** What every part of the dashboard says about itself, plus the part that was asked for. */
+type DashboardHead = "scope" | "employeeId" | "employeeName" | "calendarYear" | "quarter"
+export type SalesDashboardPart = Pick<SalesDashboardPayload, DashboardHead> & Partial<Omit<SalesDashboardPayload, DashboardHead>>
+
+export interface SalesPerson {
+  employeeId: string
+  employeeName: string
 }
 
 /**

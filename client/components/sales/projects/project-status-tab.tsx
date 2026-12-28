@@ -114,7 +114,7 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
 
         {project.people.length > 0 ? (
           <div className="mt-3 overflow-x-auto contain-inline-size">
-            <table className="w-full min-w-[22rem] border-collapse text-left">
+            <table className="w-full min-w-88 border-collapse text-left">
               <thead>
                 <tr className="border-b border-line">
                   <th className="py-1.5 pr-3 text-caption font-semibold text-ink-muted">Person</th>
@@ -199,7 +199,7 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
         ) : (
           <ol className="divide-y divide-line">
             {project.milestones.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center gap-2 py-2.5">
+              <li key={m.id} className="flex flex-wrap items-center gap-2 py-3">
                 {mayEditMilestones ? (
                   <Checkbox
                     aria-label={`${m.title} reached`}

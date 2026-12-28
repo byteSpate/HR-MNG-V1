@@ -184,10 +184,10 @@ export function AttendanceReports({ accessToken }: { accessToken: string }) {
         sub="Attendance for any range: on screen, as a PDF to print or send, or as a spreadsheet. Figures match the monthly summary above. All of them read the same records."
       />
 
-      <div className="rounded-md border border-line bg-surface px-5 py-4.5">
+      <div className="rounded-md border border-line bg-surface px-5 py-4">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-4">
           <div>
-            <Label className="mb-1.5 block text-xs font-bold">Period</Label>
+            <Label className="mb-1.5 block text-caption font-bold">Period</Label>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((option) => (
                 <Button
@@ -204,18 +204,18 @@ export function AttendanceReports({ accessToken }: { accessToken: string }) {
           </div>
 
           <div className="w-40">
-            <Label className="mb-1.5 block text-xs font-bold">From</Label>
+            <Label className="mb-1.5 block text-caption font-bold">From</Label>
             <DatePicker value={from} onChange={editFrom} />
           </div>
 
           <div className="w-40">
-            <Label className="mb-1.5 block text-xs font-bold">To</Label>
+            <Label className="mb-1.5 block text-caption font-bold">To</Label>
             {/* Nothing before the start of the range is a valid end for it. */}
             <DatePicker value={to} onChange={editTo} min={from || undefined} />
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-xs font-bold">Detail</Label>
+            <Label className="mb-1.5 block text-caption font-bold">Detail</Label>
             <div className="flex flex-wrap gap-1.5">
               {GRANULARITIES.map((option) => (
                 <Button
@@ -259,7 +259,7 @@ export function AttendanceReports({ accessToken }: { accessToken: string }) {
       </div>
 
       {invalidRange ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           <PanelAlert>
             The end of the range is before its start. Pick a later end date.
           </PanelAlert>
@@ -267,14 +267,14 @@ export function AttendanceReports({ accessToken }: { accessToken: string }) {
       ) : null}
 
       {error ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           {/* Verbatim: the server's refusal carries the range and the cap. */}
           <PanelAlert onDismiss={() => setError(null)}>{error}</PanelAlert>
         </div>
       ) : null}
 
       {report && !reportQuery.isPending ? (
-        <div className="mt-3.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <MiniStat
             label="Present"
             value={String(report.totals.present)}
@@ -307,7 +307,7 @@ export function AttendanceReports({ accessToken }: { accessToken: string }) {
       ) : null}
 
       {report && report.totals.pendingApproval > 0 ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           <PanelAlert>
             {report.totals.pendingApproval} record
             {report.totals.pendingApproval === 1 ? " in" : "s in"} this range
@@ -320,7 +320,7 @@ export function AttendanceReports({ accessToken }: { accessToken: string }) {
       {/* Hidden while the first page loads: a count beside a skeleton reads as
           an answer. */}
       {!reportQuery.isPending && !reportQuery.isError && report ? (
-        <div className="mt-3.5">
+        <div className="mt-4">
           <FilterBar
             search={search}
             onSearch={setSearch}

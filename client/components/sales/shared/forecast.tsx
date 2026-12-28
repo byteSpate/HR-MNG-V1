@@ -80,7 +80,7 @@ export function ForecastSelect({
 export function ForecastTotalsRow({ totals, error }: { totals: ForecastTotals | undefined; error?: string | null }) {
   if (error) return <PanelAlert>{error}</PanelAlert>
   return (
-    <dl aria-label="Forecast totals" aria-busy={!totals} className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
+    <dl aria-label="Forecast totals" aria-busy={!totals} className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line lg:grid-cols-4">
       {FORECASTS.map((key) => {
         const group = totals?.[key]
         return (

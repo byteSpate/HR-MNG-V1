@@ -116,7 +116,7 @@ export function PanelFrame({
           {extra}
           <Button
             onClick={onAction}
-            className="h-auto shrink-0 rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-9 shrink-0 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiAddLine className="size-4" aria-hidden />
             {actionLabel}
@@ -142,7 +142,7 @@ export function PanelAlert({
   return (
     <div
       role="alert"
-      className="flex items-start gap-2.5 rounded-md border border-danger-line bg-danger-tint px-3.5 py-3 text-caption leading-relaxed font-semibold text-danger"
+      className="flex items-start gap-2 rounded-md border border-danger-line bg-danger-tint px-3 py-3 text-caption leading-relaxed font-semibold text-danger"
     >
       <RiErrorWarningLine className="mt-px size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">{children}</span>
@@ -181,7 +181,7 @@ export function PanelNotice({
   onDismiss?: () => void
 }) {
   return (
-    <div className={`flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-caption leading-relaxed ${
+    <div className={`flex items-start gap-2 rounded-md border px-3 py-3 text-caption leading-relaxed ${
       tone === "success" ? "border-success-line bg-success-tint text-success" : "border-warning-line bg-warning-tint text-warning"}`}>
       {tone === "success"
         ? <RiCheckboxCircleLine className="mt-px size-4 shrink-0" aria-hidden />
@@ -224,15 +224,19 @@ export function PanelTable({
   emptyAction,
   emptyActionIcon,
   onEmptyAction,
+  emptyActionGuide,
   title = "",
   emptyIcon: EmptyIcon,
   rowHrefs,
+  rowGuides,
   headerNodes,
 }: {
   /** Rich headers for the wide table, like sort buttons. */
   headerNodes?: ReactNode[]
   /** One link per row. Given, a click anywhere on a row opens it. */
   rowHrefs?: (string | null)[]
+  /** Names for the in-app guide, one per row. */
+  rowGuides?: string[]
   cols: string
   headers: string[]
   rows: TableCell[][]
@@ -249,13 +253,15 @@ export function PanelTable({
    */
   emptyAction?: string
   /**
-   * Defaults to a plus, because on the settings panels empty always means
+   * Defaults to the refresh arrow for "Refresh", and otherwise to a plus, because on the settings panels empty always means
    * "nothing has been created yet". A filtered list is empty for a different
    * reason and its way out is not an add, so it supplies its own glyph.
    */
   emptyActionIcon?: ReactNode
   /** Needed only when `emptyAction` is set; without a label no button shows. */
   onEmptyAction?: () => void
+  /** Its name for the in-app guide. */
+  emptyActionGuide?: string
   /** A title on the table's card, as the Leave page has ("All leave requests"). Omitted, the table has none, as before. */
   title?: string
   /** What the empty list is about, as a picture. Omitted, the inbox glyph is used, as before. */
@@ -278,7 +284,7 @@ export function PanelTable({
           </div>
           <Button
             onClick={onRetry}
-            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             <RiRefreshLine className="size-4" aria-hidden />
             Retry
@@ -304,9 +310,11 @@ export function PanelTable({
           {emptyAction ? (
             <Button
               onClick={onEmptyAction}
-              className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+              data-guide={emptyActionGuide}
+              className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
-              {emptyActionIcon ?? <RiAddLine className="size-4" aria-hidden />}
+              {emptyActionIcon ??
+                (emptyAction === "Refresh" ? <RiRefreshLine className="size-4" aria-hidden /> : <RiAddLine className="size-4" aria-hidden />)}
               {emptyAction}
             </Button>
           ) : null}
@@ -315,13 +323,13 @@ export function PanelTable({
     )
   }
 
-  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} headerNodes={headerNodes} />
+  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} rowGuides={rowGuides} headerNodes={headerNodes} />
 }
 
 /** The bordered white surface every panel state is drawn on. */
 function PanelShell({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">
+    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
       {children}
     </div>
   )
@@ -334,11 +342,11 @@ function PanelShell({ children }: { children: ReactNode }) {
 function TableLoading({ cols, headers }: { cols: string; headers: string[] }) {
   return (
     <PanelShell>
-      <div className="hidden items-center gap-x-3.5 md:grid" style={{ gridTemplateColumns: cols }}>
+      <div className="hidden items-center gap-x-4 md:grid" style={{ gridTemplateColumns: cols }}>
         {headers.map((header, i) => (
           <div
             key={`${header}-${i}`}
-            className="border-b border-line py-2.5 text-caption font-bold tracking-wide text-ink-muted uppercase"
+            className="border-b border-line py-3 text-caption font-bold tracking-wide text-ink-muted uppercase"
           >
             {header}
           </div>
@@ -354,9 +362,9 @@ function TableLoading({ cols, headers }: { cols: string; headers: string[] }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-2.5 md:hidden">
+      <div className="flex flex-col divide-y divide-line md:hidden">
         {[0, 1, 2].map((row) => (
-          <div key={row} className="space-y-2 rounded-md border border-surface-sunken p-3">
+          <div key={row} className="space-y-2 py-4 first:pt-0 last:pb-0">
             <Skeleton className="h-3.5 w-1/2" />
             <Skeleton className="h-3 w-3/4" />
           </div>
@@ -383,7 +391,7 @@ export type RowAction =
 
 /** The quiet-until-hover treatment every row action shares. */
 const ROW_ACTION =
-  "h-auto rounded-md px-2 py-1 pointer-coarse:min-h-10 pointer-coarse:px-3 text-caption font-semibold transition-colors text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+  "h-7 rounded-md px-2 pointer-coarse:min-h-11 pointer-coarse:px-3 text-caption font-semibold transition-colors text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 
 /**
  * Actions were previously two underlined links per row, the second of them
@@ -539,7 +547,7 @@ export function FieldHelp({ label, children }: { label: string; children: ReactN
           }
         />
         <PopoverContent className="w-64">
-          <p className="text-caption leading-[1.6] text-ink-soft">{children}</p>
+          <p className="text-caption leading-relaxed text-ink-soft">{children}</p>
         </PopoverContent>
       </Popover>
       <TooltipContent>
@@ -621,7 +629,7 @@ export function DialogActions({
         variant="ghost"
         onClick={onCancel}
         disabled={pending}
-        className="h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+        className="h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
       >
         Cancel
       </Button>
@@ -629,7 +637,7 @@ export function DialogActions({
         type="button"
         disabled={pending || disabled}
         onClick={onSubmit}
-        className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+        className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
       >
         {pending ? "Saving…" : submitLabel}
       </Button>

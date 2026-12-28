@@ -93,7 +93,7 @@ export function AccountPicker({
         </div>
         <div className="max-h-72 overflow-y-auto p-1">
           {matches.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+            <p className="px-3 py-6 text-center text-body text-muted-foreground">
               No account matches “{query}”.
             </p>
           ) : (
@@ -106,7 +106,7 @@ export function AccountPicker({
                   setQuery("")
                   setOpen(false)
                 }}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-body hover:bg-accent"
               >
                 <RiCheckLine
                   className={cn("size-4 shrink-0", account.id === value ? "opacity-100" : "opacity-0")}

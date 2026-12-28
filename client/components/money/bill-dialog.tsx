@@ -20,7 +20,7 @@ import { VatChoice, vatIncomplete } from "./vat-choice"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { Heading } from "@/components/ds/heading"
 
-const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-body"
 
 function today(): string {
   return new Date().toISOString().slice(0, 10)
@@ -265,7 +265,7 @@ export function BillDialog({
               type="button"
               variant="ghost"
               onClick={() => onOpenChange(false)}
-              className="h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+              className="h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
             >
               Cancel
             </Button>
@@ -287,7 +287,7 @@ export function BillDialog({
         <div className="max-h-[64vh] space-y-4 overflow-y-auto pr-1">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Supplier" htmlFor="bill-supplier">
-              <div className="flex h-9 items-center rounded-md border border-line bg-surface-subtle px-3 text-sm">{supplierName}</div>
+              <div className="flex h-9 items-center rounded-md border border-line bg-surface-subtle px-3 text-body">{supplierName}</div>
             </Field>
             <Field label="Supplier's bill number" htmlFor="bill-number">
               <Input id="bill-number" value={billNumber} onChange={(e) => setBillNumber(e.target.value)} placeholder="INV-2201" />

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countFiles, compare, isExempt, stripComments } from "./design-ratchet.mjs";
+import { SPACE, SPACE_INSET } from "../lib/design/tokens";
+import { countFiles, compare, findPlaces, RULES, isExempt, stripComments } from "./design-ratchet.mjs";
 
 const files = {
   "components/a.tsx": '<p className="text-[12px] text-[#fff]">x</p><h2>t</h2>',
@@ -101,3 +102,37 @@ test("a status colour never hovers to a different status colour", () => {
   assert.equal(c.toneHover, 2)
   assert.equal(countFiles({ "components/a.tsx": '<a className="text-danger hover:bg-danger-tint" />' }).toneHover, 0)
 })
+
+test("only the spacing steps in tokens.ts pass, for every step from 0 to 24", () => {
+  for (let step = 0; step <= 24; step += 0.5) {
+    const onScale = (SPACE as readonly number[]).includes(step * 4);
+    const inset = (SPACE_INSET as readonly number[]).includes(step * 4);
+    assert.equal(RULES.spaceStep.test(`"gap-${step}"`), !onScale, `gap-${step}`);
+    assert.equal(RULES.spaceStep.test(`"sm:-mt-${step}"`), !onScale, `sm:-mt-${step}`);
+    assert.equal(RULES.spaceStep.test(`"pl-${step}"`), !onScale && !inset, `pl-${step}`);
+  }
+});
+
+test("corners, text names, shadows, heights and letter space picked by hand are counted", () => {
+  const c = countFiles({
+    "components/a.tsx": [
+      '<p className="p-[3px] mt-[18px] text-sm md:text-2xl tracking-[1px] leading-[1.6]">',
+      '<p className="rounded px-2" /><p className="rounded-[4px] rounded-4xl shadow-md shadow-[0_1px_2px_red] h-[17px] h-8.5">',
+    ].join(""),
+  });
+  assert.deepEqual(
+    [c.spaceByHand, c.textName, c.letterSpace, c.corner, c.shadowName, c.heightByHand],
+    [2, 2, 2, 3, 2, 2]
+  );
+});
+
+test("the named pieces are never counted", () => {
+  const c = countFiles({
+    "components/a.tsx": '<p className="rounded-md rounded-full rounded-t-lg shadow-card hover:shadow-lift text-body h-9 size-3.5 px-3 pl-9 -mx-4 mt-auto max-h-[90vh] tracking-wide">a rounded total</p>',
+  });
+  assert.equal(Object.values(c).reduce((a, b) => a + b, 0), 0);
+});
+
+test("a broken rule is reported with its file and line", () => {
+  assert.deepEqual(findPlaces({ "components/a.tsx": '<div>\n<p className="gap-7">' }, ["spaceStep"]), ["  components/a.tsx:2  spaceStep  gap-7"]);
+});

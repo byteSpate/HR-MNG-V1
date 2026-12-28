@@ -66,7 +66,7 @@ export function BrandMark({ size = 32, className }: { size?: number; className?:
       alt=""
       width={size}
       height={size}
-      className={cn("shrink-0 rounded", className)}
+      className={cn("shrink-0 rounded-sm", className)}
       priority
     />
   )

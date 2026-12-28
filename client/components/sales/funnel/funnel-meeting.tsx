@@ -41,14 +41,14 @@ export function FunnelMeetingPanel({
 }: FunnelMeetingPanelProps) {
   if (!meeting) {
     return (
-      <div className="rounded-lg border border-line bg-surface px-4 py-4">
+      <div className="rounded-md border border-line bg-surface px-4 py-4">
         {error ? <PanelAlert>{toMessage(error)}</PanelAlert> : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-ink-body">
+            <p className="text-body font-medium text-ink-body">
               No meeting open for the week of {team.weekStart}
             </p>
-            <p className={cn("mt-0.5 text-sm", TONE.muted)}>
+            <p className={cn("mt-0.5 text-body", TONE.muted)}>
               You can walk anybody&apos;s funnel without one. Open a meeting to tick who was in the
               room, mark people reviewed, and write the week&apos;s note.
             </p>
@@ -65,7 +65,7 @@ export function FunnelMeetingPanel({
   const attending = new Set(meeting.attendees.map((a) => a.employeeId))
 
   return (
-    <div className="rounded-lg border border-line bg-surface px-4 py-4">
+    <div className="rounded-md border border-line bg-surface px-4 py-4">
       {error ? <PanelAlert>{toMessage(error)}</PanelAlert> : null}
 
       {/* A completed meeting is not an error state, so this is a notice and
@@ -78,10 +78,10 @@ export function FunnelMeetingPanel({
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-ink-body">
+          <p className="text-body font-medium text-ink-body">
             Funnel meeting · week of {meeting.weekStart}
           </p>
-          <p className={cn("mt-0.5 text-sm", TONE.muted)}>
+          <p className={cn("mt-0.5 text-body", TONE.muted)}>
             Held {meeting.heldOn}, run by {meeting.ranByName} · {meeting.reviewed.length} of{" "}
             {team.rows.length} walked
           </p>
@@ -99,7 +99,7 @@ export function FunnelMeetingPanel({
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <h4 className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+          <h4 className="text-caption font-medium uppercase tracking-wide text-ink-muted">
             Who is in the room
           </h4>
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -112,7 +112,7 @@ export function FunnelMeetingPanel({
                     disabled={completed || busy}
                     onClick={() => onToggleAttendee(person.employeeId, !here)}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm",
+                      "inline-flex items-center gap-1 rounded-full px-3 py-1 text-body",
                       here
                         ? "bg-info-tint text-info-ink ring-1 ring-info"
                         : "bg-surface-sunken text-ink-muted",
@@ -127,20 +127,20 @@ export function FunnelMeetingPanel({
             })}
           </ul>
           {/* The distinction that matters, said where it is used (§27.3). */}
-          <p className={cn("mt-2 text-xs", TONE.muted)}>
+          <p className={cn("mt-2 text-caption", TONE.muted)}>
             Being in the room and having your funnel walked are separate. Mark people reviewed on
             their own grid.
           </p>
 
           {/* One way to give work: the take-out on a person's page. The old form
               here did the same thing under another name (owner, 2026-11-02). */}
-          <p className={cn("mt-4 border-t border-line pt-4 text-xs", TONE.muted)}>
+          <p className={cn("mt-4 border-t border-line pt-4 text-caption", TONE.muted)}>
             To give someone work, open their name in the list below and press Take-out.
           </p>
         </div>
 
         <div>
-          <h4 className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+          <h4 className="text-caption font-medium uppercase tracking-wide text-ink-muted">
             Note for the week
           </h4>
           {/* Keyed to the meeting, so opening a different one starts a fresh
@@ -200,7 +200,7 @@ function WeekNote({
       }}
       rows={4}
       placeholder="What was decided across the team this week"
-      className="mt-2 w-full rounded-md border border-line px-3 py-2 text-sm outline-none focus:border-info disabled:opacity-60"
+      className="mt-2 w-full rounded-md border border-line px-3 py-2 text-body outline-none focus:border-info disabled:opacity-60"
     />
   )
 }

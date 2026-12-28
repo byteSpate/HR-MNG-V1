@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Pages must follow the design guide
+
+Before you make or change a page, read `../DESIGN.md`. After the change, use the `frontend-design`
+skill (`../.claude/skills/frontend-design/`): it takes pictures of the real page at phone, tablet and
+desktop size. Look at them and fix what is wrong.

@@ -39,7 +39,7 @@ export function MyProfilePage() {
 
   if (sessionStatus === "loading" || profileQuery.isPending) {
     return (
-      <div className="space-y-3 pt-7">
+      <div className="space-y-3 pt-6">
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-48 w-full" />
       </div>
@@ -48,7 +48,7 @@ export function MyProfilePage() {
 
   if (profileQuery.isError) {
     return (
-      <div className="mt-7 rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
+      <div className="mt-6 rounded-md border border-line bg-surface p-5 text-body-sm text-danger">
         Failed to load your profile.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => profileQuery.refetch()}>
           Retry
@@ -70,14 +70,14 @@ export function MyProfilePage() {
           less than the first. The staff branch still needs this one, since
           ProfileHeader opens on a name rather than a page title. */}
       {employee !== null ? (
-        <div className="pt-7 pb-5.5">
-          <div className="mb-1.5 text-caption font-bold tracking-[1.1px] text-ink-muted uppercase">
+        <div className="pt-6 pb-5">
+          <div className="mb-1.5 text-caption font-bold tracking-widest text-ink-muted uppercase">
             Account
           </div>
           <Heading level="page">My Profile</Heading>
         </div>
       ) : (
-        <div className="pt-7" />
+        <div className="pt-6" />
       )}
 
       {employee === null ? (
@@ -159,7 +159,7 @@ function StaffProfile({
         .map((blocker) => (
           <div
             key={blocker.field}
-            className="mb-4 flex items-center justify-between gap-3 rounded-md border border-line bg-surface-subtle px-5 py-3.5"
+            className="mb-4 flex items-center justify-between gap-3 rounded-md border border-line bg-surface-subtle px-5 py-4"
           >
             <span className="text-body-sm">{blocker.blocks}</span>
             <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>

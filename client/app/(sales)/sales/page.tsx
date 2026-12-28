@@ -1,5 +1,5 @@
-import { SalesDashboard } from "@/components/sales/dashboard/sales-dashboard"
+import { SummaryPage } from "@/components/sales/dashboard/summary-page"
 
 export default function SalesHubPage() {
-  return <SalesDashboard />
+  return <SummaryPage />
 }

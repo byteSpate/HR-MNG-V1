@@ -41,7 +41,7 @@ export function AccountProjectsPanel({ accountId }: { accountId: string }) {
               {/* The whole row opens the project (owner, 2026-10-18), like the Opportunities tab. */}
               <Link
                 href={`/sales/projects/${p.id}`}
-                className="flex flex-wrap items-center gap-2 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+                className="flex flex-wrap items-center gap-2 rounded-md px-2 py-2 transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
               >
                 <span className="text-body-sm font-semibold">{p.name}</span>
                 <span className={`text-caption ${TONE.muted}`}>{p.serial} · {p.opportunitySerial} · {p.managerName}</span>

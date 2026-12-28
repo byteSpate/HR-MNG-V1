@@ -567,7 +567,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
       />
 
       {error ? (
-        <div className="mb-4 rounded-md border border-danger-line bg-danger-tint px-5 py-3.5 text-caption text-danger">
+        <div className="mb-4 rounded-md border border-danger-line bg-danger-tint px-5 py-3 text-caption text-danger">
           {error}
         </div>
       ) : null}
@@ -591,7 +591,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
             {mineQuery.isPending ? (
               <Skeleton className="h-40 w-full" />
             ) : mine.length === 0 ? (
-              <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
+              <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">
                 You have no expense claims yet.
               </div>
             ) : (
@@ -685,13 +685,13 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
             {allQuery.isPending ? (
               <Skeleton className="h-40 w-full" />
             ) : all.length === 0 ? (
-              <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
+              <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">
                 No expense claims have been submitted.
               </div>
             ) : queue.length === 0 ? (
               // Distinct from the empty system above: this person has filed
               // nothing, which is a different fact from nobody having.
-              <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
+              <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">
                 No claims from this person.
               </div>
             ) : (
@@ -855,9 +855,9 @@ function MonthStats({
   // the worst possible lie on a page about money.
   if (query.isPending) {
     return (
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-[86px] w-full rounded-md" />
+          <Skeleton key={i} className="h-22 w-full rounded-md" />
         ))}
       </div>
     )
@@ -945,7 +945,7 @@ function MonthStats({
   ]
 
   return (
-    <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {tiles.map((tile) => (
         <MiniStat key={tile.label} {...tile} />
       ))}

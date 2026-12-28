@@ -231,10 +231,10 @@ export function TasksPage({
       {/* Hidden while loading: a filter beside a skeleton reads as an answer
           about a list nobody has counted yet. */}
       {!isLoading && !query.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-4 sm:px-5">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search tasks" placeholder="Title, account or Opportunity" />
           <Select value={status || ANY} onValueChange={(v) => setStatus(!v || v === ANY ? "" : (v as SalesTaskStatus))}>
-            <SelectTrigger aria-label="Task status" className="h-9 w-auto min-w-[9rem]">
+            <SelectTrigger aria-label="Task status" className="h-9 w-auto min-w-36">
               <SelectValue>
                 {(v: string | null) => (v && v !== ANY ? TASK_STATUS_LABEL[v as SalesTaskStatus] : "Any status")}
               </SelectValue>
@@ -250,7 +250,7 @@ export function TasksPage({
           </Select>
 
           <Select value={due || ANY} onValueChange={(v) => setDue(!v || v === ANY ? "" : (v as TaskDueFilter))}>
-            <SelectTrigger aria-label="When it is due" className="h-9 w-auto min-w-[11rem]">
+            <SelectTrigger aria-label="When it is due" className="h-9 w-auto min-w-44">
               <SelectValue>
                 {(v: string | null) => (v && v !== ANY ? DUE_LABEL[v as TaskDueFilter] : "Any due date")}
               </SelectValue>
@@ -266,7 +266,7 @@ export function TasksPage({
           </Select>
 
           <Select value={origin || ANY} onValueChange={(v) => setOrigin(!v || v === ANY ? "" : (v as SalesTaskOrigin))}>
-            <SelectTrigger aria-label="Where it came from" className="h-9 w-auto min-w-[9rem]">
+            <SelectTrigger aria-label="Where it came from" className="h-9 w-auto min-w-36">
               <SelectValue>
                 {(v: string | null) => (v && v !== ANY ? TASK_ORIGIN_LABEL[v as SalesTaskOrigin] : "Any origin")}
               </SelectValue>

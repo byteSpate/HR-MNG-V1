@@ -229,7 +229,7 @@ function WaiveDialog({
             collected.
           </p>
           <div>
-            <Label htmlFor="waiver-reason" className="mb-1.5 block text-xs font-bold">
+            <Label htmlFor="waiver-reason" className="mb-1.5 block text-caption font-bold">
               Why is this being waived?
             </Label>
             <Textarea

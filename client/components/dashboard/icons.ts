@@ -32,6 +32,7 @@ import {
   RiFileList3Line,
   RiMailLine,
   RiFilter3Line,
+  RiFocus3Line,
   RiFolderChartLine,
   RiMegaphoneLine,
   RiNodeTree,
@@ -112,6 +113,8 @@ export const icons = {
   RiTruckLine,
   /** A supplier credit note: a bill, reduced. */
   RiFileReduceLine,
+  /** KPI: a target, and how close somebody is to it. */
+  RiFocus3Line,
 } satisfies Record<string, RemixiconComponentType>
 
 export type IconName = keyof typeof icons

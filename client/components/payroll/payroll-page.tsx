@@ -88,7 +88,7 @@ export function PayrollPage({ section = "runs" }: { section?: PayrollSection }) 
     return (
       <>
         <PageHeader kicker="Workspace" title="Payroll" sub="Payslips and runs" />
-        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
+        <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">
           You do not have access to payroll.
         </div>
       </>
@@ -140,7 +140,7 @@ export function PayrollPage({ section = "runs" }: { section?: PayrollSection }) 
       />
 
       {error ? (
-        <div className="mb-4 rounded-md border border-danger-line bg-danger-tint px-5 py-3.5 text-caption text-danger">
+        <div className="mb-4 rounded-md border border-danger-line bg-danger-tint px-5 py-3 text-caption text-danger">
           {error}
         </div>
       ) : null}
@@ -158,14 +158,14 @@ export function PayrollPage({ section = "runs" }: { section?: PayrollSection }) 
         {runsQuery.isPending ? (
           <Skeleton className="h-40 w-full" />
         ) : runsQuery.isError ? (
-          <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
+          <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-danger">
             Failed to load payroll runs.{" "}
             <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => runsQuery.refetch()}>
               Retry
             </Button>
           </div>
         ) : runs.length === 0 ? (
-          <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-ink-muted">
+          <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">
             No payroll runs yet.
             {isFinance ? " Open one for last month to begin." : ""}
           </div>

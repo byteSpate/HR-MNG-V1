@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 
-const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-body"
 
 /** A sentinel, never sent to the server: picking it opens the add dialog instead of picking a supplier. */
 const ADD_NEW = "__add-new-supplier__"

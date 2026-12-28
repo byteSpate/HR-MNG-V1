@@ -105,6 +105,7 @@ export async function giveTaskIn(tx: Prisma.TransactionClient, body: FunnelActio
       title: body.title,
       detail: body.detail ?? null,
       dueOn: args.dueOn,
+      firstDueOn: args.dueOn,
       priority: args.priority,
       assignedToEmployeeId: body.assignedToEmployeeId,
       // The whole point of this path: this task has a giver.

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import type { HeatmapGroupView, HeatmapOverviewProduct, HeatmapProductView } from "./api/types"
-import { allMarkTarget, barShares, boardLanes, checkedLine, closedLine, COLOUR, COLOUR_ORDER, deleteWarning, nextPartMark, usedByText } from "./heatmap"
+import type { HeatmapGroupView, HeatmapProductView } from "./api/types"
+import { allMarkTarget, boardLanes, checkedLine, closedLine, COLOUR, COLOUR_ORDER, deleteWarning, nextPartMark, usedByText } from "./heatmap"
 
 const product = (o: Partial<HeatmapProductView> = {}): HeatmapProductView => ({
   id: "p", title: "Router", colour: "GREY", note: null, markedByName: null, markedAt: null,
@@ -87,15 +87,6 @@ test("All ticks sets every part, and clears when every part already has it", () 
   assert.equal(allMarkTarget(all, "RED"), "NONE")
   assert.equal(allMarkTarget(all, "GREEN"), "GREEN")
   assert.equal(allMarkTarget(product({ parts: [] }), "GREEN"), "GREEN")
-})
-
-const overview = (o: Partial<HeatmapOverviewProduct> = {}): HeatmapOverviewProduct => ({
-  id: "p", title: "Router", groupTitle: "Network", green: 20, red: 10, notChecked: 70, greenAccounts: [], redAccounts: [], ...o,
-})
-
-test("the dashboard bar is shares of all accounts, and absent when there are none", () => {
-  assert.deepEqual(barShares(overview(), 100), { green: 20, red: 10, rest: 70 })
-  assert.equal(barShares(overview({ green: 0, red: 0, notChecked: 0 }), 0), null)
 })
 
 test("the dashboard says how many accounts have been checked, or that there are none", () => {

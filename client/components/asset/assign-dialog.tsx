@@ -116,7 +116,7 @@ export function AssignDialog({
 
         <div className="space-y-4">
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Employee</Label>
+            <Label className="mb-1.5 text-caption font-bold">Employee</Label>
             <SearchSelect
               items={(employeesQuery.data ?? []).map((e) => ({ value: e.id, label: `${e.work.fullName} · ${e.work.designation}` }))}
               value={employeeId}
@@ -128,7 +128,7 @@ export function AssignDialog({
           </div>
 
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Condition on handover</Label>
+            <Label className="mb-1.5 text-caption font-bold">Condition on handover</Label>
             <Select value={conditionOut} onValueChange={(v) => v && setConditionOut(v as AssetCondition)}>
               <SelectTrigger className="w-full">
                 <SelectValue>{(v: string | null) => CONDITION_LABEL[(v as AssetCondition) ?? "GOOD"]}</SelectValue>
@@ -144,7 +144,7 @@ export function AssignDialog({
           </div>
 
           <div>
-            <Label htmlFor="assign-note" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="assign-note" className="mb-1.5 text-caption font-bold">
               Note <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Textarea
@@ -156,14 +156,14 @@ export function AssignDialog({
           </div>
 
           <div>
-            <Label className="mb-1.5 text-xs font-bold">
+            <Label className="mb-1.5 text-caption font-bold">
               Condition photos <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <div className="flex flex-wrap items-center gap-2">
               {photos.map((file, i) => (
                 <span
                   key={`${file.name}-${i}`}
-                  className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+                  className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-caption"
                 >
                   {file.name}
                   <Button

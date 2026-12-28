@@ -66,18 +66,18 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
 
   return (
     <>
-      <div className="pt-7 pb-4">
+      <div className="pt-6 pb-4">
         <BackLink href="/sales/projects" label="Won Projects" />
       </div>
 
       {sessionStatus === "loading" || query.isPending ? (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-5">
+        <div className="rounded-md border border-line bg-surface px-5 py-5">
           <Skeleton className="h-5 w-48" />
-          <Skeleton className="mt-2.5 h-3.5 w-64" />
+          <Skeleton className="mt-2 h-3.5 w-64" />
         </div>
       ) : query.isError ? (
-        <div className="rounded-md border border-line bg-surface px-5.5 py-8 text-center">
-          <span className="mx-auto mb-2.5 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
+        <div className="rounded-md border border-line bg-surface px-5 py-8 text-center">
+          <span className="mx-auto mb-2 flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <span aria-hidden>!</span>
           </span>
           {/* Verbatim: "That Project does not exist, or is not yours" already
@@ -86,14 +86,14 @@ export function ProjectDetail({ projectId, initialTab }: { projectId: string; in
         </div>
       ) : project ? (
         <>
-          <div className="rounded-md border border-line bg-surface px-5.5 py-5">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="rounded-md border border-line bg-surface px-5 py-5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className={`font-mono text-caption ${TONE.muted}`}>{project.serial}</span>
               <Heading level="page">{project.name}</Heading>
               <Tag label={PROJECT_STATUS_LABEL[project.status]} tone={PROJECT_STATUS_TONE[project.status]} />
               {application && <ApplicationActions project={project} onSaved={onSaved} />}
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
               <Link href={`/sales/accounts/${project.salesAccount.id}`} className="font-semibold hover:underline pointer-coarse:inline-block pointer-coarse:py-3">
                 {project.salesAccount.name}
               </Link>

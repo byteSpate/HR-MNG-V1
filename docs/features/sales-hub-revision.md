@@ -2689,3 +2689,43 @@ target and write a Daily Log.
 They cannot change permission switches, correct a wrong Won, Lost or Cancelled, see the
 customer payments list, read or write Management Notes, set their own target, or open costing
 and BOQ links. HR gives the role from the employee page.
+
+## 33. The Overview is a menu of pages (2026-12-27)
+
+**Overview** opens a small menu. Each page loads only its own part.
+
+| Page | Address | Who sees it in the menu |
+|---|---|---|
+| Summary | `/sales` | Everyone in the hub |
+| What needs doing | `/sales/overview/to-do` | Everyone in the hub |
+| Targets | `/sales/overview/targets` | Everyone in the hub |
+| Team | `/sales/overview/team` | Sales Admin, Sales Manager, and a Sales User who may see the team |
+| Heatmap | `/sales/overview/heatmap` | Everyone in the hub |
+| Payments | `/sales/overview/payments` | Sales Admin |
+
+The person chosen on one page stays chosen on the others until the hub is closed or reloaded.
+
+**What each page shows**
+
+- **Summary:** won against the yearly target, the five most urgent lines of work, won each month by
+  track, money still open by forecast, each person against target, and how Opportunities ended.
+- **What needs doing:** lines with work, most urgent first. A line opens its first 20 records in
+  place. Lines with nothing are under "All clear". The team view also shows the work of each person.
+- **Targets:** target and won for each quarter, each yearly target with **Set** or **Change**, and margin.
+- **Team:** always everybody. This quarter, open money, and a table to sort.
+- **Heatmap:** groups, then products, then accounts.
+- **Payments:** money owed by how late it is. A bar filters the invoices.
+
+Charts and tables here show money in lakh (`lakh()` in `client/lib/sales-overview.ts`). Payments
+also shows the exact amount. A Won Opportunity with no price is named beside the total, never added
+as ৳0. What each chart color means is in `DESIGN.md`, "Color".
+
+`GET /api/sales/dashboard?part=` takes `charts`, `actions`, `targets` or `team`. Without `part`
+it sends everything the old page used, for a browser that still has it open.
+`GET /api/sales/dashboard/work?key=&employeeId=` is the list behind one line, and
+`GET /api/sales/dashboard/workload` is the work of each person (team view only). The count, the list
+and the work of each person use one rule each, in `work.dashboard.ts`, so they always agree. The hub menu asks for
+`actions` only, because it needs the counts. `GET /api/sales/dashboard/people` fills the person
+picker and is refused for anyone who may not see the team.
+
+A Sales target can be used in a KPI. See "Value of deals won" in `kpi.md`.

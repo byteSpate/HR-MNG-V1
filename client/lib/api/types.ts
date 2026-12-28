@@ -3210,24 +3210,88 @@ export interface SalesTeamRow {
   valueWon: string
   dealsWon: number
   ongoing: number
+  /** The whole year: the target as it was set, and what was won against it. */
+  yearlyTarget: string | null
+  yearWon: string
+  /** Null with no target. Never 0. */
+  yearPercent: number | null
+  yearDealsWon: number
+  yearUnpricedWon: number
+  /** This person's open Opportunities, by how sure they are. */
+  forecast: ForecastTotals
 }
 
-export interface SalesDashboardPayload {
+export interface SalesMonthWon {
+  /** 1 to 12. */
+  month: number
+  networking: string
+  software: string
+  dealsWon: number
+  unpricedWonCount: number
+}
+
+export interface SalesCharts {
+  year: { target: string | null; won: string; percent: number | null; dealsWon: number; unpricedWonCount: number }
+  quarters: SalesTargetQuarter[]
+  months: SalesMonthWon[]
+  forecast: ForecastTotals
+  ended: { quarter: number; won: number; lost: number; cancelled: number }[]
+  /** Only for the whole team. The best result first. */
+  people?: { employeeId: string; employeeName: string; target: string | null; won: string; percent: number | null }[]
+}
+
+export type SalesWorkKey = "closing" | "tasks" | "quiet" | "stuck" | "unverified" | "meetings" | "minutes"
+
+/** The first records behind one line of "What needs doing". */
+export interface SalesWorkList {
+  total: number
+  rows: {
+    id: string
+    title: string
+    account: string | null
+    /** Only for an Opportunity. Null is "no price yet". */
+    amount?: string | null
+    on: string | null
+    who: string | null
+    href: string
+  }[]
+}
+
+export interface SalesWorkloadRow {
+  employeeId: string
+  employeeName: string
+  closing: number
+  tasks: number
+  quiet: number
+  stuck: number
+  unverified: number
+}
+
+/** One Overview page's share of the dashboard. */
+export type SalesDashboardPartName = "charts" | "actions" | "targets" | "team"
+
+export interface SalesDashboardHead {
   scope: "me" | "employee" | "all"
   employeeId: string | null
   employeeName: string
   calendarYear: number
   quarter: number
-  stats: DashboardStat[]
-  quarters: SalesTargetQuarter[]
-  actions: SalesActionRow[]
-  team?: SalesTeamRow[]
-  badges: Record<string, number>
-  /**
-   * What this page cannot show yet. Rendered as a sentence, because an empty
-   * "Tasks due" row would read as "no tasks" — a number nobody measured.
-   */
-  notBuilt: string[]
+}
+export interface SalesDashboardParts {
+  charts: SalesDashboardHead & { charts: SalesCharts }
+  actions: SalesDashboardHead & { actions: SalesActionRow[]; badges: Record<string, number> }
+  targets: SalesDashboardHead & {
+    quarters: SalesTargetQuarter[]
+    /** `isYou`: nobody but an admin may set their own target. */
+    targets: { employeeId: string; employeeName: string; yearlyTarget: string | null; isYou: boolean }[]
+    margin: DashboardStat[]
+  }
+  team: SalesDashboardHead & { team: SalesTeamRow[]; totals: { opportunities: number; accountsWorkedOn: number } }
+}
+
+export interface SalesPerson {
+  employeeId: string
+  employeeName: string
 }
 
 // ── Meetings and tasks (phase 3, revision §24) ──────────────────────────────

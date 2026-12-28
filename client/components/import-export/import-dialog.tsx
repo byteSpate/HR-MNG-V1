@@ -176,7 +176,7 @@ export function ImportDialog({
           <div className="space-y-4">
             <ImportGuide basePath={basePath} />
             <div className="rounded-md border border-dashed p-6 text-center">
-              <p className="mb-3 text-sm text-muted-foreground">Choose your Excel (.xlsx) or CSV file.</p>
+              <p className="mb-3 text-body text-muted-foreground">Choose your Excel (.xlsx) or CSV file.</p>
               <div className="flex justify-center">
                 <FileUpload
                   accept={IMPORT_ACCEPT}

@@ -81,7 +81,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
   if (runQuery.isPending) return <Skeleton className="h-64 w-full" />
   if (runQuery.isError || !runQuery.data) {
     return (
-      <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
+      <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-danger">
         Failed to load this run.{" "}
         <Button variant="link" className="h-auto p-0 font-semibold underline" onClick={() => runQuery.refetch()}>
           Retry
@@ -108,7 +108,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
       />
 
       {actionError ? (
-        <div className="mb-4 rounded-md border border-danger-line bg-danger-tint px-5 py-3.5 text-caption text-danger">
+        <div className="mb-4 rounded-md border border-danger-line bg-danger-tint px-5 py-3 text-caption text-danger">
           {actionError}
         </div>
       ) : null}
@@ -129,7 +129,7 @@ export function RunDetail({ runId, onBack }: { runId: string; onBack: () => void
 
       <RunChargesTable run={run} />
 
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2">
         {run.status === "DRAFT" ? (
           <Button onClick={() => postMutation.mutate()} disabled={postMutation.isPending}>
             {postMutation.isPending ? "Posting…" : "Post this run"}

@@ -65,7 +65,7 @@ export function PayslipsCard({ employeeId }: { employeeId: string }) {
 
   if (payslipsQuery.isError) {
     return (
-      <div className="rounded-md border border-line bg-surface px-5.5 py-5 text-body-sm text-danger">
+      <div className="rounded-md border border-line bg-surface px-5 py-5 text-body-sm text-danger">
         Could not load this employee&rsquo;s payslips.{" "}
         <Button
           variant="link"
@@ -82,7 +82,7 @@ export function PayslipsCard({ employeeId }: { employeeId: string }) {
   const drafts = payslips.filter((p) => !isFinal(p.payrollRun?.status)).length
 
   return (
-    <div className="flex flex-col rounded-md border border-line bg-surface px-5.5 py-5">
+    <div className="flex flex-col rounded-md border border-line bg-surface px-5 py-5">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <div className="text-lead font-bold">Payslips</div>
         {payslips.length > 0 ? (
@@ -94,7 +94,7 @@ export function PayslipsCard({ employeeId }: { employeeId: string }) {
       </div>
 
       {downloadError ? (
-        <div className="mb-3 rounded-md border border-danger-line bg-danger-tint px-3.5 py-2.5 text-caption text-danger">
+        <div className="mb-3 rounded-md border border-danger-line bg-danger-tint px-3 py-2 text-caption text-danger">
           {downloadError}
         </div>
       ) : null}
@@ -111,7 +111,7 @@ export function PayslipsCard({ employeeId }: { employeeId: string }) {
           {payslips.map((payslip) => {
             const provisional = !isFinal(payslip.payrollRun?.status)
             return (
-              <li key={payslip.id} className="flex items-center justify-between gap-3 py-2.5">
+              <li key={payslip.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <div className="truncate text-body-sm font-semibold">
                     {payslip.payrollRun

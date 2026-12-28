@@ -30,9 +30,9 @@ import { cn } from "@/lib/utils"
 import { Heading } from "@/components/ds/heading"
 import { salesRoleFlags } from "@/lib/sales-role"
 
-const PRIMARY = "h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const QUIET =
-  "h-auto min-h-8 rounded-md px-2.5 py-1 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body disabled:opacity-40"
+  "h-7 min-h-8 rounded-md px-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body disabled:opacity-40"
 
 /** One line in the list, whatever its level. */
 interface Row {
@@ -47,7 +47,7 @@ type Editing = { level: HeatmapListLevel; id: string } | null
 type Removing = { level: HeatmapListLevel; row: Row } | null
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5.5 sm:py-5">{children}</section>
+  return <section className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">{children}</section>
 }
 
 /** Every action returns the whole list. Each one also tells open account tabs to read the list again. */
@@ -270,7 +270,7 @@ function ListLine({
             {row.title}
           </span>
           {row.hidden ? (
-            <span className="rounded bg-surface-hover px-1.5 py-0.5 text-caption font-bold text-ink-muted">Hidden</span>
+            <span className="rounded-sm bg-surface-hover px-1.5 py-0.5 text-caption font-bold text-ink-muted">Hidden</span>
           ) : null}
         </span>
         {row.note ? <span className={`text-caption leading-snug [overflow-wrap:anywhere] ${TONE.muted}`}>{row.note}</span> : null}

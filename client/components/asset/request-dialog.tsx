@@ -83,7 +83,7 @@ export function RequestDialog({
 
         <div className="space-y-4">
           <div>
-            <Label className="mb-1.5 text-xs font-bold">Category</Label>
+            <Label className="mb-1.5 text-caption font-bold">Category</Label>
             <Select value={categoryId} onValueChange={(v) => setCategoryId(v ?? "")}>
               <SelectTrigger className="w-full">
                 <SelectValue>
@@ -103,7 +103,7 @@ export function RequestDialog({
           </div>
 
           <div>
-            <Label htmlFor="request-reason" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="request-reason" className="mb-1.5 text-caption font-bold">
               Reason
             </Label>
             <Textarea

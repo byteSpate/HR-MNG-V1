@@ -88,8 +88,8 @@ export function DirectoryPage() {
 
   return (
     <>
-      <div className="pt-7 pb-5">
-        <div className="mb-1.5 text-caption font-bold tracking-[1.1px] text-ink-muted uppercase">
+      <div className="pt-6 pb-5">
+        <div className="mb-1.5 text-caption font-bold tracking-widest text-ink-muted uppercase">
           Workspace
         </div>
         <Heading level="page" className="mb-1">Directory</Heading>
@@ -112,14 +112,14 @@ export function DirectoryPage() {
             aria-label="Search the directory"
             // Not ui/input: that primitive owns its own padding, and a leading
             // icon plus a trailing clear button needs both sides opened up.
-            className="h-10 w-full rounded-md border border-line bg-surface pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_8%,transparent)] motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-md border border-line bg-surface pr-9 pl-9 text-body-sm transition-[border-color,box-shadow] duration-150 ease-out-quint outline-none placeholder:text-ink-muted hover:border-line-strong focus:border-ink focus:ring-3 focus:ring-ink/8 motion-reduce:transition-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded text-ink-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-surface-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none active:scale-90 motion-reduce:transition-none"
+              className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-ink-muted transition-[transform,color,background-color] duration-150 ease-out-quint hover:bg-surface-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none active:scale-90 motion-reduce:transition-none"
             >
               <RiCloseLine className="size-4" />
             </button>
@@ -158,7 +158,7 @@ export function DirectoryPage() {
               replaces it produces a layout jump at exactly the moment the
               page is meant to feel finished. */}
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="rounded-md border border-line bg-surface px-4 py-3.5">
+            <div key={i} className="rounded-md border border-line bg-surface px-4 py-4">
               <div className="flex items-center gap-3">
                 <Skeleton className="size-11 shrink-0 rounded-md" />
                 <div className="grid flex-1 gap-1.5">
@@ -166,12 +166,12 @@ export function DirectoryPage() {
                   <Skeleton className="h-2.5 w-20" />
                 </div>
               </div>
-              <Skeleton className="mt-3.5 h-2.5 w-28" />
+              <Skeleton className="mt-4 h-2.5 w-28" />
             </div>
           ))}
         </div>
       ) : employeesQuery.isError ? (
-        <div className="rounded-md border border-line bg-surface p-5.5 text-body-sm text-danger">
+        <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-danger">
           Failed to load the directory.{" "}
           <Button
             variant="link"
@@ -182,7 +182,7 @@ export function DirectoryPage() {
           </Button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-surface px-6 py-14 text-center">
+        <div className="fade-in grid place-items-center rounded-md border border-dashed border-line bg-surface px-6 py-12 text-center">
           <RiUserSearchLine aria-hidden="true" className="mb-3 size-7 text-line-strong" />
           <p className="text-body-sm font-semibold">No colleagues match that</p>
           <p className="mt-1 max-w-80 text-caption text-ink-muted">
@@ -203,7 +203,7 @@ export function DirectoryPage() {
         <>
           <div
             aria-live="polite"
-            className="mb-2.5 text-caption text-ink-muted"
+            className="mb-2 text-caption text-ink-muted"
           >
             {filtered.length} {filtered.length === 1 ? "colleague" : "colleagues"}
             {filtering ? ` of ${all.length}` : ""}
@@ -256,12 +256,12 @@ function ColleagueCard({
       aria-label={`${fullName}, ${designation} in ${department.name}. View details`}
       style={animate ? { animationDelay: `${delayMs}ms` } : undefined}
       className={cn(
-        "group flex flex-col gap-3 rounded-md border border-line bg-surface px-4 py-3.5 text-left",
+        "group flex flex-col gap-3 rounded-md border border-line bg-surface px-4 py-4 text-left",
         // transform and opacity only, and both under 300ms. The lift is 2px:
         // enough that the card under the cursor is unambiguous, small enough
         // that a grid of them does not ripple.
         "transition-[transform,border-color,box-shadow] duration-200 ease-out-quint",
-        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_6px_18px_-8px_color-mix(in_srgb,var(--color-shadow)_28%,transparent)]",
+        "hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift",
         "focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none",
         // The press cancels the hover lift and dips below rest, so the card
         // reads as pushed rather than merely stopped.
@@ -283,7 +283,7 @@ function ColleagueCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-surface-sunken pt-2.5">
+      <div className="flex items-center justify-between gap-2 border-t border-surface-sunken pt-2">
         <span className="truncate text-caption font-medium text-ink-muted">
           {department.name}
         </span>

@@ -19,7 +19,7 @@ import { VatChoice, vatIncomplete } from "./vat-choice"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { Heading } from "@/components/ds/heading"
 
-const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-body"
 
 function today(): string {
   return new Date().toISOString().slice(0, 10)

@@ -198,7 +198,7 @@ export function BeforeQuotationView({
         node: (
           <span className="block min-w-0">
             <span className="block truncate">{stageSentence(deal.status, deal.stage)}</span>
-            <StageBar status={deal.status} stage={deal.stage} track={deal.track} className="mt-1 max-w-[9rem]" />
+            <StageBar status={deal.status} stage={deal.stage} track={deal.track} className="mt-1 max-w-36" />
           </span>
         ),
       },
@@ -232,9 +232,9 @@ export function BeforeQuotationView({
       {/* Hidden while the first page loads. A filter beside a skeleton reads as an
           answer about a list nobody has counted yet. */}
       {showFilters && !isLoading && !query.isError ? (
-        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-3 sm:p-4">
+        <section className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface p-4 sm:px-5">
           <Select value={stage || ANY} onValueChange={(v) => setStage(!v || v === ANY ? "" : (v as OpportunityStage))}>
-            <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-[11rem]">
+            <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-44">
               <SelectValue>{(v: string | null) => (v && v !== ANY ? STAGE_LABEL[v as OpportunityStage] : "Any early stage")}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -249,7 +249,7 @@ export function BeforeQuotationView({
 
           {isSalesAdmin && (owners.data ?? []).length > 0 ? (
             <Select value={owner || ANY} onValueChange={(v) => setOwner(!v || v === ANY ? "" : v)}>
-              <SelectTrigger aria-label="Opportunity owner" className="h-9 w-auto min-w-[10rem]">
+              <SelectTrigger aria-label="Opportunity owner" className="h-9 w-auto min-w-40">
                 <SelectValue>
                   {(v: string | null) => (v && v !== ANY ? (owners.data?.find((o) => o.id === v)?.fullName ?? "An owner") : "Any owner")}
                 </SelectValue>

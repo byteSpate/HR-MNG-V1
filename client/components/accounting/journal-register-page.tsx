@@ -105,17 +105,17 @@ export function JournalRegisterPage() {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-md border border-line bg-surface p-3">
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground" htmlFor="reg-from">From</label>
+          <label className="text-caption text-muted-foreground" htmlFor="reg-from">From</label>
           <Input id="reg-from" type="date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} className="w-40" />
         </div>
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground" htmlFor="reg-to">To</label>
+          <label className="text-caption text-muted-foreground" htmlFor="reg-to">To</label>
           <Input id="reg-to" type="date" value={to} onChange={(e) => reset(setTo)(e.target.value)} className="w-40" />
         </div>
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground">Status</label>
+          <label className="text-caption text-muted-foreground">Status</label>
           <Select items={STATUS_ITEMS} value={status} onValueChange={(v) => reset(setStatus)(v ?? ALL)}>
             <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -127,7 +127,7 @@ export function JournalRegisterPage() {
           </Select>
         </div>
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground">Type</label>
+          <label className="text-caption text-muted-foreground">Type</label>
           <Select items={TYPE_ITEMS} value={type} onValueChange={(v) => reset(setType)(v ?? ALL)}>
             <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -139,7 +139,7 @@ export function JournalRegisterPage() {
           </Select>
         </div>
         <div className="grid w-56 gap-1">
-          <label className="text-xs text-muted-foreground">Account</label>
+          <label className="text-caption text-muted-foreground">Account</label>
           <AccountPicker
             accounts={accounts.data ?? []}
             value={accountId}
@@ -148,7 +148,7 @@ export function JournalRegisterPage() {
           />
         </div>
         <div className="grid gap-1">
-          <label className="text-xs text-muted-foreground" htmlFor="reg-q">Search</label>
+          <label className="text-caption text-muted-foreground" htmlFor="reg-q">Search</label>
           <Input
             id="reg-q"
             value={q}
@@ -164,7 +164,7 @@ export function JournalRegisterPage() {
         )}
       </div>
 
-      <div className="rounded-lg border">
+      <div className="rounded-md border border-line bg-surface">
         <Table>
           <TableHeader>
             <TableRow>
@@ -186,7 +186,7 @@ export function JournalRegisterPage() {
               ))
             ) : journals.isError ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-sm">
+                <TableCell colSpan={7} className="py-10 text-center text-body">
                   <p className="text-muted-foreground">The register could not be loaded.</p>
                   <Button variant="outline" size="sm" className="mt-3" onClick={() => journals.refetch()}>
                     Try again
@@ -195,7 +195,7 @@ export function JournalRegisterPage() {
               </TableRow>
             ) : (journals.data?.rows ?? []).length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={7} className="py-10 text-center text-body text-muted-foreground">
                   No journal matches these filters.
                 </TableCell>
               </TableRow>
@@ -235,7 +235,7 @@ export function JournalRegisterPage() {
         </Table>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+      <div className="flex items-center justify-between text-body text-muted-foreground">
         <span>
           {total === 0
             ? "No journals"

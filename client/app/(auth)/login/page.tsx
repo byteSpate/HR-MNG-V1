@@ -38,16 +38,16 @@ export default async function LoginPage() {
             the app: this picks which credential you are signing in with, so
             it should read as a switch rather than as navigation. */}
         <Tabs defaultValue="staff">
-          <TabsList className="mb-6 h-auto! w-full gap-1 rounded-lg bg-surface-sunken p-1">
+          <TabsList className="mb-6 h-auto! w-full gap-1 rounded-md bg-surface-sunken p-1">
             <TabsTrigger
               value="staff"
-              className="h-9 flex-1 rounded-md text-body-sm font-semibold text-ink-muted after:hidden data-active:bg-surface data-active:text-ink data-active:shadow-[0_1px_2px_color-mix(in_srgb,var(--color-shadow)_10%,transparent)]"
+              className="h-9 flex-1 rounded-sm pointer-coarse:h-11 text-body-sm font-semibold text-ink-muted after:hidden data-active:bg-surface data-active:text-ink data-active:shadow-card"
             >
               Staff
             </TabsTrigger>
             <TabsTrigger
               value="admin"
-              className="h-9 flex-1 rounded-md text-body-sm font-semibold text-ink-muted after:hidden data-active:bg-surface data-active:text-ink data-active:shadow-[0_1px_2px_color-mix(in_srgb,var(--color-shadow)_10%,transparent)]"
+              className="h-9 flex-1 rounded-sm pointer-coarse:h-11 text-body-sm font-semibold text-ink-muted after:hidden data-active:bg-surface data-active:text-ink data-active:shadow-card"
             >
               Administrator
             </TabsTrigger>

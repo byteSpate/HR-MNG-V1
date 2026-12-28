@@ -101,7 +101,7 @@ export function CustomerAgeingPage() {
         <Button
           type="button"
           variant="ghost"
-          className="h-auto rounded-md px-2 py-1 text-caption font-semibold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
+          className="h-7 rounded-md px-2 text-caption font-semibold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
           onClick={() => setStatementFor({ id: r.customerId, legalName: r.customerName })}
         >
           <RiFileDownloadLine className="size-3.5" aria-hidden />
@@ -261,14 +261,14 @@ function StatementDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose} className="h-auto rounded-md px-3.5 py-2 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body">
+          <Button type="button" variant="ghost" onClick={onClose} className="h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body">
             Close
           </Button>
           <Button
             type="button"
             disabled={download.isPending}
             onClick={() => download.mutate()}
-            className="h-auto rounded-md bg-action px-3.5 py-2 text-caption font-bold text-on-dark hover:bg-action-hover"
+            className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
           >
             {download.isPending ? "Preparing…" : "Download PDF"}
           </Button>

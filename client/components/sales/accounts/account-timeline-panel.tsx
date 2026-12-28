@@ -60,7 +60,7 @@ function TimelineRow({ item, delayMs }: { item: TimelineItem; delayMs: number })
           {/* The bug this fixes: the long-form note a caller typed into "Log a
               call" was saved but never shown back to them. */}
           {item.detail ? (
-            <div className="mt-1.5 rounded-md bg-surface-subtle px-2.5 py-2 text-caption leading-relaxed whitespace-pre-wrap text-ink-soft">
+            <div className="mt-1.5 rounded-md bg-surface-subtle px-2 py-2 text-caption leading-relaxed whitespace-pre-wrap text-ink-soft">
               {item.detail}
             </div>
           ) : null}
@@ -152,7 +152,7 @@ export function AccountTimelinePanel({
                 resetForm()
                 setLogOpen(true)
               }}
-              className="h-auto rounded-md bg-action px-2.5 py-1.5 text-caption font-bold text-on-dark hover:bg-action-hover"
+              className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               Log a call
             </Button>

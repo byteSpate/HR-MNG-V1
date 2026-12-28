@@ -38,7 +38,7 @@ const todayInput = () => new Date().toLocaleDateString("en-CA")
 function MeetingLogRow({ meeting }: { meeting: SalesMeetingSummary }) {
   const about = [meeting.salesAccountName, meeting.opportunitySerial].filter(Boolean).join(" · ")
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-surface-sunken px-4 py-2.5 first:border-t-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-surface-sunken px-4 py-3 first:border-t-0">
       <span className="min-w-0 flex-1 basis-60">
         <span className="block text-body-sm font-semibold [overflow-wrap:anywhere]">{meeting.title}</span>
         {about || meeting.outcome ? (
@@ -57,7 +57,7 @@ function LogRow({ task, onEdit }: { task: SalesTaskSummary; onEdit: () => void }
   const about = [task.salesAccountName, task.opportunitySerial].filter(Boolean).join(" · ")
   const given = task.givenByName ? `Take-out from ${task.givenByName}${task.givenOn ? `, ${onDay(task.givenOn)}` : ""}` : null
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-surface-sunken px-4 py-2.5 first:border-t-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-surface-sunken px-4 py-3 first:border-t-0">
       <span className="min-w-0 flex-1 basis-60">
         <span className="block text-body-sm font-semibold [overflow-wrap:anywhere]">{task.title}</span>
         {about || given || task.detail ? (
@@ -69,7 +69,7 @@ function LogRow({ task, onEdit }: { task: SalesTaskSummary; onEdit: () => void }
       <Tag label={TASK_TYPE_LABEL[task.type]} tone="neutral" />
       <Tag label={TASK_STATUS_LABEL[task.status]} tone={TASK_STATUS_TONE[task.status]} />
       {task.canManage ? (
-        <Button type="button" variant="outline" onClick={onEdit} className="h-auto rounded-md px-3 py-1.5 text-caption font-bold">
+        <Button type="button" variant="outline" onClick={onEdit} className="h-8 rounded-md px-3 text-caption font-bold">
           Edit
         </Button>
       ) : null}
@@ -137,7 +137,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
         <Button type="button" variant="outline" aria-label="Earlier week" onClick={() => setWeekStart(shiftWeek(weekStart, -1))} className="h-9 px-2">
           <RiArrowLeftSLine className="size-4" aria-hidden />
         </Button>
-        <span className="min-w-[10rem] text-center text-body-sm font-bold tabular-nums">{weekLabel(weekStart)}</span>
+        <span className="min-w-40 text-center text-body-sm font-bold tabular-nums">{weekLabel(weekStart)}</span>
         <Button type="button" variant="outline" aria-label="Later week" onClick={() => setWeekStart(shiftWeek(weekStart, 1))} className="h-9 px-2">
           <RiArrowRightSLine className="size-4" aria-hidden />
         </Button>
@@ -148,7 +148,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
         ) : null}
 
         <Select value={type || ANY} onValueChange={(v) => setType(!v || v === ANY ? "" : (v as SalesTaskType))}>
-          <SelectTrigger aria-label="Type of work" className="h-9 w-auto min-w-[9rem]">
+          <SelectTrigger aria-label="Type of work" className="h-9 w-auto min-w-36">
             <SelectValue>{(v: string | null) => (v && v !== ANY ? TASK_TYPE_LABEL[v as SalesTaskType] : "Any type")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -163,7 +163,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
 
         {isSalesAdmin && people.data ? (
           <Select value={person} onValueChange={(v) => v && setPerson(v)}>
-            <SelectTrigger aria-label="Whose log" className="h-9 w-auto min-w-[10rem]">
+            <SelectTrigger aria-label="Whose log" className="h-9 w-auto min-w-40">
               <SelectValue>
                 {(v: string | null) => (v && v !== ME ? (people.data.find((p) => p.id === v)?.fullName ?? "A person") : "My log")}
               </SelectValue>
@@ -216,7 +216,7 @@ export function LogsPanel({ isSalesAdmin }: { isSalesAdmin: boolean }) {
                 <span className={`font-semibold tabular-nums ${TONE.muted}`}>{onDay(slot.date)}</span>
               </Heading>
               {slot.tasks.length === 0 && slot.meetings.length === 0 ? (
-                <p className={`px-4 py-2.5 text-caption ${TONE.muted}`}>Nothing logged.</p>
+                <p className={`px-4 py-2 text-caption ${TONE.muted}`}>Nothing logged.</p>
               ) : (
                 <ul>
                   {slot.meetings.map((meeting) => (

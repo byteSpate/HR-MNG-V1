@@ -33,7 +33,7 @@ function Line({
     <>
       <div
         className={cn(
-          "grid grid-cols-[1fr_140px_140px] items-center gap-4 border-b px-4 py-2 text-sm last:border-0",
+          "grid grid-cols-[1fr_140px_140px] items-center gap-4 border-b px-4 py-2 text-body last:border-0",
           emphasis && "border-t bg-muted/40 font-medium",
           expandable && "cursor-pointer hover:bg-muted/30"
         )}
@@ -76,7 +76,7 @@ function Line({
         line.breakdown.map((row) => (
           <div
             key={row.accountId}
-            className="grid grid-cols-[1fr_140px_140px] items-center gap-4 border-b bg-muted/20 px-4 py-1.5 text-sm last:border-0"
+            className="grid grid-cols-[1fr_140px_140px] items-center gap-4 border-b bg-muted/20 px-4 py-1.5 text-body last:border-0"
           >
             <Link
               href={`${accountingBase}/ledger?accountId=${row.accountId}&from=${range.from}&to=${range.to}`}
@@ -111,9 +111,9 @@ export function StatementTable({
   range: { from: string; to: string }
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto rounded-md border border-line bg-surface">
       <div className="min-w-160">
-        <div className="grid grid-cols-[1fr_140px_140px] gap-4 border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground">
+        <div className="grid grid-cols-[1fr_140px_140px] gap-4 border-b bg-muted/40 px-4 py-2 text-caption font-medium text-muted-foreground">
           <span>Particulars</span>
           <span className="text-right">{currentLabel}</span>
           <span className="text-right">{comparativeLabel}</span>
@@ -122,7 +122,7 @@ export function StatementTable({
         {groups.map((group, i) => (
           <div key={group.heading ?? i}>
             {group.heading && (
-              <div className="border-b bg-muted/20 px-4 py-2 text-sm font-semibold">
+              <div className="border-b bg-muted/20 px-4 py-2 text-body font-semibold">
                 {group.heading}
               </div>
             )}
@@ -130,7 +130,7 @@ export function StatementTable({
               <Line key={line.key} line={line} range={range} indent={Boolean(group.heading)} />
             ))}
             {group.total && (
-              <div className="grid grid-cols-[1fr_140px_140px] gap-4 border-b border-t px-4 py-2 text-sm font-medium">
+              <div className="grid grid-cols-[1fr_140px_140px] gap-4 border-b border-t px-4 py-2 text-body font-medium">
                 <span>{group.total.label}</span>
                 <span className="text-right tabular-nums">{takaTotal(group.total.current)}</span>
                 <span className="text-right tabular-nums text-muted-foreground">

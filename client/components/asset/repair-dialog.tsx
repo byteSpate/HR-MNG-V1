@@ -88,7 +88,7 @@ export function RepairDialog({
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="repair-fault" className="mb-1.5 text-xs font-bold">
+            <Label htmlFor="repair-fault" className="mb-1.5 text-caption font-bold">
               Fault
             </Label>
             <Textarea
@@ -102,13 +102,13 @@ export function RepairDialog({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="repair-vendor" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="repair-vendor" className="mb-1.5 text-caption font-bold">
                 Vendor <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <Input id="repair-vendor" value={vendor} onChange={(e) => setVendor(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="repair-expected" className="mb-1.5 text-xs font-bold">
+              <Label htmlFor="repair-expected" className="mb-1.5 text-caption font-bold">
                 Expected back <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
               <Input
@@ -120,7 +120,7 @@ export function RepairDialog({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Checkbox
               id="repair-warranty"
               checked={isWarranty}

@@ -458,7 +458,11 @@ export async function changeMeetingStatus(
 
     const data: Prisma.SalesMeetingUncheckedUpdateInput =
       body.status === "COMPLETED"
-        ? { status: "COMPLETED", outcome: body.outcome ?? null, completedAt: new Date() }
+        ? {
+            status: "COMPLETED", outcome: body.outcome ?? null, completedAt: new Date(),
+            // The KPI "Customer visits" reads these: who was there and where, whatever is edited later.
+            completedMode: current.mode, completedEmployeeIds: oursOf(current.attendees),
+          }
         : body.status === "CANCELLED"
           ? { status: "CANCELLED", cancelReason: body.reason }
           : { status: "SCHEDULED", cancelReason: null }

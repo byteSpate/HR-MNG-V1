@@ -73,10 +73,10 @@ export function AnimatedNavButton({
       onClick={handleClick}
       className={cn(
         FILL.action,
-        "inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-caption font-bold",
-        "shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_20%,transparent)]",
+        "inline-flex h-9 shrink-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center gap-1.5 rounded-full px-3 text-caption font-bold",
+        "shadow-card",
         "transition-[background-color,transform,box-shadow] duration-150 ease-out-quint",
-        "hover:-translate-y-px hover:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-action)_22%,transparent),0_8px_18px_-8px_color-mix(in_srgb,var(--color-action)_70%,transparent)]",
+        "hover:-translate-y-px hover:shadow-lift hover:ring-4 hover:ring-action/20",
         "active:translate-y-0 active:scale-97",
         "outline-offset-3 focus-visible:outline-2 focus-visible:outline-action",
         "motion-reduce:transition-[background-color,box-shadow] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"

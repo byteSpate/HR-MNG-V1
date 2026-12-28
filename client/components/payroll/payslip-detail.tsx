@@ -47,7 +47,7 @@ export function PayslipDetail({ payslip, onClose }: { payslip: Payslip; onClose:
   const deductionAdjustments = breakdown.adjustments.filter((a) => a.kind === "DEDUCTION")
 
   return (
-    <div className="space-y-5 rounded-md border border-line bg-surface px-5.5 py-5">
+    <div className="space-y-5 rounded-md border border-line bg-surface px-5 py-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="font-heading text-title font-bold tracking-tight">
@@ -119,7 +119,7 @@ export function PayslipDetail({ payslip, onClose }: { payslip: Payslip; onClose:
         </Section>
       ) : null}
 
-      <div className="flex items-center justify-between rounded-md bg-surface-subtle px-4 py-3.5">
+      <div className="flex items-center justify-between rounded-md bg-surface-subtle px-4 py-3">
         <div>
           <div className="text-caption font-bold tracking-wide text-ink-muted uppercase">
             Net payable
