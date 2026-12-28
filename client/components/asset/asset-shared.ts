@@ -36,15 +36,6 @@ export const CONDITION_LABEL: Record<AssetCondition, string> = {
   DAMAGED: "Damaged",
 }
 
-export const REQUEST_STATUS_TONE: Record<AssetRequestStatus, string> = {
-  PENDING: "bg-warning-soft text-warning",
-  APPROVED: "bg-success-soft text-success",
-  ORDERED: "bg-progress-soft text-progress",
-  REJECTED: "bg-danger-soft text-danger",
-  CANCELLED: "bg-neutral-soft text-ink-soft",
-  FULFILLED: "bg-info-tint text-info-ink",
-}
-
 export const REQUEST_STATUS_LABEL: Record<AssetRequestStatus, string> = {
   PENDING: "Pending",
   APPROVED: "Approved",

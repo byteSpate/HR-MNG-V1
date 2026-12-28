@@ -36,35 +36,8 @@ export interface UploadedFile {
   originalname: string
 }
 
-export interface AttachmentItem {
-  id: string
-  kind: AssetAttachmentKind
-  fileName: string
-  bytes: number
-  format: string
-  uploadedAt: string
-}
-
 const ASSET_LEVEL_KINDS: AssetAttachmentKind[] = ["PHOTO", "INVOICE", "WARRANTY"]
 const ASSIGNMENT_LEVEL_KINDS: AssetAttachmentKind[] = ["CONDITION_OUT", "CONDITION_IN"]
-
-function toItem(row: {
-  id: string
-  kind: AssetAttachmentKind
-  fileName: string
-  bytes: number
-  format: string
-  uploadedAt: Date
-}): AttachmentItem {
-  return {
-    id: row.id,
-    kind: row.kind,
-    fileName: row.fileName,
-    bytes: row.bytes,
-    format: row.format,
-    uploadedAt: row.uploadedAt.toISOString(),
-  }
-}
 
 export async function uploadAssetAttachment(
   assetId: string,
@@ -155,16 +128,6 @@ export async function uploadAssignmentAttachment(
     await destroyAsset(uploaded.publicId)
     throw err
   }
-}
-
-export async function listAttachments(
-  filter: { assetId: string } | { assignmentId: string }
-): Promise<AttachmentItem[]> {
-  const rows = await prisma.assetAttachment.findMany({
-    where: "assetId" in filter ? { assetId: filter.assetId } : { assignmentId: filter.assignmentId },
-    orderBy: { uploadedAt: "desc" },
-  })
-  return rows.map(toItem)
 }
 
 export async function getAttachmentUrl(
