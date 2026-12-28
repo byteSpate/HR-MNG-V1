@@ -1,7 +1,5 @@
 "use client"
 
-import type { ReactNode } from "react"
-
 import { PanelTable } from "@/components/dashboard/record-kit"
 import type { TableCell } from "@/components/dashboard/types"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
