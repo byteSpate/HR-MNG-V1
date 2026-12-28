@@ -288,6 +288,8 @@ export interface ExpenseClaim {
   category: { code: string; name: string }
   description: string | null
   receiptUrl: string | null
+  /** One entry per receipt. Only in the lists. */
+  attachments?: { id: string }[]
   status: ExpenseStatus
   expenseDate: string
   currency: Currency
