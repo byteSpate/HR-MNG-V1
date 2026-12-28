@@ -11,7 +11,8 @@ import { guideOf, HIDDEN, UI, type GuideId } from "@/lib/guides/guides"
 import { firstStop, inWords, type GuideLanguage } from "@/lib/guides/run"
 import { isPlaceThere } from "@/components/guide/places"
 
-const GUIDES_KEY = ["guides"]
+/** One entry for each person: a session can end by itself, and the next person signs in in the same tab. */
+const guidesKey = (userId: string | undefined) => ["guides", userId]
 
 interface GuideContext {
   /** The guide of the page that is open. */
@@ -34,41 +35,42 @@ const Context = createContext<GuideContext | null>(null)
 
 /** Holds the guide that runs, so it goes on when a step opens another page. */
 export function GuideProvider({ children }: { children: ReactNode }) {
-  const { accessToken } = useSession()
+  const { accessToken, user } = useSession()
+  const userId = user?.id
   const queryClient = useQueryClient()
   const [guide, setGuide] = useState<GuideId | null>(null)
   const [asked, setAsked] = useState(false)
   const [tour, setTour] = useState<{ guide: GuideId; step: string; i: number } | null>(null)
 
   const { data: mine } = useQuery({
-    queryKey: GUIDES_KEY,
+    queryKey: guidesKey(userId),
     queryFn: () => getMyGuides(accessToken!),
-    enabled: !!accessToken && guide !== null,
+    enabled: !!accessToken && !!userId && guide !== null,
     staleTime: Infinity,
   })
   const language = mine?.language ?? "EN"
 
   const mark = useCallback(
     (id: GuideId, steps: string[]) => {
-      const before = queryClient.getQueryData<MyGuides>(GUIDES_KEY)
+      const before = queryClient.getQueryData<MyGuides>(guidesKey(userId))
       const have = before?.marks[id] ?? []
       const fresh = steps.filter((step) => !have.includes(step))
       if (!before || !accessToken || fresh.length === 0) return
-      queryClient.setQueryData<MyGuides>(GUIDES_KEY, { ...before, marks: { ...before.marks, [id]: [...have, ...fresh] } })
+      queryClient.setQueryData<MyGuides>(guidesKey(userId), { ...before, marks: { ...before.marks, [id]: [...have, ...fresh] } })
       // A tick that is not saved only comes back as an open step after a reload. That needs no error on the page.
       addGuideMarks(accessToken, id, fresh).catch(() => {})
     },
-    [accessToken, queryClient]
+    [accessToken, queryClient, userId]
   )
 
   const setLanguage = useCallback(
     (next: GuideLanguage) => {
-      const before = queryClient.getQueryData<MyGuides>(GUIDES_KEY)
+      const before = queryClient.getQueryData<MyGuides>(guidesKey(userId))
       if (!before || !accessToken) return
-      queryClient.setQueryData<MyGuides>(GUIDES_KEY, { ...before, language: next })
+      queryClient.setQueryData<MyGuides>(guidesKey(userId), { ...before, language: next })
       setGuideLanguage(accessToken, next).catch(() => {})
     },
-    [accessToken, queryClient]
+    [accessToken, queryClient, userId]
   )
 
   const step = tour ? guideOf(tour.guide).steps.find((s) => s.id === tour.step) : undefined
