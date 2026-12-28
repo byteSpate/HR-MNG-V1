@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import {
+  RiAttachment2,
   RiCheckLine,
   RiCheckboxCircleLine,
   RiCloseLine,
@@ -55,6 +56,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DecisionDialog } from "@/components/leave/decision-dialog"
+import { ClaimReceiptsDialog } from "@/components/expense/claim-receipts-dialog"
 import { ExpenseDialog, NEW_CLAIM_DRAFT } from "@/components/expense/expense-dialog"
 import { clearDraft } from "@/lib/drafts"
 import { ExpenseReports } from "@/components/expense/expense-report-panel"
@@ -104,7 +106,11 @@ const categoryIcon = (code: string) => CATEGORY_ICON[code.toUpperCase()] ?? RiRe
  * water jar for the…" is a description nobody can read. This wraps to two
  * lines and stops.
  */
-function claimCell(claim: ExpenseClaim) {
+function claimCell(
+  claim: ExpenseClaim,
+  onViewReceipts: (claim: ExpenseClaim) => void,
+  canAddReceipt: boolean
+) {
   const Icon = categoryIcon(claim.category.code)
   const route =
     claim.travelFrom || claim.travelTo
@@ -112,6 +118,7 @@ function claimCell(claim: ExpenseClaim) {
       : null
   // The route is the description for a journey; showing both repeats it.
   const detail = route ?? claim.description
+  const receipts = claim.attachments?.length ?? 0
 
   return {
     node: (
@@ -130,18 +137,35 @@ function claimCell(claim: ExpenseClaim) {
               </>
             ) : null}
           </div>
+          {receipts > 0 || canAddReceipt ? (
+            <Button
+              variant="link"
+              className="mt-1 h-auto gap-1 p-0 text-caption font-semibold underline"
+              onClick={() => onViewReceipts(claim)}
+            >
+              <RiAttachment2 className="size-3.5" aria-hidden />
+              {receipts === 0 ? "Add receipt" : receipts === 1 ? "View receipt" : `View ${receipts} receipts`}
+            </Button>
+          ) : (
+            <div className="mt-1 text-caption text-ink-muted">No receipt</div>
+          )}
         </div>
       </div>
     ),
   }
 }
 
-function claimRow(claim: ExpenseClaim, extra: TableCell[]): TableCell[] {
+function claimRow(
+  claim: ExpenseClaim,
+  onViewReceipts: (claim: ExpenseClaim) => void,
+  canAddReceipt: boolean,
+  extra: TableCell[]
+): TableCell[] {
   return [
     // Name, then category and the note under it, behind a category glyph.
     // `name` is null only on claims filed before the field existed, and those
     // fall back to the category so no row is ever unlabelled.
-    claimCell(claim),
+    claimCell(claim, onViewReceipts, canAddReceipt),
     // Was the raw `expenseDate`, which rendered as
     // "2026-07-06T00:00:00.000Z" — the API sends a full ISO timestamp and
     // this cell printed it verbatim.
@@ -174,6 +198,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
   const [rejecting, setRejecting] = useState<ExpenseClaim | null>(null)
   const [editing, setEditing] = useState<ExpenseClaim | null>(null)
   const [deleting, setDeleting] = useState<ExpenseClaim | null>(null)
+  const [viewingReceipts, setViewingReceipts] = useState<ExpenseClaim | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   /**
@@ -280,7 +305,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
         const why = err instanceof ApiError ? err.message : "the upload failed"
         return {
           claim,
-          receiptError: `Your claim was saved, but the receipt was not attached (${why}). Open the claim to try again.`,
+          receiptError: `Your claim was saved, but the receipt was not attached (${why}). To try again, click Add receipt on the claim.`,
         }
       }
     },
@@ -402,7 +427,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
   const all = allQuery.data ?? []
 
   const mineRows: TableCell[][] = mine.map((claim) =>
-    claimRow(claim, [
+    claimRow(claim, setViewingReceipts, claim.status === "PENDING", [
       {
         // Which payslip paid it — that link is what makes REIMBURSED
         // checkable rather than a label somebody set.
@@ -490,7 +515,7 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
           } as TableCell,
         ]
       : []),
-    ...claimRow(claim, [
+    ...claimRow(claim, setViewingReceipts, false, [
       { text: claim.employee?.fullName ?? "—", sub: claim.employee?.employeeCode },
       isReviewer && claim.status === "PENDING"
         ? {
@@ -728,6 +753,16 @@ export function ExpensePage({ section = "claims" }: { section?: ExpenseSection }
           // attaching runs through its own endpoint against the saved claim.
           onSubmit={(input) => updateMutation.mutate({ id: editing.id, input })}
           categories={categoriesQuery.data ?? []}
+        />
+      ) : null}
+
+      {viewingReceipts ? (
+        <ClaimReceiptsDialog
+          claim={viewingReceipts}
+          accessToken={accessToken!}
+          // Staff see only their own claims here. Receipts lock once it is decided.
+          canAdd={isStaff && viewingReceipts.status === "PENDING"}
+          onClose={() => setViewingReceipts(null)}
         />
       ) : null}
 

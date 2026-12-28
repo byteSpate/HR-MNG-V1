@@ -79,29 +79,6 @@ export const BLOCKER_FIX: Record<PreflightBlockerCode, { title: string; fix: str
     },
   }
 
-export const EXIT_REASON_LABEL: Record<string, string> = {
-  RESIGNATION: "Resignation (§27)",
-  RETIREMENT: "Retirement (§28)",
-  TERMINATION: "Termination by employer (§26)",
-  DISMISSAL: "Dismissal for misconduct (§23)",
-  DISCHARGE: "Discharge on health grounds (§22)",
-  RETRENCHMENT: "Retrenchment (§20)",
-  CONTRACT_END: "Fixed-term contract expiry",
-  DEATH: "Death in service",
-}
-
-/** What each exit reason drives, so the choice reads as a money decision. */
-export const EXIT_REASON_EFFECT: Record<string, string> = {
-  RESIGNATION: "Gratuity after 1 year · 60 days' notice expected from the worker",
-  RETIREMENT: "Gratuity after 1 year · no notice period",
-  TERMINATION: "Gratuity after 1 year · 120 days' notice owed by the employer",
-  DISMISSAL: "No gratuity under the ordinary §23 reading · no notice",
-  DISCHARGE: "Gratuity after 1 year · no notice period",
-  RETRENCHMENT: "Gratuity after 1 year · 30 days' notice owed by the employer",
-  CONTRACT_END: "Gratuity after 1 year · no notice period",
-  DEATH: "Gratuity after 1 year · no notice period",
-}
-
 /** Roles that administer payroll. */
 export const PAYROLL_ADMIN_ROLES = ["HR_ADMIN", "FINANCE_OFFICER", "SUPER_ADMIN"]
 export const FINANCE_ROLES = ["FINANCE_OFFICER", "SUPER_ADMIN"]

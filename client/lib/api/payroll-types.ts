@@ -288,6 +288,8 @@ export interface ExpenseClaim {
   category: { code: string; name: string }
   description: string | null
   receiptUrl: string | null
+  /** One entry per receipt. Only in the lists. */
+  attachments?: { id: string }[]
   status: ExpenseStatus
   expenseDate: string
   currency: Currency
@@ -466,12 +468,6 @@ export interface Settlement {
   generatedAt: string
   employee?: { id: string; fullName: string; employeeCode: string; joiningDate: string }
   claims?: Array<{ id: string; category: string; amount: string; currency: Currency }>
-}
-
-export interface ExitDetailsInput {
-  lastWorkingDay: string
-  exitReason: ExitReason
-  exitNote?: string
 }
 
 export interface SettlementOverrideInput {

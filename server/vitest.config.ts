@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url"
+
 import { configDefaults, defineConfig } from "vitest/config"
 
 export default defineConfig({
@@ -29,8 +31,10 @@ export default defineConfig({
     },
   },
   resolve: {
-    alias: {
-      "@": "/src",
-    },
+    alias: [
+      { find: "@", replacement: "/src" },
+      // Opens test servers on 127.0.0.1 only. The file says why.
+      { find: /^supertest$/, replacement: fileURLToPath(new URL("./src/test/supertest.testkit.ts", import.meta.url)) },
+    ],
   },
 })

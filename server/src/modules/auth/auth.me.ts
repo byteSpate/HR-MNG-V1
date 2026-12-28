@@ -55,15 +55,6 @@ export function projectAvatar(stored: string | null): string | null {
   return signedAvatarUrl(publicId, version)
 }
 
-export async function getIdentity(userId: string): Promise<AccountIdentity> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { displayName: true, avatarUrl: true },
-  })
-  if (!user) throw new AppError(404, "Account not found")
-  return { displayName: user.displayName, avatarUrl: projectAvatar(user.avatarUrl) }
-}
-
 export async function setDisplayName(
   userId: string,
   displayName: string | null
