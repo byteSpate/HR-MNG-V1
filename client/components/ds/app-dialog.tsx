@@ -24,8 +24,8 @@ import { DIALOG_BODY_CLASS, dialogWidthClass, type DialogSize } from "./dialog-s
  * when the content is swapped inside one open dialog, for example loading, then a form.
  */
 
-export function AppDialogFrame({ size = "md", children }: { size?: DialogSize; children: ReactNode }) {
-  return <DialogContent className={cx("flex flex-col gap-0 overflow-hidden p-0", dialogWidthClass(size))}>{children}</DialogContent>
+export function AppDialogFrame({ size = "md", guide, children }: { size?: DialogSize; guide?: string; children: ReactNode }) {
+  return <DialogContent data-guide={guide} className={cx("flex flex-col gap-0 overflow-hidden p-0", dialogWidthClass(size))}>{children}</DialogContent>
 }
 
 export function AppDialogHeader({ title, description }: { title: ReactNode; description?: ReactNode }) {
@@ -53,6 +53,7 @@ export function AppDialog({
   open,
   onOpenChange,
   size = "md",
+  guide,
   title,
   description,
   footer,
@@ -61,6 +62,8 @@ export function AppDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   size?: DialogSize
+  /** Its name for the in-app guide. */
+  guide?: string
   title: ReactNode
   description?: ReactNode
   footer?: ReactNode
@@ -68,7 +71,7 @@ export function AppDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <AppDialogFrame size={size}>
+      <AppDialogFrame size={size} guide={guide}>
         <AppDialogHeader title={title} description={description} />
         <AppDialogBody>{children}</AppDialogBody>
         {footer ? <AppDialogFooter>{footer}</AppDialogFooter> : null}

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
+import { useGuide } from "@/components/guide/guide-provider"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -28,6 +29,7 @@ export function EntryFormPanel({
   onCancel: () => void
 }) {
   const { accessToken } = useSession()
+  const guide = useGuide()
   // A due date with a result that is waiting or accepted cannot take another one.
   const openDates = line.checkpoints.filter((point) => point.result?.state === "NOT_DUE" || point.result?.state === "MISSING")
   const [form, setForm] = useState(() => ({ ...emptyEntry(), checkpointId: openDates.length === 1 ? openDates[0].id : "" }))
@@ -41,7 +43,10 @@ export function EntryFormPanel({
 
   const save = useMutation({
     mutationFn: () => addKpiEntry(accessToken!, scorecardId, toEntryInput(line, form)),
-    onSuccess: onDone,
+    onSuccess: () => {
+      guide?.done("add")
+      onDone()
+    },
   })
 
   function submit() {
@@ -52,7 +57,7 @@ export function EntryFormPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-md border border-line bg-surface-subtle p-4">
+    <div data-guide="result-form" className="space-y-4 rounded-md border border-line bg-surface-subtle p-4">
       <div className="grid items-start gap-4 sm:grid-cols-2">
         {line.kind === "COUNT" ? (
           <Field label={`How many ${line.unit}`} htmlFor="kpi-quantity">

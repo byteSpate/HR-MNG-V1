@@ -96,7 +96,7 @@ export function TrendPanel({ scope, periodId }: { scope: "team" | "all"; periodI
           ) : data.people.length === 0 ? (
             <Text variant="muted">No scorecard is started in this period, so there is no progress to show.</Text>
           ) : (
-            <>
+            <div data-guide="month-table" className="space-y-3">
               <MonthsTable
                 label="Marks of each person by month"
                 first="Marks at the end of"
@@ -123,7 +123,7 @@ export function TrendPanel({ scope, periodId }: { scope: "team" | "all"; periodI
                 Marks add up through the period, so each month includes the months before it. If it says of 60, only 60 marks
                 have a result so far. The last month shows the marks now, until it ends.
               </Text>
-            </>
+            </div>
           )}
         </>
       )}

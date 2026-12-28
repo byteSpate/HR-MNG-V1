@@ -224,15 +224,19 @@ export function PanelTable({
   emptyAction,
   emptyActionIcon,
   onEmptyAction,
+  emptyActionGuide,
   title = "",
   emptyIcon: EmptyIcon,
   rowHrefs,
+  rowGuides,
   headerNodes,
 }: {
   /** Rich headers for the wide table, like sort buttons. */
   headerNodes?: ReactNode[]
   /** One link per row. Given, a click anywhere on a row opens it. */
   rowHrefs?: (string | null)[]
+  /** Names for the in-app guide, one per row. */
+  rowGuides?: string[]
   cols: string
   headers: string[]
   rows: TableCell[][]
@@ -256,6 +260,8 @@ export function PanelTable({
   emptyActionIcon?: ReactNode
   /** Needed only when `emptyAction` is set; without a label no button shows. */
   onEmptyAction?: () => void
+  /** Its name for the in-app guide. */
+  emptyActionGuide?: string
   /** A title on the table's card, as the Leave page has ("All leave requests"). Omitted, the table has none, as before. */
   title?: string
   /** What the empty list is about, as a picture. Omitted, the inbox glyph is used, as before. */
@@ -304,6 +310,7 @@ export function PanelTable({
           {emptyAction ? (
             <Button
               onClick={onEmptyAction}
+              data-guide={emptyActionGuide}
               className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
             >
               {emptyActionIcon ??
@@ -316,7 +323,7 @@ export function PanelTable({
     )
   }
 
-  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} headerNodes={headerNodes} />
+  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} rowGuides={rowGuides} headerNodes={headerNodes} />
 }
 
 /** The bordered white surface every panel state is drawn on. */

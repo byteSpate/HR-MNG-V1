@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { KPI_KEY } from "@/components/kpi/kpi-shared"
 import { PanelNotice, PanelTable } from "@/components/dashboard/record-kit"
 import type { TableCell } from "@/components/dashboard/types"
+import { useGuide } from "@/components/guide/guide-provider"
 import { AppDialog } from "@/components/ds/app-dialog"
 import { Text } from "@/components/ds/text"
 import { getLineEvidence, type KpiEvidenceItem, type KpiResultLine } from "@/lib/api/kpi"
@@ -45,6 +46,7 @@ function valueCell(item: KpiEvidenceItem): TableCell {
 export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: string; line: KpiResultLine; onClose: () => void }) {
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
+  const guide = useGuide()
   const query = useQuery({
     queryKey: [KPI_KEY, "evidence", scorecardId, line.id],
     queryFn: () => getLineEvidence(accessToken!, scorecardId, line.id),
@@ -63,6 +65,7 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
     : null
 
   function close() {
+    if (data) guide?.done("proof")
     // The page behind still shows the old number, so read it again.
     if (changed) queryClient.invalidateQueries({ queryKey: [KPI_KEY] })
     onClose()
@@ -73,6 +76,7 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
       open
       onOpenChange={(open) => !open && close()}
       size="lg"
+      guide={data ? "proof-window" : undefined}
       title={line.title}
       description={
         !data

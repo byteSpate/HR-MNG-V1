@@ -92,12 +92,15 @@ export function DataTable({
   action = "Export",
   actionHref,
   rowHrefs,
+  rowGuides,
   headerNodes,
 }: Pick<SubpageData, "cols" | "headers" | "rows"> & {
   /** Rich headers for the wide table, like sort buttons. `headers` still labels the phone cards. */
   headerNodes?: ReactNode[]
   /** One link per row, the same length as `rows`. Given, the whole row opens it. */
   rowHrefs?: (string | null)[]
+  /** Names for the in-app guide, one per row. Works on rows that have a link. */
+  rowGuides?: string[]
   title: string
   action?: string
   /** Makes the action label navigate. Without it the label stays inert text,
@@ -157,7 +160,7 @@ export function DataTable({
           ? rows.map((row, r) => (
               // A subgrid row, so the row has a box to hover and to link,
               // while its cells still line up with the header tracks.
-              <div key={r} className="relative col-span-full grid grid-cols-subgrid hover:bg-surface-subtle">
+              <div key={r} data-guide={rowGuides?.[r]} className="relative col-span-full grid grid-cols-subgrid hover:bg-surface-subtle">
                 {rowHrefs[r] ? <RowLink href={rowHrefs[r]!} row={row} /> : null}
                 {row.map((cell, c) => (
                   <div key={c} className="flex min-w-0 items-center border-b border-surface-sunken py-3">
@@ -183,7 +186,7 @@ export function DataTable({
           pairs, the label coming from the header at the same index. */}
       <div className="flex flex-col divide-y divide-line md:hidden">
         {rows.map((row, r) => (
-          <div key={r} className={`relative py-4 first:pt-0 last:pb-0 ${rowHrefs?.[r] ? "hover:bg-surface-subtle" : ""}`}>
+          <div key={r} data-guide={rowGuides?.[r]} className={`relative py-4 first:pt-0 last:pb-0 ${rowHrefs?.[r] ? "hover:bg-surface-subtle" : ""}`}>
             {rowHrefs?.[r] ? <RowLink href={rowHrefs[r]!} row={row} /> : null}
             {row[0] && !isEmpty(row[0]) ? (
               <div className="mb-2">

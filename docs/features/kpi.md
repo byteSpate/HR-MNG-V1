@@ -63,3 +63,20 @@ A final score is read from that copy, so later changes in Sales do not move it.
 ## Not connected on purpose
 
 KPI does not read quotations, attendance, leave, payroll or accounting. A rating changes no salary or bonus.
+
+## Step guides ("Start here")
+
+Each KPI page has a short list of first steps for the person who reads it. **Show me** lights the real
+place on the page and says what to do. A step gets its tick when the work is really done, with or
+without the guide. **Not now** puts the list away, and the `?` in the header brings it back. The words
+are in English and Bangla. Button names stay in English, because that is what is on the screen.
+
+- **Lists:** `client/lib/guides/guides.ts`. A guide is only data: steps, and for each step the places
+  (`at`) with their words. A stop with `press` waits until the next place opens or the work is saved.
+- **Places:** `data-guide="name"` on the element. **Rules:** `client/lib/guides/run.ts`.
+  **Which steps can be shown now:** `client/lib/guides/kpi-states.ts`.
+- **Saved work:** a form calls `useGuide()?.done("step")` after the server accepted it.
+- **Server:** `server/src/modules/guide/`, table `GuideMark` (one row for each finished step) and
+  `GuideSetting` (the language). Step names must be the same on both sides; a client test checks it.
+- **A new feature** needs a new list, the same step names on the server, `data-guide` names, and
+  `<StartHere guide="..." />` on its page. It needs no new guide code.

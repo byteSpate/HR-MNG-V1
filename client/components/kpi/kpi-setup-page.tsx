@@ -10,18 +10,20 @@ import { KPI_KEY, PeriodSelect, ScorecardsTable } from "@/components/kpi/kpi-sha
 import { PeriodDialog } from "@/components/kpi/period-dialog"
 import { TrendPanel } from "@/components/kpi/trend-panel"
 import { ExportMenu } from "@/components/import-export/export-menu"
+import { StartHere } from "@/components/guide/start-here"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { ConfirmDeleteDialog, PanelAlert, PanelTable, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
 import { deleteKpiPeriod, listKpiPeriods, listScorecards } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
+import { listFacts, listStates, othersOf, rowPlaces } from "@/lib/guides/kpi-states"
 import { FILL } from "@/lib/design/fills"
 import { pickPeriod } from "@/lib/kpi"
 import { cn, toDateString } from "@/lib/utils"
 
 /** HR and the Super Admin set targets here. `base` is `/hr/kpi` or `/admin/kpi`. */
 export function KpiSetupPage({ base }: { base: string }) {
-  const { accessToken, status } = useSession()
+  const { accessToken, status, user } = useSession()
   const isAuthed = status === "authenticated" && !!accessToken
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -52,7 +54,7 @@ export function KpiSetupPage({ base }: { base: string }) {
   })
 
   const newPeriod = (
-    <Button variant="outline" onClick={() => setDialog("new-period")}>
+    <Button data-guide="new-period" variant="outline" onClick={() => setDialog("new-period")}>
       <RiAddLine className="size-4" aria-hidden />
       New period
     </Button>
@@ -67,7 +69,16 @@ export function KpiSetupPage({ base }: { base: string }) {
         aside={period ? newPeriod : null}
         cta={period ? "Add a person" : undefined}
         onCta={() => setDialog("add-person")}
+        ctaGuide="add-person"
       />
+
+      {periodsQuery.data && (!period || cardsQuery.data) ? (
+        <StartHere
+          guide={user?.role === "SUPER_ADMIN" ? "kpi-admin" : "kpi-hr"}
+          states={listStates(!!period, othersOf(cards, user?.employeeCode))}
+          facts={listFacts(!!period, cards)}
+        />
+      ) : null}
 
       {removePeriod.isError ? (
         <div className="mb-4"><PanelAlert onDismiss={() => removePeriod.reset()}>{toMessage(removePeriod.error)}</PanelAlert></div>
@@ -94,6 +105,7 @@ export function KpiSetupPage({ base }: { base: string }) {
           <ScorecardsTable
             rows={cards}
             hrefFor={(row) => `${base}/${row.id}`}
+            placesFor={(row) => rowPlaces(row, user?.employeeCode)}
             isLoading={cardsQuery.isPending}
             isError={cardsQuery.isError}
             onRetry={() => cardsQuery.refetch()}
@@ -114,6 +126,7 @@ export function KpiSetupPage({ base }: { base: string }) {
           emptyBody="A period is the dates that people are measured over, like 1 December to 31 March."
           emptyAction="New period"
           onEmptyAction={() => setDialog("new-period")}
+          emptyActionGuide="new-period"
         />
       )}
 

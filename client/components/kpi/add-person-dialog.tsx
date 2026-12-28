@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
 import { AppDialog } from "@/components/ds/app-dialog"
+import { useGuide } from "@/components/guide/guide-provider"
 import { SearchSelect } from "@/components/ui/search-select"
 import { listEmployees } from "@/lib/api/employees"
 import { createScorecard, type KpiPeriod, type KpiScorecard } from "@/lib/api/kpi"
@@ -24,17 +25,22 @@ export function AddPersonDialog({
   onCreated: (card: KpiScorecard) => void
 }) {
   const { accessToken } = useSession()
+  const guide = useGuide()
   const [employeeId, setEmployeeId] = useState("")
   const employees = useQuery({ queryKey: ["employees"], queryFn: () => listEmployees(accessToken!), enabled: !!accessToken })
   const create = useMutation({
     mutationFn: () => createScorecard(accessToken!, { periodId: period.id, employeeId }),
-    onSuccess: onCreated,
+    onSuccess: (card) => {
+      guide?.done("person")
+      onCreated(card)
+    },
   })
 
   return (
     <AppDialog
       open
       onOpenChange={(open) => !open && onClose()}
+      guide="person-window"
       title="Add a person"
       description={`${period.name}, ${periodLabel(period)}. They cannot see it until you start it.`}
       footer={

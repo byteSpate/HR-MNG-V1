@@ -204,6 +204,13 @@ export function targetText(line: Omit<KpiLine, "checkpoints"> & { checkpoints: r
   return `${line.checkpoints.length} due ${line.checkpoints.length === 1 ? "date" : "dates"}`
 }
 
+/** Can the person add a result to this KPI now? Every due date can already have one. */
+export const canAddTo = (card: { canAdd: boolean }, line: KpiResultLine): boolean =>
+  card.canAdd &&
+  !line.metricKey &&
+  line.result.state !== "NOT_STARTED" &&
+  (line.kind !== "DELIVERABLE" || line.checkpoints.some((point) => point.result?.state === "NOT_DUE" || point.result?.state === "MISSING"))
+
 export function resultText(line: KpiResultLine): string {
   if (line.result.actual !== null) {
     const { share } = line.result

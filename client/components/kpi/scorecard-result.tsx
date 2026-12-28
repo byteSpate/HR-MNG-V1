@@ -13,7 +13,7 @@ import type { TableCell } from "@/components/dashboard/types"
 import { Text } from "@/components/ds/text"
 import { Button } from "@/components/ui/button"
 import type { KpiResultLine, KpiScorecardResult } from "@/lib/api/kpi"
-import { dateResultText, dayLabel, evidenceWords, plainNumber, resultText, targetText, uncountedText } from "@/lib/kpi"
+import { canAddTo, dateResultText, dayLabel, evidenceWords, plainNumber, resultText, targetText, uncountedText } from "@/lib/kpi"
 
 /** How full the bar is. Beside the number, never instead of it. */
 function ReachedCell({ percent }: { percent: string }) {
@@ -60,6 +60,7 @@ function ResultCell({ line, card, onOpen }: { line: KpiResultLine; card: KpiScor
       <button
         type="button"
         onClick={onOpen}
+        data-guide="open-proof"
         aria-label={`${resultText(line)}. See the ${evidenceWords(line.metricKey).many} behind ${line.title}`}
         className="cursor-pointer rounded-sm py-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-left text-body-sm font-semibold underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
       >
@@ -73,7 +74,15 @@ function ResultCell({ line, card, onOpen }: { line: KpiResultLine; card: KpiScor
       <span className="text-body-sm font-semibold">{resultText(line)}</span>
       {waitingCount > 0 ? <span className="text-caption text-ink-muted">{waitingCount} waiting for HR</span> : null}
       {state === "NOT_STARTED" ? null : (
-        <Button variant="outline" size="sm" aria-label={`${action}: ${line.title}`} onClick={onOpen}>{action}</Button>
+        <Button
+          data-guide={action === "Check results" ? "check-results" : canAddTo(card, line) ? "add-or-see" : undefined}
+          variant="outline"
+          size="sm"
+          aria-label={`${action}: ${line.title}`}
+          onClick={onOpen}
+        >
+          {action}
+        </Button>
       )}
     </div>
   )
@@ -104,7 +113,7 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
       <div className="flex sm:justify-end">
         <ExportMenu basePath={`/api/kpi/scorecards/${card.id}`} fileName="kpi" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div data-guide="marks-now" className="grid gap-3 sm:grid-cols-2">
         {card.final ? (
           <>
             <MiniStat label="Final score" value={plainNumber(card.final.score)} sub="out of 100 marks" />
@@ -139,6 +148,7 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
 
       {card.final ? null : card.uncounted.map((row) => <PanelNotice key={row.metricKey}>{uncountedText(row)}</PanelNotice>)}
 
+      <div data-guide="kpi-table">
       <PanelTable
         cols="2.4fr 1fr 1fr 1.1fr 0.7fr"
         headers={["KPI", "Target", card.final ? "Result" : "Result so far", "Reached", "Marks"]}
@@ -149,6 +159,7 @@ export function ScorecardResult({ card }: { card: KpiScorecardResult }) {
         emptyTitle="No KPIs yet"
         emptyBody="This scorecard has no KPIs."
       />
+      </div>
 
       <Text variant="muted" className="max-w-[68ch]">
         {card.final

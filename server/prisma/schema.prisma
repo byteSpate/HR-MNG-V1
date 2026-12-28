@@ -41,8 +41,35 @@ model User {
   emailChangeRequests   EmailChangeRequest[]
   salesCommentsAuthored SalesComment[]
   notifications         Notification[]
+  guideMarks            GuideMark[]
+  guideSetting          GuideSetting?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
+}
+
+/// One step of an in-app guide that this person finished, or `hidden` when they
+/// put the guide away. A row is only ever added, so two open tabs cannot undo each other.
+model GuideMark {
+  userId    String
+  /// Which guide, like kpi-me. The list is in modules/guide/guide.steps.ts.
+  guide     String
+  step      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, guide, step])
+}
+
+/// The language this person reads the guides in. The app itself stays in English.
+model GuideSetting {
+  userId   String        @id
+  language GuideLanguage
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum GuideLanguage {
+  EN
+  BN
 }
 
 /// The three colour themes. Legacy (the original look) is the default, so nobody

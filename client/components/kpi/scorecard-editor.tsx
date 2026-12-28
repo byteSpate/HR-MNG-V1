@@ -6,6 +6,7 @@ import { RiAddLine } from "@remixicon/react"
 
 import { LineEditor } from "@/components/kpi/line-editor"
 import { Field, PanelAlert, toMessage } from "@/components/dashboard/record-kit"
+import { useGuide } from "@/components/guide/guide-provider"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { saveScorecardLines, startScorecard, type KpiMetric, type KpiScorecard } from "@/lib/api/kpi"
@@ -32,6 +33,7 @@ export function ScorecardEditor({
   onCancel?: () => void
 }) {
   const { accessToken } = useSession()
+  const guide = useGuide()
   const [drafts, setDrafts] = useState(() => card.lines.map(draftOf))
   const [reason, setReason] = useState("")
   const [problem, setProblem] = useState<string | null>(null)
@@ -42,9 +44,18 @@ export function ScorecardEditor({
   const save = useMutation({
     mutationFn: () =>
       saveScorecardLines(accessToken!, card.id, { revision: card.revision, reason: reason.trim() || null, lines: drafts.map(toLineInput) }),
-    onSuccess: onSaved,
+    onSuccess: () => {
+      if (total === "100") guide?.done("kpis")
+      onSaved()
+    },
   })
-  const start = useMutation({ mutationFn: () => startScorecard(accessToken!, card.id, card.revision), onSuccess: onSaved })
+  const start = useMutation({
+    mutationFn: () => startScorecard(accessToken!, card.id, card.revision),
+    onSuccess: () => {
+      guide?.done("start")
+      onSaved()
+    },
+  })
   const pending = save.isPending || start.isPending
   const error = problem ?? (save.isError ? toMessage(save.error) : start.isError ? toMessage(start.error) : null)
 
@@ -65,7 +76,7 @@ export function ScorecardEditor({
   }
 
   return (
-    <div className="space-y-4">
+    <div data-guide="kpi-editor" className="space-y-4">
       {drafts.map((draft, i) => (
         <LineEditor
           key={draft.key}
@@ -80,7 +91,7 @@ export function ScorecardEditor({
         />
       ))}
 
-      <Button variant="outline" onClick={() => setDrafts([...drafts, emptyLine()])}>
+      <Button data-guide="add-kpi" variant="outline" onClick={() => setDrafts([...drafts, emptyLine()])}>
         <RiAddLine className="size-4" aria-hidden />
         Add a KPI
       </Button>
@@ -110,7 +121,7 @@ export function ScorecardEditor({
           {save.isPending ? "Saving…" : "Save"}
         </Button>
         {started ? null : (
-          <Button className={FILL.action} disabled={pending || changed || total !== "100"} onClick={() => start.mutate()}>
+          <Button data-guide="start-card" className={FILL.action} disabled={pending || changed || total !== "100"} onClick={() => start.mutate()}>
             {start.isPending ? "Starting…" : "Start and show to the person"}
           </Button>
         )}

@@ -9,6 +9,7 @@ import { KPI_KEY } from "@/components/kpi/kpi-shared"
 import { ScorecardEditor } from "@/components/kpi/scorecard-editor"
 import { ScorecardResult } from "@/components/kpi/scorecard-result"
 import { SalesTargetChanged } from "@/components/kpi/sales-target"
+import { StartHere } from "@/components/guide/start-here"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { ConfirmDeleteDialog, PanelAlert, toMessage } from "@/components/dashboard/record-kit"
 import { BackLink } from "@/components/sales/shared/back-link"
@@ -17,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { deleteScorecard, getScorecardResult, listKpiMetrics } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
 import { REFERENCE_STALE_MS } from "@/lib/query/default-options"
+import { cardStates } from "@/lib/guides/kpi-states"
 import { FILL } from "@/lib/design/fills"
 import { periodLabel } from "@/lib/kpi"
 import { cn } from "@/lib/utils"
@@ -93,6 +95,13 @@ export function ScorecardPage({ id, backHref, canEdit }: { id: string; backHref:
       {remove.isError ? <div className="mb-4"><PanelAlert>{toMessage(remove.error)}</PanelAlert></div> : null}
       {canEdit && !isOwn && !isDraft && !card.final && !editing && usesSalesTarget ? (
         <SalesTargetChanged scorecardId={card.id} onChange={() => setEditing(true)} />
+      ) : null}
+      {canEdit && !isOwn && !editing ? (
+        <StartHere
+          guide={user?.role === "SUPER_ADMIN" ? "kpi-admin" : "kpi-hr"}
+          states={cardStates(card, user?.role === "SUPER_ADMIN")}
+          onlyNext
+        />
       ) : null}
       {showEditor ? (
         <ScorecardEditor

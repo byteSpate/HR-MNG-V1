@@ -4,14 +4,16 @@ import { Suspense } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 
-import { KPI_KEY, MessageBox, PeriodSelect } from "@/components/kpi/kpi-shared"
+import { KPI_KEY, PeriodSelect } from "@/components/kpi/kpi-shared"
 import { ScorecardResult } from "@/components/kpi/scorecard-result"
+import { NothingToDoYet, StartHere } from "@/components/guide/start-here"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { PanelAlert, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { listMyScorecards } from "@/lib/api/kpi"
+import { listKpiReviews, listMyScorecards } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
+import { myStates } from "@/lib/guides/kpi-states"
 import { periodLabel, pickPeriod } from "@/lib/kpi"
 import { toDateString } from "@/lib/utils"
 
@@ -32,6 +34,13 @@ function MyKpi() {
   const periodId = periods.find((p) => p.id === chosen)?.id ?? pickPeriod(periods, toDateString(new Date()))
   const card = cards.find((c) => c.period.id === periodId)
 
+  // The same question as the review panel lower on the page, so it is asked once.
+  const reviews = useQuery({
+    queryKey: [KPI_KEY, "reviews", card?.id],
+    queryFn: () => listKpiReviews(accessToken!, card!.id),
+    enabled: !!accessToken && !!card,
+  })
+
   return (
     <>
       <PageHeader
@@ -48,9 +57,12 @@ function MyKpi() {
       ) : query.isPending ? (
         <Skeleton className="h-64 w-full" />
       ) : card ? (
-        <ScorecardResult card={card} />
+        <>
+          {reviews.data || reviews.isError ? <StartHere guide="kpi-me" states={myStates(card, reviews.data)} /> : null}
+          <ScorecardResult card={card} />
+        </>
       ) : (
-        <MessageBox>You have no KPI targets yet. You will see them here after HR starts your scorecard.</MessageBox>
+        <NothingToDoYet guide="kpi-me" />
       )}
     </>
   )

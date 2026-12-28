@@ -50,6 +50,7 @@ function scoreCell(row: KpiScorecardRow): TableCell {
 export function ScorecardsTable({
   rows,
   hrefFor,
+  placesFor,
   isLoading,
   isError,
   onRetry,
@@ -58,6 +59,8 @@ export function ScorecardsTable({
 }: {
   rows: readonly KpiScorecardRow[]
   hrefFor: (row: KpiScorecardRow) => string
+  /** Names of a row for the in-app guide. */
+  placesFor: (row: KpiScorecardRow) => string
   isLoading: boolean
   isError: boolean
   onRetry: () => void
@@ -80,6 +83,7 @@ export function ScorecardsTable({
         row.waitingCount > 0 ? { tag: `${row.waitingCount} waiting`, tone: "yellow" } : { text: "None" },
       ])}
       rowHrefs={rows.map(hrefFor)}
+      rowGuides={rows.map(placesFor)}
       isLoading={isLoading}
       isError={isError}
       onRetry={onRetry}
@@ -87,9 +91,4 @@ export function ScorecardsTable({
       emptyBody={emptyBody}
     />
   )
-}
-
-/** A plain white box for a sentence that takes the place of a page's content. */
-export function MessageBox({ children }: { children: ReactNode }) {
-  return <div className="rounded-md border border-line bg-surface p-5 text-body-sm text-ink-muted">{children}</div>
 }

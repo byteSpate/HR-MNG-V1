@@ -8,6 +8,7 @@ import { EntryFormPanel } from "@/components/kpi/entry-form"
 import { KPI_KEY } from "@/components/kpi/kpi-shared"
 import { Field, PanelAlert, toMessage } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
+import { useGuide } from "@/components/guide/guide-provider"
 import { AppDialog } from "@/components/ds/app-dialog"
 import { Text } from "@/components/ds/text"
 import { Button } from "@/components/ui/button"
@@ -16,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { decideKpiEntry, listKpiEntries, removeKpiEntry, type KpiEntry, type KpiResultLine, type KpiScorecardResult } from "@/lib/api/kpi"
 import { useSession } from "@/lib/auth/session-context"
 import { FILL } from "@/lib/design/fills"
-import { dayLabel, entryText, targetText } from "@/lib/kpi"
+import { canAddTo, dayLabel, entryText, targetText } from "@/lib/kpi"
 
 const STATUS = {
   WAITING: { label: "Waiting for HR", tone: "yellow" },
@@ -28,6 +29,7 @@ type Decision = "ACCEPTED" | "REFUSED"
 
 function EntryCard({ entry, line, canAdd, canDecide }: { entry: KpiEntry; line: KpiResultLine; canAdd: boolean; canDecide: boolean }) {
   const { accessToken } = useSession()
+  const guide = useGuide()
   const queryClient = useQueryClient()
   /** The decision that still needs a reason. */
   const [asking, setAsking] = useState<Decision | null>(null)
@@ -37,6 +39,7 @@ function EntryCard({ entry, line, canAdd, canDecide }: { entry: KpiEntry; line: 
   const decide = useMutation({
     mutationFn: (to: Decision) => decideKpiEntry(accessToken!, entry.id, { from: entry.status, to, reason: reason.trim() || null }),
     onSuccess: () => {
+      guide?.done("check")
       setAsking(null)
       setReason("")
       return refresh()
@@ -112,15 +115,13 @@ export function EntriesDialog({ card, line, onClose }: { card: KpiScorecardResul
     enabled: !!accessToken,
   })
   const entries = query.data?.entries ?? []
-  // Every due date can already have a result. Then there is nothing to add.
-  const hasRoom =
-    line.kind !== "DELIVERABLE" || line.checkpoints.some((point) => point.result?.state === "NOT_DUE" || point.result?.state === "MISSING")
 
   return (
     <AppDialog
       open
       onOpenChange={(open) => !open && onClose()}
       size="lg"
+      guide="entries-window"
       title={line.title}
       description={`Target: ${targetText(line)}. Only accepted results count.`}
     >
@@ -136,8 +137,8 @@ export function EntriesDialog({ card, line, onClose }: { card: KpiScorecardResul
               queryClient.invalidateQueries({ queryKey: [KPI_KEY] })
             }}
           />
-        ) : card.canAdd && hasRoom ? (
-          <Button className={FILL.action} onClick={() => setAdding(true)}>
+        ) : canAddTo(card, line) ? (
+          <Button data-guide="add-result" className={FILL.action} onClick={() => setAdding(true)}>
             <RiAddLine className="size-4" aria-hidden />
             Add a result
           </Button>

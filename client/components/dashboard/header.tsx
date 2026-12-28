@@ -20,6 +20,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { NotificationBell } from "@/components/dashboard/notification-bell"
 import { UserAvatar } from "@/components/dashboard/user-avatar"
+import { GuideTrigger } from "@/components/guide/start-here"
 import { HelpTrigger } from "@/components/help/help-trigger"
 import { BackToDashboardButton } from "@/components/sales/shared/back-to-dashboard-button"
 import { SalesHubButton } from "@/components/sales/shared/sales-hub-button"
@@ -187,6 +188,7 @@ export function Header({ profileHref }: { profileHref: string }) {
       <div className="ml-auto flex items-center gap-3 sm:gap-4">
         <div className="flex items-center gap-2">
           <HelpTrigger />
+          <GuideTrigger />
           <NotificationBell />
           <SalesHubButton />
           <BackToDashboardButton />

@@ -10,6 +10,7 @@ export function PageHeader({
   sub,
   cta,
   onCta,
+  ctaGuide,
   aside,
   ctaIcon: CtaIcon,
 }: {
@@ -27,6 +28,8 @@ export function PageHeader({
    * what that caller expects.
    */
   onCta?: () => void
+  /** The name of the button for the in-app guide. */
+  ctaGuide?: string
   /**
    * A control that belongs to the whole page rather than to one section: the
    * attendance and operating-cost month steppers.
@@ -54,6 +57,7 @@ export function PageHeader({
           {cta ? (
             <Button
               onClick={onCta}
+              data-guide={ctaGuide}
               className="h-9 shrink-0 rounded-md bg-action px-4 text-body-sm font-bold text-on-dark transition-transform hover:bg-action-hover active:translate-y-px motion-reduce:transition-none"
             >
               {CtaIcon ? <CtaIcon className="size-4" aria-hidden /> : null}

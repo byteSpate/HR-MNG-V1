@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query"
 
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
 import { AppDialog } from "@/components/ds/app-dialog"
+import { useGuide } from "@/components/guide/guide-provider"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { createKpiPeriod, updateKpiPeriod, type KpiPeriodRow } from "@/lib/api/kpi"
@@ -22,6 +23,7 @@ export function PeriodDialog({
   onSaved: (saved: KpiPeriodRow) => void
 }) {
   const { accessToken } = useSession()
+  const guide = useGuide()
   const [name, setName] = useState(period?.name ?? "")
   const [from, setFrom] = useState(period?.from ?? "")
   const [to, setTo] = useState(period?.to ?? "")
@@ -32,13 +34,17 @@ export function PeriodDialog({
       const input = { name: name.trim(), from, to }
       return period ? updateKpiPeriod(accessToken!, period.id, input) : createKpiPeriod(accessToken!, input)
     },
-    onSuccess: onSaved,
+    onSuccess: (saved) => {
+      guide?.done("period")
+      onSaved(saved)
+    },
   })
 
   return (
     <AppDialog
       open
       onOpenChange={(open) => !open && onClose()}
+      guide={period ? undefined : "period-window"}
       title={period ? "Change KPI period" : "New KPI period"}
       description="The dates that people are measured over. Both days are included."
       footer={

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { KPI_KEY } from "@/components/kpi/kpi-shared"
 import { DialogActions, Field, FormError, PanelAlert, PanelNotice, toMessage } from "@/components/dashboard/record-kit"
+import { useGuide } from "@/components/guide/guide-provider"
 import { AppDialog } from "@/components/ds/app-dialog"
 import { Text } from "@/components/ds/text"
 import { Button } from "@/components/ui/button"
@@ -155,11 +156,16 @@ export function FinalScoreDialog({ scorecardId, final, onClose }: { scorecardId:
 
 export function ReopenDialog({ scorecardId, onClose }: { scorecardId: string; onClose: () => void }) {
   const [reason, setReason] = useState("")
-  const save = useSave((token) => reopenFinalScore(token, scorecardId, reason.trim()), onClose)
+  const guide = useGuide()
+  const save = useSave((token) => reopenFinalScore(token, scorecardId, reason.trim()), () => {
+    guide?.done("again")
+    onClose()
+  })
   return (
     <AppDialog
       open
       onOpenChange={(open) => !open && onClose()}
+      guide="again-window"
       title="Open the final score again"
       description="KPIs and results can change after this. The old final score stays in the history."
       footer={
@@ -179,16 +185,18 @@ export function ReopenDialog({ scorecardId, onClose }: { scorecardId: string; on
 function ReplyForm({ review, onClose }: { review: KpiReview; onClose: () => void }) {
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
+  const guide = useGuide()
   const [reply, setReply] = useState("")
   const save = useMutation({
     mutationFn: (agreed: boolean) => replyToKpiReview(accessToken!, review.id, { agreed, reply: reply.trim() || null }),
     onSuccess: async () => {
+      guide?.done("reply")
       await queryClient.invalidateQueries({ queryKey: [KPI_KEY] })
       onClose()
     },
   })
   return (
-    <div className="space-y-3 border-t border-line pt-4">
+    <div data-guide="answer-form" className="space-y-3 border-t border-line pt-4">
       <Field label="Your answer to HR" htmlFor="kpi-reply" hint="If you do not agree, write why. You can answer only once.">
         <Textarea id="kpi-reply" rows={2} maxLength={1000} value={reply} onChange={(e) => setReply(e.target.value)} />
       </Field>

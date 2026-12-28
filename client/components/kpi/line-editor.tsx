@@ -100,7 +100,7 @@ export function LineEditor({
   const byDates = draft.kind === "DELIVERABLE"
 
   return (
-    <section aria-label={`KPI ${index + 1}`} className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5">
+    <section data-guide="kpi-line" aria-label={`KPI ${index + 1}`} className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <Heading level="card">KPI {index + 1}</Heading>
         <div className="flex flex-wrap justify-end gap-1">

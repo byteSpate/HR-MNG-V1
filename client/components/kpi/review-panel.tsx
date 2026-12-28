@@ -71,7 +71,7 @@ export function ReviewPanel({ card }: { card: KpiScorecardResult }) {
         node: (
           <div className="flex flex-wrap justify-end gap-2">
             {month.latest ? (
-              <Button variant="outline" size="sm" aria-label={`See ${name}`} onClick={() => setOpen({ kind: "see", id: month.latest!.id })}>See</Button>
+              <Button data-guide={canReply && month.latest.agreed === null ? "open-check" : undefined} variant="outline" size="sm" aria-label={`See ${name}`} onClick={() => setOpen({ kind: "see", id: month.latest!.id })}>See</Button>
             ) : null}
             {canReview && month.isFinished ? (
               <Button variant="outline" size="sm" aria-label={`${month.latest ? "Check again" : "Check"} ${name}`} onClick={() => setOpen({ kind: "check", month: month.month })}>
@@ -113,12 +113,12 @@ export function ReviewPanel({ card }: { card: KpiScorecardResult }) {
         )}
         <div className="flex flex-wrap gap-2">
           {final.saved ? (
-            <Button variant="outline" onClick={() => setOpen({ kind: "see", id: final.saved!.id })}>
+            <Button data-guide={canReply && final.saved.agreed === null ? "open-check" : undefined} variant="outline" onClick={() => setOpen({ kind: "see", id: final.saved!.id })}>
               {canReply && final.saved.agreed === null ? "Read and answer" : "See the final score"}
             </Button>
           ) : null}
           {canReview && !step ? <Button className={FILL.action} onClick={() => setOpen({ kind: "final" })}>Save the final score</Button> : null}
-          {canReopen ? <Button variant="outline" onClick={() => setOpen({ kind: "reopen" })}>Open again</Button> : null}
+          {canReopen ? <Button data-guide="open-again" variant="outline" onClick={() => setOpen({ kind: "reopen" })}>Open again</Button> : null}
         </div>
       </div>
 
