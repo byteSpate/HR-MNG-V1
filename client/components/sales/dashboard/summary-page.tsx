@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 
+import { FirstPages } from "@/components/guide/start-here"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Text } from "@/components/ds/text"
 import {
@@ -315,7 +316,7 @@ function EndedCard({ ended, isWide }: Pick<SalesCharts, "ended"> & { isWide: boo
 
 /** The first Overview page: are we on track, what is urgent, and where the money comes from. */
 export function SummaryPage() {
-  const { canTeam } = useOverviewScope()
+  const { canTeam, isAdmin, isReady } = useOverviewScope()
   const query = useOverviewPart("charts")
   const { data } = query
   return (
@@ -332,6 +333,9 @@ export function SummaryPage() {
         }
         aside={<PersonPicker />}
       />
+      {isReady ? (
+        <FirstPages list="first-sales" hide={[...(canTeam ? [] : ["sales-team" as const]), ...(isAdmin ? [] : ["sales-payments" as const])]} />
+      ) : null}
       <PartState
         query={query}
         loading={

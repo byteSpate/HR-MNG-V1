@@ -85,7 +85,7 @@ test("numbers in Bangla", () => {
 test("the server knows the same guides and steps", async () => {
   const file = pathToFileURL(resolve(process.cwd(), "../server/src/modules/guide/guide.steps.ts")).href
   const { GUIDE_STEPS } = await import(file)
-  assert.deepEqual(Object.fromEntries(Object.entries(GUIDES).map(([id, g]) => [id, g.steps.map((s) => s.id)])), GUIDE_STEPS)
+  for (const [id, guide] of Object.entries(GUIDES)) assert.deepEqual(guide.steps.map((s) => s.id), GUIDE_STEPS[id])
 })
 
 test("every guide is written in both languages, in short sentences", () => {

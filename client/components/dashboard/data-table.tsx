@@ -108,13 +108,13 @@ export function DataTable({
   actionHref?: string
 }) {
   return (
-    <div className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
+    <div data-guide="table" className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
       {/* Callers that own their own heading (the settings panels, four of the
           attendance sections) pass both of these empty. Rendering the row
           anyway left an empty 15px bar plus its margin above the table. */}
       {title || action ? (
         <div className="mb-2 flex items-center justify-between gap-3">
-          <div className="text-lead font-bold">{title}</div>
+          <div data-panel-title className="text-lead font-bold">{title}</div>
           {actionHref ? (
             <Link
               href={actionHref}

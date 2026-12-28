@@ -1,14 +1,17 @@
 "use client"
 
 import { useEffect } from "react"
+import { usePathname } from "next/navigation"
 import { RiCheckLine, RiQuestionLine } from "@remixicon/react"
 
-import { isHidden, useGuide, useGuideOfPage } from "@/components/guide/guide-provider"
+import { isHidden, useGuide, useGuideOfPage, type AnyGuideId } from "@/components/guide/guide-provider"
 import { Heading } from "@/components/ds/heading"
 import { Button } from "@/components/ui/button"
 import { FILL } from "@/lib/design/fills"
-import { guideOf, HIDDEN, UI, type GuideId } from "@/lib/guides/guides"
-import { digits, inWords, stepRows, type GuideLanguage, type StepStates, type Words } from "@/lib/guides/run"
+import { FIRST_LISTS, listPages, type FirstListId } from "@/lib/guides/first-lists"
+import { guideOf, HIDDEN, isGuide, UI, type GuideId } from "@/lib/guides/guides"
+import { LOOK, pageGuideOf, type PageGuideId } from "@/lib/guides/pages"
+import { digits, inWords, stepRows, type GuideLanguage, type StepRow, type StepStates, type Words } from "@/lib/guides/run"
 import { cn } from "@/lib/utils"
 
 function LanguageChoice() {
@@ -61,44 +64,54 @@ export function StartHere({
   }, [mine, mark, id, factText])
 
   if (!guide || !mine || (isHidden(mine, id) && !guide.asked)) return null
-  const { language, show, setAsked } = guide
+  const { language, show } = guide
   const t = (words: Words) => inWords(words, language)
-  const n = (value: number) => digits(value, language)
   const rows = stepRows(guideOf(id).steps, mine.marks[id] ?? [], states)
-  const doneCount = rows.filter((row) => row.done).length
-  const isAllDone = doneCount === rows.length
   const next = rows.find((row) => row.isNext)
-  const hide = () => {
-    setAsked(false)
-    guide.mark(id, [HIDDEN])
-  }
-  const lang = language === "BN" ? "bn" : "en"
-  const progress = language === "BN" ? `${n(rows.length)}টার মধ্যে ${n(doneCount)}টা শেষ` : `${doneCount} of ${rows.length} done`
 
   if (onlyNext) {
     if (!next) return null
     return (
-      <section data-start-here lang={lang} aria-label={t(UI.start)} className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-line bg-action-soft px-4 py-3">
+      <section data-start-here lang={langOf(language)} aria-label={t(UI.start)} className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-line bg-action-soft px-4 py-3">
         <div className="mr-auto min-w-0">
           <p className="text-body font-semibold">{t(next.step.name)}</p>
-          <p className="text-caption text-ink-soft">{t(next.step.about)} · {progress}</p>
+          <p className="text-caption text-ink-soft">{t(next.step.about)} · {progressOf(rows, language)}</p>
         </div>
         <Button variant="outline" size="sm" aria-label={`${t(UI.showMe)}: ${t(next.step.name)}`} onClick={() => show(id, next.step.id)}>{t(UI.showMe)}</Button>
       </section>
     )
   }
 
+  return <StepList id={id} rows={rows} onShow={(step) => show(id, step)} />
+}
+
+const langOf = (language: GuideLanguage) => (language === "BN" ? "bn" : "en")
+
+function progressOf(rows: StepRow[], language: GuideLanguage) {
+  const all = digits(rows.length, language)
+  const done = digits(rows.filter((row) => row.done).length, language)
+  return language === "BN" ? `${all}টার মধ্যে ${done}টা শেষ` : `${done} of ${all} done`
+}
+
+function StepList({ id, rows, note, onShow }: { id: AnyGuideId; rows: StepRow[]; note?: Words; onShow: (step: string) => void }) {
+  const { language, asked, setAsked, mark } = useGuide()!
+  const t = (words: Words) => inWords(words, language)
+  const isAllDone = rows.every((row) => row.done)
+  const hide = () => {
+    setAsked(false)
+    mark(id, [HIDDEN])
+  }
   return (
-    <section data-start-here lang={lang} aria-label={t(UI.start)} className="mb-4 overflow-hidden rounded-md border border-line bg-surface">
+    <section data-start-here lang={langOf(language)} aria-label={t(UI.start)} className="mb-4 overflow-hidden rounded-md border border-line bg-surface">
       <header className="flex flex-wrap items-center gap-3 bg-action-soft px-4 py-3 sm:px-5">
         <div className="mr-auto min-w-0">
           <Heading level="section">{t(isAllDone ? UI.allDone : UI.start)}</Heading>
-          <p className="text-body-sm text-ink-soft">{isAllDone ? t(UI.allDoneAbout) : progress}</p>
+          <p className="text-body-sm text-ink-soft">{isAllDone ? t(UI.allDoneAbout) : progressOf(rows, language)}</p>
         </div>
         <LanguageChoice />
         <Button variant="ghost" size="sm" onClick={hide}>{t(isAllDone ? UI.close : UI.notNow)}</Button>
       </header>
-      {isAllDone && !guide.asked ? null : (
+      {isAllDone && !asked ? null : (
         <ol className="divide-y divide-line">
           {rows.map(({ step, done, isNext, wait }, i) => (
             <li key={step.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
@@ -108,7 +121,7 @@ export function StartHere({
                   done ? "bg-success text-on-dark" : isNext ? "border-2 border-action text-action-ink" : "border border-line-strong text-ink-muted"
                 )}
               >
-                {done ? <RiCheckLine className="size-4" aria-label={t(UI.finish)} /> : n(i + 1)}
+                {done ? <RiCheckLine className="size-4" aria-label={t(UI.finish)} /> : digits(i + 1, language)}
               </span>
               <div className="min-w-0 flex-1">
                 <p className={cn("text-body font-semibold", (done || wait) && "text-ink-muted")}>{t(step.name)}</p>
@@ -120,7 +133,7 @@ export function StartHere({
                   size="sm"
                   className={isNext ? FILL.action : undefined}
                   aria-label={`${t(done ? UI.showAgain : UI.showMe)}: ${t(step.name)}`}
-                  onClick={() => show(id, step.id)}
+                  onClick={() => onShow(step.id)}
                 >
                   {t(done ? UI.showAgain : UI.showMe)}
                 </Button>
@@ -129,8 +142,24 @@ export function StartHere({
           ))}
         </ol>
       )}
+      {note ? <p className="border-t border-line px-4 py-3 text-body-sm text-ink-muted sm:px-5">{t(note)}</p> : null}
     </section>
   )
+}
+
+/** The first pages of a role. A page gets its tick when the person has read its short guide. */
+export function FirstPages({ list, hide = [] }: { list: FirstListId; hide?: readonly PageGuideId[] }) {
+  const guide = useGuide()
+  useGuideOfPage(list)
+  const mine = guide?.mine
+  if (!guide || !mine || (isHidden(mine, list) && !guide.asked)) return null
+  const pages = listPages(list).filter((page) => !hide.includes(page.id))
+  const rows = stepRows(
+    pages.map((page) => ({ id: page.id, ...pageGuideOf(page.id) })),
+    pages.filter((page) => mine.marks[page.id]?.includes(LOOK)).map((page) => page.id),
+    {}
+  )
+  return <StepList id={list} rows={rows} note={UI.everyPage} onShow={(id) => guide.look(id as PageGuideId, pages.find((page) => page.id === id)!.href)} />
 }
 
 /** In place of the steps, for a person who has no work here yet. */
@@ -139,7 +168,7 @@ export function NothingToDoYet({ guide: id }: { guide: GuideId }) {
   useGuideOfPage(id)
   const language = guide?.language ?? "EN"
   return (
-    <section lang={language === "BN" ? "bn" : "en"} className="flex flex-wrap items-start gap-3 rounded-md border border-line bg-surface p-5">
+    <section lang={langOf(language)} className="flex flex-wrap items-start gap-3 rounded-md border border-line bg-surface p-5">
       <div className="mr-auto min-w-0 max-w-[68ch]">
         <Heading level="section">{inWords(UI.nothingYet, language)}</Heading>
         <p className="mt-1 text-body-sm text-ink-muted">{inWords(UI.nothingYetAbout, language)}</p>
@@ -149,24 +178,47 @@ export function NothingToDoYet({ guide: id }: { guide: GuideId }) {
   )
 }
 
-/** The `?` in the header. It brings back steps that were put away, so it shows only then. */
+/**
+ * The `?` in the header. With a list on the page, it brings the list back after it was put away.
+ * On every other page it explains the page, and it says so in words until the person has pressed it once.
+ */
 export function GuideTrigger() {
   const guide = useGuide()
-  if (!guide?.guide || !isHidden(guide.mine, guide.guide) || guide.asked) return null
-  const label = inWords(guideOf(guide.guide).title, guide.language)
+  const pathname = usePathname()
+  if (!guide?.mine) return null
+  const { guide: list, page, mine, language, asked } = guide
+  if (list) {
+    if (!isHidden(mine, list) || asked) return null
+    const title = isGuide(list) ? guideOf(list).title : FIRST_LISTS[list].title
+    return (
+      <TriggerButton
+        label={inWords(title, language)}
+        onClick={() => {
+          guide.setAsked(true)
+          window.scrollTo({ top: 0 })
+        }}
+      />
+    )
+  }
+  if (!page) return null
+  return <TriggerButton label={inWords(UI.thisPage, language)} isNew={!mine.marks[page]?.length} onClick={() => guide.look(page, pathname)} />
+}
+
+function TriggerButton({ label, isNew = false, onClick }: { label: string; isNew?: boolean; onClick: () => void }) {
   return (
     <Button
       variant="outline"
-      size="icon"
+      size={isNew ? "default" : "icon"}
       aria-label={label}
       title={label}
-      className="rounded-sm border-line text-ink-muted hover:bg-surface-hover"
-      onClick={() => {
-        guide.setAsked(true)
-        window.scrollTo({ top: 0 })
-      }}
+      className={cn(
+        "relative rounded-sm border-line hover:bg-surface-hover",
+        isNew ? "bg-action-soft min-w-9 px-2 pointer-coarse:min-w-11 text-body-sm font-semibold text-action-ink" : "text-ink-muted"
+      )}
+      onClick={onClick}
     >
-      <RiQuestionLine className="size-4" />
+      <RiQuestionLine className="size-4" aria-hidden />
+      {isNew ? <span className="max-md:hidden">{label}</span> : null}
     </Button>
   )
 }

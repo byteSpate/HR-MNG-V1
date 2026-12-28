@@ -15,9 +15,11 @@ import { ChartCard } from "@/components/dashboard/chart-card"
 import { DataTable } from "@/components/dashboard/data-table"
 import { HeroBanner, HERO_OVERLAP_PX } from "@/components/dashboard/hero-banner"
 import { StatsGrid } from "@/components/dashboard/stat-card"
+import { FirstPages } from "@/components/guide/start-here"
 import { TimeClockCard } from "@/components/dashboard/time-clock-card"
 import type { Stat } from "@/components/dashboard/types"
 import type { DashboardStat, Role } from "@/lib/api/types"
+import type { FirstListId } from "@/lib/guides/first-lists"
 
 /**
  * Role → route group, the 1:1 mapping the app router already uses.
@@ -32,6 +34,14 @@ const ROUTE_GROUP: Record<Role, string> = {
   FINANCE_OFFICER: "/finance",
   REPORTING_MANAGER: "/manager",
   EMPLOYEE: "/employee",
+}
+
+const FIRST_LIST: Record<Role, FirstListId> = {
+  SUPER_ADMIN: "first-admin",
+  HR_ADMIN: "first-hr",
+  FINANCE_OFFICER: "first-finance",
+  REPORTING_MANAGER: "first-manager",
+  EMPLOYEE: "first-employee",
 }
 
 /** The server's `trend` is the client's `bars`; the rest passes straight through. */
@@ -80,7 +90,8 @@ function DashboardSkeleton() {
  * column takes the two fixed-size panels, the wide column takes the two that
  * want room. Whichever side is empty collapses rather than leaving a hole.
  */
-function PanelGrid({ narrow, wide }: { narrow: ReactNode[]; wide: ReactNode[] }) {
+/** `first` sits beside the time clock, and under it on a phone: checking in is daily work. */
+function PanelGrid({ narrow, first, wide }: { narrow: ReactNode[]; first: ReactNode; wide: ReactNode[] }) {
   if (narrow.length === 0 && wide.length === 0) return null
 
   const twoUp = narrow.length > 0 && wide.length > 0
@@ -94,7 +105,7 @@ function PanelGrid({ narrow, wide }: { narrow: ReactNode[]; wide: ReactNode[] })
       }
     >
       {narrow.length > 0 ? <div className="grid gap-4">{narrow}</div> : null}
-      {wide.length > 0 ? <div className="grid min-w-0 gap-4">{wide}</div> : null}
+      {wide.length > 0 ? <div className="grid min-w-0 gap-4 *:data-start-here:mb-0">{first}{wide}</div> : null}
     </div>
   )
 }
@@ -245,7 +256,7 @@ export function DashboardPage() {
 
       <StatsGrid stats={payload.stats.map(toStat)} />
 
-      <PanelGrid narrow={narrow} wide={wide} />
+      <PanelGrid narrow={narrow} first={<FirstPages list={FIRST_LIST[payload.role]} />} wide={wide} />
     </>
   )
 }

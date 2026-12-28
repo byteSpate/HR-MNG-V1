@@ -26,7 +26,7 @@ export function Panel({ children, className }: { children: React.ReactNode; clas
 export function PanelHeading({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <div className="text-body-sm font-bold">{title}</div>
+      <div data-panel-title className="text-body-sm font-bold">{title}</div>
       {action}
     </div>
   )
