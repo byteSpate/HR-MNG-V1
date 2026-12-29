@@ -136,6 +136,8 @@ function lineData(line: LineInput, position: number, previous?: FullLine) {
     // A line keeps the rule it was set with until HR picks another metric.
     metricVersion:
       metricKey === null ? null : previous?.metricKey === metricKey ? previous.metricVersion : findMetric(metricKey)!.version,
+    countFrom:
+      metricKey === null ? null : line.countFrom === undefined ? (previous?.countFrom ?? null) : line.countFrom && parseDateOnly(line.countFrom),
   }
 }
 

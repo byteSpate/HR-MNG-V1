@@ -57,6 +57,7 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
   })
   const { data } = query
   const words = evidenceWords(line.metricKey)
+  const since = line.countFrom ? `from ${dayLabel(line.countFrom)}` : "in this period"
   const isRate = line.kind === "RATE"
   const isMoney = data?.amount !== undefined
   const items = data?.items ?? []
@@ -80,10 +81,10 @@ export function EvidenceDialog({ scorecardId, line, onClose }: { scorecardId: st
       title={line.title}
       description={
         !data
-          ? `The ${words.many} that are counted in this period.`
+          ? `The ${words.many} that are counted ${since}.`
           : isRate
-            ? `${data.counted} of ${data.total} ${data.total === 1 ? words.one : words.many} on time in this period.`
-            : `${data.total} ${data.total === 1 ? words.one : words.many} counted in this period.${isMoney ? ` Total: ${takaText(data.amount!)}.` : ""}`
+            ? `${data.counted} of ${data.total} ${data.total === 1 ? words.one : words.many} on time ${since}.`
+            : `${data.total} ${data.total === 1 ? words.one : words.many} counted ${since}.${isMoney ? ` Total: ${takaText(data.amount!)}.` : ""}`
       }
     >
       <div className="space-y-3">

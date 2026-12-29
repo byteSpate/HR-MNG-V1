@@ -1,7 +1,7 @@
 /** The rules a scorecard's lines must follow before they are saved. Pure. */
 
 import { AppError } from "../../middleware/errorHandler"
-import { longDate, parseDateOnly } from "../../utils/dates"
+import { addDays, longDate, parseDateOnly } from "../../utils/dates"
 import { dec, sum } from "../payroll/payroll.money"
 import { findMetric } from "./kpi.metrics"
 import type { LineInput } from "./kpi.validators"
@@ -9,6 +9,7 @@ import type { LineInput } from "./kpi.validators"
 export type { LineInput }
 
 const FULL_MARKS = 100
+const MOST_DAYS_EARLIER = 365
 
 const refuse = (message: string): never => {
   throw new AppError(400, message)
@@ -30,6 +31,18 @@ function checkCheckpoints(line: LineInput, period: { startsOn: Date; endsOn: Dat
       if (!point.planned) refuse(`${name}: "${point.label}" needs a planned number.`)
       if (point.marks) refuse(`${name}: "${point.label}" cannot have its own marks. The marks are on the KPI.`)
     }
+  }
+}
+
+function checkCountFrom({ title, metricKey, countFrom }: LineInput, startsOn: Date): void {
+  if (!countFrom) return
+  if (!metricKey) refuse(`"${title}" is entered by hand, so it cannot have a first day to count from.`)
+  const from = parseDateOnly(countFrom)
+  if (from >= startsOn) {
+    refuse(`"${title}": the first day to count must be before the KPI period starts on ${longDate(startsOn)}. Leave it empty to count from that day.`)
+  }
+  if (from < addDays(startsOn, -MOST_DAYS_EARLIER)) {
+    refuse(`"${title}": ${longDate(from)} is more than one year before the KPI period. Choose a later day.`)
   }
 }
 
@@ -56,6 +69,7 @@ function checkLine(line: LineInput): void {
 export function checkLines(lines: readonly LineInput[], period: { startsOn: Date; endsOn: Date }): void {
   for (const line of lines) {
     checkLine(line)
+    checkCountFrom(line, period.startsOn)
     checkCheckpoints(line, period)
     if (line.kind === "DELIVERABLE") {
       const parts = sum(line.checkpoints.map((point) => dec(point.marks!)))

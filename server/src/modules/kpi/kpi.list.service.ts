@@ -13,7 +13,7 @@ import { presentScore, type Measured } from "./kpi.measure"
 import { rangeOf } from "./kpi.period.service"
 import { full, totalMarks, type FullScorecard } from "./kpi.present"
 import { evidenceFrom, finalReviews, measureCard, resultLines, snapshotFrom, waitingIn, type CardSources } from "./kpi.snapshot"
-import { metricKeysOf, readEvidence } from "./kpi.sources"
+import { evidenceKeysOf, readEvidence } from "./kpi.sources"
 
 type Where = Prisma.KpiScorecardWhereInput
 
@@ -51,7 +51,7 @@ export async function measuredCards(where: Where, periodId: string, now: Date): 
   const active = cards.filter((card) => card.status === "ACTIVE")
   const [evidence, entries, finals] = await Promise.all([
     readEvidence({
-      employeeIds: active.map((card) => card.employeeId), metricKeys: metricKeysOf(active.flatMap((card) => card.lines)), period, today,
+      employeeIds: active.map((card) => card.employeeId), keys: evidenceKeysOf(active.flatMap((card) => card.lines)), period, today,
     }),
     openEntriesByLine(active.map((card) => card.id)),
     finalReviews(active.filter((card) => card.finalizedAt).map((card) => card.id)),

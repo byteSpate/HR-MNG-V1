@@ -37,6 +37,8 @@ const lineSchema = z.object({
   target: decimal(12).nullish(),
   marks: decimal(3),
   metricKey: z.string().nullish(),
+  /** Missing keeps the saved day, so a page opened before this field existed cannot remove it. */
+  countFrom: dateOnly.nullish(),
   checkpoints: z.array(checkpointSchema).max(50).default([]),
 })
 

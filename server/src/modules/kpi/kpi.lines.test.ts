@@ -36,6 +36,9 @@ describe("checkLines", () => {
     ["a count plan with no number", count({ checkpoints: [{ label: "Plan", dueOn: "2026-12-10" }] }), "needs a planned number"],
     ["a count plan with marks", count({ checkpoints: [{ label: "Plan", dueOn: "2026-12-10", planned: "3", marks: "5" }] }), "cannot have its own marks"],
     ["an automatic KPI of the wrong kind", deliverable({ metricKey: "OPPORTUNITIES_WON" }), "is counted as a number"],
+    ["an earlier first day on a KPI kept by hand", count({ countFrom: "2026-11-01" }), "entered by hand"],
+    ["a first day inside the period", count({ metricKey: "OPPORTUNITIES_OPENED", countFrom: "2026-12-05" }), "before the KPI period starts"],
+    ["a first day more than a year earlier", count({ metricKey: "OPPORTUNITIES_OPENED", countFrom: "2025-11-30" }), "more than one year"],
     ["follow-ups on time as a count", count({ metricKey: "FOLLOW_UPS_ON_TIME" }), "is counted as a percentage"],
   ])("refuses %s", (_name, line, message) => {
     expect(() => checkLines([line], period)).toThrow(message)

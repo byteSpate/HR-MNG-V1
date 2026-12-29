@@ -75,6 +75,8 @@ export interface DraftLine {
   marks: string
   /** Empty when the KPI is entered by hand. */
   metricKey: string
+  /** Empty means from the first day of the period. */
+  countFrom: string
   checkpoints: DraftPoint[]
 }
 
@@ -84,7 +86,7 @@ const newKey = () => `new-${++nextKey}`
 export const emptyPoint = (): DraftPoint => ({ key: newKey(), label: "", dueOn: "", value: "" })
 
 export const emptyLine = (): DraftLine => ({
-  key: newKey(), title: "", description: "", kind: "COUNT", unit: "", target: "", marks: "", metricKey: "", checkpoints: [],
+  key: newKey(), title: "", description: "", kind: "COUNT", unit: "", target: "", marks: "", metricKey: "", countFrom: "", checkpoints: [],
 })
 
 /** For an input: no commas, because the server reads the text back. */
@@ -102,6 +104,7 @@ export function draftOf(line: KpiLine): DraftLine {
     target: inputNumber(line.target),
     marks: inputNumber(line.marks),
     metricKey: line.metricKey ?? "",
+    countFrom: line.countFrom ?? "",
     checkpoints: line.checkpoints.map((point) => ({
       key: point.id,
       id: point.id,
@@ -123,6 +126,7 @@ export function toLineInput(draft: DraftLine): KpiLineInput {
     target: byDates ? null : draft.target.trim(),
     marks: draft.marks.trim(),
     metricKey: draft.metricKey || null,
+    countFrom: (draft.metricKey && draft.countFrom) || null,
     checkpoints: draft.checkpoints.map((point) => ({
       id: point.id ?? null,
       label: point.label.trim(),
@@ -135,12 +139,12 @@ export function toLineInput(draft: DraftLine): KpiLineInput {
 
 export function changeKind(draft: DraftLine, kind: KpiLineKind): DraftLine {
   const datesChangeMeaning = (draft.kind === "DELIVERABLE") !== (kind === "DELIVERABLE")
-  return { ...draft, kind, metricKey: "", checkpoints: datesChangeMeaning ? [] : draft.checkpoints }
+  return { ...draft, kind, metricKey: "", countFrom: "", checkpoints: datesChangeMeaning ? [] : draft.checkpoints }
 }
 
 /** Null means entered by hand. */
 export function chooseMetric(draft: DraftLine, metric: KpiMetric | null): DraftLine {
-  if (!metric) return { ...draft, metricKey: "" }
+  if (!metric) return { ...draft, metricKey: "", countFrom: "" }
   return { ...draft, metricKey: metric.key, unit: metric.unit, title: draft.title.trim() ? draft.title : metric.title }
 }
 

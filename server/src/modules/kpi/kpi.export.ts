@@ -27,7 +27,7 @@ function rowsOf(row: MeasuredCard): ExportValue[][] {
     score && number(line.result.attainmentPercent),
     score && number(line.result.earned),
     number(line.marks),
-    line.metricKey ? "The app" : "By hand",
+    line.metricKey ? `The app${line.countFrom ? `, from ${line.countFrom}` : ""}` : "By hand",
     score && number(score.earned),
     score && number(score.measuredMarks),
     statusOf(row),

@@ -45,6 +45,7 @@ function NameCell({ line }: { line: KpiResultLine }) {
       ) : null}
       <div className="mt-1.5">
         <Tag label={line.metricKey ? "Counted by the app" : "Entered by hand"} tone={line.metricKey ? "green" : "neutral"} />
+        {line.countFrom ? <Text variant="muted" className="mt-1">Counted from {dayLabel(line.countFrom)}</Text> : null}
       </div>
     </div>
   )

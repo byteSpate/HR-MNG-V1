@@ -13,7 +13,7 @@ import { visibleScorecard } from "./kpi.access"
 import { toMoneyString } from "../payroll/payroll.money"
 import { ACCOUNTS_VISITED, addsMoney, CUSTOMER_MEETINGS, CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME } from "./kpi.metrics"
 import { finalReviews, loadSources, snapshotFrom } from "./kpi.snapshot"
-import { moneyOf, type EvidenceItem } from "./kpi.sources"
+import { evidenceKey, moneyOf, type EvidenceItem } from "./kpi.sources"
 
 interface Names {
   title: string
@@ -59,11 +59,12 @@ export async function lineEvidence(scorecardId: string, lineId: string, actor: A
 
   // The saved records when the score is final, so the list still matches the number.
   const final = card.finalizedAt ? (await finalReviews([card.id])).get(card.id) : undefined
+  const key = evidenceKey(line)!
   let items: EvidenceItem[]
-  if (final) items = snapshotFrom(final).evidence[line.metricKey] ?? []
+  if (final) items = snapshotFrom(final).evidence[key] ?? []
   else {
     const sources = await loadSources(card, now)
-    items = sources.started ? (sources.evidence.get(line.metricKey) ?? []) : []
+    items = sources.started ? (sources.evidence.get(key) ?? []) : []
   }
   const names = await namesFor(line.metricKey, items.map((item) => item.id), actor)
   return {

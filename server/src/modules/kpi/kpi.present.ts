@@ -30,6 +30,7 @@ export const presentLine = (line: FullLine) => ({
   marks: toMoneyString(line.marks),
   metricKey: line.metricKey,
   metricVersion: line.metricVersion,
+  countFrom: line.countFrom && formatDateOnly(line.countFrom),
   checkpoints: line.checkpoints.map((point) => ({
     id: point.id,
     label: point.label,

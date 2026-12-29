@@ -70,6 +70,33 @@ describe("a person's own scorecard", () => {
     expect(mine.lines[0].result).toMatchObject({ state: "COUNTED", actual: "0.00", earned: "0.00" })
   })
 
+  it("counts older work from the first day that HR chose, only for that KPI", async () => {
+    const early = { ...wins, title: "Wins from September", marks: "30", countFrom: "2026-09-01" }
+    const id = await card(seller, { lines: [early, { ...wins, marks: "70" }] })
+    await win(seller, 1)
+    await win(seller, 2, { closedAt: new Date("2026-08-31T18:00:00Z") }) // 00:00 on 1 September in Dhaka
+    await win(seller, 4, { closedAt: new Date("2026-08-31T17:59:59Z") })
+    const [mine] = (await get("/me", seller)).body
+    expect(mine.lines.map((l: any) => [l.countFrom, l.result.actual])).toEqual([["2026-09-01", "3.00"], [null, "1.00"]])
+    const listed = await Promise.all(mine.lines.map(async (l: any) => (await get(`/scorecards/${id}/lines/${l.id}/evidence`, seller)).body.total))
+    expect(listed).toEqual([3, 1])
+    // The team page goes month by month, so it stays inside the period and counts nothing twice.
+    const { metrics } = (await get(`/trend?periodId=${periodId}`, hr)).body
+    expect(metrics[0].all).toMatchObject({ counted: 1 })
+  })
+
+  it("keeps the first day when an older page saves without it, and drops it when the KPI is entered by hand", async () => {
+    const id = await card(seller, { started: false, lines: [{ ...wins, countFrom: "2026-09-01" }] })
+    const save = async (over: object) => {
+      const { revision, lines } = (await get(`/scorecards/${id}`, hr)).body
+      return (await call("put", `/api/kpi/scorecards/${id}/lines`, hr, { revision, lines: [{ ...wins, id: lines[0].id, ...over }] })).body.lines[0].countFrom
+    }
+    expect(await save({})).toBe("2026-09-01")
+    expect(await save({ metricKey: null })).toBe(null)
+    expect(await save({ countFrom: "2026-09-10" })).toBe("2026-09-10")
+    expect(await save({ countFrom: null })).toBe(null)
+  })
+
   it("shows no result before the period starts", async () => {
     const next = await period("Far away", "2099-01-01", "2099-01-31")
     await card(seller, { inPeriod: next })

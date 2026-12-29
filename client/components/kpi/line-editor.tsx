@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import type { KpiLineKind, KpiMetric, KpiPeriod } from "@/lib/api/kpi"
-import { changeKind, chooseMetric, emptyPoint, KIND_LABEL, type DraftLine, type DraftPoint } from "@/lib/kpi"
+import { changeKind, chooseMetric, emptyPoint, dayLabel, KIND_LABEL, type DraftLine, type DraftPoint } from "@/lib/kpi"
 import { FILL } from "@/lib/design/fills"
 import { cn } from "@/lib/utils"
 
@@ -164,6 +164,16 @@ export function LineEditor({
             <Input id={id("marks")} inputMode="decimal" value={draft.marks} onChange={(e) => set({ marks: e.target.value })} />
           </Field>
         </div>
+
+        {metric ? (
+          <Field
+            label="Count from (you can leave this empty)"
+            htmlFor={id("count-from")}
+            hint={`Empty means from ${dayLabel(period.from)}, the first day of the period. To count older work too, choose an earlier day.`}
+          >
+            <DatePicker id={id("count-from")} value={draft.countFrom} max={period.from} onChange={(countFrom) => set({ countFrom })} />
+          </Field>
+        ) : null}
 
         {metric?.addsMoney ? (
           <div className="sm:col-span-2">
