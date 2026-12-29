@@ -22,6 +22,8 @@ export interface KpiMetric {
 export const OPPORTUNITIES_WON = "OPPORTUNITIES_WON"
 export const VALUE_OF_DEALS_WON = "VALUE_OF_DEALS_WON"
 export const OPPORTUNITIES_OPENED = "OPPORTUNITIES_OPENED"
+export const ACCOUNTS_VISITED = "ACCOUNTS_VISITED"
+export const CUSTOMER_MEETINGS = "CUSTOMER_MEETINGS"
 export const CUSTOMER_VISITS = "CUSTOMER_VISITS"
 export const FOLLOW_UPS_ON_TIME = "FOLLOW_UPS_ON_TIME"
 
@@ -53,6 +55,15 @@ export const KPI_METRICS: readonly KpiMetric[] = [
     description: "New deals added in the Sales Hub. The credit goes to the first owner. It counts every new deal, whatever its value.",
   },
   {
+    key: ACCOUNTS_VISITED,
+    version: 1,
+    title: "Customers visited",
+    kind: "COUNT",
+    unit: "customers",
+    description:
+      "Different customers the person visited. It counts completed meetings at the customer's office, and work saved with \"I did this\" as Visit follow-up with an account. Each customer counts once in the period.",
+  },
+  {
     key: CUSTOMER_VISITS,
     version: 1,
     title: "Customer visits",
@@ -60,6 +71,14 @@ export const KPI_METRICS: readonly KpiMetric[] = [
     unit: "visits",
     description:
       "Completed meetings at the customer's office, for everybody of ours who was there. One customer on one day counts once.",
+  },
+  {
+    key: CUSTOMER_MEETINGS,
+    version: 1,
+    title: "Customer meetings",
+    kind: "COUNT",
+    unit: "meetings",
+    description: "Completed meetings with a customer, online or at any office, for everybody of ours who was there.",
   },
   {
     key: FOLLOW_UPS_ON_TIME,
