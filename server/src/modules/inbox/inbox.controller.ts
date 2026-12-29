@@ -7,7 +7,7 @@ import { inboxQuery } from "./inbox.validators"
 
 export async function countHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    return res.status(200).json({ unread: await unreadCount(req.user!.sub) })
+    return res.status(200).json(await unreadCount(req.user!.sub))
   } catch (err) {
     return next(err)
   }

@@ -25,6 +25,7 @@ test("the bell button says how many are not read", () => {
 test("each tab has its own empty message", () => {
   assert.equal(emptyText("important", false), "Nothing is waiting for you.")
   assert.equal(emptyText("primary", false), "No news about your things yet.")
+  assert.equal(emptyText("announcements", false), "No announcements for you yet.")
   assert.equal(emptyText("all", false), "Nothing has happened yet.")
   assert.equal(emptyText("important", true), "You have read everything here.")
 })

@@ -12,7 +12,7 @@ vi.mock("../../config/prisma", () => {
       delete: vi.fn(),
     },
     // Publishing writes an event in the same transaction as the row.
-    event: { create: vi.fn() },
+    event: { create: vi.fn(), deleteMany: vi.fn() },
     $transaction: vi.fn(),
   }
   client.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(client))

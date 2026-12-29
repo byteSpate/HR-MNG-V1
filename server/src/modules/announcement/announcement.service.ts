@@ -6,7 +6,7 @@
  * invisible until it is not. A job would have to run, could miss a tick, and
  * would fail silently on the one morning it mattered.
  *
- * There are no read receipts and no unread counts anywhere in this module.
+ * There are no read receipts here for the publisher.
  * A "read" here would mean a row was rendered in a list; HR reading that back
  * as "87% of staff know" is wrong in the direction that harms the employee
  * who turns up on the day the office was closed.
@@ -17,8 +17,9 @@ import type { Prisma, Role } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { emitEvent } from "../event/event.emit"
+import { sendImportantAnnouncements } from "./announcement.email"
 import { announcementPublishedEvent } from "./announcement.events"
-import type { AnnouncementItem } from "./announcement.types"
+import type { AnnouncementItem, AnnouncementPopup } from "./announcement.types"
 import type { CreateAnnouncementBody, UpdateAnnouncementBody } from "./announcement.validators"
 
 /** Roles that may publish at all. The route repeats this; the service decides *what*. */
@@ -45,6 +46,8 @@ const SELECT = {
   targetRole: true,
   publishedBy: true,
   publishedAt: true,
+  isImportant: true,
+  emailedAt: true,
   createdAt: true,
   updatedAt: true,
 } as const
@@ -61,6 +64,8 @@ const toItem = (row: Row): AnnouncementItem => ({
   targetRole: row.targetRole,
   publishedBy: row.publishedBy,
   publishedAt: row.publishedAt?.toISOString() ?? null,
+  isImportant: row.isImportant,
+  emailedAt: row.emailedAt?.toISOString() ?? null,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 })
@@ -142,6 +147,49 @@ export async function getAnnouncement(
   return toItem(row)
 }
 
+const POPUP_LIMIT = 5
+
+/** Important announcements this person has not read yet, newest first. */
+export async function listPopups(actor: AccessTokenPayload, now = new Date()): Promise<AnnouncementPopup[]> {
+  const unread = await prisma.notification.findMany({
+    where: { userId: actor.sub, kind: "announcement.published", readAt: null, visibleFrom: { lte: now } },
+    select: { id: true, entityId: true },
+  })
+  if (unread.length === 0) return []
+  const notificationOf = new Map(unread.map((row) => [row.entityId, row.id]))
+  const departmentId = await departmentIdForActor(actor)
+  const rows = await prisma.announcement.findMany({
+    where: {
+      AND: [
+        { id: { in: [...notificationOf.keys()] }, isImportant: true, publishedAt: { not: null, lte: now } },
+        visibleTo(actor, departmentId, now),
+      ],
+    },
+    select: { id: true, title: true, body: true, publishedAt: true },
+    orderBy: { publishedAt: "desc" },
+    take: POPUP_LIMIT,
+  })
+  return rows.map(({ id, title, body, publishedAt }) => ({
+    id,
+    notificationId: notificationOf.get(id)!,
+    title,
+    body,
+    publishedAt: publishedAt!.toISOString(),
+  }))
+}
+
+const isLive = (publishedAt: Date | null) => publishedAt !== null && publishedAt <= new Date()
+
+/** Takes the announcement out of everybody's notifications. Its event goes, and the rows go with it. */
+const withdraw = (tx: Prisma.TransactionClient, id: string) =>
+  tx.event.deleteMany({ where: { type: "announcement.published", entity: "ANNOUNCEMENT", entityId: id } })
+
+/** Not awaited: the publisher should not wait for every email. A scheduled one is sent by the job. */
+function emailIfDue(row: Row): void {
+  if (!row.isImportant || row.emailedAt || !isLive(row.publishedAt)) return
+  sendImportantAnnouncements().catch((err) => console.error("[announcements] email failed", err))
+}
+
 /**
  * Resolves the audience a publisher is actually allowed to write.
  *
@@ -201,6 +249,7 @@ export async function createAnnouncement(
         departmentId: target.departmentId,
         targetRole: target.targetRole,
         publishedAt,
+        isImportant: body.isImportant,
       },
       select: SELECT,
     })
@@ -211,6 +260,7 @@ export async function createAnnouncement(
     }
     return created
   })
+  emailIfDue(row)
   return toItem(row)
 }
 
@@ -245,6 +295,7 @@ export async function updateAnnouncement(
   const data: Prisma.AnnouncementUpdateInput = {}
   if (body.title !== undefined) data.title = body.title
   if (body.body !== undefined) data.body = body.body
+  if (body.isImportant !== undefined) data.isImportant = body.isImportant
   if (body.publishedAt !== undefined) {
     data.publishedAt = body.publishedAt ? new Date(body.publishedAt) : null
   }
@@ -278,21 +329,25 @@ export async function updateAnnouncement(
   const row = await prisma.$transaction(async (tx) => {
     const updated = await tx.announcement.update({ where: { id }, data, select: SELECT })
 
-    // Only on the transition out of draft. Editing a typo in something
-    // already announced must not announce it a second time — a feed that
-    // re-fires on every save is a feed people mute.
-    if (existing.publishedAt === null && updated.publishedAt !== null) {
-      await emitEvent(
-        tx,
-        announcementPublishedEvent({ ...updated, publishAt: updated.publishedAt })
-      )
+    // Editing a typo in something people already have must not announce it a
+    // second time. One that nobody has seen yet is announced again from the
+    // start, so a new time, title or audience is the one that counts.
+    if (!isLive(existing.publishedAt) || !isLive(updated.publishedAt)) {
+      if (existing.publishedAt) await withdraw(tx, id)
+      if (updated.publishedAt) {
+        await emitEvent(tx, announcementPublishedEvent({ ...updated, publishAt: updated.publishedAt }))
+      }
     }
     return updated
   })
+  emailIfDue(row)
   return toItem(row)
 }
 
 export async function deleteAnnouncement(actor: AccessTokenPayload, id: string): Promise<void> {
   await requireEditable(actor, id)
-  await prisma.announcement.delete({ where: { id } })
+  await prisma.$transaction(async (tx) => {
+    await withdraw(tx, id)
+    await tx.announcement.delete({ where: { id } })
+  })
 }

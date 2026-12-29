@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { Suspense, useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 
 import { cn } from "@/lib/utils"
@@ -10,6 +10,7 @@ import { useSession } from "@/lib/auth/session-context"
 import { Header } from "@/components/dashboard/header"
 import { Sidebar } from "@/components/dashboard/sidebar"
 import { GuideProvider } from "@/components/guide/guide-provider"
+import { ImportantAnnouncementDialog } from "@/components/announcements/important-announcement-dialog"
 import { WhatsNewDialog } from "@/components/guide/whats-new-dialog"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import type { NavGroup } from "@/components/dashboard/types"
@@ -104,6 +105,9 @@ export function DashboardShell({
           </main>
         </div>
         <WhatsNewDialog />
+        <Suspense fallback={null}>
+          <ImportantAnnouncementDialog />
+        </Suspense>
       </GuideProvider>
     </SidebarProvider>
   )

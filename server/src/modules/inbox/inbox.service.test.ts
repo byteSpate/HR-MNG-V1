@@ -57,9 +57,9 @@ beforeEach(() => {
 
 describe("unreadCount", () => {
   it("counts only my unread, open, visible notifications", async () => {
-    db.notification.count.mockResolvedValue(3)
+    db.notification.count.mockResolvedValueOnce(3).mockResolvedValueOnce(1)
 
-    await expect(unreadCount("u1", NOW)).resolves.toBe(3)
+    await expect(unreadCount("u1", NOW)).resolves.toEqual({ unread: 3, announcements: 1 })
     expect(db.notification.count).toHaveBeenCalledWith({
       where: { userId: "u1", visibleFrom: { lte: NOW }, readAt: null, closedAt: null },
     })

@@ -7,7 +7,8 @@ import { RiNotification3Line } from "@remixicon/react"
 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { badgeText, bellLabel } from "@/components/notifications/inbox-format"
+import { badgeText, bellLabel, emptyText } from "@/components/notifications/inbox-format"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { InboxRow } from "@/components/notifications/inbox-row"
 import { useSession } from "@/lib/auth/session-context"
 import { ROLE_ROUTES } from "@/lib/auth/role-routes"
@@ -21,7 +22,15 @@ import {
 import type { InboxItem } from "@/lib/api/types"
 
 /** The bell shows your newest 10. Everything else is on the Notifications page. */
-const BELL_QUERY: InboxQuery = { tab: "all", mine: true, limit: 10 }
+const BELL_QUERY = {
+  all: { tab: "all", mine: true, limit: 10 },
+  announcements: { tab: "announcements", limit: 10 },
+} satisfies Record<string, InboxQuery>
+
+type BellTab = keyof typeof BELL_QUERY
+
+const TAB_CLASS =
+  "h-auto min-w-8 flex-none rounded-none border-b-2 border-transparent px-0 py-2 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
 
 /**
  * The red number and your newest notifications.
@@ -36,6 +45,7 @@ export function NotificationBell() {
   const { accessToken, user, status } = useSession()
   const isAuthed = status === "authenticated" && !!accessToken
   const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState<BellTab>("all")
   const queryClient = useQueryClient()
 
   const count = useQuery({
@@ -48,8 +58,8 @@ export function NotificationBell() {
   })
 
   const feed = useQuery({
-    queryKey: notificationKeys.list(BELL_QUERY),
-    queryFn: () => listNotifications(accessToken!, BELL_QUERY),
+    queryKey: notificationKeys.list(BELL_QUERY[tab]),
+    queryFn: () => listNotifications(accessToken!, BELL_QUERY[tab]),
     enabled: isAuthed && open,
   })
 
@@ -67,6 +77,7 @@ export function NotificationBell() {
   // Only a successful count can show a number. Loading or failed shows none.
   const unread = count.isSuccess ? count.data.unread : undefined
   const badge = badgeText(unread)
+  const newAnnouncements = badgeText(count.data?.announcements)
   const items = feed.data?.items ?? []
 
   return (
@@ -94,6 +105,23 @@ export function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 min-w-80 p-0">
         <div className="border-b border-surface-sunken px-3 py-3 text-body-sm font-bold">Notifications</div>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as BellTab)}>
+          <TabsList
+            variant="line"
+            className="h-auto! w-full justify-start gap-4 rounded-none border-b border-line bg-transparent px-3 py-0"
+          >
+            <TabsTrigger value="all" className={TAB_CLASS}>All</TabsTrigger>
+            <TabsTrigger value="announcements" className={TAB_CLASS}>
+              Announcements
+              {newAnnouncements ? (
+                <span className="rounded-full bg-danger px-1.5 text-caption font-bold text-surface tabular-nums">
+                  {newAnnouncements}
+                  <span className="sr-only"> not read</span>
+                </span>
+              ) : null}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {feed.isPending ? (
           <ul>
@@ -116,7 +144,7 @@ export function NotificationBell() {
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="px-3 py-4 text-caption text-ink-muted">You have no notifications yet.</div>
+          <div className="px-3 py-4 text-caption text-ink-muted">{tab === "all" ? "You have no notifications yet." : emptyText(tab, false)}</div>
         ) : (
           <ul className="max-h-96 overflow-y-auto">
             {items.map((item) => (
@@ -127,7 +155,7 @@ export function NotificationBell() {
 
         <div className="border-t border-surface-sunken bg-surface-hover px-3 py-3 text-caption">
           <Link
-            href={`${home}/notifications`}
+            href={`${home}/notifications${tab === "all" ? "" : `?tab=${tab}`}`}
             onClick={() => setOpen(false)}
             className="font-bold text-ink-body underline"
           >

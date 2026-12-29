@@ -46,7 +46,7 @@ export function announcementPublishedEvent(args: PublishedArgs): EventInput {
     targetRoles: args.audience === "ROLE" && args.targetRole ? [args.targetRole] : [],
     title: args.title,
     meta: "New announcement",
-    href: "/announcements",
+    href: `/announcements?open=${args.id}`,
     payload: { publishAt: args.publishAt.toISOString() },
   } as EventInput
 }

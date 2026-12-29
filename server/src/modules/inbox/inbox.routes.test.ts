@@ -26,10 +26,10 @@ describe("/api/notifications", () => {
   })
 
   it("returns my unread count", async () => {
-    vi.mocked(unreadCount).mockResolvedValue(3)
+    vi.mocked(unreadCount).mockResolvedValue({ unread: 3, announcements: 1 })
     const res = await request(app).get("/api/notifications/count").set("Authorization", auth("user-7"))
     expect(res.status).toBe(200)
-    expect(res.body).toEqual({ unread: 3 })
+    expect(res.body).toEqual({ unread: 3, announcements: 1 })
     expect(vi.mocked(unreadCount).mock.calls[0][0]).toBe("user-7")
   })
 
@@ -45,7 +45,7 @@ describe("/api/notifications", () => {
   it("refuses an unknown tab in plain words", async () => {
     const res = await request(app).get("/api/notifications?tab=wrong").set("Authorization", auth())
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain("Choose a tab: important, primary or all.")
+    expect(res.body.error).toContain("Choose a tab: important, primary, announcements or all.")
   })
 
   it("marks one read for the signed-in user", async () => {

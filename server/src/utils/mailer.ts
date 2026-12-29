@@ -56,6 +56,8 @@ export type DispatchKind =
   // 1st at 08:00. One per person per day or month, keyed by `entityId`.
   | "ATTENDANCE_REPORT_DAILY"
   | "ATTENDANCE_REPORT_MONTHLY"
+  // An important announcement, once, to everybody it is for.
+  | "ANNOUNCEMENT"
 
 export interface MailAttachment {
   filename: string

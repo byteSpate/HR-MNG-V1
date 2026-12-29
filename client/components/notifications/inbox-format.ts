@@ -18,6 +18,7 @@ export function emptyText(tab: InboxTab, unreadOnly: boolean): string {
   if (unreadOnly) return "You have read everything here."
   if (tab === "important") return "Nothing is waiting for you."
   if (tab === "primary") return "No news about your things yet."
+  if (tab === "announcements") return "No announcements for you yet."
   return "Nothing has happened yet."
 }
 
