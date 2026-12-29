@@ -1,7 +1,7 @@
 /**
  * Every in-app guide and its steps. The words and the places on the page are in the
  * client (`client/lib/guides/`), and its steps must be the same as these.
- * `hidden` is not a step: it says the person put the guide away.
+ * `hidden` is not a step. A page that was open before 2026-12-30 still sends it, and old rows have it.
  */
 export const HIDDEN = "hidden"
 
@@ -29,7 +29,7 @@ const PAGES = [
   "sales-tasks", "sales-funnel", "sales-settings",
 ]
 
-/** The first pages for a new person. Only `hidden` is saved: a page is ticked by its own guide. */
+/** The first pages for a new person. It has no steps: a page is ticked by its own guide. */
 const FIRST_LISTS = ["first-employee", "first-manager", "first-hr", "first-finance", "first-admin", "first-sales"]
 
 export const GUIDE_STEPS: Record<string, readonly string[]> = {
@@ -38,5 +38,7 @@ export const GUIDE_STEPS: Record<string, readonly string[]> = {
   "kpi-admin": [...HR_STEPS, "again"],
   "kpi-team": ["team", "open"],
   ...Object.fromEntries(PAGES.map((page) => [page, ["look"]])),
+  // Which "What is new" messages the person has seen.
+  "whats-new": ["2026-12"],
   ...Object.fromEntries(FIRST_LISTS.map((list) => [list, []])),
 }

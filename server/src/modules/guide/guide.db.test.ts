@@ -46,6 +46,13 @@ describe("step guides", () => {
     expect((await read()).marks).toEqual({ "leave-me": ["look"], "first-employee": ["hidden"] })
   })
 
+  it("remembers which news a person has seen", async () => {
+    expect((await mark("whats-new", ["2026-12"])).status).toBe(204)
+    expect((await mark("whats-new", ["2020-01"])).status).toBe(400)
+    expect((await read()).marks).toEqual({ "whats-new": ["2026-12"] })
+    expect((await read(hr)).marks).toEqual({})
+  })
+
   it("remembers the language", async () => {
     expect((await call("put", "/api/guides/language", staff, { language: "BN" })).status).toBe(204)
     expect((await call("put", "/api/guides/language", staff, { language: "BN" })).status).toBe(204)
