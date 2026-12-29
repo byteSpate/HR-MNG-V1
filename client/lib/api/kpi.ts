@@ -70,6 +70,8 @@ export interface KpiLine {
   marks: string
   metricKey: string | null
   metricVersion: number | null
+  /** The first day to count, when it is before the period. Missing in scores saved before 29 December 2026. */
+  countFrom?: string | null
   checkpoints: KpiCheckpoint[]
 }
 
@@ -242,6 +244,7 @@ export interface KpiLineInput {
   target: string | null
   marks: string
   metricKey: string | null
+  countFrom: string | null
   checkpoints: Array<{ id: string | null; label: string; dueOn: string; planned: string | null; marks: string | null }>
 }
 

@@ -6,8 +6,8 @@
 
 import prisma from "../../config/prisma"
 import type { Prisma } from "../../generated/prisma/client"
-import { formatDateOnly } from "../../utils/dates"
-import { officeDateOf } from "../attendance/attendance.time"
+import { formatDateOnly, parseDateOnly } from "../../utils/dates"
+import { officeDateOf, officeInstantOf } from "../attendance/attendance.time"
 import { dec, sum, toMoneyString } from "../payroll/payroll.money"
 import {
   ACCOUNTS_VISITED,
@@ -56,7 +56,7 @@ export interface EvidenceItem {
 /** The money of these records. A deal with no price adds 0. */
 export const moneyOf = (items: readonly EvidenceItem[]) => sum(items.map((item) => dec(item.amount ?? 0)))
 
-/** By metric key. A key that is present with an empty list is a real zero. */
+/** By `evidenceKey`. A key that is present with an empty list is a real zero. */
 export type EvidenceByMetric = Map<string, EvidenceItem[]>
 
 export interface SourceInput {
@@ -97,19 +97,46 @@ const SOURCES: Record<string, Source> = {
   [FOLLOW_UPS_ON_TIME]: { read: followUpsByEmployee, countMissing: countUnsureFollowUps },
 }
 
-export const metricKeysOf = (lines: ReadonlyArray<{ metricKey: string | null }>): string[] => [
-  ...new Set(lines.flatMap((line) => (line.metricKey && SOURCES[line.metricKey] ? [line.metricKey] : []))),
+interface CountedLine {
+  metricKey: string | null
+  countFrom: Date | string | null
+}
+
+const dayOf = (day: Date | string) => (typeof day === "string" ? day : formatDateOnly(day))
+
+/**
+ * Two lines can count the same thing from different days, so each needs its own
+ * list: "OPPORTUNITIES_OPENED", or "OPPORTUNITIES_OPENED@2026-11-01" from an earlier day.
+ */
+export const evidenceKey = ({ metricKey, countFrom }: CountedLine): string | null =>
+  metricKey && (countFrom ? `${metricKey}@${dayOf(countFrom)}` : metricKey)
+
+const metricOf = (key: string) => key.split("@")[0]
+
+const rangeFor = (key: string, period: KpiPeriodRange): KpiPeriodRange => {
+  const from = key.split("@")[1]
+  return from ? { ...period, start: officeInstantOf(parseDateOnly(from), "00:00") } : period
+}
+
+export const evidenceKeysOf = (lines: readonly CountedLine[]): string[] => [
+  ...new Set(lines.flatMap((line) => (line.metricKey && SOURCES[line.metricKey] ? [evidenceKey(line)!] : []))),
 ]
 
-/** Reads one query for each metric, one after the other: a transaction has only one connection. */
+/** Everything found for one metric, whatever day it was counted from. Each record once. */
+export function evidenceOfMetric(evidence: EvidenceByMetric, metricKey: string): EvidenceItem[] {
+  const items = [...evidence].flatMap(([key, list]) => (metricOf(key) === metricKey ? list : []))
+  return [...new Map(items.map((item) => [item.id, item])).values()]
+}
+
+/** Reads one query for each key, one after the other: a transaction has only one connection. */
 export async function readEvidence(
-  { metricKeys, ...input }: SourceInput & { metricKeys: string[] },
+  { keys, period, ...input }: SourceInput & { keys: string[] },
   db: Db = prisma
 ): Promise<Map<string, EvidenceByMetric>> {
   const byEmployee = new Map<string, EvidenceByMetric>(input.employeeIds.map((id) => [id, new Map()]))
   if (byEmployee.size === 0) return byEmployee
-  for (const key of metricKeys) {
-    const items = await SOURCES[key].read(input, db)
+  for (const key of keys) {
+    const items = await SOURCES[metricOf(key)].read({ ...input, period: rangeFor(key, period) }, db)
     for (const [id, evidence] of byEmployee) evidence.set(key, items.get(id) ?? [])
   }
   return byEmployee
@@ -117,7 +144,11 @@ export async function readEvidence(
 
 export async function countMissing(keys: string[], employeeId: string, period: KpiPeriodRange) {
   // A win with no winner is missing from the value too.
-  const metricKeys = keys.includes(VALUE_OF_DEALS_WON) ? [...new Set([OPPORTUNITIES_WON, ...keys])] : keys
-  const counts = await Promise.all(metricKeys.map((key) => SOURCES[key].countMissing(employeeId, period)))
+  const metrics = keys.map(metricOf)
+  const metricKeys = [...new Set(metrics.includes(VALUE_OF_DEALS_WON) ? [OPPORTUNITIES_WON, ...metrics] : metrics)]
+  // One notice for each metric, over the longest time that a line counts it.
+  const longest = (metricKey: string) =>
+    keys.filter((key) => metricOf(key) === metricKey).map((key) => rangeFor(key, period)).reduce((a, b) => (b.start < a.start ? b : a), period)
+  const counts = await Promise.all(metricKeys.map((key) => SOURCES[key].countMissing(employeeId, longest(key))))
   return metricKeys.map((metricKey, i) => ({ metricKey, count: counts[i] })).filter((row) => row.count > 0)
 }

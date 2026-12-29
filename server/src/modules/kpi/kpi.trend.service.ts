@@ -11,7 +11,7 @@ import { toMoneyString } from "../payroll/payroll.money"
 import { KPI_METRICS } from "./kpi.metrics"
 import { kpiMonths, type KpiMonth } from "./kpi.period"
 import { atMonthEnd, measureCard, waitingIn } from "./kpi.snapshot"
-import { moneyOf, type EvidenceItem } from "./kpi.sources"
+import { evidenceOfMetric, moneyOf, type EvidenceItem } from "./kpi.sources"
 
 /** Numbers of records are added up. Percentages are never averaged: the page divides the two totals. */
 const totalsOf = (items: readonly EvidenceItem[], isMoney = false) => ({
@@ -24,7 +24,7 @@ function metricTotals(rows: readonly MeasuredCard[], months: readonly KpiMonth[]
   return KPI_METRICS.flatMap(({ key, title, kind, unit, addsMoney }) => {
     const withIt = rows.filter(({ card }) => card.lines.some((line) => line.metricKey === key))
     if (withIt.length === 0) return []
-    const items = withIt.flatMap(({ sources }) => sources.evidence.get(key) ?? [])
+    const items = withIt.flatMap(({ sources }) => evidenceOfMetric(sources.evidence, key))
     return [{
       key, title, kind, unit,
       months: months.map((month) => totalsOf(items.filter((item) => item.on >= month.from && item.on <= month.to), addsMoney)),

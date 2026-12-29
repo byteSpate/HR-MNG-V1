@@ -56,10 +56,17 @@ test("a day is written the same in every timezone", () => {
 
 test("a saved line goes through the form and back without changing", () => {
   assert.deepEqual(toLineInput(draftOf(line)), {
-    id: "l1", title: "Visits", description: null, kind: "COUNT", unit: "visits", target: "6", marks: "40", metricKey: null,
+    id: "l1", title: "Visits", description: null, kind: "COUNT", unit: "visits", target: "6", marks: "40", metricKey: null, countFrom: null,
     checkpoints: [{ id: "c1", label: "Half", dueOn: "2026-12-15", planned: "3", marks: null }],
   })
   assert.deepEqual(toLineInput(draftOf(site)).checkpoints, [{ id: "c2", label: "Live", dueOn: "2026-12-31", planned: null, marks: "40" }])
+})
+
+test("the first day to count is kept for a KPI the app counts, and dropped when it is entered by hand", () => {
+  const draft = draftOf({ ...line, metricKey: "OPPORTUNITIES_OPENED", countFrom: "2026-11-01" })
+  assert.equal(toLineInput(draft).countFrom, "2026-11-01")
+  assert.equal(toLineInput(chooseMetric(draft, null)).countFrom, null)
+  assert.equal(changeKind(draft, "RATE").countFrom, "")
 })
 
 test("a deliverable never sends a unit or a target left over from another type", () => {

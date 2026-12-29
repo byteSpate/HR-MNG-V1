@@ -34,7 +34,7 @@ const setStatus = async (id: string, body: object) =>
   expect((await call("patch", `/api/sales/tasks/${id}/status`, seller, body)).status).toBe(200)
 const move = async (id: string, dueOn: string) => expect((await call("patch", `/api/sales/tasks/${id}`, seller, { dueOn })).status).toBe(200)
 const items = async (from = -20, to = 20) =>
-  (await readEvidence({ employeeIds: [seller.employeeId], metricKeys: ["FOLLOW_UPS_ON_TIME"], period: kpiPeriod(day(from), day(to)), today }))
+  (await readEvidence({ employeeIds: [seller.employeeId], keys: ["FOLLOW_UPS_ON_TIME"], period: kpiPeriod(day(from), day(to)), today }))
     .get(seller.employeeId)!.get("FOLLOW_UPS_ON_TIME")!
 
 describe("on-time follow-ups", () => {

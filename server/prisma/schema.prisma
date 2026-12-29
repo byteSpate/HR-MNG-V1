@@ -4362,6 +4362,8 @@ model KpiLine {
   metricKey     String?
   /// Which version of the counting rule this line was set with.
   metricVersion Int?
+  /// Count records from this day, before the period starts. Null means from the period's first day.
+  countFrom     DateTime? @db.Date
 
   checkpoints KpiCheckpoint[]
   entries     KpiEntry[]

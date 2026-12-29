@@ -23,7 +23,7 @@ import {
   type CardSources,
   type KpiSnapshot,
 } from "./kpi.snapshot"
-import { countMissing, metricKeysOf } from "./kpi.sources"
+import { countMissing, evidenceKeysOf } from "./kpi.sources"
 
 interface Reader {
   ownEmployeeId: string | null
@@ -80,7 +80,7 @@ export async function scorecardResult(id: string, actor: AccessTokenPayload, now
     loadSources(card, now),
     finalReviews(card.finalizedAt ? [card.id] : []),
     employeeIdFor(actor),
-    isKpiAdmin(actor) ? countMissing(metricKeysOf(card.lines), card.employeeId, rangeOf(card.period)) : [],
+    isKpiAdmin(actor) ? countMissing(evidenceKeysOf(card.lines), card.employeeId, rangeOf(card.period)) : [],
   ])
   const reader = { ownEmployeeId, isAdmin: isKpiAdmin(actor) }
   /** `uncounted`: records in Sales that nobody gets credit for. Only HR is told. */

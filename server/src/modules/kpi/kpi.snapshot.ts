@@ -14,7 +14,7 @@ import type { KpiMonth } from "./kpi.period"
 import { rangeOf } from "./kpi.period.service"
 import { presentLine, presentScorecard, type FullScorecard } from "./kpi.present"
 import { OPPORTUNITIES_WON } from "./kpi.metrics"
-import { metricKeysOf, readEvidence, type Db, type EvidenceByMetric, type EvidenceItem } from "./kpi.sources"
+import { evidenceKey, evidenceKeysOf, readEvidence, type Db, type EvidenceByMetric, type EvidenceItem } from "./kpi.sources"
 
 export interface CardSources {
   evidence: EvidenceByMetric
@@ -29,7 +29,7 @@ export async function loadSources(card: FullScorecard, now: Date, db: Db = prism
   const period = rangeOf(card.period)
   // One after the other: inside a transaction there is only one connection.
   const today = officeDateOf(now)
-  const evidence = await readEvidence({ employeeIds: [card.employeeId], metricKeys: metricKeysOf(card.lines), period, today }, db)
+  const evidence = await readEvidence({ employeeIds: [card.employeeId], keys: evidenceKeysOf(card.lines), period, today }, db)
   const entries = await openEntriesByLine([card.id], db)
   return { evidence: evidence.get(card.employeeId)!, entries, started: period.start <= now, today }
 }
@@ -48,7 +48,7 @@ export function atMonthEnd(sources: CardSources, month: KpiMonth): CardSources {
 export const measureCard = (card: Pick<FullScorecard, "lines">, sources: CardSources): Measured[] =>
   card.lines.map((line) => measure(line, {
       ...sources,
-      evidence: line.metricKey ? sources.evidence.get(line.metricKey) : undefined,
+      evidence: sources.evidence.get(evidenceKey(line) ?? ""),
       entries: sources.entries.get(line.id) ?? [],
     })
   )

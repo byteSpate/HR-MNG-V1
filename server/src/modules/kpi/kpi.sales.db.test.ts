@@ -36,7 +36,7 @@ const account = async (name: string) =>
   ).id
 const sales = (method: "post" | "patch", path: string, body: object, who = seller) => call(method, `/api/sales${path}`, who, body)
 const evidence = async (key: string, who: Person) =>
-  (await readEvidence({ employeeIds: [who.employeeId], metricKeys: [key], period, today })).get(who.employeeId)!.get(key)!
+  (await readEvidence({ employeeIds: [who.employeeId], keys: [key], period, today })).get(who.employeeId)!.get(key)!
 
 describe("customer visits", () => {
   const visits = (who: Person) => evidence("CUSTOMER_VISITS", who)

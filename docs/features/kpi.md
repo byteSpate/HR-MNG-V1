@@ -43,6 +43,11 @@ HR sees how many there are. Do not fill them in from the current owner or `updat
 
 To change how a KPI is counted, raise its `version`.
 
+A counted KPI starts on the first day of the period. HR can choose an earlier day for one KPI
+(`KpiLine.countFrom`), for a team whose older work must count too (owner, 2026-12-29). The scorecard says
+"Counted from" that day. The older records count in the first month's check. "Progress by month" shows
+only the months of the period, so it leaves them out. If an earlier period already counted them, they count twice.
+
 ## The link to the Sales target
 
 `kpi.sales-target.ts` is the only link to the target on the Sales overview, and it only reads. It is
