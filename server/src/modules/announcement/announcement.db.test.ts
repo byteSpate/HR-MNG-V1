@@ -104,6 +104,8 @@ describe("the email", () => {
 
   it("goes out when a live one is made important later", async () => {
     const id = await publish({ isImportant: false })
+    // Read as normal news. It must still open once now that it is important.
+    expect((await call("post", "/api/notifications/read-all", reader)).status).toBe(200)
     await edit(id, { isImportant: true })
     await mailedTo(2)
     expect(await popups(reader)).toHaveLength(1)

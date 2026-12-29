@@ -276,6 +276,7 @@ async function requireEditable(actor: AccessTokenPayload, id: string) {
       departmentId: true,
       targetRole: true,
       publishedAt: true,
+      isImportant: true,
     },
   })
   if (!existing) throw new AppError(404, "Announcement not found")
@@ -337,6 +338,12 @@ export async function updateAnnouncement(
       if (updated.publishedAt) {
         await emitEvent(tx, announcementPublishedEvent({ ...updated, publishAt: updated.publishedAt }))
       }
+    } else if (updated.isImportant && !existing.isImportant) {
+      // Some people already read it as normal news. It has to open for them too.
+      await tx.notification.updateMany({
+        where: { kind: "announcement.published", entityId: id },
+        data: { readAt: null },
+      })
     }
     return updated
   })

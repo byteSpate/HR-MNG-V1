@@ -30,7 +30,8 @@ export function ImportantAnnouncementDialog() {
   const guide = useGuide()
   const queryClient = useQueryClient()
   const pathname = usePathname()
-  const openId = useSearchParams().get("open")
+  // An announcement is open on the Announcements page. The pop-up waits until that window is closed.
+  const isReading = useSearchParams().has("open") && pathname.endsWith("/announcements")
   const [, redraw] = useState(0)
   const queryKey = announcementKeys.popups(user?.id)
   const isTurn = !!user && user.themeIntroSeen !== false && !!guide?.mine?.marks[NEWS]?.includes(NEWS_ID)
@@ -48,10 +49,9 @@ export function ImportantAnnouncementDialog() {
     queryClient.refetchQueries({ queryKey: announcementKeys.popups(userId), type: "active", stale: true })
   }, [pathname, queryClient, userId])
 
-  // The one that is open on the Announcements page is being read there.
-  const waiting = (data ?? []).filter((a) => !later.has(a.notificationId) && a.id !== openId)
+  const waiting = (data ?? []).filter((a) => !later.has(a.notificationId))
   const [current] = waiting
-  if (!isTurn || !current) return null
+  if (!isTurn || isReading || !current) return null
 
   const close = () => {
     later.add(current.notificationId)

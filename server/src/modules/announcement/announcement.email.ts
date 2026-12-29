@@ -34,7 +34,7 @@ async function sendOne(announcement: Announcement, to: { email: string; role: Ro
   const kind = "ANNOUNCEMENT" as const
   const { id, title, body } = announcement
   const link = `${env.CLIENT_ORIGIN}${HOME[to.role]}/announcements?open=${id}`
-  const [intro, ...prose] = body.split(/\n+/).map((line) => line.trim()).filter(Boolean)
+  const [intro = title, ...prose] = body.split(/\n+/).map((line) => line.trim()).filter(Boolean)
   await notify({
     to: to.email,
     kind,
