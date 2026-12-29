@@ -33,7 +33,9 @@ number, so the list behind a number always matches it.
 | Opportunities won | Deals that are Won now | `wonByEmployeeId`, `closedAt` |
 | Value of deals won | The prices of those deals, added up in taka. No price adds 0 | `wonByEmployeeId`, `closedAt`, `amount` |
 | New opportunities | Deals added, but not a hand-over copy | `firstOwnerEmployeeId`, `createdAt` |
+| Customers visited | Different customers, each once in the period. Completed meetings at the customer, and "I did this" saved as Visit follow-up with an account. Not planned tasks | the visit facts below, and `firstDueOn` of the log |
 | Customer visits | Completed meetings at the customer. One customer on one day counts once | `completedMode`, `completedEmployeeIds`, `scheduledAt` |
+| Customer meetings | Completed meetings at any place or online | `completedMode`, `completedEmployeeIds`, `scheduledAt` |
 | Follow-ups on time | Customer tasks. Not Project tasks, cancelled tasks or "I did this" | `firstDueOn`, `doneMarkedAt` |
 
 Old rows got these facts from the audit log. A row without the fact stays empty and is not counted.

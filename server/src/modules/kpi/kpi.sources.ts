@@ -9,13 +9,24 @@ import type { Prisma } from "../../generated/prisma/client"
 import { formatDateOnly } from "../../utils/dates"
 import { officeDateOf } from "../attendance/attendance.time"
 import { dec, sum, toMoneyString } from "../payroll/payroll.money"
-import { CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME, OPPORTUNITIES_OPENED, OPPORTUNITIES_WON, VALUE_OF_DEALS_WON } from "./kpi.metrics"
+import {
+  ACCOUNTS_VISITED,
+  CUSTOMER_MEETINGS,
+  CUSTOMER_VISITS,
+  FOLLOW_UPS_ON_TIME,
+  OPPORTUNITIES_OPENED,
+  OPPORTUNITIES_WON,
+  VALUE_OF_DEALS_WON,
+} from "./kpi.metrics"
 import type { KpiPeriodRange } from "./kpi.period"
 import {
+  accountsVisitedByEmployee,
   countOpenedWithNoOwner,
   countUnsureFollowUps,
+  countUnsureMeetings,
   countUnsureVisits,
   followUpsByEmployee,
+  meetingsByEmployee,
   openedByEmployee,
   visitsByEmployee,
 } from "./kpi.source.sales"
@@ -80,6 +91,8 @@ const SOURCES: Record<string, Source> = {
     countMissing: countWinsWithNoPrice,
   },
   [OPPORTUNITIES_OPENED]: { read: openedByEmployee, countMissing: (_employeeId, period) => countOpenedWithNoOwner(period) },
+  [ACCOUNTS_VISITED]: { read: accountsVisitedByEmployee, countMissing: countUnsureVisits },
+  [CUSTOMER_MEETINGS]: { read: meetingsByEmployee, countMissing: countUnsureMeetings },
   [CUSTOMER_VISITS]: { read: visitsByEmployee, countMissing: countUnsureVisits },
   [FOLLOW_UPS_ON_TIME]: { read: followUpsByEmployee, countMissing: countUnsureFollowUps },
 }

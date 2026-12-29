@@ -11,7 +11,7 @@ import { accountScopeFor, employeeIdFor } from "../sales/sales.access"
 import { taskScopeFor } from "../sales/tasks/task.service"
 import { visibleScorecard } from "./kpi.access"
 import { toMoneyString } from "../payroll/payroll.money"
-import { addsMoney, CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME } from "./kpi.metrics"
+import { ACCOUNTS_VISITED, addsMoney, CUSTOMER_MEETINGS, CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME } from "./kpi.metrics"
 import { finalReviews, loadSources, snapshotFrom } from "./kpi.snapshot"
 import { moneyOf, type EvidenceItem } from "./kpi.sources"
 
@@ -31,17 +31,22 @@ async function namesFor(metricKey: string, ids: string[], actor: AccessTokenPayl
   const where = { id: { in: ids }, salesAccount: accountScopeFor(actor, employeeId) }
   const salesAccount = { select: { name: true } }
 
-  if (metricKey === CUSTOMER_VISITS) {
+  const meetingNames = async (): Promise<Array<[string, Names]>> => {
     const rows = await prisma.salesMeeting.findMany({ where, select: { id: true, title: true, salesAccount } })
-    return new Map(rows.map((row) => [row.id, { title: row.title, customer: row.salesAccount.name }]))
+    return rows.map((row) => [row.id, { title: row.title, customer: row.salesAccount.name }])
   }
-  if (metricKey === FOLLOW_UPS_ON_TIME) {
+  const taskNames = async (): Promise<Array<[string, Names]>> => {
     const rows = await prisma.salesTask.findMany({
       where: { AND: [{ id: { in: ids } }, ...taskScopeFor(actor, employeeId)] },
       select: { id: true, title: true, salesAccount },
     })
-    return new Map(rows.map((row) => [row.id, { title: row.title, customer: row.salesAccount?.name ?? "" }]))
+    return rows.map((row) => [row.id, { title: row.title, customer: row.salesAccount?.name ?? "" }])
   }
+
+  if (metricKey === CUSTOMER_VISITS || metricKey === CUSTOMER_MEETINGS) return new Map(await meetingNames())
+  if (metricKey === FOLLOW_UPS_ON_TIME) return new Map(await taskNames())
+  // A visit is a meeting, or work saved with "I did this".
+  if (metricKey === ACCOUNTS_VISITED) return new Map([...(await meetingNames()), ...(await taskNames())])
   const rows = await prisma.opportunity.findMany({ where, select: { id: true, name: true, salesAccount } })
   return new Map(rows.map((row) => [row.id, { title: row.name, customer: row.salesAccount.name }]))
 }

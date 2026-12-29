@@ -254,6 +254,8 @@ const EVIDENCE_WORDS: Record<string, EvidenceWords> = {
   OPPORTUNITIES_WON: { one: "won deal", many: "won deals", name: "Deal", day: "Won on" },
   VALUE_OF_DEALS_WON: { one: "won deal", many: "won deals", name: "Deal", day: "Won on" },
   OPPORTUNITIES_OPENED: { one: "new deal", many: "new deals", name: "Deal", day: "Added on" },
+  ACCOUNTS_VISITED: { one: "customer", many: "customers", name: "Visit", day: "First visit" },
+  CUSTOMER_MEETINGS: { one: "meeting", many: "meetings", name: "Meeting", day: "Met on" },
   CUSTOMER_VISITS: { one: "visit", many: "visits", name: "Visit", day: "Visited on" },
   FOLLOW_UPS_ON_TIME: { one: "follow-up", many: "follow-ups", name: "Follow-up", day: "First due on" },
 }
@@ -270,8 +272,11 @@ export function uncountedText({ metricKey, count }: { metricKey: string; count: 
       return `${count} won ${one ? "deal of this person has no price, so it adds" : "deals of this person have no price, so they add"} ৳0. Ask a Sales Admin to add the price.`
     case "OPPORTUNITIES_OPENED":
       return `${count} new ${one ? "deal in Sales has" : "deals in Sales have"} no first owner, so nobody gets the credit.`
+    case "ACCOUNTS_VISITED":
     case "CUSTOMER_VISITS":
       return `${count} completed ${one ? "visit is" : "visits are"} not counted for this person. The app does not know who was there when ${one ? "it was" : "they were"} completed.`
+    case "CUSTOMER_MEETINGS":
+      return `${count} completed ${one ? "meeting is" : "meetings are"} not counted for this person. The app does not know who was there when ${one ? "it was" : "they were"} completed.`
     case "FOLLOW_UPS_ON_TIME":
       return `${count} ${one ? "follow-up is" : "follow-ups are"} not counted for this person. The app does not know the first due date or the day it was marked done.`
     default:

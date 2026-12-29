@@ -41,25 +41,82 @@ export async function openedByEmployee({ employeeIds, period }: SourceInput, db:
 export const countOpenedWithNoOwner = (period: KpiPeriodRange) =>
   prisma.opportunity.count({ where: { ...openedIn(period), firstOwnerEmployeeId: null } })
 
-/* ---- customer visits ---- */
+/* ---- customer visits and meetings ---- */
 
-/**
- * The day is `scheduledAt`: it cannot change once the meeting is completed, and
- * a visit on the 31st that is completed on the 2nd belongs to the 31st. Two
- * meetings with one customer on one day are one visit.
- */
-export async function visitsByEmployee({ employeeIds, period, today }: SourceInput, db: Db): Promise<ByEmployee> {
+/** `mode` null means any place. */
+function completedMeetings({ employeeIds, period, today }: SourceInput, db: Db, mode: "CUSTOMER_SITE" | null) {
   const endOfToday = officeInstantOf(addDays(today, 1), "00:00")
-  const rows = await db.salesMeeting.findMany({
+  return db.salesMeeting.findMany({
     where: {
       status: "COMPLETED",
-      completedMode: "CUSTOMER_SITE",
+      completedMode: mode ?? { not: null },
       completedEmployeeIds: { hasSome: employeeIds },
       scheduledAt: { gte: period.start, lt: period.end < endOfToday ? period.end : endOfToday },
     },
     select: { id: true, salesAccountId: true, scheduledAt: true, completedEmployeeIds: true },
     orderBy: [{ scheduledAt: "asc" }, { id: "asc" }],
   })
+}
+
+export async function meetingsByEmployee(input: SourceInput, db: Db): Promise<ByEmployee> {
+  const lists = listsFor(input.employeeIds)
+  for (const row of await completedMeetings(input, db, null)) {
+    for (const employeeId of row.completedEmployeeIds) {
+      lists.get(employeeId)?.push({ id: row.id, serial: null, on: officeDay(row.scheduledAt), counted: true })
+    }
+  }
+  return lists
+}
+
+/**
+ * "I did this" with the type Visit follow-up. A planned task is left out, because
+ * "follow up on the visit" can be a call. `firstDueOn` is the day the person said
+ * they went, and later edits do not move it.
+ */
+const loggedVisit = {
+  loggedDone: true,
+  status: "DONE",
+  type: "VISIT_FOLLOW_UP",
+  salesAccountId: { not: null },
+} satisfies Prisma.SalesTaskWhereInput
+
+/** Each customer once in the period, on the day of the first visit (the KPI files ask for 30 different accounts). */
+export async function accountsVisitedByEmployee(input: SourceInput, db: Db): Promise<ByEmployee> {
+  const { employeeIds, period } = input
+  const visits: Array<{ id: string; employeeId: string; accountId: string; on: string }> = []
+  for (const row of await completedMeetings(input, db, "CUSTOMER_SITE")) {
+    for (const employeeId of row.completedEmployeeIds) {
+      visits.push({ id: row.id, employeeId, accountId: row.salesAccountId, on: officeDay(row.scheduledAt) })
+    }
+  }
+  const logs = await db.salesTask.findMany({
+    where: { ...loggedVisit, assignedToEmployeeId: { in: employeeIds }, firstDueOn: daysOf(period) },
+    select: { id: true, assignedToEmployeeId: true, salesAccountId: true, firstDueOn: true },
+  })
+  for (const row of logs) {
+    visits.push({ id: row.id, employeeId: row.assignedToEmployeeId, accountId: row.salesAccountId!, on: formatDateOnly(row.firstDueOn!) })
+  }
+  visits.sort((a, b) => a.on.localeCompare(b.on) || a.id.localeCompare(b.id))
+
+  const lists = listsFor(employeeIds)
+  const seen = new Set<string>()
+  for (const { id, employeeId, accountId, on } of visits) {
+    const key = `${employeeId} ${accountId}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    lists.get(employeeId)?.push({ id, serial: null, on, counted: true })
+  }
+  return lists
+}
+
+/**
+ * The day is `scheduledAt`: it cannot change once the meeting is completed, and
+ * a visit on the 31st that is completed on the 2nd belongs to the 31st. Two
+ * meetings with one customer on one day are one visit.
+ */
+export async function visitsByEmployee(input: SourceInput, db: Db): Promise<ByEmployee> {
+  const { employeeIds } = input
+  const rows = await completedMeetings(input, db, "CUSTOMER_SITE")
   const lists = listsFor(employeeIds)
   const seen = new Set<string>()
   for (const row of rows) {
@@ -75,10 +132,13 @@ export async function visitsByEmployee({ employeeIds, period, today }: SourceInp
 }
 
 /** Old visits that were edited after they were completed, so we cannot be sure who was there. */
-export const countUnsureVisits = (employeeId: string, period: KpiPeriodRange) =>
+export const countUnsureVisits = (employeeId: string, period: KpiPeriodRange) => countUnsure(employeeId, period, "CUSTOMER_SITE")
+export const countUnsureMeetings = (employeeId: string, period: KpiPeriodRange) => countUnsure(employeeId, period)
+
+const countUnsure = (employeeId: string, period: KpiPeriodRange, mode?: "CUSTOMER_SITE") =>
   prisma.salesMeeting.count({
     where: {
-      status: "COMPLETED", completedMode: null, mode: "CUSTOMER_SITE",
+      status: "COMPLETED", completedMode: null, mode,
       scheduledAt: { gte: period.start, lt: period.end }, attendees: { some: { side: "OURS", employeeId } },
     },
   })

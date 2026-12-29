@@ -81,6 +81,56 @@ describe("customer visits", () => {
   })
 })
 
+describe("customers visited", () => {
+  const visited = (who: Person) => evidence("ACCOUNTS_VISITED", who)
+  const log = async (on: number, over: object = {}, who = seller) => {
+    const made = await sales("post", "/tasks/done", { title: "Visited", type: "VISIT_FOLLOW_UP", doneOn: day(on), salesAccountId: accountId, ...over }, who)
+    expect(made.status).toBe(201)
+    return made.body.id as string
+  }
+  const meeting = async (on: number, over: object = {}) => {
+    const made = await sales("post", "/meetings", { salesAccountId: accountId, title: "Visit", mode: "CUSTOMER_SITE", scheduledAt: at(on), attendees: [], ...over })
+    expect(made.status).toBe(201)
+    expect((await sales("patch", `/meetings/${made.body.id}/status`, { status: "COMPLETED" })).status).toBe(200)
+    return made.body.id as string
+  }
+
+  it("counts a visit written with I did this, only for the person who wrote it", async () => {
+    const id = await log(-3)
+    expect(await visited(seller)).toEqual([{ id, serial: null, on: day(-3), counted: true }])
+    expect(await visited(helper)).toEqual([])
+  })
+
+  it("counts each customer once in the period, on the day of the first visit", async () => {
+    await meeting(-2)
+    const first = await log(-6)
+    await log(-4)
+    const second = await meeting(-5, { salesAccountId: await account("Second Ltd") })
+    expect((await visited(seller)).map(({ id, on }) => [id, on])).toEqual([[first, day(-6)], [second, day(-5)]])
+  })
+
+  it("leaves out calls, work with no customer, days outside the period, online meetings and planned tasks", async () => {
+    await log(-3, { type: "CALL_OR_EMAIL" })
+    await log(-3, { salesAccountId: undefined })
+    await log(-30)
+    await meeting(-3, { mode: "ONLINE" })
+    const task = await sales("post", "/tasks", { salesAccountId: accountId, title: "Go there", dueOn: day(0), type: "VISIT_FOLLOW_UP" })
+    expect((await sales("patch", `/tasks/${task.body.id}/status`, { status: "DONE" })).status).toBe(200)
+    expect(await visited(seller)).toEqual([])
+  })
+})
+
+describe("customer meetings", () => {
+  it("counts every completed meeting, at any place, for everybody of ours who was there", async () => {
+    for (const mode of ["ONLINE", "OUR_OFFICE", "CUSTOMER_SITE"]) {
+      const made = await sales("post", "/meetings", { salesAccountId: accountId, title: mode, mode, scheduledAt: at(-2), attendees: [{ side: "OURS", employeeId: helper.employeeId }] })
+      if (mode !== "OUR_OFFICE") await sales("patch", `/meetings/${made.body.id}/status`, { status: "COMPLETED" })
+    }
+    for (const who of [seller, helper]) expect(await evidence("CUSTOMER_MEETINGS", who)).toHaveLength(2)
+    expect(await evidence("CUSTOMER_MEETINGS", admin)).toEqual([])
+  })
+})
+
 describe("new opportunities", () => {
   const opened = (who: Person) => evidence("OPPORTUNITIES_OPENED", who)
   const deal = async (who = seller, over: object = {}) => {
