@@ -128,7 +128,10 @@ export function ComposeAnnouncementDialog({
         ? { publishedAt: null }
         : publishAt
           ? { publishedAt: new Date(publishAt).toISOString() }
-          : {}),
+          : // On an edit, leaving it out changes nothing, so a draft would stay a draft.
+            existing
+            ? { publishedAt: new Date().toISOString() }
+            : {}),
     })
   }
 
@@ -293,7 +296,7 @@ export function ComposeAnnouncementDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={!canSubmit}>
-            {pending ? "Saving…" : existing ? "Save changes" : draft ? "Save draft" : "Publish"}
+            {pending ? "Saving…" : draft ? (existing ? "Save changes" : "Save draft") : existing?.publishedAt && publishAt ? "Save changes" : "Publish"}
           </Button>
         </DialogFooter>
       </DialogContent>
