@@ -17,9 +17,15 @@ export const notificationKeys = {
   list: (q: InboxQuery) => ["notifications", "list", q.tab, !!q.unread, !!q.mine, q.limit ?? null] as const,
 }
 
+export interface UnreadCount {
+  /** Everything not read, announcements included. */
+  unread: number
+  announcements: number
+}
+
 /** Unread items about you or waiting for you. Company activity never counts. */
-export function getUnreadCount(accessToken: string): Promise<{ unread: number }> {
-  return apiFetch<{ unread: number }>("/api/notifications/count", { accessToken })
+export function getUnreadCount(accessToken: string): Promise<UnreadCount> {
+  return apiFetch<UnreadCount>("/api/notifications/count", { accessToken })
 }
 
 export function listNotifications(accessToken: string, q: InboxQuery): Promise<InboxPage> {

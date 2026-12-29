@@ -101,6 +101,7 @@ export function ComposeAnnouncementDialog({
   const [publishAt, setPublishAt] = useState(
     existing?.publishedAt ? toLocalInput(existing.publishedAt) : ""
   )
+  const [isImportant, setIsImportant] = useState(existing?.isImportant ?? false)
   const [draft, setDraft] = useState(existing ? existing.publishedAt === null : false)
 
   // Mirrors the server's `superRefine`, so the form cannot construct a body
@@ -115,6 +116,7 @@ export function ComposeAnnouncementDialog({
     onSubmit({
       title: title.trim(),
       body: body.trim(),
+      isImportant,
       audience,
       // Omitted entirely for a manager — the server supplies it.
       ...(audience === "DEPARTMENT" && !managerScoped ? { departmentId } : {}),
@@ -136,8 +138,8 @@ export function ComposeAnnouncementDialog({
         <DialogHeader>
           <DialogTitle>{existing ? "Edit announcement" : "New announcement"}</DialogTitle>
           <DialogDescription>
-            Everyone in the audience sees this on their announcements page. There are no read
-            receipts. Nobody can tell you who has actually read it.
+            Everyone in the audience sees this on their bell and their Announcements page. The app
+            does not show you who has read it.
           </DialogDescription>
         </DialogHeader>
 
@@ -233,6 +235,26 @@ export function ComposeAnnouncementDialog({
               </Select>
             </div>
           ) : null}
+
+          <div className="flex items-start gap-2">
+            <Checkbox
+              id="ann-important"
+              className="mt-0.5"
+              nativeButton
+              render={<button type="button" />}
+              checked={isImportant}
+              onCheckedChange={(v) => setIsImportant(v)}
+              aria-describedby="ann-important-hint"
+            />
+            <div>
+              <Label htmlFor="ann-important">Important</Label>
+              <p id="ann-important-hint" className="mt-0.5 text-caption text-ink-muted">
+                {existing?.emailedAt
+                  ? "It opens in front of people until they read it. Its email was already sent, and saving does not send it again."
+                  : "It opens in front of people when they use the app, and it goes to their email."}
+              </p>
+            </div>
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ann-when">Publish</Label>

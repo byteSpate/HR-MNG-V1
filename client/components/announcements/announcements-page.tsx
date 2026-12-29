@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, useState } from "react"
+import Link from "next/link"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
@@ -29,6 +31,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import type { AnnouncementItem, CreateAnnouncementInput } from "@/lib/api/types"
+import { ReadAnnouncementDialog } from "@/components/announcements/read-announcement-dialog"
+import { Tag } from "@/components/dashboard/tag"
 import { ComposeAnnouncementDialog } from "@/components/announcements/compose-announcement-dialog"
 import { Heading } from "@/components/ds/heading"
 
@@ -114,7 +118,7 @@ function NoticeCard({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <Heading level="card" className={cn(state === "draft" && "text-ink-muted")}>
-            {a.title}
+            <Link href={`?open=${a.id}`} scroll={false} className="hover:underline">{a.title}</Link>
           </Heading>
           {/* Two lines of the actual notice, wrapped at a word. The table cut
               it at 70 characters mid-word, which is the one thing on the row
@@ -140,6 +144,7 @@ function NoticeCard({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-caption text-ink-muted">
+        {a.isImportant ? <Tag label="Important" tone="yellow" /> : null}
         {/* A chip, not a bare word. "Everyone" floating beside a date reads as
             a status; the verb and the glyph together say it is an audience. */}
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-hover py-1 pr-2 pl-2 font-semibold text-ink-soft">
@@ -154,6 +159,10 @@ function NoticeCard({
               ? `Goes live ${stamp(a.publishedAt)}`
               : stamp(a.publishedAt)}
         </span>
+        {onEdit && a.emailedAt ? <span>Emailed {stamp(a.emailedAt)}</span> : null}
+        <Link href={`?open=${a.id}`} scroll={false} aria-label={`Read all: ${a.title}`} className="ml-auto font-bold text-ink-body underline">
+          Read all
+        </Link>
       </div>
     </article>
   )
@@ -187,6 +196,14 @@ function EmptyNotices({
   )
 }
 
+function OpenAnnouncement() {
+  const id = useSearchParams().get("open")
+  const pathname = usePathname()
+  const router = useRouter()
+  if (!id) return null
+  return <ReadAnnouncementDialog key={id} id={id} onClose={() => router.replace(pathname, { scroll: false })} />
+}
+
 export function AnnouncementsPage() {
   const { accessToken, user, status } = useSession()
   const queryClient = useQueryClient()
@@ -211,12 +228,11 @@ export function AnnouncementsPage() {
     enabled: isAuthed,
   })
 
-  // Read once on mount, not on every render: "scheduled" versus "published"
-  // is a comparison against the clock, and re-reading it mid-render would let
-  // a row's label change because React happened to re-run. A row that crosses
-  // its publish time while the page is open is picked up by the next refetch,
-  // which is the same moment its content could have changed anyway.
-  const [now] = useState(() => new Date().toISOString())
+  // The time of the last answer, not of this render: "scheduled" versus
+  // "published" is a comparison against the clock, and a label must not change
+  // because React happened to re-run. A row published just now is after the
+  // time the page opened, so that time would call it scheduled.
+  const now = new Date(listQuery.dataUpdatedAt).toISOString()
 
   const departmentsQuery = useQuery({
     queryKey: ["departments"],
@@ -314,7 +330,7 @@ export function AnnouncementsPage() {
       <PageHeader
         kicker="Communication"
         title="Announcements"
-        sub="Company and team notices. There are no read receipts, so a rendered row is not a person who read it."
+        sub="News from the company and your team."
         cta={canPublish ? "New announcement" : undefined}
         onCta={() => {
           setFormError(null)
@@ -425,6 +441,10 @@ export function AnnouncementsPage() {
           </div>
         )}
       </div>
+
+      <Suspense fallback={null}>
+        <OpenAnnouncement />
+      </Suspense>
 
       <ConfirmDialog
         open={!!deleting}

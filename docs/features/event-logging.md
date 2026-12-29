@@ -300,6 +300,14 @@ The alternative is a cron job emitting on a tick, which is exactly the job the a
 
 The filter's first clause — `type != "announcement.published"` — is load-bearing: only announcement events carry `publishAt`, so without it **every other event type would vanish** the moment this filter was applied. A test asserts precisely that.
 
+**Important announcements (December 2026).** `Announcement.isImportant` does two more things. It opens
+in front of each reader (`GET /api/announcements/popups`) until they press **I have read it**, which marks
+their notification as read. And it is emailed once: straight after publishing, or by the 5-minute job when
+it was scheduled. `emailedAt` is claimed before the first send, so two callers cannot both send it.
+Every announcement also has its own tab on the bell and on the Notifications page (`tab=announcements`).
+Changing one that nobody has seen yet announces it again from the start. Deleting one, or making it a draft
+again, removes its event and its notifications.
+
 ### 8. Cursor pagination
 
 `orderBy: [{ createdAt: "desc" }, { id: "desc" }]`. The `id` tiebreak is not decorative: `createdAt` alone duplicates rows across cursor pages when two events share a timestamp — **which they routinely do**, since a single request can emit two events inside one transaction.

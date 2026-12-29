@@ -6,7 +6,9 @@ const flag = z
   .optional()
 
 export const inboxQuery = z.object({
-  tab: z.enum(["important", "primary", "all"], { error: "Choose a tab: important, primary or all." }),
+  tab: z.enum(["important", "primary", "announcements", "all"], {
+    error: "Choose a tab: important, primary, announcements or all.",
+  }),
   unread: flag,
   mine: flag,
   cursor: z.string().max(200).optional(),

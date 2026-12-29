@@ -1212,6 +1212,11 @@ model Announcement {
   // it misses a tick.
   publishedAt DateTime?
 
+  // Opens in front of each reader until they press "I have read it", and goes to their email.
+  isImportant Boolean   @default(false)
+  // When its email went out. Set before the first send, so it goes out once.
+  emailedAt   DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

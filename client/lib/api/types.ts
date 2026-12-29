@@ -741,7 +741,7 @@ export interface EventPage {
 // ── NOTIFICATIONS ─────────────────────────────
 // Hand-mirrored from server/src/modules/inbox/inbox.types.ts.
 
-export type InboxTab = "important" | "primary" | "all"
+export type InboxTab = "important" | "primary" | "announcements" | "all"
 
 export interface InboxItem {
   /** The notification id, or `event:<eventId>` for company activity. */
@@ -779,8 +779,21 @@ export interface AnnouncementItem {
   publishedBy: string
   /** Null is a draft; a future instant is scheduled. */
   publishedAt: string | null
+  /** Opens in front of each reader, and goes to their email. */
+  isImportant: boolean
+  /** When its email went out. Null when it has not. */
+  emailedAt: string | null
   createdAt: string
   updatedAt: string
+}
+
+/** An important announcement this person has not read yet. */
+export interface AnnouncementPopup {
+  id: string
+  notificationId: string
+  title: string
+  body: string
+  publishedAt: string
 }
 
 export interface CreateAnnouncementInput {
@@ -791,6 +804,7 @@ export interface CreateAnnouncementInput {
   targetRole?: Role
   /** Omit to publish now; explicit `null` keeps it a draft. */
   publishedAt?: string | null
+  isImportant?: boolean
 }
 
 export type UpdateAnnouncementInput = Partial<CreateAnnouncementInput>

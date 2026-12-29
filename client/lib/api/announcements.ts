@@ -1,9 +1,24 @@
 import { apiFetch } from "./client"
 import type {
   AnnouncementItem,
+  AnnouncementPopup,
   CreateAnnouncementInput,
   UpdateAnnouncementInput,
 } from "./types"
+
+export const announcementKeys = {
+  list: ["announcements"] as const,
+  one: (id: string) => ["announcements", "one", id] as const,
+  popups: (userId: string | undefined) => ["announcements", "popups", userId] as const,
+}
+
+export function getAnnouncement(accessToken: string, id: string): Promise<AnnouncementItem> {
+  return apiFetch<AnnouncementItem>(`/api/announcements/${encodeURIComponent(id)}`, { accessToken })
+}
+
+export function listAnnouncementPopups(accessToken: string): Promise<AnnouncementPopup[]> {
+  return apiFetch<AnnouncementPopup[]>("/api/announcements/popups", { accessToken })
+}
 
 export function listAnnouncements(
   accessToken: string,

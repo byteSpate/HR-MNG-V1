@@ -84,6 +84,8 @@ export const createAnnouncementBody = z
      * both a POST with no date otherwise.
      */
     publishedAt: z.iso.datetime().nullish(),
+    /** Opens in front of each reader, and goes to their email. */
+    isImportant: z.boolean().default(false),
   })
   .superRefine(requireMatchingTarget)
 export type CreateAnnouncementBody = z.infer<typeof createAnnouncementBody>
@@ -96,6 +98,7 @@ export const updateAnnouncementBody = z
     departmentId: z.string().nullish(),
     targetRole: role.nullish(),
     publishedAt: z.iso.datetime().nullish(),
+    isImportant: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, "Nothing to update")
 export type UpdateAnnouncementBody = z.infer<typeof updateAnnouncementBody>

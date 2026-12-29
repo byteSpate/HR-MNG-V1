@@ -5,6 +5,7 @@ import {
   deleteAnnouncement,
   getAnnouncement,
   listAnnouncements,
+  listPopups,
   updateAnnouncement,
 } from "./announcement.service"
 import {
@@ -19,6 +20,14 @@ export async function listAnnouncementsHandler(req: Request, res: Response, next
   try {
     const { limit } = announcementQuery.parse(req.query)
     return res.status(200).json(await listAnnouncements(req.user!, limit))
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function listPopupsHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.status(200).json(await listPopups(req.user!))
   } catch (err) {
     return next(err)
   }

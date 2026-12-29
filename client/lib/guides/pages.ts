@@ -177,6 +177,7 @@ const people = {
     ["Write news for the company or your team", "কোম্পানি বা টিমের জন্য খবর লেখা"],
     ["title", "Read company news here, or write your own.", "এখানে কোম্পানির খবর পড়ুন, বা নিজে লিখুন।"],
     ["button:New announcement", "Press New announcement. You can publish now, choose a later time, or save a draft.", "New announcement চাপুন। এখনই দিতে পারেন, পরের সময় ঠিক করতে পারেন, বা draft রাখতে পারেন।"],
+    ["button:New announcement", "Choose Important for news nobody should miss. It opens in front of people, and it goes to their email.", "যে খবর কারও বাদ পড়া চলবে না, তাতে Important দিন। তখন সেটা সবার সামনে খুলবে, আর ইমেইলেও যাবে।"],
     ["stats", "Drafts are only saved. Nobody else can see them yet.", "Draft শুধু সেভ করা থাকে। অন্য কেউ এখনো দেখতে পায় না।"]
   ),
   "announcements-read": page(
@@ -191,7 +192,7 @@ const people = {
     ["Notifications", "নোটিফিকেশন"],
     ["Everything the bell told you", "বেলে যা যা এসেছে"],
     ["title", "Everything from the bell is kept here.", "বেলে আসা সবকিছু এখানে থাকে।"],
-    ["tabs", "Important is work that needs you. All shows everything.", "Important মানে যে কাজে আপনাকে দরকার। All-এ সব দেখা যায়।"],
+    ["tabs", "Important is work that needs you. Announcements is company news. All shows everything.", "Important মানে যে কাজে আপনাকে দরকার। Announcements-এ কোম্পানির খবর। All-এ সব দেখা যায়।"],
     ["button:Mark all as read", "Press Mark all as read to clear the count on the bell.", "বেলের সংখ্যা মুছতে Mark all as read চাপুন।"]
   ),
 } satisfies Record<string, PageGuide>

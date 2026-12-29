@@ -12,6 +12,7 @@ import {
   runDailyAttendanceReportEmail,
   runMonthlyAttendanceReportEmail,
 } from "./attendance-report-email.job"
+import { sendImportantAnnouncements } from "../modules/announcement/announcement.email"
 import { runSalesDailyEmail } from "./sales-daily-email.job"
 import { runCheckOutReminders, runMeetingReminders, runMorningReminders } from "./inbox-reminders.job"
 
@@ -64,6 +65,10 @@ export function startJobs(): void {
 
   // Notification reminders (bell only, no email). See inbox-reminders.job.ts.
   cron.schedule("*/5 * * * *", () => guard("meeting reminders", runMeetingReminders), {
+    timezone: env.APP_TIMEZONE,
+  })
+  // An important announcement that was scheduled: its email goes out when it is live.
+  cron.schedule("*/5 * * * *", () => guard("important announcements", () => sendImportantAnnouncements()), {
     timezone: env.APP_TIMEZONE,
   })
   cron.schedule("30 8 * * *", () => guard("morning reminders", runMorningReminders), {

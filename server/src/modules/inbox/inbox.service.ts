@@ -52,8 +52,29 @@ function afterCursor(cursor: Cursor | null) {
 
 const mineWhere = (userId: string, now: Date) => ({ userId, visibleFrom: { lte: now } })
 
-export async function unreadCount(userId: string, now = new Date()): Promise<number> {
-  return prisma.notification.count({ where: { ...mineWhere(userId, now), readAt: null, closedAt: null } })
+const ANNOUNCEMENT = "announcement.published"
+
+/** Announcements are stored as PRIMARY. They have a tab of their own, so Primary leaves them out. */
+const TAB_WHERE: Record<InboxTab, Prisma.NotificationWhereInput> = {
+  important: { tab: "IMPORTANT" },
+  primary: { tab: "PRIMARY", kind: { not: ANNOUNCEMENT } },
+  announcements: { kind: ANNOUNCEMENT },
+  all: {},
+}
+
+export interface UnreadCount {
+  /** Everything not read, announcements included. This is the red number. */
+  unread: number
+  announcements: number
+}
+
+export async function unreadCount(userId: string, now = new Date()): Promise<UnreadCount> {
+  const where = { ...mineWhere(userId, now), readAt: null, closedAt: null }
+  const [unread, announcements] = await Promise.all([
+    prisma.notification.count({ where }),
+    prisma.notification.count({ where: { ...where, kind: ANNOUNCEMENT } }),
+  ])
+  return { unread, announcements }
 }
 
 interface MineRow {
@@ -121,7 +142,7 @@ export async function listInbox(actor: AccessTokenPayload, q: InboxQuery, now = 
 
   const where: Prisma.NotificationWhereInput = {
     ...mineWhere(actor.sub, now),
-    ...(q.tab === "important" ? { tab: "IMPORTANT" } : q.tab === "primary" ? { tab: "PRIMARY" } : {}),
+    ...TAB_WHERE[q.tab],
     ...(q.unread ? { readAt: null, closedAt: null } : {}),
     ...afterCursor(cursor),
   }

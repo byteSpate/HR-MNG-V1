@@ -53,7 +53,7 @@ export interface CloseTarget {
   kinds?: string[]
 }
 
-export type InboxTab = "important" | "primary" | "all"
+export type InboxTab = "important" | "primary" | "announcements" | "all"
 
 /** One line on the bell or the Notifications page. */
 export interface InboxItem {

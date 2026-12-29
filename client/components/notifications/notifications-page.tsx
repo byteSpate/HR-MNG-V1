@@ -25,10 +25,11 @@ import { InboxRow } from "./inbox-row"
 const TABS: { value: InboxTab; label: string }[] = [
   { value: "important", label: "Important" },
   { value: "primary", label: "Primary" },
+  { value: "announcements", label: "Announcements" },
   { value: "all", label: "All" },
 ]
 
-const isTab = (v: string | null): v is InboxTab => v === "important" || v === "primary" || v === "all"
+const isTab = (v: string | null): v is InboxTab => TABS.some((t) => t.value === v)
 
 function ListSkeleton() {
   return (
@@ -113,7 +114,7 @@ function NotificationsPageInner() {
             <TabsTrigger
               key={value}
               value={value}
-              className="h-auto flex-none rounded-none border-b-2 border-transparent px-0 pt-0 pb-2 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
+              className="h-auto min-w-8 flex-none rounded-none border-b-2 border-transparent px-0 pt-0 pb-2 text-body-sm font-semibold text-ink-muted transition-colors after:hidden hover:text-ink-body data-active:border-b-ink data-active:bg-transparent data-active:text-ink-body"
             >
               {label}
             </TabsTrigger>
