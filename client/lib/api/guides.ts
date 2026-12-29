@@ -3,7 +3,7 @@ import type { GuideLanguage } from "@/lib/guides/run"
 
 export interface MyGuides {
   language: GuideLanguage
-  /** Finished steps by guide. `hidden` in the list means the person put the guide away. */
+  /** Finished steps by guide. */
   marks: Partial<Record<string, string[]>>
 }
 

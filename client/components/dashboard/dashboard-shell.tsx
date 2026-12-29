@@ -10,6 +10,7 @@ import { useSession } from "@/lib/auth/session-context"
 import { Header } from "@/components/dashboard/header"
 import { Sidebar } from "@/components/dashboard/sidebar"
 import { GuideProvider } from "@/components/guide/guide-provider"
+import { WhatsNewDialog } from "@/components/guide/whats-new-dialog"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import type { NavGroup } from "@/components/dashboard/types"
 import { useTrackInAppMoves } from "@/lib/nav/in-app-back"
@@ -102,6 +103,7 @@ export function DashboardShell({
             {children}
           </main>
         </div>
+        <WhatsNewDialog />
       </GuideProvider>
     </SidebarProvider>
   )

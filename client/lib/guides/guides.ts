@@ -7,14 +7,11 @@ import type { Guide, GuideStep, Words } from "./run"
  */
 const w = (en: string, bn: string): Words => ({ en, bn })
 
-export const HIDDEN = "hidden"
-
 /** The guide's own words. */
 export const UI = {
   start: w("Start here", "এখান থেকে শুরু করুন"),
   showMe: w("Show me", "দেখিয়ে দিন"),
   showAgain: w("Show again", "আবার দেখান"),
-  notNow: w("Not now", "এখন না"),
   allDone: w("You finished every step", "আপনার সব ধাপ শেষ"),
   allDoneAbout: w("To see the steps again, press the ? at the top.", "আবার দেখতে চাইলে ওপরের ? চাপুন।"),
   close: w("Close", "বন্ধ করুন"),
@@ -33,6 +30,7 @@ export const UI = {
     "HR আপনার টার্গেট লিখবে। তৈরি হলে বেলে নোটিশ পাবেন। তখন আপনার ধাপগুলো শুরু হবে।"
   ),
 
+  noScorecard: w("Opens after HR starts your scorecard.", "HR আপনার স্কোরকার্ড শুরু করলে এই ধাপ খুলবে।"),
   nothingCounted: w("Opens when the app has counted something for you.", "অ্যাপ আপনার কিছু গুনলে এই ধাপ খুলবে।"),
   nothingToAdd: w("Opens when there is a result you can add.", "যোগ করার মতো ফলাফল থাকলে এই ধাপ খুলবে।"),
   nothingToAnswer: w("Opens after HR checks a month.", "HR কোনো মাস যাচাই করলে এই ধাপ খুলবে।"),

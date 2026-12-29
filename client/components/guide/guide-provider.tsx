@@ -9,16 +9,17 @@ import { Spotlight } from "@/components/guide/spotlight"
 import { addGuideMarks, getMyGuides, setGuideLanguage, type MyGuides } from "@/lib/api/guides"
 import { useSession } from "@/lib/auth/session-context"
 import type { FirstListId } from "@/lib/guides/first-lists"
-import { guideOf, HIDDEN, isGuide, UI, type GuideId } from "@/lib/guides/guides"
+import { guideOf, isGuide, UI, type GuideId } from "@/lib/guides/guides"
 import { LOOK, pageGuideAt, pageGuideOf, type PageGuideId } from "@/lib/guides/pages"
 import { firstStop, inWords, type GuideLanguage, type GuideStep } from "@/lib/guides/run"
+import { NEWS } from "@/lib/guides/whats-new"
 import { isPlaceThere } from "@/components/guide/places"
 
 /** One entry for each person: a session can end by itself, and the next person signs in in the same tab. */
 const guidesKey = (userId: string | undefined) => ["guides", userId]
 
 /** Every guide that is saved under a name. */
-export type AnyGuideId = GuideId | PageGuideId | FirstListId
+export type AnyGuideId = GuideId | PageGuideId | FirstListId | typeof NEWS
 
 interface GuideContext {
   /** The list of steps on the page that is open. */
@@ -30,9 +31,9 @@ interface GuideContext {
   mine: MyGuides | undefined
   language: GuideLanguage
   setLanguage: (language: GuideLanguage) => void
-  /** The person asked for the steps with the `?`, after putting them away. */
-  asked: boolean
-  setAsked: (asked: boolean) => void
+  /** The list the person opened with the `?`. A list never opens by itself. */
+  asked: GuideId | FirstListId | null
+  setAsked: (asked: GuideId | FirstListId | null) => void
   mark: (guide: AnyGuideId, steps: string[]) => void
   /** The work of one step was really done, with or without the guide. */
   done: (step: string) => void
@@ -54,7 +55,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const page = pageGuideAt(pathname)
   const [guide, setGuide] = useState<GuideId | FirstListId | null>(null)
-  const [asked, setAsked] = useState(false)
+  const [asked, setAsked] = useState<GuideId | FirstListId | null>(null)
   const [tour, setTour] = useState<{ guide: GuideId; step: string; i: number } | null>(null)
   const [looking, setLooking] = useState<{ page: PageGuideId; from: string; href: string; i: number; hasArrived: boolean } | null>(null)
   // A look belongs to one page. It ends when the person goes somewhere else.
@@ -64,7 +65,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   const { data: mine } = useQuery({
     queryKey: guidesKey(userId),
     queryFn: () => getMyGuides(accessToken!),
-    enabled: !!accessToken && !!userId && (guide !== null || page !== null),
+    enabled: !!accessToken && !!userId,
     staleTime: Infinity,
   })
   const language = mine?.language ?? "EN"
@@ -163,8 +164,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
           language={language}
           onMove={(i) => setLooking({ ...looking, i })}
           onFinish={() => { mark(looking.page, [LOOK]); setLooking(null) }}
-          // Put away, but not learned: the words by the `?` go, and a first list shows no tick.
-          onClose={() => { mark(looking.page, [HIDDEN]); setLooking(null) }}
+          onClose={() => setLooking(null)}
           onLanguage={setLanguage}
         />
       ) : null}
@@ -184,5 +184,3 @@ export function useGuideOfPage(id: GuideId | FirstListId | null) {
     return () => setGuide(null)
   }, [setGuide, id])
 }
-
-export const isHidden = (mine: MyGuides | undefined, id: AnyGuideId) => mine?.marks[id]?.includes(HIDDEN) ?? false

@@ -2,16 +2,22 @@
 
 A new person should not have to learn the whole app at one time. Three kinds of guide help them. All
 words are in English and Bangla. Button names stay in English, because that is what is on the screen.
-A guide never starts by itself.
+A guide or a list opens only when the person presses the `?` in the header.
 
 | Kind | Where | What it does |
 |---|---|---|
 | **Page guide** | Every page, `?` in the header | Lights the important parts of the page, one after the other, and says what each is for. It only explains. Nothing can be pressed or saved by mistake. |
-| **First pages** | The first page of each role, and the Sales Overview | A list of 4 to 6 pages to see first. **Show me** opens the page and runs its page guide. |
-| **Step list** | The KPI pages | Real work, step by step. A step gets its tick when the work is done. |
+| **First pages** | The first page of each role, and the Sales Overview, `?` in the header | A list of 4 to 6 pages to see first. **Show me** opens the page and runs its page guide. |
+| **Step list** | The KPI pages, `?` in the header | Real work, step by step. A step gets its tick when the work is done. |
 
-Until a person has used the page guide once, the header says "How this page works" in words. After
-that, only the `?` stays. **Skip** also makes it small, but the page gets no tick in the first list.
+On a page with a list, `?` opens and closes the list. It stays open while the person moves between
+pages, until **Close** or a reload. **Skip** in a page guide gives no tick in the first list.
+
+## What is new
+
+`client/lib/guides/whats-new.ts` holds one short message about new features. Each person sees it once,
+with only the pages they can open. It comes after the one-time colours window. For the next news,
+change the items, give `NEWS_ID` a new name and add that name in `guide.steps.ts`.
 
 ## Page guides
 
@@ -33,7 +39,7 @@ that, only the `?` stays. **Skip** also makes it small, but the page gets no tic
 
 Each KPI page has a short list of first steps for the person who reads it. **Show me** lights the real
 place on the page and says what to do. A step gets its tick when the work is really done, with or
-without the guide. **Not now** puts the list away, and the `?` in the header brings it back. The words
+without the guide. The words
 are in English and Bangla. Button names stay in English, because that is what is on the screen.
 
 - **Lists:** `client/lib/guides/guides.ts`. A guide is only data: steps, and for each step the places

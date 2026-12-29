@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url"
 import { FIRST_LISTS, listPages } from "./first-lists"
 import { GUIDES } from "./guides"
 import { PAGE_GUIDES, pageGuideAt, PAGES_WITHOUT_GUIDE, type PageGuideId } from "./pages"
+import { NEWS, NEWS_ID } from "./whats-new"
 import { backStop, nextStop, type Stop } from "./run"
 
 const files = (dir: string): string[] =>
@@ -76,9 +77,10 @@ test("a first list has three to six pages, and each one opens for that role", ()
 
 test("the server knows every page guide and list", async () => {
   const { GUIDE_STEPS } = await import(pathToFileURL(resolve(process.cwd(), "../server/src/modules/guide/guide.steps.ts")).href)
-  const mine = [...Object.keys(GUIDES), ...Object.keys(PAGE_GUIDES), ...Object.keys(FIRST_LISTS)]
+  const mine = [...Object.keys(GUIDES), ...Object.keys(PAGE_GUIDES), ...Object.keys(FIRST_LISTS), NEWS]
   assert.deepEqual(Object.keys(GUIDE_STEPS).sort(), mine.sort())
   for (const id of Object.keys(PAGE_GUIDES) as PageGuideId[]) assert.deepEqual(GUIDE_STEPS[id], ["look"])
+  assert.ok(GUIDE_STEPS[NEWS].includes(NEWS_ID))
 })
 
 test("a guide jumps over a place that is not on the page", () => {
