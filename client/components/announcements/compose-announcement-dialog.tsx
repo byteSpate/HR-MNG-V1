@@ -296,7 +296,7 @@ export function ComposeAnnouncementDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={!canSubmit}>
-            {pending ? "Saving…" : existing && !(existing.publishedAt === null && !draft) ? "Save changes" : draft ? "Save draft" : "Publish"}
+            {pending ? "Saving…" : draft ? (existing ? "Save changes" : "Save draft") : existing?.publishedAt && publishAt ? "Save changes" : "Publish"}
           </Button>
         </DialogFooter>
       </DialogContent>
