@@ -14,22 +14,22 @@ import { Input } from "@/components/ui/input"
  * but Accounts is searched there: they are capped, and searching only the
  * rows on screen would miss the rest.
  */
-export function useSearch(onChange?: () => void): {
+export function useSearch(onChange?: (q: string) => void, initial = ""): {
   typed: string
   setTyped: (v: string) => void
   q: string
   /** Empties the box and the search at once, for a Clear button. */
   clear: () => void
 } {
-  const [typed, setTyped] = useState("")
-  const [q, setQ] = useState("")
+  const [typed, setTyped] = useState(initial)
+  const [q, setQ] = useState(initial)
 
   useEffect(() => {
     const id = setTimeout(() => {
       const next = typed.trim()
       if (next !== q) {
         setQ(next)
-        onChange?.()
+        onChange?.(next)
       }
     }, 300)
     return () => clearTimeout(id)
@@ -40,6 +40,7 @@ export function useSearch(onChange?: () => void): {
   const clear = () => {
     setTyped("")
     setQ("")
+    onChange?.("")
   }
 
   return { typed, setTyped, q, clear }

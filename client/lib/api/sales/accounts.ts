@@ -13,6 +13,9 @@ import type {
   SetContactStatusBody,
   SalesAccountMargin,
   UpdateSalesAccountBody,
+  AccountListFacts,
+  AccountOverview,
+  SalesChallenge,
   UpdateSalesContactBody,
   UpdateAccountProfileBody,
   TimelineItem,
@@ -37,6 +40,31 @@ export function listAllSalesAccounts(accessToken: string, unverified = false, ow
     collaborator pickers may offer. */
 export function listSalesEligibleEmployees(accessToken: string): Promise<SalesEligibleEmployee[]> {
   return apiFetch<SalesEligibleEmployee[]>("/api/sales/employees", { accessToken })
+}
+
+/** The list numbers for My Accounts, or for every account (Sales Managers and Sales Admins). */
+export function getAccountListFacts(accessToken: string, scope: "mine" | "all"): Promise<Record<string, AccountListFacts>> {
+  return apiFetch<Record<string, AccountListFacts>>(`/api/sales/accounts/facts${scope === "all" ? "?scope=all" : ""}`, { accessToken })
+}
+
+export function getAccountOverview(accessToken: string, id: string): Promise<AccountOverview> {
+  return apiFetch<AccountOverview>(`/api/sales/accounts/${id}/overview`, { accessToken })
+}
+
+export function listChallenges(accessToken: string, accountId: string): Promise<SalesChallenge[]> {
+  return apiFetch<SalesChallenge[]>(`/api/sales/accounts/${accountId}/challenges`, { accessToken })
+}
+
+export function addChallenge(accessToken: string, accountId: string, body: { text: string; opportunityId: string | null }): Promise<SalesChallenge> {
+  return apiFetch<SalesChallenge>(`/api/sales/accounts/${accountId}/challenges`, { method: "POST", accessToken, body: JSON.stringify(body) })
+}
+
+export function updateChallenge(accessToken: string, id: string, body: { text?: string; opportunityId?: string | null; solved?: boolean }): Promise<SalesChallenge> {
+  return apiFetch<SalesChallenge>(`/api/sales/challenges/${id}`, { method: "PATCH", accessToken, body: JSON.stringify(body) })
+}
+
+export function deleteChallenge(accessToken: string, id: string): Promise<void> {
+  return apiFetch<void>(`/api/sales/challenges/${id}`, { method: "DELETE", accessToken })
 }
 
 export function getSalesAccount(accessToken: string, id: string): Promise<SalesAccountSummary> {

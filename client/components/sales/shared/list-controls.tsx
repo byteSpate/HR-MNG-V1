@@ -1,0 +1,151 @@
+"use client"
+
+import { useEffect, useState, type ReactNode } from "react"
+import { useSearchParams } from "next/navigation"
+import { RiArrowDownLine, RiArrowUpDownLine, RiArrowUpLine, type RemixiconComponentType } from "@remixicon/react"
+
+import { createIntent } from "@/lib/query/intent"
+import { cn } from "@/lib/utils"
+
+/**
+ * The controls around a Sales list (owner, 2026-12-31): tabs that carry their
+ * own count, filters that carry theirs, and headings that sort. All of them
+ * write to the page address, so Back brings the list as it was.
+ */
+
+/** Reads and changes the page address without a page load or a history step. */
+export function useListParams() {
+  const params = useSearchParams()
+  const set = (changes: Record<string, string | null>) => {
+    // The live address, not `params`: two changes in one click must both land.
+    const url = new URL(window.location.href)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null || value === "") url.searchParams.delete(key)
+      else url.searchParams.set(key, value)
+    }
+    window.history.replaceState(null, "", url)
+  }
+  return { get: (key: string) => params.get(key), set }
+}
+
+/** The value when it is one of the choices, or the fallback. An address can say anything. */
+export function oneOf<T extends string, F>(value: string | null, choices: readonly T[], fallback: F): T | F {
+  return choices.includes(value as T) ? (value as T) : fallback
+}
+
+export interface CountTab<T extends string> {
+  value: T
+  label: string
+  /** Undefined while it loads: no number is better than a wrong one. */
+  count: number | undefined
+  /** A second fact beside the count, like the ongoing value. */
+  extra?: string
+  /** Red once above zero: these need somebody. */
+  alert?: boolean
+}
+
+export function CountTabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: CountTab<T>[]; value: T; onChange: (next: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-6 overflow-x-auto border-b border-line px-4 sm:px-5">
+      {tabs.map((tab) => {
+        const on = tab.value === value
+        return (
+          <button
+            key={tab.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(tab.value)}
+            className={cn(
+              "relative flex h-11 shrink-0 cursor-pointer items-center gap-2 text-body-sm font-semibold whitespace-nowrap transition-colors duration-150",
+              "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-action after:opacity-0 focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none focus-visible:ring-inset",
+              on ? "text-ink after:opacity-100" : "text-ink-muted hover:text-ink"
+            )}
+          >
+            {tab.label}
+            {tab.count === undefined ? null : (
+              <span className={cn("rounded-sm px-1.5 py-0.5 text-caption font-semibold tabular-nums", tab.alert && tab.count > 0 ? "bg-danger-soft text-danger" : on ? "bg-action-soft text-action-ink" : "bg-surface-sunken text-ink-muted")}>
+                {tab.count}
+              </span>
+            )}
+            {tab.extra ? <span className="text-caption font-normal text-ink-muted tabular-nums">{tab.extra}</span> : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export interface CountChip<T extends string> {
+  value: T
+  label: string
+  icon: RemixiconComponentType
+  count: number
+  tone?: "danger" | "warning"
+}
+
+/** Filters that say how many rows each one leaves. Press again to take it off. */
+export function CountChips<T extends string>({ title, chips, value, onChange, children }: { title: string; chips: CountChip<T>[]; value: T | null; onChange: (next: T | null) => void; children?: ReactNode }) {
+  return (
+    <div role="group" aria-label={title} className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-subtle px-4 py-3 sm:px-5">
+      <span className="mr-1 text-caption font-bold text-ink">{title}</span>
+      {chips.map((chip) => {
+        const on = chip.value === value
+        const color = chip.count === 0 ? "text-ink-muted" : chip.tone === "danger" ? "text-danger" : chip.tone === "warning" ? "text-warning" : "text-ink"
+        return (
+          <button
+            key={chip.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(on ? null : chip.value)}
+            className={cn(
+              "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-caption font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 pointer-coarse:min-h-11",
+              "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
+              on ? "border-action bg-action text-on-dark" : "border-line bg-surface text-ink hover:border-line-strong"
+            )}
+          >
+            <chip.icon className={cn("size-3.5", on ? "" : color)} aria-hidden />
+            {chip.label}
+            <span className={cn("tabular-nums", on ? "" : color)}>{chip.count}</span>
+          </button>
+        )
+      })}
+      {children}
+    </div>
+  )
+}
+
+export interface SortColumn<S extends string> {
+  key: S
+  label: string
+  /** Which way the first press sorts: numbers biggest first, names from A. */
+  first: "asc" | "desc"
+}
+
+/** A heading that sorts. The arrow says which way; a faint pair says it can. */
+export function SortHeading<S extends string>({ column, sort, dir, onSort }: { column: SortColumn<S>; sort: S | null; dir: "asc" | "desc"; onSort: (sort: S, dir: "asc" | "desc") => void }) {
+  const on = sort === column.key
+  const next = on ? (dir === "asc" ? "desc" : "asc") : column.first
+  const Arrow = on ? (dir === "asc" ? RiArrowUpLine : RiArrowDownLine) : RiArrowUpDownLine
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(column.key, next)}
+      aria-label={`Sort by ${column.label}${on ? `, now ${dir === "asc" ? "going up" : "going down"}` : ""}`}
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-1 text-left font-bold tracking-wide uppercase transition-colors duration-150 hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
+        on ? "text-ink" : "text-ink-muted"
+      )}
+    >
+      {column.label}
+      <Arrow className={cn("size-3.5 shrink-0", on ? "" : "opacity-45")} aria-hidden />
+    </button>
+  )
+}
+
+/** Handlers for a list's rows: resting on one, or reaching it with the keyboard, loads it. */
+export function useRowIntent(load: (id: string) => void) {
+  const [intent] = useState(() => createIntent(load))
+  useEffect(() => intent.setLoad(load))
+  useEffect(() => intent.leave, [intent])
+  return intent
+}
