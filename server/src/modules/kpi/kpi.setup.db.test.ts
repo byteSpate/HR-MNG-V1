@@ -44,7 +44,7 @@ describe("KPI setup by HR", () => {
     const saved = await saveLines(card.body.id, { revision: 1, lines: [wins, site] })
     expect(saved.status).toBe(200)
     expect(saved.body).toMatchObject({ revision: 2, totalMarks: "100.00" })
-    expect(saved.body.lines[0]).toMatchObject({ title: "Opportunities won", target: "10.00", metricKey: "OPPORTUNITIES_WON", metricVersion: 1 })
+    expect(saved.body.lines[0]).toMatchObject({ title: "Opportunities won", target: "10.00", metricKey: "OPPORTUNITIES_WON", metricVersion: 2 })
     expect(saved.body.lines[1]).toMatchObject({ target: null, checkpoints: [{ label: "Design", dueOn: "2026-12-10", marks: "15.00" }, { label: "Live" }] })
 
     const started = await start(card.body.id, 2)
@@ -203,7 +203,7 @@ describe("KPI periods", () => {
 
 it("lists the KPIs that the app can count", async () => {
   const res = await call("get", "/api/kpi/metrics", hr)
-  expect(res.body[0]).toEqual({ key: "OPPORTUNITIES_WON", version: 1, title: "Opportunities won", kind: "COUNT", unit: "wins", description: expect.any(String) })
+  expect(res.body[0]).toEqual({ key: "OPPORTUNITIES_WON", version: 2, title: "Opportunities won", kind: "COUNT", unit: "wins", description: expect.any(String) })
   expect(res.body.map((m: any) => [m.key, m.kind])).toEqual([
     ["OPPORTUNITIES_WON", "COUNT"], ["VALUE_OF_DEALS_WON", "COUNT"], ["OPPORTUNITIES_OPENED", "COUNT"], ["ACCOUNTS_VISITED", "COUNT"], ["CUSTOMER_VISITS", "COUNT"], ["CUSTOMER_MEETINGS", "COUNT"], ["FOLLOW_UPS_ON_TIME", "RATE"],
   ])

@@ -2,7 +2,7 @@
 
 /**
  * The funnel grid (revision §27.6), slimmed to quotes and targets (owner,
- * 2026-10-13). Use Case, the product lines, Stage, Lost To, Next Step and
+ * 2026-10-13). Use Case, the product lines, Stage, Next Step and
  * Remarks moved into the row detail; the grid keeps what an admin reads at a
  * glance.
  *
@@ -26,27 +26,12 @@ import { cn } from "@/lib/utils"
 import { FunnelCell } from "./funnel-cell"
 import { FunnelRowDetail } from "./funnel-row-detail"
 
-const STATUS_LABEL: Record<string, string> = {
-  ONGOING: "Ongoing",
-  WON: "Won",
-  LOST: "Lost",
-  CANCELLED: "Cancelled",
-}
-
-const STATUS_TONE: Record<string, string> = {
-  ONGOING: "bg-info-tint text-info-ink",
-  WON: "bg-success-tint text-success",
-  LOST: "bg-warning-tint text-danger",
-  CANCELLED: "bg-surface-sunken text-ink-muted",
-}
-
-/** The five sorts the header offers (§27.9), given to everyone. The Quote
+/** The four sorts the header offers (§27.9), given to everyone. The Quote
     column sorts by the Opportunity value, which is the latest quote. */
 const SORTABLE: Partial<Record<string, FunnelSort>> = {
   date: "offeredOn",
   account: "account",
   quote: "amount",
-  status: "status",
   closing: "expectedCloseDate",
 }
 
@@ -100,7 +85,7 @@ export function FunnelGridTable({
           <>
             <p className="text-body font-medium text-ink-body">No Opportunities match these filters</p>
             <p className={cn("mt-1 text-body", TONE.muted)}>
-              Opportunities are quoted, but none of them passes the filters above.
+              There are ongoing Opportunities, but none of them passes the filters above.
             </p>
             <Button variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
               Clear the filters
@@ -108,9 +93,9 @@ export function FunnelGridTable({
           </>
         ) : (
           <>
-            <p className="text-body font-medium text-ink-body">Nothing quoted yet</p>
+            <p className="text-body font-medium text-ink-body">Nothing in the funnel now</p>
             <p className={cn("mt-1 text-body", TONE.muted)}>
-              An Opportunity joins the funnel when its quotation is submitted, and stays here afterwards.
+              An Opportunity joins the funnel when its quotation is submitted. It leaves when it is Won, Lost or Cancelled.
             </p>
           </>
         )}
@@ -186,7 +171,6 @@ export function FunnelGridTable({
                 {head("closing", "Tentative Closing", "w-36")}
                 {head("daysLeft", "Days left", "w-32")}
                 {head("since", "Days since quoted", "w-28 text-right")}
-                {head("status", "Opportunity Status", "w-32")}
                 {onOpenPanel ? head("takeouts", "Take-outs", "w-40") : null}
               </tr>
             </thead>
@@ -321,17 +305,6 @@ function FunnelGridRow({
           {row.daysSinceQuoted ?? <span className={TONE.muted}>—</span>}
         </td>
 
-        <td className="px-2 py-1.5">
-          <span
-            className={cn(
-              "inline-block rounded-full px-2 py-0.5 text-caption font-medium",
-              STATUS_TONE[row.status]
-            )}
-          >
-            {STATUS_LABEL[row.status] ?? row.status}
-          </span>
-        </td>
-
         {/* One tap opens the side panel: the count and the newest words of the
             open take-outs, and a way to give another (owner, 2026-11-02). */}
         {onOpenPanel ? (
@@ -359,7 +332,7 @@ function FunnelGridRow({
 
       {open ? (
         <tr className="border-t border-surface-sunken bg-surface-subtle">
-          <td colSpan={14} className="px-4 py-3">
+          <td colSpan={13} className="px-4 py-3">
             <FunnelRowDetail
               row={row}
               editable={editable}

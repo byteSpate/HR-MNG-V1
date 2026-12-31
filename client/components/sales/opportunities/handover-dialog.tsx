@@ -116,8 +116,8 @@ export function HandOverDialog({
 
         {none ? (
           <p className="text-caption">
-            Nobody on this account is in the Software Development department. A Sales Admin must
-            first add a Software person to the account.
+            Nobody on this account is in the app team. Ask a Sales Admin to add an app team person to the
+            account. HR sets the team on the person&apos;s employee page.
           </p>
         ) : null}
 

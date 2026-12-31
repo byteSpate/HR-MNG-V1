@@ -17,8 +17,9 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { commentKindScopeFor, employeeIdFor } from "../sales.access"
 import { forecastTotals, withForecast } from "../sales.forecast"
 import { canDo } from "../sales.permissions"
+import { teamOf, teamWorkOf, type SalesTeam } from "../sales.team"
 import { recentChangeSince, weekReviewedBy } from "./funnel.dates"
-import { funnelMembership, sharePerPerson } from "./funnel.members"
+import { sharePerPerson } from "./funnel.members"
 import { composeFunnel } from "./funnel.rows"
 import { readQuarterSummaries } from "./funnel.quarter"
 import { closingWhere, parseQuarter, quarterLabel, quarterOfDay } from "./funnel.summary"
@@ -43,8 +44,6 @@ export const NO_SALES_PROFILE = "That person has no sales profile"
  */
 const CLOSE_CHANGES_PER_DEAL = 1
 const READ_CAP = 2000
-/** Statuses that leave the "Still open" figure (§27.10). */
-const CLOSED_OUT = ["LOST", "CANCELLED"] as const
 
 /** Whose funnel is being asked for, and may this caller see it (§27.12). */
 export async function subjectOf(
@@ -81,18 +80,18 @@ function quarterFor(raw: string | undefined, now: Date): { year: number; quarter
  * The grid's filters but the forecast, as a `where` (§27.9). The forecast totals
  * are added up over this, so every group stays visible while one is picked.
  */
-function viewFor(employeeId: string, query: FunnelQuery, now: Date): Prisma.OpportunityWhereInput {
+function viewFor(employeeId: string, team: SalesTeam | null, query: FunnelQuery, now: Date): Prisma.OpportunityWhereInput {
   // In AND, so that the membership's OR and the search's OR both hold.
   const and: Prisma.OpportunityWhereInput[] = [
-    query.owned ? { ownerEmployeeId: employeeId } : funnelMembership(employeeId),
+    query.owned ? { ownerEmployeeId: employeeId } : teamWorkOf(employeeId, team),
   ]
   const where: Prisma.OpportunityWhereInput = {
-    // Funnel membership: quoted, and it never leaves (§27.2).
+    // Quoted and still open. A Won, Lost or Cancelled one leaves the funnel (owner, 2026-12-31).
     offeredOn: { not: null },
+    status: "ONGOING",
     AND: and,
   }
 
-  if (query.status) where.status = query.status
   if (query.track) where.track = query.track
   if (query.salesAccountId) where.salesAccountId = query.salesAccountId
   if (query.q) {
@@ -104,22 +103,16 @@ function viewFor(employeeId: string, query: FunnelQuery, now: Date): Prisma.Oppo
       ],
     })
   }
-  // Applied after `status` on purpose: asking to hide closed deals wins over
-  // asking to see one, because the two together are a contradiction and the
-  // narrower answer is the safer one.
-  if (query.hideClosed) where.status = { notIn: [...CLOSED_OUT] }
   if (query.changedLastWeek) where.lastActivityAt = { gte: recentChangeSince(now) }
   if (query.quarter) and.push(closingWhere(query.quarter))
 
   return where
 }
 
-/** The five sorts, as an `orderBy` (§27.9). */
+/** The four sorts, as an `orderBy` (§27.9). */
 function orderFor(query: FunnelQuery): Prisma.OpportunityOrderByWithRelationInput[] {
   const dir = query.direction
   switch (query.sort) {
-    case "status":
-      return [{ status: dir }, { offeredOn: "desc" }]
     // Nulls last both ways: an unpriced deal or an undated one has no place in
     // a ranking, so it should not head the list when the direction flips.
     case "amount":
@@ -208,7 +201,7 @@ export async function getFunnel(
 ): Promise<FunnelGrid> {
   const subject = await subjectOf(query, actor)
 
-  const view = viewFor(subject.employeeId, query, now)
+  const view = viewFor(subject.employeeId, await teamOf(subject.employeeId), query, now)
   const where = query.forecast ? withForecast(view, query.forecast) : view
 
   // One row past the limit, so "there is more" is known rather than guessed.
@@ -290,17 +283,13 @@ export async function getFunnel(
 }
 
 /**
- * Both totals over every deal the filters admit, not just the rows returned
+ * The totals over every deal the filters admit, not just the rows returned
  * (§27.10). Aggregated by the database: the point of the page limit is to not
  * read the whole funnel into memory.
  */
 async function totalsOverView(where: Prisma.OpportunityWhereInput): Promise<FunnelTotals> {
-  const open: Prisma.OpportunityWhereInput = {
-    AND: [where, { status: { notIn: [...CLOSED_OUT] } }],
-  }
-  const [everything, stillOpen, unpriced] = await Promise.all([
+  const [everything, unpriced] = await Promise.all([
     prisma.opportunity.aggregate({ where, _count: { _all: true }, _sum: { amount: true } }),
-    prisma.opportunity.aggregate({ where: open, _count: { _all: true }, _sum: { amount: true } }),
     prisma.opportunity.count({ where: { AND: [where, { amount: null }] } }),
   ])
 
@@ -311,8 +300,6 @@ async function totalsOverView(where: Prisma.OpportunityWhereInput): Promise<Funn
   return {
     quoted: asMoney(everything._sum.amount),
     quotedCount: everything._count._all,
-    stillOpen: asMoney(stillOpen._sum.amount),
-    stillOpenCount: stillOpen._count._all,
     unpricedCount: unpriced,
   }
 }
@@ -377,7 +364,7 @@ export interface FunnelTeamRow {
   dealCount: number
   /** Null when nothing in the funnel is priced — not "0.00", which is a claim. */
   quoted: string | null
-  stillOpen: string | null
+  salesTeam: SalesTeam | null
   /** Whether this person's funnel has been walked in the week under review. */
   reviewed: boolean
   /** Their quarter against their target (owner, 2026-10-13). */
@@ -406,21 +393,15 @@ export async function listFunnelTeam(
   // Dhaka the UTC date is still Friday, which is the week before.
   const weekStart = weekReviewedBy(officeDateOf(now))
 
-  const [people, quotedGroups, openGroups, meeting, takeOutGroups] = await Promise.all([
+  const [people, quotedGroups, meeting, takeOutGroups] = await Promise.all([
     prisma.employee.findMany({
       where: { user: { salesRole: { not: null }, isActive: true } },
-      select: { id: true, fullName: true },
+      select: { id: true, fullName: true, salesTeam: true },
       orderBy: { fullName: "asc" },
     }),
     prisma.opportunity.groupBy({
-      by: ["salesAccountId", "ownerEmployeeId"],
-      where: { offeredOn: { not: null } },
-      _count: { _all: true },
-      _sum: { amount: true },
-    }),
-    prisma.opportunity.groupBy({
-      by: ["salesAccountId", "ownerEmployeeId"],
-      where: { offeredOn: { not: null }, status: { notIn: [...CLOSED_OUT] } },
+      by: ["salesAccountId", "ownerEmployeeId", "track"],
+      where: { offeredOn: { not: null }, status: "ONGOING" },
       _count: { _all: true },
       _sum: { amount: true },
     }),
@@ -442,18 +423,17 @@ export async function listFunnelTeam(
       select: { id: true, ownerEmployeeId: true, assignments: { select: { employeeId: true } } },
     })
   ).map((a) => ({ id: a.id, ownerEmployeeId: a.ownerEmployeeId, assigneeIds: a.assignments.map((x) => x.employeeId) }))
-  const share = (groups: typeof quotedGroups) =>
-    sharePerPerson(
-      groups.map((g) => ({
-        salesAccountId: g.salesAccountId,
-        ownerEmployeeId: g.ownerEmployeeId,
-        count: g._count._all,
-        amount: g._sum.amount === null ? null : dec(g._sum.amount),
-      })),
-      accounts
-    )
-  const quotedBy = share(quotedGroups)
-  const openBy = share(openGroups)
+  const quotedBy = sharePerPerson(
+    quotedGroups.map((g) => ({
+      salesAccountId: g.salesAccountId,
+      ownerEmployeeId: g.ownerEmployeeId,
+      track: g.track,
+      count: g._count._all,
+      amount: g._sum.amount === null ? null : dec(g._sum.amount),
+    })),
+    accounts,
+    new Map(people.map((p) => [p.id, p.salesTeam]))
+  )
   const reviewed = new Set((meeting?.reviews ?? []).map((r) => r.employeeId))
   const takeOutsBy = new Map(takeOutGroups.map((g) => [g.assignedToEmployeeId, g._count._all]))
 
@@ -468,7 +448,7 @@ export async function listFunnelTeam(
     employeeName: person.fullName,
     dealCount: quotedBy.get(person.id)?.count ?? 0,
     quoted: asMoney(quotedBy.get(person.id)?.amount),
-    stillOpen: asMoney(openBy.get(person.id)?.amount),
+    salesTeam: person.salesTeam,
     reviewed: reviewed.has(person.id),
     summary: summaries.get(person.id)!,
     openTakeOuts: takeOutsBy.get(person.id) ?? 0,

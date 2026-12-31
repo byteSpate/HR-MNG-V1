@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -270,7 +271,7 @@ export function FunnelPage() {
     seen.owner !== null && (openEmployeeId === null || seen.owner === openEmployeeId)
 
   const filtersActive = Boolean(
-    filters.status || filters.salesAccountId || filters.hideClosed || filters.changedLastWeek ||
+    filters.salesAccountId || filters.changedLastWeek ||
       filters.track || filters.quarter || filters.forecast || filters.owned || search.q
   )
 
@@ -304,7 +305,14 @@ export function FunnelPage() {
         <PageHeader
           kicker="Sales Hub"
           title="Funnel"
-          sub="Every quoted Opportunity, per person, reviewed each Saturday."
+          sub="Ongoing Opportunities with a quotation, per person, reviewed each Saturday."
+          aside={
+            isAdmin ? (
+              <Button variant="outline" nativeButton={false} render={<Link href="/sales/funnel/weekly" />}>
+                Weekly report
+              </Button>
+            ) : null
+          }
         />
 
         {teamQuery.isError ? <PanelAlert>{toMessage(teamQuery.error)}</PanelAlert> : null}
@@ -372,8 +380,8 @@ export function FunnelPage() {
         title={canTeam && grid ? `${grid.employeeName}'s funnel` : "Funnel"}
         sub={
           whose
-            ? `Every quoted Opportunity on the accounts ${whose} owns or works on.`
-            : "Every quoted Opportunity on the accounts you own or work on. One joins when its quotation goes out."
+            ? `${whose}'s ongoing Opportunities with a quotation, and their team's on shared accounts.`
+            : "Your ongoing Opportunities with a quotation, and your team's on shared accounts. One leaves when it is Won, Lost or Cancelled."
         }
       />
 
@@ -480,8 +488,7 @@ export function FunnelPage() {
         </div>
       ) : null}
 
-      {/* A closed Opportunity has no forecast, so a closed status has no totals to show. */}
-      {firstPageSeen && !gridQuery.isError && (!filters.status || filters.status === "ONGOING") ? (
+      {firstPageSeen && !gridQuery.isError ? (
         <ForecastTotalsRow totals={gridQuery.isPlaceholderData ? undefined : grid?.forecastTotals} />
       ) : null}
 

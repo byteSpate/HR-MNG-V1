@@ -30,9 +30,9 @@ vi.mock("../../../config/prisma", () => ({
 vi.mock("./funnel.quarter", () => ({ readQuarterSummaries: vi.fn() }))
 
 import prisma from "../../../config/prisma"
-import { funnelMembership } from "./funnel.members"
 import { readQuarterSummaries } from "./funnel.quarter"
 import { funnelQuerySchema } from "./funnel.validators"
+import { teamWorkOf } from "../sales.team"
 import { closeChangesFrom, FUNNEL_NOT_YOURS, getFunnel, listFunnelTeam } from "./funnel.service"
 
 const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>
@@ -59,7 +59,6 @@ const QUERY = {
   sort: "offeredOn" as const,
   direction: "desc" as const,
   limit: 200,
-  hideClosed: false,
   changedLastWeek: false,
 }
 
@@ -142,7 +141,7 @@ describe("getFunnel: who may see whose", () => {
   it("gives a Sales User their own funnel without being asked for an id", async () => {
     const grid = await getFunnel(QUERY as never, USER)
     expect(grid.employeeId).toBe("emp-1")
-    expect(dealArgs().where.AND).toContainEqual(funnelMembership("emp-1"))
+    expect(dealArgs().where.AND).toContainEqual(teamWorkOf("emp-1", null))
   })
 
   it("refuses a Sales User asking for somebody else's funnel", async () => {
@@ -163,7 +162,13 @@ describe("getFunnel: a shared Funnel (owner, 2026-12-20)", () => {
   it("holds every quoted Opportunity on the accounts the person owns or works on", async () => {
     await getFunnel(QUERY as never, USER)
     expect(dealArgs().where).not.toHaveProperty("ownerEmployeeId")
-    expect(dealArgs().where.AND).toEqual([funnelMembership("emp-1")])
+    expect(dealArgs().where.AND).toEqual([teamWorkOf("emp-1", null)])
+  })
+
+  it("leaves out the other team's deals on a shared account (owner, 2026-12-31)", async () => {
+    mocked(prisma.employee.findUnique).mockResolvedValue({ id: "emp-1", fullName: "Rahim Uddin", salesTeam: "NETWORKING" })
+    await getFunnel(QUERY as never, USER)
+    expect(dealArgs().where.AND[0].OR).toEqual([{ ownerEmployeeId: "emp-1" }, expect.objectContaining({ track: "NETWORKING" })])
   })
 
   it("narrows to the ones the person owns when asked", async () => {
@@ -173,8 +178,8 @@ describe("getFunnel: a shared Funnel (owner, 2026-12-20)", () => {
 })
 
 describe("getFunnel: the forecast (owner, 2026-12-20)", () => {
-  it("filters rows to one group, and that means ongoing ones even beside a Won filter", async () => {
-    await getFunnel({ ...QUERY, forecast: "COMMIT", status: "WON" } as never, USER)
+  it("filters rows to one group, ongoing ones only", async () => {
+    await getFunnel({ ...QUERY, forecast: "COMMIT" } as never, USER)
     const where = dealArgs().where
     expect(where.status).toBe("ONGOING")
     expect(where.AND).toContainEqual(expect.objectContaining({ salesStage: { in: expect.arrayContaining(["DECISION_TO_FUND"]) } }))
@@ -203,9 +208,9 @@ describe("getFunnel: membership and filters", () => {
     expect(dealArgs().where.offeredOn).toEqual({ not: null })
   })
 
-  it("keeps Lost and Cancelled deals unless asked to hide them", async () => {
+  it("shows ongoing deals only: a Won, Lost or Cancelled one has left (owner, 2026-12-31)", async () => {
     await getFunnel(QUERY as never, USER)
-    expect(dealArgs().where.status).toBeUndefined()
+    expect(dealArgs().where.status).toBe("ONGOING")
   })
 
   it("filters the funnel by track", async () => {
@@ -216,13 +221,6 @@ describe("getFunnel: membership and filters", () => {
   it("leaves the track out when no track was asked for", async () => {
     await getFunnel(QUERY as never, USER)
     expect(dealArgs().where).not.toHaveProperty("track")
-  })
-
-  it("hides closed deals when asked, and that beats a status filter", async () => {
-    // Asking for LOST and also to hide closed deals is a contradiction. The
-    // narrower answer is the safer one.
-    await getFunnel({ ...QUERY, status: "LOST", hideClosed: true } as never, USER)
-    expect(dealArgs().where.status).toEqual({ notIn: ["LOST", "CANCELLED"] })
   })
 
   it("filters on recent activity as an instant, not a date", async () => {
@@ -325,7 +323,6 @@ describe("getFunnel: a view longer than the page", () => {
     mocked(prisma.opportunity.findMany).mockResolvedValue(many(4))
     mocked(prisma.opportunity.aggregate)
       .mockResolvedValueOnce({ _count: { _all: 250 }, _sum: { amount: "25000.00" } })
-      .mockResolvedValueOnce({ _count: { _all: 200 }, _sum: { amount: "20000.00" } })
     mocked(prisma.opportunity.count).mockResolvedValue(7)
 
     const grid = await getFunnel({ ...QUERY, limit: 3 } as never, USER)
@@ -335,8 +332,6 @@ describe("getFunnel: a view longer than the page", () => {
     expect(grid.totals).toEqual({
       quoted: "25000.00",
       quotedCount: 250,
-      stillOpen: "20000.00",
-      stillOpenCount: 200,
       unpricedCount: 7,
     })
   })
@@ -346,10 +341,10 @@ describe("getFunnel: a view longer than the page", () => {
     mocked(prisma.opportunity.aggregate).mockResolvedValue({ _count: { _all: 4 }, _sum: { amount: null } })
     mocked(prisma.opportunity.count).mockResolvedValue(0)
 
-    const grid = await getFunnel({ ...QUERY, limit: 3, status: "ONGOING" } as never, USER)
+    const grid = await getFunnel({ ...QUERY, limit: 3 } as never, USER)
 
     const where = mocked(prisma.opportunity.aggregate).mock.calls[0][0].where
-    expect(where.AND).toContainEqual(funnelMembership("emp-1"))
+    expect(where.AND).toContainEqual(teamWorkOf("emp-1", null))
     expect(where.status).toBe("ONGOING")
     // Nothing priced, so no figure rather than a zero.
     expect(grid.totals.quoted).toBeNull()
@@ -412,15 +407,14 @@ describe("closeChangesFrom", () => {
 describe("listFunnelTeam", () => {
   beforeEach(() => {
     mocked(prisma.employee.findMany).mockResolvedValue([
-      { id: "emp-1", fullName: "Rahim Uddin" },
-      { id: "emp-2", fullName: "Karim Ahmed" },
+      { id: "emp-1", fullName: "Rahim Uddin", salesTeam: null },
+      { id: "emp-2", fullName: "Karim Ahmed", salesTeam: null },
     ])
     mocked(prisma.opportunity.groupBy)
       .mockResolvedValueOnce([
         { salesAccountId: "acc-1", ownerEmployeeId: "emp-1", _count: { _all: 2 }, _sum: { amount: "200.00" } },
         { salesAccountId: "acc-2", ownerEmployeeId: "emp-1", _count: { _all: 1 }, _sum: { amount: "100.00" } },
       ])
-      .mockResolvedValueOnce([{ salesAccountId: "acc-1", ownerEmployeeId: "emp-1", _count: { _all: 2 }, _sum: { amount: "200.00" } }])
     mocked(prisma.salesAccount.findMany).mockResolvedValue([
       { id: "acc-1", ownerEmployeeId: "emp-1", assignments: [] },
       { id: "acc-2", ownerEmployeeId: "emp-1", assignments: [] },
@@ -449,7 +443,7 @@ describe("listFunnelTeam", () => {
     ])
     const result = await listFunnelTeam(ADMIN, new Date("2026-09-19T09:00:00.000Z"))
     expect(result.rows[0]).toMatchObject({ dealCount: 3, quoted: "300.00" })
-    expect(result.rows[1]).toMatchObject({ dealCount: 2, quoted: "200.00", stillOpen: "200.00" })
+    expect(result.rows[1]).toMatchObject({ dealCount: 2, quoted: "200.00" })
   })
 
   it("is refused to a Sales User", async () => {
@@ -464,15 +458,13 @@ describe("listFunnelTeam", () => {
     expect(result.rows[1].dealCount).toBe(0)
     // Nothing quoted is not the same fact as "quoted nothing".
     expect(result.rows[1].quoted).toBeNull()
-    expect(result.rows[1].stillOpen).toBeNull()
   })
 
-  it("carries both totals and the reviewed tick", async () => {
+  it("carries the total and the reviewed tick", async () => {
     const result = await listFunnelTeam(ADMIN, new Date("2026-09-19T09:00:00.000Z"))
     expect(result.rows[0]).toMatchObject({
       dealCount: 3,
       quoted: "300.00",
-      stillOpen: "200.00",
       reviewed: true,
     })
     expect(result.rows[1].reviewed).toBe(false)
@@ -500,7 +492,7 @@ describe("listFunnelTeam", () => {
 
   it("aggregates in the database rather than fetching every deal", async () => {
     await listFunnelTeam(ADMIN, new Date("2026-09-19T09:00:00.000Z"))
-    expect(prisma.opportunity.groupBy).toHaveBeenCalledTimes(2)
+    expect(prisma.opportunity.groupBy).toHaveBeenCalledTimes(1)
     expect(prisma.salesAccount.findMany).toHaveBeenCalledTimes(1)
     expect(prisma.opportunity.findMany).not.toHaveBeenCalled()
   })
@@ -511,7 +503,7 @@ describe("searching the funnel (owner, 2026-11-10)", () => {
     await getFunnel({ ...QUERY, q: "bank" } as never, USER, new Date("2026-10-13T06:00:00.000Z"))
     const where = dealArgs()!.where as any
     // Beside the membership, so neither list can replace the other.
-    expect(where.AND[0]).toEqual(funnelMembership("emp-1"))
+    expect(where.AND[0]).toEqual(teamWorkOf("emp-1", null))
     expect(where.AND[1].OR).toEqual([
       { serial: { contains: "bank", mode: "insensitive" } },
       { name: { contains: "bank", mode: "insensitive" } },

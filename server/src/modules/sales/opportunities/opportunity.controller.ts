@@ -26,14 +26,14 @@ import {
 } from "./opportunity.line.service"
 import { changeClosedDate } from "./closed-date"
 import { changeSaleType, correctOpportunityStatus } from "./opportunity.status"
-import { addMissedStage, changeStageDate, listStageDates } from "./stage.entries.service"
+import { addMissedStage, deleteStage, editStage, listStageDates } from "./stage.entries.service"
 import { addDocumentFile, addDocumentLink, listDocumentLinks, openDocument, removeDocumentLink, updateDocument } from "./document.service"
 import { addModules, deleteModuleTemplate, listModuleTemplates, saveModuleTemplate, updateModuleTemplate } from "./module.service"
 import {
   addMissedStageSchema,
   beforeQuotationSummarySchema,
   changeClosedDateSchema,
-  changeStageDateSchema,
+  editStageSchema,
   changeOpportunityNextStepSchema,
   setSoftwareNeededSchema,
   changeOpportunityStageSchema,
@@ -231,8 +231,13 @@ export async function addMissedStageHandler(req: Request<{ id: string }>, res: R
   catch (err) { return next(err) }
 }
 
-export async function changeStageDateHandler(req: Request<{ id: string; entryId: string }>, res: Response, next: NextFunction) {
-  try { return res.status(200).json(await changeStageDate(req.params.id, req.params.entryId, changeStageDateSchema.parse(req.body), req.user!)) }
+export async function editStageHandler(req: Request<{ id: string; entryId: string }>, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await editStage(req.params.id, req.params.entryId, editStageSchema.parse(req.body), req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function deleteStageHandler(req: Request<{ id: string; entryId: string }>, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await deleteStage(req.params.id, req.params.entryId, req.user!)) }
   catch (err) { return next(err) }
 }
 

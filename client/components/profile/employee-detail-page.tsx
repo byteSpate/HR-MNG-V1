@@ -17,9 +17,10 @@ import {
 import { listSalaryStructures } from "@/lib/api/payroll"
 import { listShifts } from "@/lib/api/shifts"
 import { ApiError } from "@/lib/api/client"
+import { TRACKS, teamText } from "@/lib/api/sales/stages"
 import { useSession } from "@/lib/auth/session-context"
 import { REFERENCE_STALE_MS } from "@/lib/query/default-options"
-import type { EmployeeView, SalesRole } from "@/lib/api/types"
+import type { EmployeeView, SalesRole, SalesTrack } from "@/lib/api/types"
 import { SalaryStructureDialog } from "@/components/employees/salary-structure-dialog"
 import { ShiftDialog } from "@/components/employees/shift-dialog"
 import {
@@ -177,7 +178,7 @@ export function EmployeeDetailPage({
 
   // Same reason as accountMutation: declared before the early returns.
   const salesRoleMutation = useMutation({
-    mutationFn: (next: SalesRole | null) => setSalesRole(accessToken!, employeeId, next),
+    mutationFn: (next: { role: SalesRole | null; team?: SalesTrack | null }) => setSalesRole(accessToken!, employeeId, next.role, next.team),
     onMutate: () => {
       setSalesRoleError(null)
       setSalesRoleNotice(null)
@@ -236,6 +237,7 @@ export function EmployeeDetailPage({
   const canGrantSalesRole =
     (user?.role === "HR_ADMIN" || user?.role === "SUPER_ADMIN") && !!employee.employment
   const salesRole = employee.employment?.salesRole ?? null
+  const salesTeam = employee.employment?.salesTeam ?? null
   // Mirrors PAYROLL_ADMIN_ROLES in payroll.service, the same way
   // canToggleAccount mirrors requireRole on PATCH /:id/account. Everyone else
   // reaching this page is a Reporting Manager looking at a report, and the
@@ -332,7 +334,7 @@ export function EmployeeDetailPage({
                   <Select
                     value={salesRole ?? "NONE"}
                     onValueChange={(v) =>
-                      v && salesRoleMutation.mutate(v === "NONE" ? null : (v as SalesRole))
+                      v && salesRoleMutation.mutate({ role: v === "NONE" ? null : (v as SalesRole) })
                     }
                   >
                     <SelectTrigger className="h-9 w-36" disabled={salesRoleMutation.isPending}>
@@ -345,6 +347,28 @@ export function EmployeeDetailPage({
                       <SelectItem value="SALES_USER">Sales User</SelectItem>
                       <SelectItem value="SALES_MANAGER">Sales Manager</SelectItem>
                       <SelectItem value="SALES_ADMIN">Sales Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+              {/* Whose deals the person shares in the Sales Hub (owner, 2026-12-31). */}
+              {canGrantSalesRole && salesRole ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-caption font-semibold text-muted-foreground">Sales team</span>
+                  <Select
+                    value={salesTeam ?? "BOTH"}
+                    onValueChange={(v) => v && salesRoleMutation.mutate({ role: salesRole, team: v === "BOTH" ? null : (v as SalesTrack) })}
+                  >
+                    <SelectTrigger className="h-9 w-36" disabled={salesRoleMutation.isPending} aria-label="Sales team">
+                      <SelectValue>{() => teamText(salesTeam)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="BOTH">{teamText(null)}</SelectItem>
+                      {TRACKS.map((track) => (
+                        <SelectItem key={track} value={track}>
+                          {teamText(track)}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

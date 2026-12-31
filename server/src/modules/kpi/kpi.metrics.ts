@@ -30,11 +30,12 @@ export const FOLLOW_UPS_ON_TIME = "FOLLOW_UPS_ON_TIME"
 export const KPI_METRICS: readonly KpiMetric[] = [
   {
     key: OPPORTUNITIES_WON,
-    version: 1,
+    version: 2,
     title: "Opportunities won",
     kind: "COUNT",
     unit: "wins",
-    description: "Deals marked Won in the Sales Hub. The credit goes to the person who owned the deal when it was won.",
+    description:
+      "Deals marked Won in the Sales Hub. The credit goes to the person who won the deal, and to everybody of the same team (app or network) who works on that account.",
   },
   {
     key: VALUE_OF_DEALS_WON,
@@ -48,11 +49,12 @@ export const KPI_METRICS: readonly KpiMetric[] = [
   },
   {
     key: OPPORTUNITIES_OPENED,
-    version: 1,
+    version: 2,
     title: "New opportunities",
     kind: "COUNT",
     unit: "opportunities",
-    description: "New deals added in the Sales Hub. The credit goes to the first owner. It counts every new deal, whatever its value.",
+    description:
+      "New deals added in the Sales Hub. The credit goes to the first owner, and to everybody of the same team (app or network) who works on that account. It counts every new deal, whatever its value.",
   },
   {
     key: ACCOUNTS_VISITED,

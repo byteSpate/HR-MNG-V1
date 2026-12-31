@@ -30,6 +30,8 @@ export const funnelKeys = {
   /** One person's week. Under `all`, so any funnel write refreshes it. */
   week: (employeeId: string, week?: string) => ["sales", "funnel", "week", employeeId, week ?? "current"] as const,
 
+  weeklyReport: (week?: string) => ["sales", "funnel", "weekly-report", week ?? "current"] as const,
+
   /** A person's take-outs, optionally for one Opportunity. */
   takeOuts: (employeeId: string, opportunityId?: string) =>
     ["sales", "funnel", "take-outs", employeeId, opportunityId ?? "all"] as const,

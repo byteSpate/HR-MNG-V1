@@ -10,6 +10,7 @@ import type { Prisma } from "../../generated/prisma/client"
 import { addDays, formatDateOnly } from "../../utils/dates"
 import { officeDateOf, officeInstantOf } from "../attendance/attendance.time"
 import type { KpiPeriodRange } from "./kpi.period"
+import { onAccountsOf, PEOPLE_SELECT, sharersOf, teamsOf } from "./kpi.source.team"
 import type { Db, EvidenceItem, SourceInput } from "./kpi.sources"
 
 type ByEmployee = Map<string, EvidenceItem[]>
@@ -26,13 +27,16 @@ const openedIn = ({ start, end }: KpiPeriodRange) =>
 
 export async function openedByEmployee({ employeeIds, period }: SourceInput, db: Db): Promise<ByEmployee> {
   const rows = await db.opportunity.findMany({
-    where: { ...openedIn(period), firstOwnerEmployeeId: { in: employeeIds } },
-    select: { id: true, serial: true, firstOwnerEmployeeId: true, createdAt: true },
+    where: { ...openedIn(period), OR: [{ firstOwnerEmployeeId: { in: employeeIds } }, onAccountsOf(employeeIds)] },
+    select: { id: true, serial: true, firstOwnerEmployeeId: true, createdAt: true, ...PEOPLE_SELECT },
     orderBy: [{ createdAt: "asc" }, { serial: "asc" }],
   })
+  const teams = await teamsOf(employeeIds, db)
   const lists = listsFor(employeeIds)
   for (const row of rows) {
-    lists.get(row.firstOwnerEmployeeId!)?.push({ id: row.id, serial: row.serial, on: officeDay(row.createdAt), counted: true })
+    for (const employeeId of sharersOf(row, row.firstOwnerEmployeeId, teams)) {
+      lists.get(employeeId)?.push({ id: row.id, serial: row.serial, on: officeDay(row.createdAt), counted: true })
+    }
   }
   return lists
 }

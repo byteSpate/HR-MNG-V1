@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * The grid's filters, and the two totals (revision §27.9, §27.10).
+ * The grid's filters, and the total (revision §27.9, §27.10).
  *
  * Given to employees as well as admins. A control only one role gets is a
  * control the other role asks for within a week.
@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { FunnelQueryOptions, FunnelTotals, OpportunityStatus, SalesTrack } from "@/lib/api/types"
+import type { FunnelQueryOptions, FunnelTotals, SalesTrack } from "@/lib/api/types"
 import { TRACKS, TRACK_LABEL } from "@/lib/api/sales/stages"
 import { cn } from "@/lib/utils"
 
@@ -44,18 +44,11 @@ const ALL = "__all__"
  *
  * Base UI's `SelectValue` prints the selected *value* unless it is told what to
  * print, and the value of "no filter" is the `__all__` sentinel — so the closed
- * control read `__all__` while the open list said "Any status". The closed
+ * control read `__all__` while the open list said "All tracks". The closed
  * control is given its text explicitly, from the same table the list uses.
  */
-const ANY_STATUS = "Any status"
 const ANY_TRACK = "All tracks"
 const EVERY_ACCOUNT = "Every account"
-const STATUS_OPTIONS: { value: OpportunityStatus; label: string }[] = [
-  { value: "ONGOING", label: "Ongoing" },
-  { value: "WON", label: "Won" },
-  { value: "LOST", label: "Lost" },
-  { value: "CANCELLED", label: "Cancelled" },
-]
 
 /**
  * A total, or the plain fact that there is none. The server sends null when
@@ -69,38 +62,12 @@ function Figure({ amount, className }: { amount: string | null; className: strin
 export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: FunnelFiltersProps) {
   const set = (patch: Partial<FunnelQueryOptions>) => onChange({ ...value, ...patch })
 
-  const statusText = STATUS_OPTIONS.find((o) => o.value === value.status)?.label ?? ANY_STATUS
   const trackText = value.track ? TRACK_LABEL[value.track] : ANY_TRACK
   const accountText = accounts.find((a) => a.id === value.salesAccountId)?.name ?? EVERY_ACCOUNT
 
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 rounded-md border border-line bg-surface px-4 py-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-caption font-medium text-ink-muted">Opportunity status</span>
-          <Select
-            value={value.status ?? ALL}
-            onValueChange={(next) =>
-              set({
-                status: next && next !== ALL ? (next as OpportunityStatus) : undefined,
-                ...(next && next !== ALL && next !== "ONGOING" ? { forecast: undefined } : {}),
-              })
-            }
-          >
-            <SelectTrigger className="h-8 w-40 text-body">
-              <SelectValue>{() => statusText}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{ANY_STATUS}</SelectItem>
-              {STATUS_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-
         <label className="flex flex-col gap-1">
           <span className="text-caption font-medium text-ink-muted">Track</span>
           <Select
@@ -145,8 +112,7 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
           <span className="text-caption font-medium text-ink-muted">Forecast</span>
           <ForecastSelect
             value={value.forecast}
-            // A forecast group holds ongoing Opportunities only.
-            onChange={(forecast) => set({ forecast, ...(forecast && value.status !== "ONGOING" ? { status: undefined } : {}) })}
+            onChange={(forecast) => set({ forecast })}
             className="h-8 w-40 text-body"
           />
         </label>
@@ -164,16 +130,6 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
         <label className="flex items-center gap-2 pb-1.5 text-body">
           <input
             type="checkbox"
-            checked={Boolean(value.hideClosed)}
-            onChange={(e) => set({ hideClosed: e.target.checked })}
-            className="size-4 rounded-sm border-line-strong pointer-coarse:size-7"
-          />
-          Hide lost and cancelled
-        </label>
-
-        <label className="flex items-center gap-2 pb-1.5 text-body">
-          <input
-            type="checkbox"
             checked={Boolean(value.changedLastWeek)}
             onChange={(e) => set({ changedLastWeek: e.target.checked })}
             className="size-4 rounded-sm border-line-strong pointer-coarse:size-7"
@@ -182,13 +138,10 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
         </label>
       </div>
 
-      {/* Two labelled figures, never one (§27.10). A single "Total" would mean
-          different things to different readers, because the quoted figure
-          includes the deals we lost. */}
       {totals ? (
         <dl className="flex items-end gap-6">
           <div className="text-right">
-            <dt className={cn("text-caption", TONE.muted)}>Quoted</dt>
+            <dt className={cn("text-caption", TONE.muted)}>In the funnel</dt>
             <dd>
               <Figure
                 amount={totals.quoted}
@@ -199,26 +152,14 @@ export function FunnelFilters({ value, onChange, accounts, ownerName, totals }: 
               {totals.quotedCount} {totals.quotedCount === 1 ? "Opportunity" : "Opportunities"}
             </dd>
           </div>
-          <div className="text-right">
-            <dt className={cn("text-caption", TONE.muted)}>Still open</dt>
-            <dd>
-              <Figure
-                amount={totals.stillOpen}
-                className="text-title-sm font-semibold tabular-nums text-success"
-              />
-            </dd>
-            <dd className={cn("text-caption", TONE.muted)}>
-              {totals.stillOpenCount} {totals.stillOpenCount === 1 ? "Opportunity" : "Opportunities"}
-            </dd>
-          </div>
-          {/* Said out loud rather than folded into the totals as zero. */}
+          {/* Said out loud rather than folded into the total as zero. */}
           {totals.unpricedCount > 0 ? (
             <div className="text-right">
               <dt className={cn("text-caption", TONE.muted)}>No price yet</dt>
               <dd className="text-title-sm font-semibold tabular-nums text-warning">
                 {totals.unpricedCount}
               </dd>
-              <dd className={cn("text-caption", TONE.muted)}>in neither figure</dd>
+              <dd className={cn("text-caption", TONE.muted)}>not in the figure</dd>
             </div>
           ) : null}
         </dl>

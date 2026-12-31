@@ -1,4 +1,4 @@
-import type { PublicUser, Role } from "@/lib/api/types"
+import type { PublicUser } from "@/lib/api/types"
 import { ROLE_ROUTES } from "@/lib/auth/role-routes"
 import type { Words } from "./run"
 
@@ -8,7 +8,7 @@ import type { Words } from "./run"
  * `server/src/modules/guide/guide.steps.ts`.
  */
 export const NEWS = "whats-new"
-export const NEWS_ID = "2026-12"
+export const NEWS_ID = "2027-01"
 
 export interface NewsItem {
   id: string
@@ -25,63 +25,59 @@ export const NEWS_WORDS = {
   close: { en: "OK, got it", bn: "ঠিক আছে" },
 } satisfies Record<string, Words>
 
-const MY_KPI: Partial<Record<Role, string>> = {
-  HR_ADMIN: "/hr/kpi/mine",
-  FINANCE_OFFICER: "/finance/kpi",
-  REPORTING_MANAGER: "/manager/kpi",
-  EMPLOYEE: "/employee/kpi",
-}
-
 export function newsFor({ role, salesRole }: Pick<PublicUser, "role" | "salesRole">): NewsItem[] {
   const items: NewsItem[] = []
   if (role === "HR_ADMIN" || role === "SUPER_ADMIN") {
     items.push({
-      id: "kpi-setup",
-      title: { en: "KPI scorecards", bn: "KPI স্কোরকার্ড" },
+      id: "sales-team",
+      title: { en: "App team and Network team", bn: "App team আর Network team" },
       text: {
-        en: "Set each person's targets, check their results every month, and save a final score.",
-        bn: "প্রত্যেকের টার্গেট ঠিক করুন, প্রতি মাসে ফলাফল যাচাই করুন, আর ফাইনাল স্কোর সেভ করুন।",
+        en: "Pick each seller's Sales team on their employee page. It decides whose deals they see.",
+        bn: "প্রত্যেক সেলারের Sales team তার এমপ্লয়ি পেজে ঠিক করুন। কে কোন ডিল দেখবেন, তা এতে ঠিক হয়।",
       },
-      href: `${ROLE_ROUTES[role]}/kpi`,
+      href: `${ROLE_ROUTES[role]}/employees`,
     })
   }
-  if (MY_KPI[role]) {
-    items.push({
-      id: "kpi",
-      title: { en: "My KPI", bn: "আমার KPI" },
+  if (role !== "SUPER_ADMIN" && !salesRole) return items
+  items.push(
+    {
+      id: "funnel",
+      title: { en: "A cleaner Funnel", bn: "আরও পরিষ্কার Funnel" },
       text: {
-        en: "See your targets, your results and your marks. They show here after HR starts your scorecard.",
-        bn: "নিজের টার্গেট, ফলাফল আর মার্কস দেখুন। HR আপনার স্কোরকার্ড শুরু করলে এখানে দেখা যাবে।",
+        en: "It shows only ongoing deals of your own team. Won and lost deals leave it.",
+        bn: "এখন শুধু নিজের টিমের চলমান ডিল দেখায়। জেতা বা হারা ডিল আর থাকে না।",
       },
-      href: MY_KPI[role],
-    })
-  }
-  if (role === "REPORTING_MANAGER") {
-    items.push({
-      id: "team-kpi",
-      title: { en: "Team KPI", bn: "টিমের KPI" },
-      text: { en: "See how each person in your team is doing.", bn: "আপনার টিমের কে কেমন করছেন দেখুন।" },
-      href: "/manager/kpi/team",
-    })
-  }
-  if (role === "SUPER_ADMIN" || salesRole) {
-    items.push({
-      id: "sales",
-      title: { en: "New Sales Overview", bn: "নতুন Sales Overview" },
-      text: {
-        en: "Charts show won deals against the target. Other parts now have their own pages in the menu.",
-        bn: "টার্গেটের কতটা হলো, চার্টে দেখা যায়। বাকি অংশগুলো এখন মেনুতে আলাদা পেজে আছে।",
-      },
-      href: "/sales",
-    })
-  }
-  items.push({
-    id: "help",
-    title: { en: "Help on every page", bn: "সব পেজে সাহায্য" },
-    text: {
-      en: "Press the ? at the top to see how a page works. It opens only when you press it.",
-      bn: "কোনো পেজ কীভাবে কাজ করে জানতে ওপরের ? চাপুন। না চাপলে কিছু খুলবে না।",
+      href: "/sales/funnel",
     },
-  })
+    {
+      id: "stages",
+      title: { en: "Fix a wrong stage", bn: "ভুল stage ঠিক করুন" },
+      text: {
+        en: "Open a deal and find Stage dates. Press Edit or Delete beside the wrong stage.",
+        bn: "ডিল খুলে Stage dates দেখুন। ভুল stage-এর পাশে Edit বা Delete চাপুন।",
+      },
+      href: "/sales/opportunities",
+    },
+    {
+      id: "won",
+      title: { en: "Won Projects in two parts", bn: "দুই ভাগে Won Projects" },
+      text: {
+        en: "Development is for the app team. Deployment is for the network team.",
+        bn: "Development হলো app team-এর কাজ। Deployment হলো network team-এর কাজ।",
+      },
+      href: "/sales/projects",
+    }
+  )
+  if (role === "SUPER_ADMIN" || salesRole === "SALES_ADMIN" || salesRole === "SALES_MANAGER") {
+    items.push({
+      id: "weekly",
+      title: { en: "Weekly funnel report", bn: "সাপ্তাহিক funnel রিপোর্ট" },
+      text: {
+        en: "See what each seller did from Sunday to Thursday. Admins also get it by email on Thursday evening.",
+        bn: "রবি থেকে বৃহস্পতি কে কী করেছেন দেখুন। বৃহস্পতিবার সন্ধ্যায় অ্যাডমিনরা ইমেইলেও পাবেন।",
+      },
+      href: "/sales/funnel/weekly",
+    })
+  }
   return items
 }

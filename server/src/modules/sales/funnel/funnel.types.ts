@@ -149,8 +149,6 @@ export interface FunnelTotals {
   quoted: string | null
   quotedCount: number
   /** The deals that are neither Lost nor Cancelled. Null on the same terms. */
-  stillOpen: string | null
-  stillOpenCount: number
   /** Rows carrying no amount at all. They are in neither figure, and saying
       how many is the difference between a total and a guess. */
   unpricedCount: number

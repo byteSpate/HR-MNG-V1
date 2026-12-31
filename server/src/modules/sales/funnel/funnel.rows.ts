@@ -27,9 +27,6 @@ import type {
   FunnelTotals,
 } from "./funnel.types"
 
-/** Statuses that leave the "Still open" figure (§27.10). */
-const CLOSED_OUT = new Set<string>(["LOST", "CANCELLED"])
-
 const SHORT_MONTHS = [
   "Jan",
   "Feb",
@@ -176,35 +173,26 @@ function linesOf(lines: FunnelLineInput[]): FunnelLine[] {
 }
 
 /**
- * The two labelled totals over deals in hand (§27.10).
+ * The total over deals in hand (§27.10).
  *
  * A figure with nothing priced behind it is null, never "0.00": an unpriced
  * view has not been valued at zero, it has not been valued.
  */
 export function totalsFor(deals: FunnelDealInput[]): FunnelTotals {
   const priced: Money[] = []
-  const open: Money[] = []
   let unpricedCount = 0
-  let stillOpenCount = 0
 
   for (const deal of deals) {
-    const isOpen = !CLOSED_OUT.has(deal.status)
-    if (isOpen) stillOpenCount += 1
-
     if (deal.amount === null || deal.amount === undefined) {
       unpricedCount += 1
       continue
     }
-    const amount = dec(deal.amount as never)
-    priced.push(amount)
-    if (isOpen) open.push(amount)
+    priced.push(dec(deal.amount as never))
   }
 
   return {
     quoted: priced.length > 0 ? toMoneyString(sum(priced)) : null,
     quotedCount: deals.length,
-    stillOpen: open.length > 0 ? toMoneyString(sum(open)) : null,
-    stillOpenCount,
     unpricedCount,
   }
 }

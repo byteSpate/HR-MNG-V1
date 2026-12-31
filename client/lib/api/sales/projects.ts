@@ -14,7 +14,7 @@ export interface ListProjectsQuery {
 export function listWonSales(accessToken: string, filters: Pick<ListProjectsQuery, "q" | "status" | "track"> & { type?: SaleType | "NOT_SORTED" }) {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) if (value) search.set(key, value)
-  return apiFetch<{ rows: WonSaleRow[]; truncated: boolean }>(`/api/sales/won-sales?${search}`, { accessToken })
+  return apiFetch<{ rows: WonSaleRow[]; truncated: boolean; team: SalesTrack | null }>(`/api/sales/won-sales?${search}`, { accessToken })
 }
 
 export function listProjects(accessToken: string, query: ListProjectsQuery = {}): Promise<ProjectListRow[]> {

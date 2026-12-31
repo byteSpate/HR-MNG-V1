@@ -23,6 +23,7 @@ import {
 } from "./funnel.meeting"
 import { addManagementNote } from "./funnel.notes"
 import { createTakeOut, listTakeOuts } from "./funnel.takeouts"
+import { getWeeklyFunnelReport } from "./funnel.report"
 import { getPersonWeek } from "./funnel.week"
 import { getFunnel, listFunnelTeam } from "./funnel.service"
 import {
@@ -38,6 +39,7 @@ import {
   meetingNoteSchema,
   openMeetingSchema,
   reviewPersonSchema,
+  weeklyReportQuerySchema,
 } from "./funnel.validators"
 
 /**
@@ -198,6 +200,15 @@ export async function listTakeOutsHandler(req: Request, res: Response, next: Nex
   try {
     const query = takeOutQuerySchema.parse(req.query)
     return res.status(200).json({ items: await listTakeOuts(query, req.user!) })
+  } catch (err) {
+    return next(err)
+  }
+}
+
+export async function getWeeklyFunnelReportHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { week } = weeklyReportQuerySchema.parse(req.query)
+    return res.status(200).json(await getWeeklyFunnelReport(week))
   } catch (err) {
     return next(err)
   }

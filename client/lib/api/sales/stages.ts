@@ -88,6 +88,10 @@ export const BEFORE_QUOTE_STAGES: Record<SalesTrack, OpportunityStage[]> = {
  * move into a quote stage needs Quote 1, or "Move without a quote". Null:
  * nothing to ask. The server checks the same rule.
  */
+/** What people call the team that works each track. */
+export const TEAM_LABEL: Record<SalesTrack, string> = { SOFTWARE_DEVELOPMENT: "App team", NETWORKING: "Network team" }
+export const teamText = (team: SalesTrack | null) => (team ? TEAM_LABEL[team] : "Both teams")
+
 export function quoteAskFor(stage: OpportunityStage, opp: { offeredOn: string | null }): "REQUIRED" | null {
   return QUOTED_STAGES.has(stage) && !opp.offeredOn ? "REQUIRED" : null
 }

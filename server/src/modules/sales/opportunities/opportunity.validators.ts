@@ -113,8 +113,17 @@ export const addMissedStageSchema = z
   ])
   .refine((b) => !(b.quote && b.skipQuoteReason), "Add a quote or move without one, not both.")
 export type AddMissedStageBody = z.infer<typeof addMissedStageSchema>
-export const changeStageDateSchema = z.object({ reachedOn: dateOnly })
-export type ChangeStageDateBody = z.infer<typeof changeStageDateSchema>
+/** Another stage, another day, or both. The service checks the stage fits the list it is in. */
+export const editStageSchema = z
+  .object({
+    stage: z.union([opportunityStage, salesStage]).optional(),
+    reachedOn: dateOnly.optional(),
+    quote: quoteSchema.optional(),
+    skipQuoteReason: skipReasonSchema.optional(),
+  })
+  .refine((b) => b.stage !== undefined || b.reachedOn !== undefined, "Change the stage or the date.")
+  .refine((b) => !(b.quote && b.skipQuoteReason), "Add a quote or move without one, not both.")
+export type EditStageBody = z.infer<typeof editStageSchema>
 
 /** Handing the software part to the Software team (spec §2.5). */
 export const handOverSchema = z.object({

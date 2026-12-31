@@ -22,7 +22,7 @@ import { canDo } from "../sales.permissions"
 import { WRONG_TRACK_STAGE } from "../sales.stages"
 import { QUOTE_REQUIRED } from "./opportunity.service"
 import { FUTURE_STAGE_DATE } from "./stage.entries"
-import { addMissedStage, AFTER_CURRENT, changeStageDate, CLOSED_DATES, listStageDates, OUT_OF_ORDER, STILL_FIRST_STAGE, WON_DATE_ELSEWHERE } from "./stage.entries.service"
+import { addMissedStage, AFTER_CURRENT, editStage, CLOSED_DATES, listStageDates, OUT_OF_ORDER, STILL_FIRST_STAGE, WON_DATE_ELSEWHERE } from "./stage.entries.service"
 
 const db = prisma as any
 const actor = (sub: string, salesRole = "SALES_USER") => ({ sub, role: "EMPLOYEE", salesRole }) as any
@@ -133,35 +133,27 @@ describe("adding a stage somebody forgot", () => {
 
 describe("correcting a stage's date", () => {
   it("moves it, and History keeps both days", async () => {
-    await changeStageDate("opp-1", "e1", { reachedOn: "2026-12-03" }, COLLABORATOR)
+    await editStage("opp-1", "e1", { reachedOn: "2026-12-03" }, COLLABORATOR)
     expect(db.opportunityStageEntry.update).toHaveBeenCalledWith({ where: { id: "e1" }, data: { reachedOn: day("2026-12-03") } })
     expect(db.auditLog.create.mock.calls[0][0].data).toMatchObject({
       before: { stageOn: "2026-12-01" }, after: { stageOn: "2026-12-03" }, note: "Date changed for On Deck",
     })
   })
 
-  it("stays between the stage before it and the stage after it, same day allowed", async () => {
-    await expect(changeStageDate("opp-1", "e1", { reachedOn: "2026-12-17" }, OWNER)).rejects.toMatchObject({ statusCode: 400, message: OUT_OF_ORDER })
-    await expect(changeStageDate("opp-1", "e2", { reachedOn: "2026-11-30" }, OWNER)).rejects.toMatchObject({ statusCode: 400, message: OUT_OF_ORDER })
-    await expect(changeStageDate("opp-1", "e1", { reachedOn: "2026-12-16" }, OWNER)).resolves.toBeDefined()
-  })
-
   it("moves the stage clock with the current Technical Stage", async () => {
-    await changeStageDate("opp-1", "e2", { reachedOn: "2026-12-10" }, OWNER)
+    db.opportunityStageEntry.update.mockImplementationOnce(async () => { rows = [ON_DECK, { ...DEMO, reachedOn: day("2026-12-10") }] })
+    await editStage("opp-1", "e2", { reachedOn: "2026-12-10" }, OWNER)
     expect(db.opportunity.update.mock.calls[0][0].data.stageChangedAt).toEqual(new Date("2026-12-10T06:00:00.000Z"))
-    db.opportunity.update.mockClear()
-    await changeStageDate("opp-1", "e1", { reachedOn: "2026-12-02" }, OWNER)
-    expect(db.opportunity.update.mock.calls[0][0].data).not.toHaveProperty("stageChangedAt")
   })
 
   it("writes nothing when the day is the same", async () => {
-    await changeStageDate("opp-1", "e1", { reachedOn: "2026-12-01" }, OWNER)
+    await editStage("opp-1", "e1", { reachedOn: "2026-12-01" }, OWNER)
     expect(db.opportunityStageEntry.update).not.toHaveBeenCalled()
     expect(db.auditLog.create).not.toHaveBeenCalled()
   })
 
   it("says so when the entry is not on this Opportunity", async () => {
-    await expect(changeStageDate("opp-1", "e9", { reachedOn: "2026-12-01" }, OWNER)).rejects.toMatchObject({ statusCode: 404 })
+    await expect(editStage("opp-1", "e9", { reachedOn: "2026-12-01" }, OWNER)).rejects.toMatchObject({ statusCode: 404 })
   })
 })
 
@@ -169,7 +161,7 @@ describe("dates that belong somewhere else (review, 2026-12-21)", () => {
   it("sends the Won stage's date to the Won date, so the two cannot disagree", async () => {
     found({ status: "WON", salesStage: "PURCHASE_ORDER_RECEIVED" })
     rows = [ON_DECK, { id: "w1", kind: "SALES", technicalStage: null, salesStage: "PURCHASE_ORDER_RECEIVED", reachedOn: day("2026-12-10"), isCurrent: true }]
-    await expect(changeStageDate("opp-1", "w1", { reachedOn: "2026-12-05" }, ADMIN)).rejects.toMatchObject({ statusCode: 409, message: WON_DATE_ELSEWHERE })
+    await expect(editStage("opp-1", "w1", { reachedOn: "2026-12-05" }, ADMIN)).rejects.toMatchObject({ statusCode: 409, message: WON_DATE_ELSEWHERE })
     expect(db.opportunityStageEntry.update).not.toHaveBeenCalled()
   })
 

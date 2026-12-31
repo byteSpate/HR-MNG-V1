@@ -295,23 +295,7 @@ describe("composeFunnel: the slipped closing date", () => {
   })
 })
 
-describe("composeFunnel: two totals, both labelled", () => {
-  it("counts every row in Quoted and only the live ones in Still open", () => {
-    const result = grid({
-      deals: [
-        deal({ id: "a", amount: "100.00", status: "ONGOING" }),
-        deal({ id: "b", amount: "50.00", status: "WON" }),
-        deal({ id: "c", amount: "25.00", status: "LOST" }),
-        deal({ id: "d", amount: "10.00", status: "CANCELLED" }),
-      ],
-    })
-    expect(result.totals.quoted).toBe("185.00")
-    expect(result.totals.quotedCount).toBe(4)
-    // Only Lost and Cancelled drop out of Still open.
-    expect(result.totals.stillOpen).toBe("150.00")
-    expect(result.totals.stillOpenCount).toBe(2)
-  })
-
+describe("composeFunnel: the total", () => {
   it("says how many deals carry no price rather than treating them as zero", () => {
     const result = grid({
       deals: [deal({ id: "a", amount: "100.00" }), deal({ id: "b", amount: null })],
@@ -323,7 +307,6 @@ describe("composeFunnel: two totals, both labelled", () => {
   it("gives no figure, not zero, for a view with nothing priced in it", () => {
     const empty = grid({ deals: [] })
     expect(empty.totals.quoted).toBeNull()
-    expect(empty.totals.stillOpen).toBeNull()
     expect(empty.totals.quotedCount).toBe(0)
     expect(empty.rows).toEqual([])
 
@@ -337,8 +320,6 @@ describe("composeFunnel: two totals, both labelled", () => {
     const totals = {
       quoted: "9000.00",
       quotedCount: 300,
-      stillOpen: "7000.00",
-      stillOpenCount: 250,
       unpricedCount: 4,
     }
     const result = composeFunnel({

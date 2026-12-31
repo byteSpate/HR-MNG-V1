@@ -43,6 +43,11 @@ HR sees how many there are. Do not fill them in from the current owner or `updat
 
 To change how a KPI is counted, raise its `version`.
 
+**Shared with the team (version 2, 2026-12-31).** "Opportunities won" and "New opportunities" count
+for the person in the table, and for everybody of the same Sales Team who works on that account
+(`kpi.source.team.ts`). A person with no team gets only their own. "Value of deals won" and the Sales
+targets stay with the winner alone, so money is never counted twice.
+
 A counted KPI starts on the first day of the period. HR can choose an earlier day for one KPI
 (`KpiLine.countFrom`), for a team whose older work must count too (owner, 2026-12-29). The scorecard says
 "Counted from" that day. The older records count in the first month's check. "Progress by month" shows

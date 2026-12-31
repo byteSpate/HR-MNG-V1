@@ -2729,3 +2729,23 @@ and the work of each person use one rule each, in `work.dashboard.ts`, so they a
 picker and is refused for anyone who may not see the team.
 
 A Sales target can be used in a KPI. See "Value of deals won" in `kpi.md`.
+
+## 34. App team and network team (2026-12-31)
+
+`Employee.salesTeam` says which team a person sells for. HR sets it on the employee page. Empty means
+both. `sales.team.ts` holds the one rule, and everything below uses it.
+
+- **Funnel:** ongoing, quoted Opportunities only: the ones the person owns, and their team's on shared
+  accounts. Won, Lost and Cancelled ones leave. So the "Lost to" fields are no longer on the page; the
+  reason asked for when marking Lost says who won.
+- **Won Projects:** two sections, **Development** (app team) and **Deployment** (network team). A Sales
+  Admin, a Sales Manager and somebody with no team see both. Others see their own, and any Won one they own.
+- **Hand-over:** the new Owner must be in the app team.
+- **Weekly funnel report:** `/sales/funnel/weekly`, for Sales Admins and Sales Managers. An email goes
+  every Thursday at 20:00 to each Super Admin and Sales Admin (`weekly-funnel-email.job.ts`). It covers
+  Sunday to Thursday by the day the work was saved. Friday and Saturday belong to the next week.
+
+**Correcting a stage.** Each saved stage has **Edit** (stage and date) and **Delete**. The stage with the
+newest date is the one the Opportunity is in. The only Technical Stage cannot be deleted. The last sales
+stage of a Won Opportunity follows the Won date. Deleting the last quote stage takes it out of the
+Funnel only when it has no quote.

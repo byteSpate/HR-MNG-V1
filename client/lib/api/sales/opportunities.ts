@@ -182,12 +182,19 @@ export function addMissedStage(accessToken: string, id: string, body: AddMissedS
   })
 }
 
-export function changeStageDate(accessToken: string, id: string, entryId: string, reachedOn: string): Promise<StageDates> {
+/** Another stage, another day, or both. A first quote stage also needs its quote. */
+export type EditStageBody = { stage?: OpportunityStage | SalesStage; reachedOn?: string; quote?: QuoteBody; skipQuoteReason?: string }
+
+export function editStage(accessToken: string, id: string, entryId: string, body: EditStageBody): Promise<StageDates> {
   return apiFetch<StageDates>(`/api/sales/opportunities/${id}/stage-dates/${entryId}`, {
     method: "PATCH",
     accessToken,
-    body: JSON.stringify({ reachedOn }),
+    body: JSON.stringify(body),
   })
+}
+
+export function deleteStage(accessToken: string, id: string, entryId: string): Promise<StageDates> {
+  return apiFetch<StageDates>(`/api/sales/opportunities/${id}/stage-dates/${entryId}`, { method: "DELETE", accessToken })
 }
 
 export function changeOpportunityNextStep(

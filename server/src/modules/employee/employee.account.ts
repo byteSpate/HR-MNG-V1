@@ -12,13 +12,14 @@
  */
 
 import prisma from "../../config/prisma"
-import type { SalesRole } from "../../generated/prisma/client"
+import type { SalesRole, SalesTrack } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { writeAudit } from "../../utils/audit"
 import type { AccessTokenPayload } from "../auth/auth.types"
 import { revokeAllUserTokens } from "../auth/auth.service"
 import { resendInvite, type ResendInviteResult } from "../auth/auth.invite"
 import { employmentAllowsSales } from "../sales/sales.eligibility"
+import { teamOfDepartment } from "../sales/sales.team"
 
 const SALES_ROLE_RANK = { SALES_ADMIN: 3, SALES_MANAGER: 2, SALES_USER: 1 } as const
 
@@ -65,6 +66,7 @@ export async function resendEmployeeInvite(
 
 export interface SetSalesRoleResult {
   salesRole: SalesRole | null
+  salesTeam: SalesTrack | null
   /**
    * How many Sales Accounts this person still owns, present only when
    * revoking left them unable to work those accounts. Absent means there is
@@ -81,7 +83,7 @@ export interface SetSalesRoleResult {
  */
 export async function setSalesRole(
   employeeId: string,
-  body: { salesRole: SalesRole | null },
+  body: { salesRole: SalesRole | null; salesTeam?: SalesTrack | null },
   actor: AccessTokenPayload
 ): Promise<SetSalesRoleResult> {
   const outcome = await prisma.$transaction(async (tx) => {
@@ -92,6 +94,8 @@ export async function setSalesRole(
         fullName: true,
         employmentStatus: true,
         lastWorkingDay: true,
+        salesTeam: true,
+        department: { select: { name: true } },
         user: { select: { id: true, salesRole: true } },
       },
     })
@@ -115,8 +119,16 @@ export async function setSalesRole(
         `${employee.fullName} has left the company, so Techno Sales Hub access cannot be granted. Reinstate their employment first.`
       )
     }
-    if (before === body.salesRole) {
-      return { result: { salesRole: before }, narrowedUserId: null, orphaned: 0 }
+    const teamBefore = employee.salesTeam
+    // First access with no team picked: the department is the best first guess.
+    const team =
+      body.salesTeam !== undefined
+        ? body.salesTeam
+        : before === null && body.salesRole !== null && teamBefore === null
+          ? teamOfDepartment(employee.department.name)
+          : teamBefore
+    if (before === body.salesRole && teamBefore === team) {
+      return { result: { salesRole: before, salesTeam: team }, narrowedUserId: null, orphaned: 0 }
     }
 
     // Counted before the write, and only when access is going away entirely.
@@ -134,14 +146,15 @@ export async function setSalesRole(
       where: { id: employee.user.id },
       data: { salesRole: body.salesRole },
     })
+    if (teamBefore !== team) await tx.employee.update({ where: { id: employee.id }, data: { salesTeam: team } })
 
     await writeAudit(tx, {
       entity: "USER_ACCOUNT",
       entityId: employee.user.id,
       action: "UPDATE",
       changedBy: actor.sub,
-      before: { salesRole: before },
-      after: { salesRole: body.salesRole },
+      before: { salesRole: before, ...(teamBefore !== team ? { salesTeam: teamBefore } : {}) },
+      after: { salesRole: body.salesRole, ...(teamBefore !== team ? { salesTeam: team } : {}) },
       note: `Sales Hub access for ${employee.fullName}`,
     })
 
@@ -151,7 +164,7 @@ export async function setSalesRole(
       (before !== null && SALES_ROLE_RANK[body.salesRole] < SALES_ROLE_RANK[before])
 
     return {
-      result: { salesRole: body.salesRole },
+      result: { salesRole: body.salesRole, salesTeam: team },
       narrowedUserId: narrowed ? employee.user.id : null,
       orphaned,
     }

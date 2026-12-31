@@ -11,6 +11,7 @@ import type {
   MyProfileResponse,
   ResendInviteResult,
   SalesRole,
+  SalesTrack,
   SetSalesRoleResult,
   SignedDocumentUrl,
   UpdateEmployeeInput,
@@ -107,12 +108,14 @@ export function resendEmployeeInvite(
 export function setSalesRole(
   accessToken: string,
   employeeId: string,
-  salesRole: SalesRole | null
+  salesRole: SalesRole | null,
+  /** Left out, the team stays as it is. */
+  salesTeam?: SalesTrack | null
 ): Promise<SetSalesRoleResult> {
   return apiFetch<SetSalesRoleResult>(`/api/employees/${employeeId}/sales-role`, {
     method: "PATCH",
     accessToken,
-    body: JSON.stringify({ salesRole }),
+    body: JSON.stringify({ salesRole, salesTeam }),
   })
 }
 

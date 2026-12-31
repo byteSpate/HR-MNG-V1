@@ -26,7 +26,7 @@ const PAGES = [
   "sales-todo", "sales-targets", "sales-team", "sales-heatmap", "sales-payments", "sales-accounts",
   "sales-account", "sales-contacts", "sales-opportunities", "sales-opportunity", "sales-projects",
   "sales-project", "sales-delivery", "sales-meetings", "sales-minutes", "sales-minutes-write",
-  "sales-tasks", "sales-funnel", "sales-settings",
+  "sales-tasks", "sales-funnel", "sales-weekly", "sales-settings",
 ]
 
 /** The first pages for a new person. It has no steps: a page is ticked by its own guide. */
@@ -39,6 +39,6 @@ export const GUIDE_STEPS: Record<string, readonly string[]> = {
   "kpi-team": ["team", "open"],
   ...Object.fromEntries(PAGES.map((page) => [page, ["look"]])),
   // Which "What is new" messages the person has seen.
-  "whats-new": ["2026-12"],
+  "whats-new": ["2026-12", "2027-01"],
   ...Object.fromEntries(FIRST_LISTS.map((list) => [list, []])),
 }

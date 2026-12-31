@@ -56,6 +56,9 @@ export type DispatchKind =
   // 1st at 08:00. One per person per day or month, keyed by `entityId`.
   | "ATTENDANCE_REPORT_DAILY"
   | "ATTENDANCE_REPORT_MONTHLY"
+  // Every Thursday evening, to every Super Admin and Sales Admin: what each
+  // person did on their deals that week. Keyed by the week's Sunday.
+  | "SALES_WEEKLY_FUNNEL"
   // An important announcement, once, to everybody it is for.
   | "ANNOUNCEMENT"
 

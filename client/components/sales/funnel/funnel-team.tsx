@@ -11,6 +11,7 @@ import { RiCheckLine } from "@remixicon/react"
 
 import { TONE } from "@/components/dashboard/record-kit"
 import { taka } from "@/components/sales/shared/sales-shared"
+import { teamText } from "@/lib/api/sales/stages"
 import type { FunnelTeam } from "@/lib/api/types"
 import { cn } from "@/lib/utils"
 
@@ -49,7 +50,7 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
     <div className="space-y-3">
       <p className={cn("text-body", TONE.muted)}>
         Reviewing the week of {team.weekStart}. {walked} of {team.rows.length} walked so far. Targets are for {team.quarterLabel} and count only the
-        Opportunities each person owns. Shared Opportunities show for each person, so do not add these rows together.
+        Opportunities each person owns. An Opportunity shows for everybody of its team on the account, so do not add these rows together.
       </p>
 
       <div className="overflow-hidden rounded-md border border-line bg-surface">
@@ -61,15 +62,13 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
                 <th scope="col" className="px-4 py-2 text-left font-medium">
                   Person
                 </th>
+                <th scope="col" className="px-4 py-2 text-left font-medium">Team</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Open take-outs</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">
-                  Quoted Opportunities
+                  Ongoing Opportunities
                 </th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">
-                  Quoted
-                </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
-                  Still open
+                  In the funnel
                 </th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Target</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Won</th>
@@ -103,13 +102,11 @@ export function FunnelTeamList({ team, onOpen }: FunnelTeamListProps) {
                       {row.employeeName}
                     </button>
                   </td>
+                  <td className="px-4 py-3">{teamText(row.salesTeam)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{row.openTakeOuts}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{row.dealCount}</td>
                   <td className="px-4 py-3 text-right tabular-nums">
                     <Money amount={row.quoted} />
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-success">
-                    <Money amount={row.stillOpen} />
                   </td>
                   {/* The quarter against the target (owner, 2026-10-13). A missing
                       target is said in words, never as ৳0. */}
