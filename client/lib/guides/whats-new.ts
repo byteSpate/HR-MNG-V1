@@ -53,8 +53,8 @@ export function newsFor({ role, salesRole }: Pick<PublicUser, "role" | "salesRol
       id: "stages",
       title: { en: "Fix a wrong stage", bn: "ভুল stage ঠিক করুন" },
       text: {
-        en: "Open a deal and find Stage dates. Press Edit or Delete beside the wrong stage.",
-        bn: "ডিল খুলে Stage dates দেখুন। ভুল stage-এর পাশে Edit বা Delete চাপুন।",
+        en: "Open a deal and find Stage dates and links. Press the three dots beside the wrong stage.",
+        bn: "ডিল খুলে Stage dates and links দেখুন। ভুল stage-এর পাশে তিন ডট চাপুন।",
       },
       href: "/sales/opportunities",
     },

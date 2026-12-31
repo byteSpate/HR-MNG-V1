@@ -768,6 +768,7 @@ const sales = {
     ["title", "Each company we sell to is one Sales Account. It has one Owner.", "প্রতিটা কাস্টমার কোম্পানি একটা Sales Account। তার একজন Owner থাকেন।"],
     ["button:New Sales Account", "Search first. If the company is not here, press New Sales Account.", "আগে খুঁজে দেখুন। কোম্পানিটা না থাকলে New Sales Account চাপুন।"],
     ["label:Search accounts", "Search by name, industry or owner.", "নাম, ব্যবসার ধরন বা Owner দিয়ে খুঁজুন।"],
+    ["label:Needs you", "Press one to see only the accounts that need work.", "যেসব account-এ কাজ দরকার, শুধু সেগুলো দেখতে একটা চাপুন।"],
     ["table", "Open an account to see its contacts, meetings and Opportunities.", "Contact, মিটিং আর Opportunity দেখতে একটা account খুলুন।"]
   ),
   "sales-account": page(
@@ -775,7 +776,8 @@ const sales = {
     ["One Sales Account", "একটা Sales Account"],
     ["Everything about one company", "এক কোম্পানির সবকিছু"],
     ["title", "Everything about one company is on this page.", "এক কোম্পানির সবকিছু এই পেজে।"],
-    ["tabs", "Contacts, meetings, tasks and Opportunities each have a tab.", "Contact, মিটিং, কাজ আর Opportunity, প্রতিটার আলাদা ট্যাব আছে।"]
+    ["tabs", "About shows how the account is doing. Contacts, meetings and tasks each have a tab.", "About-এ account কেমন চলছে দেখুন। Contact, মিটিং আর কাজের আলাদা ট্যাব আছে।"],
+    ["button:Add a challenge", "Write the problems this customer has today.", "এই কাস্টমারের এখনকার সমস্যাগুলো লিখুন।"]
   ),
   "sales-contacts": page(
     ["/sales/contacts"],
@@ -799,7 +801,7 @@ const sales = {
     ["One Opportunity", "একটা Opportunity"],
     ["Move one deal forward", "একটা ডিল এগিয়ে নেওয়া"],
     ["title", "This is one deal, from the first talk to Won or Lost.", "এটা একটা ডিল, প্রথম কথা থেকে Won বা Lost পর্যন্ত।"],
-    ["tabs", "Use Workflow for the next step. Use Status to say Won, Lost or Cancelled.", "পরের ধাপের জন্য Workflow। Won, Lost বা Cancelled বলতে Status।"]
+    ["tabs", "Use Workflow to change the stage. Use Status to say Won, Lost or Cancelled.", "ধাপ বদলাতে Workflow। Won, Lost বা Cancelled বলতে Status।"]
   ),
   "sales-projects": page(
     ["/sales/projects"],

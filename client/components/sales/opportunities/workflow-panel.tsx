@@ -3,34 +3,28 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import {
-  changeOpportunityNextStep, changeOpportunityStage,
-} from "@/lib/api/sales/opportunities"
-import { opportunityWriteKeys, planWriteKeys } from "@/lib/api/sales/keys"
+import { changeOpportunityStage } from "@/lib/api/sales/opportunities"
+import { opportunityWriteKeys } from "@/lib/api/sales/keys"
 import { funnelKeys } from "@/lib/api/sales/funnel-keys"
 import { useSession } from "@/lib/auth/session-context"
 import type { OpportunityStage, OpportunitySummary } from "@/lib/api/types"
-import { CheckboxField, Field, PanelAlert, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
+import { PanelAlert, PanelNotice, toMessage } from "@/components/dashboard/record-kit"
 import { OPPORTUNITY_STATUS_LABEL, STAGE_LABEL, STAGE_WAITING_ON, daysSince } from "@/components/sales/shared/sales-shared"
-import { quoteAskFor, STAGE_LINK_FIELDS } from "@/lib/api/sales/stages"
+import { quoteAskFor } from "@/lib/api/sales/stages"
 import { nextWorkStage } from "@/lib/api/sales/sales-stages"
 import { SALES_STAGE_HELP, SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-
-import { Panel, PanelHeading } from "@/components/sales/shared/panel"
-import { StageBar } from "@/components/sales/opportunities/stage-bar"
-import { StageLinks } from "@/components/sales/opportunities/stage-links"
-import { onDate } from "@/components/sales/opportunities/lines-panel"
+import { SalesStageMeter, salesStagePlace } from "@/components/sales/opportunities/sales-stage-meter"
+import { TechnicalSteps } from "@/components/sales/opportunities/technical-steps"
 import { StageChangeDialog } from "@/components/sales/opportunities/stage-change-dialog"
 import { StageDatesPanel } from "@/components/sales/opportunities/stage-dates-panel"
 import { StageUpdateDialog } from "@/components/sales/opportunities/stage-update-dialog"
 
 const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
-const QUIET = "h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 
 /**
- * Stage and next step. The status itself moved to the Status tab: it is a
+ * Both stages, and when each one happened. The next step is in the page's
+ * header, on every tab. The status itself moved to the Status tab: it is a
  * decision with a reason and a confirm dialog, and it does not belong beside
  * a dropdown that moves the Opportunity along day to day.
  */
@@ -50,10 +44,6 @@ export function WorkflowPanel({
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
-  const [nextStep, setNextStep] = useState(deal.nextStep ?? "")
-  const [nextStepDueOn, setNextStepDueOn] = useState(deal.nextStepDueOn ?? "")
-  // Unticked every time (revision §24.11): making a task is a choice, not a default.
-  const [alsoTask, setAlsoTask] = useState(false)
   // Set by a stage move, so the panel can ask whether this stage wants a
   // document link (spec 2026-09-28 §1.5). Cleared on the next stage move so
   // the question is asked once per move, not once per render.
@@ -89,66 +79,52 @@ export function WorkflowPanel({
     onError: (err) => setError(toMessage(err)),
   })
 
-  const nextStepMutation = useMutation({
-    mutationFn: () =>
-      changeOpportunityNextStep(accessToken!, deal.id, {
-        nextStep: nextStep.trim() || null,
-        nextStepDueOn: nextStepDueOn || null,
-        ...(alsoTask ? { alsoCreateTask: true } : {}),
-      }),
-    onSuccess: () => {
-      invalidate()
-      if (alsoTask) {
-        for (const key of planWriteKeys()) queryClient.invalidateQueries({ queryKey: key })
-        setAlsoTask(false)
-      }
-    },
-    onError: (err) => setError(toMessage(err)),
-  })
+  const days = daysSince(deal.stageChangedAt)
+  const place = salesStagePlace(deal)
 
   return (
-    <Panel>
-      <PanelHeading title="Workflow" />
-      {error ? <PanelAlert>{error}</PanelAlert> : null}
+    <div className="grid gap-4">
+      <section aria-label="Stages" className="rounded-md border border-line bg-surface">
+        {error ? <div className="px-4 pt-4 sm:px-5"><PanelAlert>{error}</PanelAlert></div> : null}
 
-      {/* The Technical Stage is what we do. The sales stage is where the customer is (spec 2026-11-05). */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="min-w-0">
-          <div className={`text-caption font-semibold ${TONE.muted}`}>Technical Stage (what we do)</div>
-          <div className="mt-1 text-body-sm font-semibold">{STAGE_LABEL[deal.stage]}</div>
-          <div className={`mt-0.5 text-caption ${TONE.muted}`}>
-            {isOpen ? STAGE_WAITING_ON[deal.stage] : `This Opportunity is ${OPPORTUNITY_STATUS_LABEL[deal.status].toLowerCase()}, so its stage stays where it ended.`}
+        {/* The Technical Stage is what we do. The sales stage is where the customer is (spec 2026-11-05). */}
+        <div className="grid gap-4 px-4 py-4 sm:px-5 sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8">
+          <div className="min-w-0">
+            <div className="text-caption text-ink-muted">Technical Stage (what we do)</div>
+            <div className="mt-0.5 text-title-sm font-bold">{STAGE_LABEL[deal.stage]}</div>
+            <p className="mt-0.5 text-caption leading-relaxed text-ink-muted">
+              {isOpen
+                ? `${days} ${days === 1 ? "day" : "days"} in this stage. ${STAGE_WAITING_ON[deal.stage]}`
+                : `This Opportunity is ${OPPORTUNITY_STATUS_LABEL[deal.status].toLowerCase()}, so its stage stays where it ended.`}
+            </p>
           </div>
+          <div className="min-w-0 lg:pt-1"><TechnicalSteps deal={deal} /></div>
         </div>
-        <div className="min-w-0">
-          <div className={`text-caption font-semibold ${TONE.muted}`}>Sales stage (where the customer is)</div>
-          <div className="mt-1 text-body-sm font-semibold">{deal.salesStage ? SALES_STAGE_LABEL[deal.salesStage] : "Not set"}</div>
-          <div className={`mt-0.5 text-caption ${TONE.muted}`}>
-            {deal.salesStage ? SALES_STAGE_HELP[deal.salesStage].meaning : "Nobody has set this yet."}
+        <div className="grid gap-4 border-t border-line px-4 py-4 sm:px-5 sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8">
+          <div className="min-w-0">
+            <div className="text-caption text-ink-muted">Sales stage (where the customer is)</div>
+            <div className={deal.salesStage ? "mt-0.5 text-title-sm font-bold" : "mt-0.5 text-title-sm font-bold text-warning"}>{deal.salesStage ? SALES_STAGE_LABEL[deal.salesStage] : "Not set"}</div>
+            {place ? <p className="mt-0.5 text-caption font-semibold text-ink-body">{place}</p> : null}
+            <p className="mt-0.5 text-caption leading-relaxed text-ink-muted">{deal.salesStage ? SALES_STAGE_HELP[deal.salesStage].meaning : "Nobody has set this yet, so the forecast cannot count it."}</p>
           </div>
+          <div className="min-w-0 lg:pt-1"><SalesStageMeter deal={deal} /></div>
         </div>
-      </div>
-      {canManage && isOpen ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="button" disabled={!canChangeStage || stageMutation.isPending} onClick={() => setUpdating(true)} className={PRIMARY}>
-            Update stage
-          </Button>
-          {nextWork ? (
-            <Button type="button" variant="ghost" disabled={!canChangeStage || stageMutation.isPending} onClick={moveToNextWorkStage} className={QUIET}>
-              Move to the next Technical Stage
+
+        {canManage && isOpen ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-subtle px-4 py-3 sm:px-5">
+            <Button type="button" disabled={!canChangeStage || stageMutation.isPending} onClick={() => setUpdating(true)} className={PRIMARY}>
+              Update stage
             </Button>
-          ) : null}
-        </div>
-      ) : null}
+            {nextWork ? (
+              <Button type="button" variant="outline" disabled={!canChangeStage || stageMutation.isPending} onClick={moveToNextWorkStage} className="h-9 px-3 text-caption font-bold">
+                Move to the next Technical Stage
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
 
-      {stageChanged && !STAGE_LINK_FIELDS[deal.stage] ? (
-        <div className="mt-3">
-          <PanelNotice>
-            Stage changed. Do you want to add a document link for this stage?{" "}
-            <a href="?tab=documents" className="font-bold underline">Add a link</a>
-          </PanelNotice>
-        </div>
-      ) : null}
+      {stageChanged ? <PanelNotice tone="success">Stage changed. To keep a document with this stage, use Add a link below.</PanelNotice> : null}
 
       {asking ? (
         <StageChangeDialog
@@ -163,7 +139,6 @@ export function WorkflowPanel({
           }}
         />
       ) : null}
-
       {updating ? (
         <StageUpdateDialog
           deal={deal}
@@ -173,58 +148,7 @@ export function WorkflowPanel({
         />
       ) : null}
 
-      <StageBar status={deal.status} stage={deal.stage} track={deal.track} className="mt-2 max-w-64" />
-
-      {isOpen ? (
-        <div className="mt-1.5 text-caption text-ink-muted">
-          {daysSince(deal.stageChangedAt)} days in this stage
-        </div>
-      ) : null}
-
-      <StageDatesPanel deal={deal} canSkipQuote={canSkipQuote} />
-
-      <StageLinks deal={deal} canManage={canManage && isOpen} />
-
-      {canManage ? <div className="mt-4 border-t border-line pt-4">
-        <Field
-          label="Next step"
-          htmlFor="next-step"
-          help="The one thing that happens next, as a note on the Opportunity. Tick the box below to also make it a task with a reminder."
-        >
-          <Input
-            id="next-step"
-            value={nextStep}
-            onChange={(e) => setNextStep(e.target.value)}
-          />
-        </Field>
-        <div className="mt-3">
-          <Field label="Due" htmlFor="next-step-due">
-            <Input
-              id="next-step-due"
-              type="date"
-              value={nextStepDueOn}
-              onChange={(e) => setNextStepDueOn(e.target.value)}
-            />
-          </Field>
-        </div>
-        <div className="mt-2">
-          <CheckboxField label="Also make it a task for me" checked={alsoTask} onChange={setAlsoTask} />
-        </div>
-        <Button
-            type="button"
-            disabled={nextStepMutation.isPending}
-            onClick={() => nextStepMutation.mutate()}
-            className="mt-3 h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
-          >
-            {nextStepMutation.isPending ? "Saving…" : "Save next step"}
-          </Button>
-      </div> : (
-        <div className="mt-4 border-t border-line pt-4">
-          <div className={`text-caption font-semibold ${TONE.muted}`}>Next step</div>
-          <p className="mt-1 text-body-sm">{deal.nextStep ?? "None set"}</p>
-          <div className={`mt-1 text-caption ${TONE.muted}`}>Due {onDate(deal.nextStepDueOn)}</div>
-        </div>
-      )}
-    </Panel>
+      <StageDatesPanel deal={deal} canSkipQuote={canSkipQuote} canManage={canManage} />
+    </div>
   )
 }

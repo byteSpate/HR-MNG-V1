@@ -19,13 +19,16 @@ import {
   RiTaskLine,
 } from "@remixicon/react"
 
-import { getOpportunity } from "@/lib/api/sales/opportunities"
+import { getOpportunity, getOpportunityOverview } from "@/lib/api/sales/opportunities"
+import type { OpportunityDetail as OpportunityDetailData } from "@/lib/api/types"
+import { dayOfMoment, dayText } from "@/lib/day"
+import { todayIso } from "@/lib/quotes"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
 import { Tag } from "@/components/dashboard/tag"
-import { TONE, toMessage } from "@/components/dashboard/record-kit"
-import { OPPORTUNITY_STATUS_LABEL, OPPORTUNITY_STATUS_TONE, stageSentence, taka } from "@/components/sales/shared/sales-shared"
+import { toMessage } from "@/components/dashboard/record-kit"
+import { OPPORTUNITY_STATUS_LABEL, OPPORTUNITY_STATUS_TONE, STAGE_LABEL, daysSince, taka } from "@/components/sales/shared/sales-shared"
 import { MeetingsPanel, TasksPanel } from "@/components/sales/shared/plan-panels"
 import { MoneySection } from "@/components/money/money-section"
 import { PaymentsTable } from "@/components/sales/payments/payments-table"
@@ -33,11 +36,13 @@ import { CommentPanel } from "@/components/sales/shared/comment-panel"
 import { OpportunityFormDialog } from "@/components/sales/opportunities/opportunity-form-dialog"
 import { DeleteOpportunityButton } from "@/components/sales/opportunities/delete-opportunity-button"
 import { HandOverDialog } from "@/components/sales/opportunities/handover-dialog"
+import { FactStrip, type StripFact } from "@/components/sales/shared/fact-strip"
+import { NextStepBar } from "@/components/sales/opportunities/next-step-bar"
 import { RecordTabs } from "@/components/sales/shared/record-tabs"
 import { WorkflowPanel } from "@/components/sales/opportunities/workflow-panel"
 import { QuotesPanel } from "@/components/sales/opportunities/quotes-panel"
 import { StatusPanel } from "@/components/sales/opportunities/status-panel"
-import { LinesPanel, marginWords, onDate } from "@/components/sales/opportunities/lines-panel"
+import { LinesPanel, marginWords } from "@/components/sales/opportunities/lines-panel"
 import { OpportunityProjectPanel } from "@/components/sales/opportunities/opportunity-project-panel"
 import { DocumentsPanel } from "@/components/sales/opportunities/documents-panel"
 import { OpportunityTimelinePanel } from "@/components/sales/opportunities/opportunity-timeline-panel"
@@ -48,6 +53,22 @@ import { Heading } from "@/components/ds/heading"
 import { salesRoleFlags } from "@/lib/sales-role"
 
 type DealTab = "workflow" | "status" | "products" | "money" | "project" | "documents" | "meetings" | "tasks" | "comments" | "timeline"
+
+/** The four numbers people look for first. No price and no margin are words, never ৳0. */
+function factsOf(deal: OpportunityDetailData): StripFact[] {
+  const open = deal.status === "ONGOING"
+  const closeIn = deal.expectedCloseDate ? Math.round((Date.parse(deal.expectedCloseDate.slice(0, 10)) - Date.parse(todayIso())) / 86_400_000) : null
+  const days = daysSince(deal.stageChangedAt)
+  const inDays = (n: number) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : n > 0 ? `In ${n} days` : `${-n} ${n === -1 ? "day" : "days"} ago`)
+  return [
+    { label: "Value", value: taka(deal.amount), sub: deal.quotes.length > 0 ? "From the latest quote" : "No quote yet", tone: deal.amount === null ? "muted" : undefined },
+    { label: "Margin", value: deal.marginAmount === null ? "No margin yet" : marginWords(deal.marginAmount), sub: deal.unmarginedLineCount > 0 && deal.marginAmount !== null ? `Not counting ${deal.unmarginedLineCount} with no margin` : undefined, tone: deal.marginAmount === null ? "muted" : undefined },
+    { label: "Expected close", value: dayText(deal.expectedCloseDate), sub: open && closeIn !== null ? inDays(closeIn) : undefined, tone: closeIn === null ? "muted" : open && closeIn < 0 ? "danger" : undefined },
+    open
+      ? { label: "In this stage", value: `${days} ${days === 1 ? "day" : "days"}`, sub: STAGE_LABEL[deal.stage] }
+      : { label: `${OPPORTUNITY_STATUS_LABEL[deal.status]} on`, value: deal.closedAt ? dayOfMoment(deal.closedAt) : "Not set", sub: `At ${STAGE_LABEL[deal.stage]}` },
+  ]
+}
 
 /**
  * The Opportunity page: a header card, then one tab per area (spec 2026-09-28
@@ -69,6 +90,14 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
     queryFn: () => getOpportunity(accessToken!, opportunityId),
     enabled: isAuthed,
   })
+
+  const overviewQuery = useQuery({
+    queryKey: salesKeys.opportunityOverview(opportunityId),
+    queryFn: () => getOpportunityOverview(accessToken!, opportunityId),
+    enabled: isAuthed,
+  })
+  const counts = overviewQuery.data?.counts
+  const [wanted, setWanted] = useState<{ tab: DealTab } | null>(null)
 
   const deal = query.data
   // Decided by the server, not re-derived here. A hub member can see a deal
@@ -106,109 +135,54 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
         </div>
       ) : deal ? (
         <>
-          <div className="rounded-md border border-line bg-surface px-5 py-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`font-mono text-caption ${TONE.muted}`}>{deal.serial}</span>
-              <Heading level="page" className="[overflow-wrap:anywhere] sm:text-display">{deal.name}</Heading>
-              <Tag
-                label={OPPORTUNITY_STATUS_LABEL[deal.status]}
-                tone={OPPORTUNITY_STATUS_TONE[deal.status]}
-              />
-              {!canManage ? <Tag label="View only" tone="neutral" /> : null}
+          <header>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-72">
+                <Heading level="page" className="[overflow-wrap:anywhere]">{deal.name}</Heading>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-muted">
+                  <Tag label={OPPORTUNITY_STATUS_LABEL[deal.status]} tone={OPPORTUNITY_STATUS_TONE[deal.status]} />
+                  {!canManage ? <Tag label="View only" tone="neutral" /> : null}
+                  <span className="tabular-nums">{deal.serial}</span>
+                  <Link href={`/sales/accounts/${deal.salesAccountId}`} className="font-semibold text-action-ink underline-offset-4 hover:underline pointer-coarse:py-2">
+                    {deal.salesAccountName}
+                  </Link>
+                  <span>Owner: {deal.ownerName}</span>
+                  {deal.oemAccountManager ? <span>OEM contact: {deal.oemAccountManager}</span> : null}
+                  {/* The Hand-over link, whichever side of it this Opportunity is on
+                      (spec §2.5). Exactly one is ever set. */}
+                  {deal.handedOverTo ? (
+                    <span>Software work: <Link href={`/sales/opportunities/${deal.handedOverTo.id}`} className="font-semibold hover:underline">{deal.handedOverTo.serial} {deal.handedOverTo.name}</Link></span>
+                  ) : null}
+                  {deal.handedOverFrom ? (
+                    <span>Handed over from <Link href={`/sales/opportunities/${deal.handedOverFrom.id}`} className="font-semibold hover:underline">{deal.handedOverFrom.serial} {deal.handedOverFrom.name}</Link></span>
+                  ) : null}
+                </div>
+              </div>
               {canManage ? (
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                  <Button
-                    type="button"
-                    onClick={() => setEditOpen(true)}
-                    className="h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
-                  >
-                    Edit
-                  </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Offered only where it can work: a Networking Opportunity that has
+                      said it needs software, and has not been handed over yet. */}
+                  {can("opportunity.hand_over") && deal.track === "NETWORKING" && deal.softwareNeeded === true && !deal.handedOverTo ? (
+                    <Button type="button" variant="outline" onClick={() => setHandOverOpen(true)} className="h-9 px-3 text-caption font-bold">
+                      Hand software to the Software team
+                    </Button>
+                  ) : null}
+                  <Button type="button" variant="outline" onClick={() => setEditOpen(true)} className="h-9 px-3 text-caption font-bold">Edit</Button>
                   {canDelete ? <DeleteOpportunityButton deal={deal} /> : null}
                 </div>
               ) : null}
             </div>
-
-            {/* The Hand-over is offered only where it can work: a Networking
-                Opportunity that has said it needs software, and has not
-                already been handed over. */}
-            {(() => {
-              const canHandOver =
-                canManage && can("opportunity.hand_over") && deal.track === "NETWORKING" && deal.softwareNeeded === true && !deal.handedOverTo
-              if (!canHandOver) return null
-              return (
-                <div className="mt-2">
-                  <Button
-                    type="button"
-                    onClick={() => setHandOverOpen(true)}
-                    className="h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
-                  >
-                    Hand software to the Software team
-                  </Button>
-                </div>
-              )
-            })()}
-
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
-              <Link
-                href={`/sales/accounts/${deal.salesAccountId}`}
-                className="font-semibold hover:underline pointer-coarse:inline-block pointer-coarse:py-3"
-              >
-                {deal.salesAccountName}
-              </Link>
-              <span>Owner: {deal.ownerName}</span>
-              <span>{stageSentence(deal.status, deal.stage)}</span>
-              {/* No price yet, never ৳0. */}
-              <span className={deal.amount === null ? TONE.muted : undefined}>
-                {taka(deal.amount)}
-              </span>
-              {/* The deal's margin is its products' margins, added up by the
-                  server. No margin yet, never ৳0. */}
-              <span className={deal.marginAmount === null ? TONE.muted : undefined}>
-                {deal.marginAmount === null ? "No margin yet" : `Margin ${marginWords(deal.marginAmount)}`}
-              </span>
-              <span>Expected close: {onDate(deal.expectedCloseDate)}</span>
-            </div>
-
-            {/* The Hand-over link, whichever side of it this Opportunity is on
-                (spec §2.5). Exactly one is ever set. */}
-            {deal.handedOverTo ? (
-              <p className={`mt-1.5 text-caption ${TONE.muted}`}>
-                Software work:{" "}
-                <Link
-                  href={`/sales/opportunities/${deal.handedOverTo.id}`}
-                  className="font-semibold hover:underline pointer-coarse:inline-block pointer-coarse:py-3"
-                >
-                  {deal.handedOverTo.serial} {deal.handedOverTo.name}
-                </Link>
-              </p>
-            ) : null}
-            {deal.handedOverFrom ? (
-              <p className={`mt-1.5 text-caption ${TONE.muted}`}>
-                Handed over from{" "}
-                <Link
-                  href={`/sales/opportunities/${deal.handedOverFrom.id}`}
-                  className="font-semibold hover:underline pointer-coarse:inline-block pointer-coarse:py-3"
-                >
-                  {deal.handedOverFrom.serial} {deal.handedOverFrom.name}
-                </Link>
-              </p>
-            ) : null}
-
-            {deal.oemAccountManager ? (
-              <div className={`mt-1.5 text-caption ${TONE.muted}`}>
-                OEM contact: {deal.oemAccountManager}
-              </div>
-            ) : null}
-
             {!canManage ? (
-              <p className="mt-3 flex items-start gap-1.5 rounded-md border border-line bg-surface-subtle px-3 py-2 text-caption leading-relaxed text-ink-muted">
+              <p className="mt-3 flex items-start gap-1.5 text-caption leading-relaxed text-ink-muted">
                 <RiEyeLine className="mt-px size-3.5 shrink-0" aria-hidden />
                 You can see this Opportunity because its account is shared in All Accounts, but only the
                 people who work that account can change it.
               </p>
             ) : null}
-          </div>
+            <div className="mt-4">
+              <FactStrip facts={factsOf(deal)} footer={<NextStepBar deal={deal} canManage={canManage} />} />
+            </div>
+          </header>
 
           {canManage ? (
             <OpportunityFormDialog
@@ -223,15 +197,26 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
 
           <RecordTabs<DealTab>
             initialTab={initialTab}
+            wanted={wanted}
             tabs={[
-              { value: "workflow", icon: RiRouteLine, label: "Workflow", content: (
+              { value: "workflow", icon: RiRouteLine, label: "Workflow", content: <WorkflowPanel deal={deal} canManage={canManage} canChangeStage={can("opportunity.change_stage")} canSkipQuote={can("opportunity.skip_quote")} /> },
+              { value: "status", icon: RiFlagLine, label: "Status", content: (
+                <StatusPanel
+                  deal={deal}
+                  canManage={canManage && can("opportunity.change_status")}
+                  isSalesAdmin={isSalesAdmin}
+                  isSalesLead={salesRoleFlags(user).isLead}
+                  people={overviewQuery.data?.people}
+                  onOpenProducts={() => setWanted({ tab: "products" })}
+                />
+              ) },
+              // The prices we sent sit beside what they are for (owner, 2026-12-31).
+              { value: "products", icon: RiBox3Line, label: deal.track === "SOFTWARE_DEVELOPMENT" ? "Modules" : "Products", count: deal.lines.length, content: (
                 <div className="grid gap-4">
-                  <WorkflowPanel deal={deal} canManage={canManage} canChangeStage={can("opportunity.change_stage")} canSkipQuote={can("opportunity.skip_quote")} />
+                  <LinesPanel deal={deal} canManage={canManage && can("opportunity.edit_products")} />
                   <QuotesPanel deal={deal} canManage={canManage} />
                 </div>
               ) },
-              { value: "status", icon: RiFlagLine, label: "Status", content: <StatusPanel deal={deal} canManage={canManage && can("opportunity.change_status")} isSalesAdmin={isSalesAdmin} isSalesLead={salesRoleFlags(user).isLead} /> },
-              { value: "products", icon: RiBox3Line, label: deal.track === "SOFTWARE_DEVELOPMENT" ? "Modules" : "Products", content: <LinesPanel deal={deal} canManage={canManage && can("opportunity.edit_products")} /> },
               // "Payments", once "Money" (owner, 2026-10-18). Sales Admins and
               // Super Admins also get the payments table above the money section.
               ...(deal.status === "WON"
@@ -248,13 +233,14 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                   }]
                 : []),
               { value: "project", icon: RiFolder3Line, label: "Project", content: <OpportunityProjectPanel deal={deal} canStart={canStart} /> },
-              { value: "documents", icon: RiFileTextLine, label: "Documents", content: <DocumentsPanel opportunityId={deal.id} canManage={canManage} canRemoveLinks={can("opportunity.remove_document")} /> },
-              { value: "meetings", icon: RiCalendar2Line, label: "Meetings", content: <MeetingsPanel accountId={deal.salesAccountId} opportunityId={deal.id} canManage={canManage} /> },
-              { value: "tasks", icon: RiTaskLine, label: "Tasks", content: <TasksPanel accountId={deal.salesAccountId} opportunityId={deal.id} canManage={canManage} /> },
+              { value: "documents", icon: RiFileTextLine, label: "Documents", count: counts?.documents, content: <DocumentsPanel opportunityId={deal.id} canManage={canManage} canRemoveLinks={can("opportunity.remove_document")} /> },
+              { value: "meetings", icon: RiCalendar2Line, label: "Meetings", count: counts?.meetings, content: <MeetingsPanel accountId={deal.salesAccountId} opportunityId={deal.id} canManage={canManage} /> },
+              { value: "tasks", icon: RiTaskLine, label: "Tasks", count: counts?.tasks, alert: counts?.lateTasks ? `${counts.lateTasks} late` : null, content: <TasksPanel accountId={deal.salesAccountId} opportunityId={deal.id} canManage={canManage} /> },
               {
                 value: "comments",
                 icon: RiChat3Line,
                 label: "Comments",
+                count: counts?.comments,
                 content: (
                   <CommentPanel
                     entity="OPPORTUNITY"
@@ -276,7 +262,7 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
                 icon: RiHistoryLine,
                 label: "Timeline History",
                 content: (
-                  <div className="grid gap-4">
+                  <div className="grid items-start gap-4 lg:grid-cols-2">
                     <OpportunityTimelinePanel opportunityId={deal.id} />
                     <OpportunityHistoryPanel opportunityId={deal.id} />
                   </div>

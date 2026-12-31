@@ -9,16 +9,24 @@ import { correctOpportunityStatus } from "@/lib/api/sales/opportunities"
 import { funnelKeys } from "@/lib/api/sales/funnel-keys"
 import { opportunityWriteKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
-import type { SaleType, OpportunityDetail, OpportunityStatus } from "@/lib/api/types"
+import type { SaleType, OpportunityDetail, OpportunityOverview, OpportunityStatus } from "@/lib/api/types"
 import { Field, PanelAlert, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { OPPORTUNITY_STATUS_LABEL, stageSentence } from "@/components/sales/shared/sales-shared"
 import Link from "next/link"
-import { CloseDialog, SaleChoice, ClosedDateDialog, type Closing } from "@/components/sales/opportunities/close-dialog"
+import { CloseForm, SaleChoice, ClosedDateDialog, type Closing } from "@/components/sales/opportunities/close-dialog"
+import { BeforeYouClose, StatusHistory, WhatChanges } from "@/components/sales/opportunities/close-side"
+import { cn } from "@/lib/utils"
 import { Panel, PanelHeading } from "@/components/sales/shared/panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 const CLOSING: Closing[] = ["WON", "LOST", "CANCELLED"]
+
+const OUTCOME: Record<Closing, { help: string; tone: string }> = {
+  WON: { help: "The customer buys from us.", tone: "text-success" },
+  LOST: { help: "The customer chose somebody else.", tone: "text-danger" },
+  CANCELLED: { help: "The customer dropped it. Nobody won.", tone: "text-ink" },
+}
 
 const closedDay = dayOfMoment
 
@@ -28,7 +36,15 @@ const closedDay = dayOfMoment
  * way to correct a mistake or a wrong date.
  */
 /** `isSalesLead` may pick past dates; only `isSalesAdmin` corrects a status (spec 10.2). */
-export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead }: { deal: OpportunityDetail; canManage: boolean; isSalesAdmin: boolean; isSalesLead: boolean }) {
+export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead, people, onOpenProducts }: {
+  deal: OpportunityDetail
+  canManage: boolean
+  isSalesAdmin: boolean
+  isSalesLead: boolean
+  /** Undefined until it is known, and then the check is not asked. */
+  people: OpportunityOverview["people"] | undefined
+  onOpenProducts: () => void
+}) {
   const [saleType, setSaleType] = useState<SaleType>()
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
@@ -58,6 +74,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead }: { de
   const isOpen = deal.status === "ONGOING"
 
   return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,11fr)_minmax(0,10fr)]">
     <Panel>
       <PanelHeading title="Status" />
       {error ? <PanelAlert>{error}</PanelAlert> : null}
@@ -87,28 +104,50 @@ export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead }: { de
       ) : null}
 
       {isOpen && canManage ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {CLOSING.map((s) => (
-            <Button key={s} type="button" variant="outline" onClick={() => { setClosing(s); setDone(null) }} className="h-8 text-caption font-bold">
-              Mark {OPPORTUNITY_STATUS_LABEL[s]}
-            </Button>
-          ))}
+        <div className="mt-3">
+          <div className="text-body-sm font-bold">How did it end?</div>
+          <div role="radiogroup" aria-label="How did it end?" className="mt-2 divide-y divide-line overflow-hidden rounded-md border border-line">
+            {CLOSING.map((s) => {
+              const on = closing === s
+              return (
+                <div key={s}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => { setClosing(on ? null : s); setDone(null) }}
+                    className={cn("flex w-full cursor-pointer items-start gap-3 px-3 py-3 text-left transition-colors duration-150 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none focus-visible:ring-inset", on ? "bg-surface-subtle" : "")}
+                  >
+                    <span aria-hidden className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border-2", on ? "border-action" : "border-line-strong")}>
+                      {on ? <span className="size-2 rounded-full bg-action" /> : null}
+                    </span>
+                    <span>
+                      <span className={cn("block text-body font-bold", OUTCOME[s].tone)}>{OPPORTUNITY_STATUS_LABEL[s]}</span>
+                      <span className="block text-caption text-ink-muted">{OUTCOME[s].help}</span>
+                    </span>
+                  </button>
+                  {on ? (
+                    <div className="px-3 pb-3">
+                      <CloseForm
+                        key={s}
+                        deal={deal}
+                        status={s}
+                        canBackdate={isSalesLead}
+                        onClose={() => setClosing(null)}
+                        onDone={() => {
+                          setDone(`Marked as ${OPPORTUNITY_STATUS_LABEL[s]}.`)
+                          setClosing(null)
+                          setError(null)
+                          invalidate()
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
         </div>
-      ) : null}
-
-      {closing ? (
-        <CloseDialog
-          deal={deal}
-          status={closing}
-          canBackdate={isSalesLead}
-          onClose={() => setClosing(null)}
-          onDone={() => {
-            setDone(`Marked as ${OPPORTUNITY_STATUS_LABEL[closing]}.`)
-            setClosing(null)
-            setError(null)
-            invalidate()
-          }}
-        />
       ) : null}
       {changingDate ? (
         <ClosedDateDialog
@@ -153,5 +192,15 @@ export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead }: { de
         </div>
       ) : null}
     </Panel>
+      <div className="grid min-w-0 gap-4">
+        {isOpen && canManage ? (
+          <>
+            <BeforeYouClose deal={deal} people={people} onOpenProducts={onOpenProducts} />
+            <WhatChanges deal={deal} status={closing} />
+          </>
+        ) : null}
+        <StatusHistory deal={deal} />
+      </div>
+    </div>
   )
 }
