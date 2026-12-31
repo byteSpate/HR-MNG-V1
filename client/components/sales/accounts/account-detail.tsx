@@ -2,40 +2,37 @@
 
 import { useState } from "react"
 import { BackLink } from "@/components/sales/shared/back-link"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  RiAlertLine,
   RiCalendar2Line,
   RiContactsLine,
   RiErrorWarningLine,
-  RiEyeLine,
   RiFlashlightLine,
   RiFolder3Line,
   RiGridLine,
-  RiGlobalLine,
-  RiGroupLine,
   RiHistoryLine,
   RiInformationLine,
-  RiMapPinLine,
   RiMessage2Line,
-  RiTaskLine,
   RiMoneyDollarCircleLine,
+  RiTaskLine,
 } from "@remixicon/react"
 
-import { getSalesAccount } from "@/lib/api/sales/accounts"
+import { getAccountOverview, getSalesAccount } from "@/lib/api/sales/accounts"
+import { salesKeys } from "@/lib/api/sales/keys"
+import type { SalesAccountSummary } from "@/lib/api/types"
 import { ApiError } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session-context"
-import { Tag } from "@/components/dashboard/tag"
-import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE } from "@/components/sales/shared/sales-shared"
 import { MeetingsPanel, TasksPanel } from "@/components/sales/shared/plan-panels"
-import { Button } from "@/components/ui/button"
 import { AccountHeatmapPanel } from "@/components/sales/accounts/account-heatmap-panel"
 import { PaymentsTable } from "@/components/sales/payments/payments-table"
 import { AccountEditDialog } from "@/components/sales/accounts/account-edit-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { RecordTabs } from "@/components/sales/shared/record-tabs"
 import { CommentPanel } from "@/components/sales/shared/comment-panel"
-import { ContactsPanel } from "@/components/sales/accounts/contacts-panel"
+import { AccountHeader } from "@/components/sales/accounts/account-header"
+import { MeetingFormDialog } from "@/components/sales/meetings/meeting-dialogs"
+import { OpportunityFormDialog } from "@/components/sales/opportunities/opportunity-form-dialog"
+import { AccountContactDialog, ContactsPanel } from "@/components/sales/accounts/contacts-panel"
 import { AccountAboutPanel } from "@/components/sales/accounts/account-about-panel"
 import { VisitingCardPanel } from "@/components/sales/accounts/visiting-card-panel"
 import { AccountOpportunitiesPanel } from "@/components/sales/accounts/account-opportunities-panel"
@@ -43,8 +40,9 @@ import { AccountProjectsPanel } from "@/components/sales/accounts/account-projec
 import { AccountHistoryPanel } from "@/components/sales/accounts/account-history-panel"
 import { AccountTimelinePanel } from "@/components/sales/accounts/account-timeline-panel"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
-import { Heading } from "@/components/ds/heading"
 import { salesRoleFlags } from "@/lib/sales-role"
+
+type AccountTab = "about" | "contacts" | "opportunities" | "projects" | "payments" | "heatmap" | "timeline" | "meetings" | "tasks" | "remarks"
 
 /**
  * The account page: a header card, then one tab per area (spec 2026-09-28
@@ -55,7 +53,10 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
   const { accessToken, user, status: sessionStatus } = useSession()
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
 
+  const queryClient = useQueryClient()
   const [editOpen, setEditOpen] = useState(false)
+  const [openForm, setOpenForm] = useState<"opportunity" | "meeting" | "contact" | null>(null)
+  const [wanted, setWanted] = useState<{ tab: AccountTab } | null>(null)
   // Opening from the flag rather than the Edit button changes the dialog's
   // title and leads with the owner, because the reason is already known.
   const [editFocusOwner, setEditFocusOwner] = useState(false)
@@ -71,7 +72,21 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
     queryKey: ["sales", "accounts", accountId],
     queryFn: () => getSalesAccount(accessToken!, accountId),
     enabled: isAuthed,
+    // The list the reader came from already holds this account, so the page
+    // draws at once and the fresh copy replaces it.
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<SalesAccountSummary[]>({ queryKey: ["sales", "accounts"] })
+        .flatMap(([, list]) => (Array.isArray(list) ? list : []))
+        .find((a) => a.id === accountId && "ownerEmployeeId" in a),
   })
+
+  const overviewQuery = useQuery({
+    queryKey: salesKeys.accountOverview(accountId),
+    queryFn: () => getAccountOverview(accessToken!, accountId),
+    enabled: isAuthed,
+  })
+  const counts = overviewQuery.data?.counts
 
   function openEdit(focusOwner: boolean) {
     setEditFocusOwner(focusOwner)
@@ -105,103 +120,33 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
           </p>
         </div>
       ) : (
-        <div className="rounded-md border border-line bg-surface px-5 py-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Heading level="page">{accountQuery.data.name}</Heading>
-            <Tag
-              label={ACCOUNT_STATUS_LABEL[accountQuery.data.status]}
-              tone={ACCOUNT_STATUS_TONE[accountQuery.data.status]}
-            />
-            {!accountQuery.data.canManage ? <Tag label="View only" tone="neutral" /> : null}
-            {accountQuery.data.canManage && can("account.edit") ? (
-              <Button
-                type="button"
-                onClick={() => openEdit(false)}
-                className="ml-auto h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
-              >
-                Edit
-              </Button>
-            ) : null}
-          </div>
-
-          {/* The reason lives beside the status it explains. Without it a
-              Do Not Contact badge is a decision with no record of why. */}
-          {accountQuery.data.statusReason ? (
-            <p className="mt-2 text-caption text-ink-muted">{accountQuery.data.statusReason}</p>
-          ) : null}
-
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-body-sm text-ink-muted">
-            <span>Owner: {accountQuery.data.ownerName}</span>
-            {accountQuery.data.assignees.length > 0 ? (
-              <span className="inline-flex items-center gap-1">
-                <RiGroupLine className="size-3.5 text-ink-muted" aria-hidden />
-                {accountQuery.data.assignees.map((a) => a.fullName).join(", ")}
-              </span>
-            ) : null}
-            {accountQuery.data.industry ? <span>{accountQuery.data.industry}</span> : null}
-          </div>
-
-          {accountQuery.data.website || accountQuery.data.address ? (
-            <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-caption text-ink-muted">
-              {accountQuery.data.website ? (
-                <span className="inline-flex items-center gap-1">
-                  <RiGlobalLine className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-                  {accountQuery.data.website}
-                </span>
-              ) : null}
-              {accountQuery.data.address ? (
-                <span className="inline-flex items-center gap-1">
-                  <RiMapPinLine className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-                  {accountQuery.data.address}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* Louder than the read-only note, and shown to everyone: an
-              account whose owner cannot work it is a gap in coverage, not a
-              fact about the viewer's permissions. */}
-          {!accountQuery.data.ownerActive ? (
-            <p className="mt-3 flex items-start gap-1.5 rounded-md border border-warning-line bg-warning-tint px-3 py-2 text-caption leading-relaxed text-warning">
-              <RiAlertLine className="mt-px size-3.5 shrink-0" aria-hidden />
-              <span>
-                {accountQuery.data.ownerName} can no longer work this account. Their Techno Sales
-                Hub access has been removed or they have left. It needs a new owner.
-                {/* The flag used to state a problem the interface could not
-                    solve. It now leads to the one action that clears it. */}
-                {accountQuery.data.canChangeOwner && can("account.edit") ? (
-                  <Button
-                    type="button"
-                    variant="link"
-                    onClick={() => openEdit(true)}
-                    className="ml-1.5 h-auto p-0 text-caption font-bold text-warning underline"
-                  >
-                    Choose a new owner
-                  </Button>
-                ) : null}
-              </span>
-            </p>
-          ) : null}
-
-          {!accountQuery.data.canManage ? (
-            <p className="mt-3 flex items-start gap-1.5 rounded-md border border-line bg-surface-subtle px-3 py-2 text-caption leading-relaxed text-ink-muted">
-              <RiEyeLine className="mt-px size-3.5 shrink-0" aria-hidden />
-              You can see this account because it is shared in All Accounts, but only its owner,
-              its collaborators, or a Sales Admin can add contacts or log activity on it.
-            </p>
-          ) : null}
-        </div>
+        <AccountHeader
+          account={accountQuery.data}
+          actions={
+            accountQuery.data.canManage
+              ? {
+                  onNewOpportunity: can("opportunity.create") ? () => setOpenForm("opportunity") : undefined,
+                  onLogMeeting: can("meeting.create") ? () => setOpenForm("meeting") : undefined,
+                  onAddContact: () => setOpenForm("contact"),
+                  onEdit: can("account.edit") ? () => openEdit(false) : undefined,
+                  onChooseOwner: accountQuery.data.canChangeOwner && can("account.edit") ? () => openEdit(true) : undefined,
+                }
+              : {}
+          }
+        />
       )}
 
       {accountQuery.data ? (
-        <RecordTabs
+        <RecordTabs<AccountTab>
           initialTab={initialTab}
+          wanted={wanted}
           tabs={[
-            { value: "about", icon: RiInformationLine, label: "About", content: <AccountAboutPanel account={accountQuery.data} /> },
+            { value: "about", icon: RiInformationLine, label: "About", content: <AccountAboutPanel account={accountQuery.data} overview={overviewQuery} onOpenContacts={() => setWanted({ tab: "contacts" })} /> },
             {
               value: "contacts",
               icon: RiContactsLine,
               label: "Contacts",
+              count: counts?.contacts,
               // The visiting card is the contact details of the person the team
               // met, so it sits with the contacts. It belongs to the account, not
               // to one contact person: there is no link between the two.
@@ -212,11 +157,11 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
                 </div>
               ),
             },
-            { value: "opportunities", icon: RiFlashlightLine, label: "Opportunities", content: <AccountOpportunitiesPanel account={accountQuery.data} /> },
+            { value: "opportunities", icon: RiFlashlightLine, label: "Opportunities", count: counts?.opportunities, content: <AccountOpportunitiesPanel account={accountQuery.data} /> },
             { value: "projects", icon: RiFolder3Line, label: "Post Activities", content: <AccountProjectsPanel accountId={accountId} /> },
             // Sales Admins and Super Admins only (owner, 2026-10-18).
             ...(isSalesAdmin
-              ? [{ value: "payments", icon: RiMoneyDollarCircleLine, label: "Payments", content: <PaymentsTable filter={{ accountId }} showOpportunity /> }]
+              ? [{ value: "payments" as const, icon: RiMoneyDollarCircleLine, label: "Payments", content: <PaymentsTable filter={{ accountId }} showOpportunity /> }]
               : []),
             { value: "heatmap", icon: RiGridLine, label: "Heatmap", content: <AccountHeatmapPanel accountId={accountId} /> },
             {
@@ -234,13 +179,14 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
                 </div>
               ),
             },
-            { value: "meetings", icon: RiCalendar2Line, label: "Meetings", content: <MeetingsPanel accountId={accountId} canManage={accountQuery.data.canManage} /> },
-            { value: "tasks", icon: RiTaskLine, label: "Tasks", content: <TasksPanel accountId={accountId} canManage={accountQuery.data.canManage} /> },
+            { value: "meetings", icon: RiCalendar2Line, label: "Meetings", count: counts?.meetings, content: <MeetingsPanel accountId={accountId} canManage={accountQuery.data.canManage} /> },
+            { value: "tasks", icon: RiTaskLine, label: "Tasks", count: counts?.tasks, alert: counts?.lateTasks ? `${counts.lateTasks} late` : null, content: <TasksPanel accountId={accountId} canManage={accountQuery.data.canManage} /> },
             // Last, by the owner's wish (2026-10-18).
             {
               value: "remarks",
               icon: RiMessage2Line,
               label: "Remarks",
+              count: counts?.remarks,
               // "Remarks" here and "Comments" on an Opportunity, from one
               // component. That is the business's own vocabulary and the two
               // labels must not be made consistent with each other.
@@ -261,12 +207,17 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
       ) : null}
 
       {accountQuery.data && accountQuery.data.canManage ? (
+        <>
         <AccountEditDialog
           account={accountQuery.data}
           open={editOpen}
           onOpenChange={setEditOpen}
           focusOwner={editFocusOwner}
         />
+        <OpportunityFormDialog accountId={accountId} open={openForm === "opportunity"} onOpenChange={(open) => setOpenForm(open ? "opportunity" : null)} />
+        <MeetingFormDialog accountId={accountId} open={openForm === "meeting"} onOpenChange={(open) => setOpenForm(open ? "meeting" : null)} />
+        <AccountContactDialog accountId={accountId} open={openForm === "contact"} onOpenChange={(open) => setOpenForm(open ? "contact" : null)} />
+        </>
       ) : null}
     </>
   )

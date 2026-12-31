@@ -175,6 +175,8 @@ export function opportunityWriteKeys(id: string) {
     salesKeys.opportunityTimeline(id),
     salesKeys.opportunityHistory(id),
     ["sales", "dashboard"] as const,
+    // Every account's list numbers and overview, for the same reason as the margin.
+    ["sales", "accounts"] as const,
     // Every account's margin, because this write does not know the account.
     // One small read per open account page is cheaper than a stale total.
     ["sales", "account-margin"] as const,

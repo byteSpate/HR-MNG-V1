@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import type { RemixiconComponentType } from "@remixicon/react"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -11,6 +11,12 @@ export interface RecordTab<T extends string> {
   content: ReactNode
   /** A small picture before the label. Optional: a tab without one reads as before. */
   icon?: RemixiconComponentType
+  /** How many are inside. Zero and unknown show nothing. */
+  count?: number | null
+  /** Said in red in place of the count, like "1 late". */
+  alert?: string | null
+  /** Called when a person is about to open it, to load it early. */
+  onIntent?: () => void
 }
 
 /** The tab named in `?tab=`, or the first tab when it is missing or unknown. */
@@ -24,18 +30,36 @@ export function pickTab<T extends string>(tabs: readonly { value: T }[], wanted:
  * link with no `?tab` still opens the first one. `replaceState`, not a
  * navigation: switching tabs must not refetch the page or add history steps.
  */
-export function RecordTabs<T extends string>({ tabs, initialTab }: { tabs: RecordTab<T>[]; initialTab: string | null }) {
+export function RecordTabs<T extends string>({ tabs, initialTab, wanted }: {
+  tabs: RecordTab<T>[]
+  initialTab: string | null
+  /** Set by the page to open a tab from outside the bar. A new object each time, so asking twice works. */
+  wanted?: { tab: T } | null
+}) {
   const [tab, setTab] = useState<string | null>(initialTab)
+  const [seen, setSeen] = useState(wanted)
+  if (wanted && wanted !== seen) {
+    setSeen(wanted)
+    setTab(wanted.tab)
+  }
   // A tab can disappear (Money only shows once Won). Fall back rather than show nothing.
   const current = pickTab(tabs, tab)
 
-  const choose = (value: T) => {
-    setTab(value)
+  const writeAddress = (value: T) => {
     const url = new URL(window.location.href)
     if (value === tabs[0].value) url.searchParams.delete("tab")
     else url.searchParams.set("tab", value)
     window.history.replaceState(window.history.state, "", url)
   }
+  const choose = (value: T) => {
+    setTab(value)
+    writeAddress(value)
+  }
+  // The address follows a tab the page opened too.
+  useEffect(() => {
+    if (wanted) writeAddress(wanted.tab)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted])
 
   return (
     <Tabs value={current} onValueChange={(v) => choose(v as T)} className="mt-4 gap-3">
@@ -44,6 +68,8 @@ export function RecordTabs<T extends string>({ tabs, initialTab }: { tabs: Recor
           <TabsTrigger
             key={t.value}
             value={t.value}
+            onPointerEnter={t.onIntent}
+            onFocus={t.onIntent}
             // The shared trigger draws its underline 5px below the tab, outside
             // this 32px bar, and the bar clips it, so it never showed. Here it sits
             // on the tab's own bottom edge, inside the bar. It grows out from the
@@ -53,6 +79,11 @@ export function RecordTabs<T extends string>({ tabs, initialTab }: { tabs: Recor
           >
             {t.icon ? <t.icon className="size-3.5 shrink-0" aria-hidden /> : null}
             {t.label}
+            {t.alert ? (
+              <span className="rounded-sm bg-danger-soft px-1.5 text-caption font-semibold text-danger tabular-nums">{t.alert}</span>
+            ) : t.count ? (
+              <span className="rounded-sm bg-surface-sunken px-1.5 text-caption font-semibold text-ink-muted tabular-nums">{t.count}</span>
+            ) : null}
           </TabsTrigger>
         ))}
       </TabsList>
