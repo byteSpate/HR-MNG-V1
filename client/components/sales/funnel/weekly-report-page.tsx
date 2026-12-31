@@ -171,7 +171,8 @@ export function WeeklyReportPage() {
             query.data.people.map((person) => <PersonCard key={person.employeeId} person={person} />)
           )}
           <p className={`text-caption ${TONE.muted}`}>
-            Work is counted on the day it was saved. Work saved on Friday or Saturday is in the week after.
+            Won, Lost and Cancelled deals count on their closing date. Other work counts on the day it was saved. Friday and Saturday
+            are in the week after.
           </p>
         </>
       )}
