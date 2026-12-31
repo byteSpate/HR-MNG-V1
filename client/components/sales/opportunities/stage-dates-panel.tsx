@@ -198,7 +198,7 @@ function DeleteStage({ deal, kind, row, isOnly, onClose }: { deal: OpportunitySu
           <Button type="button" variant="ghost" disabled={remove.isPending} onClick={onClose} className={QUIET}>
             Cancel
           </Button>
-          <Button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className={FILL.danger}>
+          <Button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className={cn("h-9 px-3 text-caption font-bold", FILL.danger)}>
             {remove.isPending ? "Deleting…" : "Delete the stage"}
           </Button>
         </>
@@ -431,7 +431,7 @@ export function StageDatesPanel({ deal, canSkipQuote, canManage }: { deal: Oppor
                         ...(canEdit ? [{ label: row.id ? "Edit" : "Add the date", onSelect: () => setOpen({ row: i, form: "edit" }) }] : []),
                         ...(technicalNow && canLink ? [{ label: "Add a link", onSelect: () => setOpen({ row: i, form: "link" }) }] : []),
                         // The only Technical Stage must stay, so it has no Delete.
-                        ...(canEdit && row.id && (kind === "SALES" || rows.length > 1) ? [{ label: "Delete", danger: true, onSelect: () => setOpen({ row: i, form: "delete" }) }] : []),
+                        ...(canEdit && row.id && (kind === "SALES" || rows.filter((r) => r.id).length > 1) ? [{ label: "Delete", danger: true, onSelect: () => setOpen({ row: i, form: "delete" }) }] : []),
                       ]}
                     />
                   </div>

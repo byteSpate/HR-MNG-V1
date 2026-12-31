@@ -6,6 +6,8 @@ import { RiArrowDownLine, RiArrowUpDownLine, RiArrowUpLine, type RemixiconCompon
 
 import { createIntent } from "@/lib/query/intent"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 /**
  * The controls around a Sales list (owner, 2026-12-31): tabs that carry their
@@ -139,6 +141,27 @@ export function SortHeading<S extends string>({ column, sort, dir, onSort }: { c
       {column.label}
       <Arrow className={cn("size-3.5 shrink-0", on ? "" : "opacity-45")} aria-hidden />
     </button>
+  )
+}
+
+/** The same sorting on a phone, where the rows are blocks and have no headings. */
+export function SortSelect<S extends string>({ columns, sort, dir, onSort }: { columns: SortColumn<S>[]; sort: S; dir: "asc" | "desc"; onSort: (sort: S, dir: "asc" | "desc") => void }) {
+  const current = columns.find((c) => c.key === sort)
+  const Arrow = dir === "asc" ? RiArrowUpLine : RiArrowDownLine
+  return (
+    <span className="flex gap-2 md:hidden">
+      <Select value={sort} onValueChange={(v) => { const next = columns.find((c) => c.key === v); if (next) onSort(next.key, next.first) }}>
+        <SelectTrigger aria-label="Sort by" className="h-9 w-auto min-w-36">
+          <SelectValue>{() => `Sort: ${current?.label ?? ""}`}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {columns.map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Button type="button" variant="outline" size="icon" aria-label={dir === "asc" ? "Going up. Press to turn around" : "Going down. Press to turn around"} onClick={() => onSort(sort, dir === "asc" ? "desc" : "asc")} className="size-9">
+        <Arrow className="size-4" aria-hidden />
+      </Button>
+    </span>
   )
 }
 

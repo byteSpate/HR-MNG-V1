@@ -103,7 +103,7 @@ export function NextStepBar({ deal, canManage }: { deal: OpportunitySummary; can
             </span>
           </p>
         )}
-        {canManage ? (
+        {canManage && (open || step) ? (
           step ? (
             <span className="flex gap-2">
               <Button type="button" variant="outline" disabled={save.isPending} onClick={() => edit(false)} className={SMALL}>Change</Button>

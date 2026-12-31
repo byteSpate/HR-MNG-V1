@@ -127,7 +127,7 @@ export function DataTable({
   actionHref?: string
 }) {
   return (
-    <div data-guide="table" className={bare ? "px-4 pt-1 pb-4 sm:px-5" : "rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5"}>
+    <div data-guide="table" className={bare ? "px-4 pt-4 pb-4 sm:px-5 md:pt-1" : "rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5"}>
       {/* Callers that own their own heading (the settings panels, four of the
           attendance sections) pass both of these empty. Rendering the row
           anyway left an empty 15px bar plus its margin above the table. */}

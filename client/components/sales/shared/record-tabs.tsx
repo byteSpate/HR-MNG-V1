@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import type { RemixiconComponentType } from "@remixicon/react"
 
+import { cn } from "@/lib/utils"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export interface RecordTab<T extends string> {
@@ -77,7 +78,8 @@ export function RecordTabs<T extends string>({ tabs, initialTab, wanted }: {
             // reduced motion.
             className="gap-1.5 text-caption font-bold group-data-horizontal/tabs:after:bottom-0 after:origin-center after:scale-x-50 after:transition-[opacity,transform] after:duration-200 after:ease-out data-active:after:scale-x-100 motion-reduce:after:transition-none"
           >
-            {t.icon ? <t.icon className="size-3.5 shrink-0" aria-hidden /> : null}
+            {/* Ten tabs with their numbers do not fit beside the menu on a laptop. The words matter more. */}
+            {t.icon ? <t.icon className={cn("size-3.5 shrink-0", tabs.length > 8 ? "hidden 2xl:block" : "")} aria-hidden /> : null}
             {t.label}
             {t.alert ? (
               <span className="rounded-sm bg-danger-soft px-1.5 text-caption font-semibold text-danger tabular-nums">{t.alert}</span>

@@ -94,7 +94,7 @@ export function WorkflowPanel({
             <div className="mt-0.5 text-title-sm font-bold">{STAGE_LABEL[deal.stage]}</div>
             <p className="mt-0.5 text-caption leading-relaxed text-ink-muted">
               {isOpen
-                ? `${days} ${days === 1 ? "day" : "days"} in this stage. ${STAGE_WAITING_ON[deal.stage]}`
+                ? `${days} ${days === 1 ? "day" : "days"} in this stage. ${STAGE_WAITING_ON[deal.stage] === "Both sides" ? "Waiting on both sides" : STAGE_WAITING_ON[deal.stage]}`
                 : `This Opportunity is ${OPPORTUNITY_STATUS_LABEL[deal.status].toLowerCase()}, so its stage stays where it ended.`}
             </p>
           </div>
@@ -105,7 +105,7 @@ export function WorkflowPanel({
             <div className="text-caption text-ink-muted">Sales stage (where the customer is)</div>
             <div className={deal.salesStage ? "mt-0.5 text-title-sm font-bold" : "mt-0.5 text-title-sm font-bold text-warning"}>{deal.salesStage ? SALES_STAGE_LABEL[deal.salesStage] : "Not set"}</div>
             {place ? <p className="mt-0.5 text-caption font-semibold text-ink-body">{place}</p> : null}
-            <p className="mt-0.5 text-caption leading-relaxed text-ink-muted">{deal.salesStage ? SALES_STAGE_HELP[deal.salesStage].meaning : "Nobody has set this yet, so the forecast cannot count it."}</p>
+            <p className="mt-0.5 text-caption leading-relaxed text-ink-muted">{deal.salesStage ? SALES_STAGE_HELP[deal.salesStage].meaning : "Nobody has set this yet, so the forecast counts it as Not set."}</p>
           </div>
           <div className="min-w-0 lg:pt-1"><SalesStageMeter deal={deal} /></div>
         </div>

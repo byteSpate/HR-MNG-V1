@@ -34,7 +34,7 @@ import {
 } from "@/components/sales/shared/sales-shared"
 import { FORECASTS, ForecastTag } from "@/components/sales/shared/forecast"
 import { ForecastBar } from "@/components/sales/shared/forecast-bar"
-import { CountChips, CountTabs, SortHeading, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
+import { CountChips, CountTabs, SortHeading, SortSelect, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
 import { ALL_QUARTERS, quarterFilterChoices } from "@/components/sales/shared/quarters"
 import { BeforeQuotationView } from "@/components/sales/opportunities/before-quotation-view"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
@@ -377,6 +377,7 @@ function AllOpportunities({ accessToken }: { accessToken: string | null }) {
             <Button type="button" onClick={() => params.set({ mine: mine ? null : "true" })} aria-pressed={mine} className={mine ? TOGGLE_ON : TOGGLE_OFF}>
               Mine only
             </Button>
+            <SortSelect columns={SORTS.map((s) => COLUMNS[s].sort!)} sort={sort} dir={dir} onSort={(s, d) => params.set({ sort: s, dir: d })} />
             <Button type="button" onClick={() => setPickerOpen((prev) => !prev)} aria-expanded={pickerOpen} className={cn("ml-auto gap-1.5", TOGGLE_OFF)}>
               <RiLayoutColumnLine className="size-3.5" aria-hidden />
               {columns.length} columns

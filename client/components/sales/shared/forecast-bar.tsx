@@ -48,7 +48,7 @@ export function ForecastBar({ totals, value, onChange }: { totals: ForecastTotal
           ))}
         </div>
       ) : null}
-      <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 items-start gap-2 lg:grid-cols-4">
         {FORECASTS.map((key) => {
           const group = totals[key]
           const on = value === key

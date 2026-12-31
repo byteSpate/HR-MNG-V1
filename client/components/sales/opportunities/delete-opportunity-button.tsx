@@ -44,7 +44,7 @@ export function DeleteOpportunityButton({ deal }: { deal: OpportunitySummary }) 
       <Button
         type="button"
         onClick={() => { remove.reset(); setOpen(true) }}
-        className="h-8 rounded-md border border-line bg-surface px-3 text-caption font-bold text-danger hover:bg-danger-tint"
+        className="h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-danger hover:bg-danger-tint"
       >
         Delete
       </Button>

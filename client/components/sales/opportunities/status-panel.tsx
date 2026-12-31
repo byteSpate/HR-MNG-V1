@@ -11,7 +11,7 @@ import { opportunityWriteKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import type { SaleType, OpportunityDetail, OpportunityOverview, OpportunityStatus } from "@/lib/api/types"
 import { Field, PanelAlert, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
-import { OPPORTUNITY_STATUS_LABEL, stageSentence } from "@/components/sales/shared/sales-shared"
+import { OPPORTUNITY_STATUS_LABEL, STAGE_LABEL, stageSentence } from "@/components/sales/shared/sales-shared"
 import Link from "next/link"
 import { CloseForm, SaleChoice, ClosedDateDialog, type Closing } from "@/components/sales/opportunities/close-dialog"
 import { BeforeYouClose, StatusHistory, WhatChanges } from "@/components/sales/opportunities/close-side"
@@ -86,8 +86,8 @@ export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead, people
         </Link>
       )}
 
-      <p className="text-body-sm">
-        {stageSentence(deal.status, deal.stage)}
+      <p className={cn("text-body-sm", done || error ? "mt-3" : "")}>
+        {isOpen ? `Ongoing, at ${STAGE_LABEL[deal.stage]}` : stageSentence(deal.status, deal.stage)}
         {deal.statusReason ? `. Reason: ${deal.statusReason}` : ""}
       </p>
       {!isOpen && deal.closedAt ? (

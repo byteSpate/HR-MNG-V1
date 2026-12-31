@@ -13,7 +13,7 @@ import { matchesAccount } from "@/lib/sales-search"
 import { PanelAlert, PanelTable, toMessage } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
 import type { TableCell } from "@/components/dashboard/types"
-import { CountChips, CountTabs, SortHeading, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
+import { CountChips, CountTabs, SortHeading, SortSelect, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, daysSince, meetingWhen, taka } from "@/components/sales/shared/sales-shared"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import { Button } from "@/components/ui/button"
@@ -43,7 +43,7 @@ const SIMPLE: SortColumn<AccountSort>[] = [
 ]
 
 const PART = ["You own it", "You help on it", null] as const
-const NONE = <span className="text-ink-muted">None</span>
+const NONE = <span className="text-body-sm text-ink-muted">None</span>
 
 function ago(iso: string): string {
   const days = daysSince(iso)
@@ -246,6 +246,7 @@ export function AccountListView({
                 </SelectContent>
               </Select>
             ) : null}
+            <SortSelect columns={columns} sort={sort} dir={dir} onSort={(s, d) => params.set({ sort: s, dir: d })} />
             <span className="ml-auto flex items-center gap-3 text-caption text-ink-muted tabular-nums">
               {filtered ? `Showing ${rows.length} of ${accounts.length}` : `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"}`}
               {filtered ? (
