@@ -3,17 +3,25 @@ import { existsSync } from "node:fs"
 import test from "node:test"
 
 import type { Role, SalesRole } from "@/lib/api/types"
-import { newsFor } from "./whats-new"
+import { NEWS_ID, newsFor, newsIsDone } from "./whats-new"
 
 const ROLES: Role[] = ["SUPER_ADMIN", "HR_ADMIN", "FINANCE_OFFICER", "REPORTING_MANAGER", "EMPLOYEE"]
 const ids = (role: Role, salesRole: SalesRole | null = null) => newsFor({ role, salesRole }).map((item) => item.id)
 
 test("each person reads only about the pages they can open", () => {
+  const sales = ["accounts", "challenges", "forecast", "opportunity"]
   assert.deepEqual(ids("EMPLOYEE"), [])
-  assert.deepEqual(ids("EMPLOYEE", "SALES_USER"), ["funnel", "stages", "won"])
-  assert.deepEqual(ids("EMPLOYEE", "SALES_MANAGER"), ["funnel", "stages", "won", "weekly"])
-  assert.deepEqual(ids("HR_ADMIN"), ["sales-team"])
-  assert.deepEqual(ids("SUPER_ADMIN"), ["sales-team", "funnel", "stages", "won", "weekly"])
+  assert.deepEqual(ids("HR_ADMIN"), [])
+  assert.deepEqual(ids("EMPLOYEE", "SALES_USER"), sales)
+  assert.deepEqual(ids("EMPLOYEE", "SALES_MANAGER"), sales)
+  assert.deepEqual(ids("SUPER_ADMIN"), sales)
+})
+
+test("a seller is sent to their own accounts, and a manager to every account", () => {
+  const href = (role: Role, salesRole: SalesRole | null) => newsFor({ role, salesRole }).find((item) => item.id === "accounts")?.href
+  assert.equal(href("EMPLOYEE", "SALES_USER"), "/sales/my-accounts")
+  assert.equal(href("EMPLOYEE", "SALES_MANAGER"), "/sales/accounts")
+  assert.equal(href("SUPER_ADMIN", null), "/sales/accounts")
 })
 
 test("every button opens a page that exists", () => {
@@ -35,4 +43,11 @@ test("the words are short and in both languages", () => {
       }
     }
   }
+})
+
+test("a person with no news is done with it at once, so the announcement window can open", () => {
+  assert.equal(newsIsDone({ role: "EMPLOYEE", salesRole: null }, undefined), true)
+  assert.equal(newsIsDone({ role: "HR_ADMIN", salesRole: null }, ["2027-01"]), true)
+  assert.equal(newsIsDone({ role: "EMPLOYEE", salesRole: "SALES_USER" }, ["2027-01"]), false)
+  assert.equal(newsIsDone({ role: "EMPLOYEE", salesRole: "SALES_USER" }, [NEWS_ID]), true)
 })

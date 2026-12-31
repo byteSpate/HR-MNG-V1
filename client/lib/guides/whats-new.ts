@@ -1,5 +1,4 @@
 import type { PublicUser } from "@/lib/api/types"
-import { ROLE_ROUTES } from "@/lib/auth/role-routes"
 import type { Words } from "./run"
 
 /**
@@ -8,7 +7,7 @@ import type { Words } from "./run"
  * `server/src/modules/guide/guide.steps.ts`.
  */
 export const NEWS = "whats-new"
-export const NEWS_ID = "2027-01"
+export const NEWS_ID = "2027-02"
 
 export interface NewsItem {
   id: string
@@ -26,58 +25,50 @@ export const NEWS_WORDS = {
 } satisfies Record<string, Words>
 
 export function newsFor({ role, salesRole }: Pick<PublicUser, "role" | "salesRole">): NewsItem[] {
-  const items: NewsItem[] = []
-  if (role === "HR_ADMIN" || role === "SUPER_ADMIN") {
-    items.push({
-      id: "sales-team",
-      title: { en: "App team and Network team", bn: "App team আর Network team" },
-      text: {
-        en: "Pick each seller's Sales team on their employee page. It decides whose deals they see.",
-        bn: "প্রত্যেক সেলারের Sales team তার এমপ্লয়ি পেজে ঠিক করুন। কে কোন ডিল দেখবেন, তা এতে ঠিক হয়।",
-      },
-      href: `${ROLE_ROUTES[role]}/employees`,
-    })
-  }
-  if (role !== "SUPER_ADMIN" && !salesRole) return items
-  items.push(
+  if (role !== "SUPER_ADMIN" && !salesRole) return []
+  const isLead = role === "SUPER_ADMIN" || salesRole === "SALES_ADMIN" || salesRole === "SALES_MANAGER"
+  return [
     {
-      id: "funnel",
-      title: { en: "A cleaner Funnel", bn: "আরও পরিষ্কার Funnel" },
+      id: "accounts",
+      title: { en: "See which accounts need you", bn: "কোন account-এ কাজ দরকার, দেখুন" },
       text: {
-        en: "It shows only ongoing deals of your own team. Won and lost deals leave it.",
-        bn: "এখন শুধু নিজের টিমের চলমান ডিল দেখায়। জেতা বা হারা ডিল আর থাকে না।",
+        en: "Your account list now shows open deals, last activity and next meeting. Press a heading to sort.",
+        bn: "Account তালিকায় এখন চলমান ডিল, শেষ কাজ আর পরের মিটিং দেখা যায়। সাজাতে কলামের নামে চাপুন।",
       },
-      href: "/sales/funnel",
+      // A seller's own accounts carry these numbers. A manager sees them for every account.
+      href: isLead ? "/sales/accounts" : "/sales/my-accounts",
     },
     {
-      id: "stages",
-      title: { en: "Fix a wrong stage", bn: "ভুল stage ঠিক করুন" },
+      id: "challenges",
+      title: { en: "Write the customer's challenges", bn: "কাস্টমারের সমস্যা লিখে রাখুন" },
       text: {
-        en: "Open a deal and find Stage dates and links. Press the three dots beside the wrong stage.",
-        bn: "ডিল খুলে Stage dates and links দেখুন। ভুল stage-এর পাশে তিন ডট চাপুন।",
+        en: "Open an account and press Add a challenge. Then start an Opportunity to solve it.",
+        bn: "একটা account খুলে Add a challenge চাপুন। তারপর সেটা সমাধানের জন্য একটা Opportunity শুরু করুন।",
+      },
+      href: isLead ? "/sales/accounts" : "/sales/my-accounts",
+    },
+    {
+      id: "forecast",
+      title: { en: "A clearer Opportunities list", bn: "আরও পরিষ্কার Opportunity তালিকা" },
+      text: {
+        en: "See the forecast in one bar. Find late next steps and stuck deals with one press.",
+        bn: "এক বারেই পুরো forecast দেখুন। দেরি হওয়া কাজ আর আটকে থাকা ডিল এক চাপে খুঁজুন।",
       },
       href: "/sales/opportunities",
     },
     {
-      id: "won",
-      title: { en: "Won Projects in two parts", bn: "দুই ভাগে Won Projects" },
+      id: "opportunity",
+      title: { en: "The next step is always on top", bn: "পরের কাজ এখন সবার উপরে" },
       text: {
-        en: "Development is for the app team. Deployment is for the network team.",
-        bn: "Development হলো app team-এর কাজ। Deployment হলো network team-এর কাজ।",
+        en: "Open a deal to see its next step first. Press Mark done, then add the next one.",
+        bn: "ডিল খুললেই পরের কাজটা আগে দেখবেন। শেষ হলে Mark done চাপুন, তারপর নতুনটা লিখুন।",
       },
-      href: "/sales/projects",
-    }
-  )
-  if (role === "SUPER_ADMIN" || salesRole === "SALES_ADMIN" || salesRole === "SALES_MANAGER") {
-    items.push({
-      id: "weekly",
-      title: { en: "Weekly funnel report", bn: "সাপ্তাহিক funnel রিপোর্ট" },
-      text: {
-        en: "See what each seller did from Sunday to Thursday. Admins also get it by email on Thursday evening.",
-        bn: "রবি থেকে বৃহস্পতি কে কী করেছেন দেখুন। বৃহস্পতিবার সন্ধ্যায় অ্যাডমিনরা ইমেইলেও পাবেন।",
-      },
-      href: "/sales/funnel/weekly",
-    })
-  }
-  return items
+      href: "/sales/opportunities",
+    },
+  ]
+}
+
+/** Whether the news is out of the way: it was read, or there is none for this person. The next window waits for it. */
+export function newsIsDone(user: Pick<PublicUser, "role" | "salesRole">, read: readonly string[] | undefined): boolean {
+  return newsFor(user).length === 0 || !!read?.includes(NEWS_ID)
 }

@@ -12,6 +12,7 @@ import {
   type RemixiconComponentType,
 } from "@remixicon/react"
 
+import { RowLink, type RowIntent } from "@/components/dashboard/row-link"
 import { Tag } from "@/components/dashboard/tag"
 import type { SubpageData, TableCell } from "@/components/dashboard/types"
 
@@ -63,36 +64,6 @@ function CellBody({ cell }: { cell: TableCell }) {
 
 /** A cell carrying nothing at all — rendered, it would be an orphan label. */
 const isEmpty = (cell: TableCell) => !cell.text && !cell.tag && !cell.node
-
-/**
- * A link stretched over the whole row or card (owner, 2026-10-18), so a click
- * anywhere opens the record. It is a real link, so a right-click or Ctrl+click
- * still opens a new tab. Buttons inside the row sit above it (`relative z-10`,
- * as RowActions does), so they keep their own job.
- */
-/** Told when a row is about to be opened, so a list can load it early. */
-export interface RowIntent {
-  enter: (id: string) => void
-  leave: () => void
-  now: (id: string) => void
-}
-
-function RowLink({ href, row, intent }: { href: string; row: TableCell[]; intent?: RowIntent }) {
-  return (
-    <Link
-      href={href}
-      aria-label={`Open ${row[0]?.text ?? "this row"}`}
-      onPointerEnter={intent ? (e) => e.pointerType === "mouse" && intent.enter(href) : undefined}
-      onPointerLeave={intent?.leave}
-      onFocus={intent ? () => intent.now(href) : undefined}
-      // z-1 (owner, 2026-12-10): a cell with an entrance animation (rise-in,
-      // fill-mode both) paints in its own layer above a z-auto link, so a
-      // click right on an account name or an Opportunity number did nothing.
-      // Buttons and links inside a row sit higher still, at z-10.
-      className="absolute inset-0 z-1 rounded-md focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
-    />
-  )
-}
 
 export function DataTable({
   title,
@@ -180,7 +151,7 @@ export function DataTable({
               // A subgrid row, so the row has a box to hover and to link,
               // while its cells still line up with the header tracks.
               <div key={r} data-guide={rowGuides?.[r]} className="relative col-span-full grid grid-cols-subgrid hover:bg-surface-subtle">
-                {rowHrefs[r] ? <RowLink href={rowHrefs[r]!} row={row} intent={rowIntent} /> : null}
+                {rowHrefs[r] ? <RowLink href={rowHrefs[r]!} label={`Open ${row[0]?.text ?? "this row"}`} intent={rowIntent} /> : null}
                 {row.map((cell, c) => (
                   <div key={c} className="flex min-w-0 items-center border-b border-surface-sunken py-3">
                     <div className="min-w-0 flex-1">
@@ -206,7 +177,7 @@ export function DataTable({
       <div className="flex flex-col divide-y divide-line md:hidden">
         {rows.map((row, r) => (
           <div key={r} data-guide={rowGuides?.[r]} className={`relative py-4 first:pt-0 last:pb-0 ${rowHrefs?.[r] ? "hover:bg-surface-subtle" : ""}`}>
-            {rowHrefs?.[r] ? <RowLink href={rowHrefs[r]!} row={row} intent={rowIntent} /> : null}
+            {rowHrefs?.[r] ? <RowLink href={rowHrefs[r]!} label={`Open ${row[0]?.text ?? "this row"}`} intent={rowIntent} /> : null}
             {row[0] && !isEmpty(row[0]) ? (
               <div className="mb-2">
                 <CellBody cell={row[0]} />

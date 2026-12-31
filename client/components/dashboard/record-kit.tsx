@@ -17,7 +17,8 @@ import {
   type RemixiconComponentType,
 } from "@remixicon/react"
 
-import { DataTable, type RowIntent } from "@/components/dashboard/data-table"
+import { DataTable } from "@/components/dashboard/data-table"
+import type { RowIntent } from "@/components/dashboard/row-link"
 import type { TableCell } from "@/components/dashboard/types"
 import {
   AlertDialog,

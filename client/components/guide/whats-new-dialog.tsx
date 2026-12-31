@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { useSession } from "@/lib/auth/session-context"
 import { FILL } from "@/lib/design/fills"
 import { inWords, type Words } from "@/lib/guides/run"
-import { NEWS, NEWS_ID, NEWS_WORDS, newsFor } from "@/lib/guides/whats-new"
+import { NEWS, NEWS_ID, NEWS_WORDS, newsFor, newsIsDone } from "@/lib/guides/whats-new"
 
 /** Shown once per account. It waits for the one-time colours window, so two windows never open together. */
 export function WhatsNewDialog() {
@@ -25,7 +25,7 @@ export function WhatsNewDialog() {
   const t = (words: Words) => inWords(words, language)
   const items = newsFor(user)
   // Nothing new for this person: no window, and nothing is marked as read.
-  const isOpen = items.length > 0 && !closed && user.themeIntroSeen !== false && !mine.marks[NEWS]?.includes(NEWS_ID)
+  const isOpen = !closed && user.themeIntroSeen !== false && !newsIsDone(user, mine.marks[NEWS])
   const close = () => {
     setClosed(true)
     mark(NEWS, [NEWS_ID])
