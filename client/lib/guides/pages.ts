@@ -859,8 +859,15 @@ const sales = {
     ["/sales/funnel"],
     ["Funnel", "Funnel (সাপ্তাহিক দেখা)"],
     ["Quoted deals, checked each Saturday", "দাম দেওয়া ডিল, প্রতি শনিবার দেখা হয়"],
-    ["title", "A deal comes here when its quotation goes out. Keep it up to date before the Saturday meeting.", "কোটেশন গেলে ডিল এখানে আসে। শনিবারের মিটিংয়ের আগে তথ্য ঠিক রাখুন।"],
+    ["title", "A deal comes here when its quotation goes out. It leaves when it is Won, Lost or Cancelled.", "কোটেশন গেলে ডিল এখানে আসে। Won, Lost বা Cancelled হলে চলে যায়।"],
     ["label:Search the funnel", "Find a deal by its number, name or account.", "নম্বর, নাম বা account দিয়ে ডিল খুঁজুন।"]
+  ),
+  "sales-weekly": page(
+    ["/sales/funnel/weekly"],
+    ["Weekly funnel report", "Weekly funnel report (সাপ্তাহিক রিপোর্ট)"],
+    ["What each seller did this week", "এই সপ্তাহে কে কী করেছেন"],
+    ["title", "Each person's work from Sunday to Thursday. Work saved on Friday or Saturday is in the next week.", "রবি থেকে বৃহস্পতি প্রত্যেকের কাজ। শুক্র বা শনিবারে সেভ করা কাজ পরের সপ্তাহে থাকে।"],
+    ["button:Week before", "Look at an older week.", "আগের সপ্তাহ দেখুন।"]
   ),
   "sales-settings": page(
     ["/sales/settings"],

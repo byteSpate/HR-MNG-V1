@@ -200,6 +200,7 @@ export function projectEmployee(
       // directory information, so COLLEAGUE never receives it.
       accountActive: employee.user.isActive,
       salesRole: employee.user.salesRole,
+      salesTeam: employee.salesTeam,
       // FULL only, deliberately not SELF.
       ...(tier === "FULL"
         ? {

@@ -4,11 +4,15 @@
  * It uses the same rule as `winsFor` in Sales targets: the deal is Won now, the
  * credit belongs to the saved winner, and the day is `closedAt`. The current
  * owner and `updatedAt` can both change after a win, so neither is used.
+ *
+ * "Opportunities won" also counts for the winner's team mates on the account
+ * (`shared`). The money does not: added up twice, it would be more than was sold.
  */
 
 import prisma from "../../config/prisma"
 import type { Prisma, SalesTrack } from "../../generated/prisma/client"
 import type { KpiPeriodRange } from "./kpi.period"
+import { onAccountsOf, PEOPLE_SELECT, sharersOf, teamsOf } from "./kpi.source.team"
 
 export interface WinEvidence {
   opportunityId: string
@@ -28,28 +32,36 @@ export async function winsByEmployee(input: {
   employeeIds: string[]
   period: KpiPeriodRange
   track?: SalesTrack
+  /** Also count a win for everybody of the same team on its account. */
+  shared?: boolean
 }, db: Prisma.TransactionClient | typeof prisma = prisma): Promise<Map<string, WinResult>> {
   const results = new Map<string, WinResult>(input.employeeIds.map((id) => [id, { count: 0, evidence: [] }]))
   if (results.size === 0) return results
 
+  const ids = [...results.keys()]
   const rows = await db.opportunity.findMany({
     where: {
       status: "WON",
-      wonByEmployeeId: { in: [...results.keys()] },
+      // A win with no winner is nobody's, team mates included.
+      wonByEmployeeId: input.shared ? { not: null } : { in: ids },
+      ...(input.shared && { OR: [{ wonByEmployeeId: { in: ids } }, onAccountsOf(ids)] }),
       closedAt: { gte: input.period.start, lt: input.period.end },
       track: input.track,
     },
-    select: { id: true, serial: true, wonByEmployeeId: true, closedAt: true, amount: true },
+    select: { id: true, serial: true, wonByEmployeeId: true, closedAt: true, amount: true, ...PEOPLE_SELECT },
     orderBy: [{ closedAt: "asc" }, { serial: "asc" }],
   })
 
+  const teams = input.shared ? await teamsOf(ids, db) : null
   for (const row of rows) {
     // The query already guarantees both values. This only tells TypeScript.
     if (!row.wonByEmployeeId || !row.closedAt) continue
-    const result = results.get(row.wonByEmployeeId)
-    if (!result) continue
-    result.evidence.push({ opportunityId: row.id, serial: row.serial, wonAt: row.closedAt, amount: row.amount })
-    result.count += 1
+    for (const employeeId of teams ? sharersOf(row, row.wonByEmployeeId, teams) : [row.wonByEmployeeId]) {
+      const result = results.get(employeeId)
+      if (!result) continue
+      result.evidence.push({ opportunityId: row.id, serial: row.serial, wonAt: row.closedAt, amount: row.amount })
+      result.count += 1
+    }
   }
   return results
 }

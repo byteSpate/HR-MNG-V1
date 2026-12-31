@@ -263,6 +263,8 @@ model Employee {
   designation        String
   departmentId       String
   department         Department       @relation(fields: [departmentId], references: [id])
+  /// The app team or the network team. Empty means both. See sales.team.ts.
+  salesTeam          SalesTrack?
   reportingManagerId String?
   reportingManager   Employee?        @relation("ManagerRelation", fields: [reportingManagerId], references: [id])
   subordinates       Employee[]       @relation("ManagerRelation")

@@ -114,24 +114,6 @@ export function FunnelRowDetail({
           <dd><FunnelCell value={row.useCase} editable={editable} placeholder="Add" onSave={save("useCase")} /></dd>
           <dt className={label}>Next Step</dt>
           <dd><FunnelCell value={row.nextStep} editable={editable} placeholder="Add" onSave={save("nextStep")} /></dd>
-          {/* Asked for only when the Opportunity is lost (§27.4). */}
-          {row.status === "LOST" ? (
-            <>
-              <dt className={label}>Lost To</dt>
-              <dd className="space-y-0.5">
-                <FunnelCell value={row.lostTo.partner} editable={editable} placeholder="Who won it" onSave={save("lostToPartner")} />
-                <FunnelCell
-                  value={row.lostTo.amount}
-                  display={row.lostTo.amount ? taka(row.lostTo.amount) : ""}
-                  editable={editable}
-                  type="money"
-                  placeholder="At what price"
-                  onSave={save("lostToAmount")}
-                />
-                <FunnelCell value={row.lostTo.product} editable={editable} placeholder="With what" onSave={save("lostToProduct")} />
-              </dd>
-            </>
-          ) : null}
         </dl>
       </div>
 

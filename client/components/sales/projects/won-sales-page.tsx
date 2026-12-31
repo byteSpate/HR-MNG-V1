@@ -27,7 +27,7 @@ import { Tag } from "@/components/dashboard/tag"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import { sized } from "@/components/sales/shared/sized-cell"
 import { SalesStatRow, type SalesStat } from "@/components/sales/shared/stat-row"
-import { TRACKS, TRACK_LABEL } from "@/lib/api/sales/stages"
+import { TRACK_LABEL } from "@/lib/api/sales/stages"
 import type { TableCell } from "@/components/dashboard/types"
 import {
   PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE, PROJECT_STATUSES,
@@ -38,6 +38,12 @@ import { Button } from "@/components/ui/button"
 import { SaleActions } from "../opportunities/opportunity-project-panel"
 import { taka } from "../shared/sales-shared"
 import { useSalesPermissions } from "../shared/use-sales-permissions"
+
+/** The two parts of the page, by team (owner, 2026-12-31). */
+const SECTIONS: { track: SalesTrack; title: string }[] = [
+  { track: "SOFTWARE_DEVELOPMENT", title: "Development" },
+  { track: "NETWORKING", title: "Deployment" },
+]
 
 const HEALTHS: ProjectHealth[] = ["ON_TRACK", "AT_RISK", "LATE"]
 
@@ -153,9 +159,16 @@ export function WonSalesPage() {
   const selectClass =
     "h-9 rounded-md border border-line bg-surface px-2 text-body-sm focus:outline-none focus:ring-2 focus:ring-ink/20"
 
+  // A person in a team has their own section. The other one shows only when it
+  // holds a deal they own themselves.
+  const team = query.data?.team ?? null
+  const sections = SECTIONS.filter(({ track: section }) =>
+    track ? section === track : team === null || team === section || loaded.some((row) => row.track === section)
+  )
+
   return (
     <>
-      <PageHeader kicker="Sales" title="Won Projects" sub="Projects and product deliveries from Won opportunities." />
+      <PageHeader kicker="Sales" title="Won Projects" sub="Development is the app team's work. Deployment is the network team's work." />
 
       <SalesStatRow stats={stats} isLoading={query.isPending} isError={query.isError} />
 
@@ -165,6 +178,21 @@ export function WonSalesPage() {
       {!query.isPending ? (
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <SearchBox value={search.typed} onChange={search.setTyped} label="Search Won sales" placeholder="Number, name or account" />
+          {query.data && team === null ? (
+          <div className="flex max-w-full items-center gap-1.5">
+          <label htmlFor="project-section" className={`text-caption font-semibold ${TONE.muted}`}>
+            Section
+          </label>
+          <select id="project-section" value={track} onChange={(e) => setTrack(e.target.value)} className={selectClass}>
+            <option value="">Both</option>
+            {SECTIONS.map((section) => (
+              <option key={section.track} value={section.track}>
+                {section.title}
+              </option>
+            ))}
+          </select>
+          </div>
+          ) : null}
           <div className="flex max-w-full items-center gap-1.5">
           <label htmlFor="sale-type" className={`text-caption font-semibold ${TONE.muted}`}>Type</label>
           <select id="sale-type" value={type} onChange={(e) => setType(e.target.value)} className={selectClass}>
@@ -200,19 +228,6 @@ export function WonSalesPage() {
             ))}
           </select>
           </div>
-          <div className="flex max-w-full items-center gap-1.5">
-          <label htmlFor="project-track" className={`text-caption font-semibold ${TONE.muted}`}>
-            Track
-          </label>
-          <select id="project-track" value={track} onChange={(e) => setTrack(e.target.value)} className={selectClass}>
-            <option value="">All</option>
-            {TRACKS.map((t) => (
-              <option key={t} value={t}>
-                {TRACK_LABEL[t]}
-              </option>
-            ))}
-          </select>
-          </div>
         </div>
       ) : null}
 
@@ -223,30 +238,37 @@ export function WonSalesPage() {
         </AppDialog>
       )}
       {query.data?.truncated && <p className="text-caption">Showing the newest 200 matching sales. Health filters these sales only.</p>}
-      <div className="overflow-x-auto">
-        <div className="md:min-w-7xl">
-          <PanelTable
-            title="Won sales"
-            emptyIcon={RiFolder3Line}
-            cols="1.8fr 1.2fr 1fr 1.2fr 1fr 1fr 1.2fr 0.9fr 1fr 1fr 0.7fr 1fr"
-            headers={["Name and number", "Account", "Type", "Owner or manager", "Won date", "Value", "Status", "Health", "Progress", "Days left", "Open tasks", "Next renewal"]}
-            rows={rows.map((row) => rowCells(row, () => setChoosing(row)).map(sized))}
-            rowHrefs={rows.map((row) => wonRowHref(row.opportunityId, row.saleType, row.project))}
-            isLoading={query.isPending}
-            isError={query.isError}
-            onRetry={() => query.refetch()}
-            emptyTitle={isFiltered ? "No Won sales match" : "No Won sales yet"}
-            emptyBody={isFiltered ? "Change the search or filters." : "Mark an opportunity as Won to see it here."}
-            emptyAction={isFiltered ? "Clear search and filters" : undefined}
-            onEmptyAction={() => {
-              setType("")
-              setStatus("")
-              setTrack("")
-              setHealth("")
-              search.clear()
-            }}
-          />
-        </div>
+      <div className="space-y-6">
+        {sections.map((section) => {
+          const own = rows.filter((row) => row.track === section.track)
+          return (
+            <div key={section.track} className="overflow-x-auto">
+              <div className="md:min-w-7xl">
+                <PanelTable
+                  title={section.title}
+                  emptyIcon={RiFolder3Line}
+                  cols="1.8fr 1.2fr 1fr 1.2fr 1fr 1fr 1.2fr 0.9fr 1fr 1fr 0.7fr 1fr"
+                  headers={["Name and number", "Account", "Type", "Owner or manager", "Won date", "Value", "Status", "Health", "Progress", "Days left", "Open tasks", "Next renewal"]}
+                  rows={own.map((row) => rowCells(row, () => setChoosing(row)).map(sized))}
+                  rowHrefs={own.map((row) => wonRowHref(row.opportunityId, row.saleType, row.project))}
+                  isLoading={query.isPending}
+                  isError={query.isError}
+                  onRetry={() => query.refetch()}
+                  emptyTitle={isFiltered ? "Nothing here matches" : `Nothing won in ${section.title} yet`}
+                  emptyBody={isFiltered ? "Change the search or filters." : "Mark an opportunity as Won to see it here."}
+                  emptyAction={isFiltered ? "Clear search and filters" : undefined}
+                  onEmptyAction={() => {
+                    setType("")
+                    setStatus("")
+                    setTrack("")
+                    setHealth("")
+                    search.clear()
+                  }}
+                />
+              </div>
+            </div>
+          )
+        })}
       </div>
     </>
   )

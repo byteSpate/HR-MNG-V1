@@ -15,6 +15,7 @@ export type SalesRole = "SALES_ADMIN" | "SALES_MANAGER" | "SALES_USER"
 
 export interface SetSalesRoleResult {
   salesRole: SalesRole | null
+  salesTeam: SalesTrack | null
   /** Present when revoking or narrowing access leaves owned accounts without
       an owner who can work them. */
   orphanedAccounts?: number
@@ -977,6 +978,8 @@ export interface EmploymentDetails {
   /** The second permission axis, held alongside `role`. Null means no Sales
       Hub access. Granting/revoking is HR/Super Admin only. */
   salesRole: SalesRole | null
+  /** The app team or the network team. Null means both. */
+  salesTeam: SalesTrack | null
   deviceUserId?: string | null
   /**
    * Only sent to HR and Super Admin. True while the person has not chosen
@@ -3785,10 +3788,7 @@ export interface FunnelTotals {
   /** Null when nothing in view is priced: zero would be a claim (§27.10). */
   quoted: string | null
   quotedCount: number
-  /** Null on the same terms. */
-  stillOpen: string | null
-  stillOpenCount: number
-  /** Deals carrying no amount. In neither figure, and said out loud. */
+  /** Deals carrying no amount. Not in the figure, and said out loud. */
   unpricedCount: number
 }
 
@@ -3834,7 +3834,7 @@ export interface FunnelTeamRow {
   dealCount: number
   /** Null when the person has no priced deals. Never rendered as zero. */
   quoted: string | null
-  stillOpen: string | null
+  salesTeam: SalesTrack | null
   reviewed: boolean
   summary: FunnelSummary
   /** Take-outs and meeting action items still open. */
@@ -3849,17 +3849,46 @@ export interface FunnelTeam {
   rows: FunnelTeamRow[]
 }
 
-export type FunnelSort = "offeredOn" | "status" | "amount" | "expectedCloseDate" | "account"
+/** A deal, as a line of the weekly report names it. */
+export interface ReportDeal {
+  opportunityId: string
+  serial: string
+  name: string
+  accountName: string
+}
+
+export interface WeeklyFunnelPerson {
+  employeeId: string
+  employeeName: string
+  salesTeam: SalesTrack | null
+  added: ReportDeal[]
+  stages: (ReportDeal & { kind: "TECHNICAL" | "SALES"; stage: string; reachedOn: string })[]
+  quotes: (ReportDeal & { amount: string })[]
+  won: (ReportDeal & { amount: string | null })[]
+  lost: (ReportDeal & { status: "LOST" | "CANCELLED"; reason: string | null })[]
+  meetings: { id: string; title: string; accountName: string }[]
+  tasks: { id: string; title: string; accountName: string | null }[]
+  /** Ongoing and quoted, today. */
+  funnelCount: number
+  funnelValue: string | null
+}
+
+export interface WeeklyFunnelReport {
+  /** The Sunday and the Thursday. */
+  weekStart: string
+  weekEnd: string
+  people: WeeklyFunnelPerson[]
+}
+
+export type FunnelSort = "offeredOn" | "amount" | "expectedCloseDate" | "account"
 
 export interface FunnelQueryOptions {
   /** The search box (owner, 2026-11-10). Searched on the server. */
   q?: string
   employeeId?: string
-  status?: OpportunityStatus
   /** The track, so the grid can show one track's sheet rather than both. */
   track?: SalesTrack
   salesAccountId?: string
-  hideClosed?: boolean
   changedLastWeek?: boolean
   sort?: FunnelSort
   direction?: "asc" | "desc"

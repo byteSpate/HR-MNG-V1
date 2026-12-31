@@ -9,12 +9,11 @@ const ROLES: Role[] = ["SUPER_ADMIN", "HR_ADMIN", "FINANCE_OFFICER", "REPORTING_
 const ids = (role: Role, salesRole: SalesRole | null = null) => newsFor({ role, salesRole }).map((item) => item.id)
 
 test("each person reads only about the pages they can open", () => {
-  assert.deepEqual(ids("EMPLOYEE"), ["kpi", "help"])
-  assert.deepEqual(ids("EMPLOYEE", "SALES_USER"), ["kpi", "sales", "help"])
-  assert.deepEqual(ids("REPORTING_MANAGER"), ["kpi", "team-kpi", "help"])
-  assert.deepEqual(ids("HR_ADMIN"), ["kpi-setup", "kpi", "help"])
-  assert.deepEqual(ids("FINANCE_OFFICER"), ["kpi", "help"])
-  assert.deepEqual(ids("SUPER_ADMIN"), ["kpi-setup", "sales", "help"])
+  assert.deepEqual(ids("EMPLOYEE"), [])
+  assert.deepEqual(ids("EMPLOYEE", "SALES_USER"), ["funnel", "stages", "won"])
+  assert.deepEqual(ids("EMPLOYEE", "SALES_MANAGER"), ["funnel", "stages", "won", "weekly"])
+  assert.deepEqual(ids("HR_ADMIN"), ["sales-team"])
+  assert.deepEqual(ids("SUPER_ADMIN"), ["sales-team", "funnel", "stages", "won", "weekly"])
 })
 
 test("every button opens a page that exists", () => {

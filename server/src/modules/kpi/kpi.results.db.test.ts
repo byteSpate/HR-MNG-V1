@@ -85,6 +85,30 @@ describe("a person's own scorecard", () => {
     expect(metrics[0].all).toMatchObject({ counted: 1 })
   })
 
+  it("counts deals won before anybody had a team for the whole team, on a scorecard already running", async () => {
+    const mate = await person("EMPLOYEE", { salesRole: "SALES_USER" })
+    const network = await person("EMPLOYEE", { salesRole: "SALES_USER" })
+    const account = await prisma.salesAccount.create({
+      data: { name: "Shared Ltd", ownerEmployeeId: seller.employeeId, assignments: { create: [mate, network].map((p) => ({ employeeId: p.employeeId })) } },
+    })
+    const id = await card(seller, { lines: [{ ...wins, countFrom: "2026-09-01" }, visits] })
+    const old = { salesAccountId: account.id, track: "SOFTWARE_DEVELOPMENT" as const }
+    await win(mate, 2, { ...old, closedAt: new Date("2026-09-10T06:00:00Z") })
+    await win(mate, 1, { ...old, closedAt: new Date("2026-08-10T06:00:00Z") }) // before the first day
+    await win(network, 1, { ...old, track: "NETWORKING", closedAt: new Date("2026-09-10T06:00:00Z") })
+    const actual = async () => (await get("/me", seller)).body[0].lines[0].result.actual
+    expect(await actual()).toBe("0.00")
+
+    // What the release does: people get their team, and nothing else is touched.
+    const team = (who: Person[], salesTeam: "SOFTWARE_DEVELOPMENT" | "NETWORKING") =>
+      prisma.employee.updateMany({ where: { id: { in: who.map((p) => p.employeeId) } }, data: { salesTeam } })
+    await team([seller, mate], "SOFTWARE_DEVELOPMENT")
+    await team([network], "NETWORKING")
+    expect(await actual()).toBe("2.00")
+    const [{ id: lineId }] = (await get("/me", seller)).body[0].lines
+    expect((await get(`/scorecards/${id}/lines/${lineId}/evidence`, seller)).body.total).toBe(2)
+  })
+
   it("keeps the first day when an older page saves without it, and drops it when the KPI is entered by hand", async () => {
     const id = await card(seller, { started: false, lines: [{ ...wins, countFrom: "2026-09-01" }] })
     const save = async (over: object) => {

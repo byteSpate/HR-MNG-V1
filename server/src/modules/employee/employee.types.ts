@@ -23,6 +23,7 @@ import type {
   ExitReason,
   Role,
   SalesRole,
+  SalesTrack,
 } from "../../generated/prisma/client"
 import type { DocumentItem } from "./employee.media"
 
@@ -85,6 +86,8 @@ export interface EmploymentDetails {
       Admin only — see PATCH /:id/sales-role — but seeing the current value
       is not sensitive, so it is exposed at the same tier as accountActive. */
   salesRole: SalesRole | null
+  /** The app team or the network team. Null means both. */
+  salesTeam: SalesTrack | null
   /** FULL only. A biometric enrolment id the employee cannot act on. */
   deviceUserId?: string | null
   /**

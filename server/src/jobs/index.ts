@@ -14,6 +14,7 @@ import {
 } from "./attendance-report-email.job"
 import { sendImportantAnnouncements } from "../modules/announcement/announcement.email"
 import { runSalesDailyEmail } from "./sales-daily-email.job"
+import { runWeeklyFunnelEmail } from "./weekly-funnel-email.job"
 import { runCheckOutReminders, runMeetingReminders, runMorningReminders } from "./inbox-reminders.job"
 
 /** Runs `job`, logging rather than throwing — an unhandled rejection inside
@@ -60,6 +61,11 @@ export function startJobs(): void {
   // 00:01, so the email is waiting when people wake and they can prepare for
   // a meeting before coming in (revision §24.14).
   cron.schedule("1 0 * * *", () => guard("sales daily email", () => runSalesDailyEmail()), {
+    timezone: env.APP_TIMEZONE,
+  })
+
+  // Thursday 20:00, the end of the last working day: the week's funnel report.
+  cron.schedule("0 20 * * 4", () => guard("weekly funnel report", () => runWeeklyFunnelEmail()), {
     timezone: env.APP_TIMEZONE,
   })
 

@@ -111,11 +111,19 @@ Owner is the answer to "whose account is this?".
 _Avoid_: assignee (means anyone with access, not the answerable one), rep, account manager
 (that is the vendor's person — see **OEM AM**)
 
+**Sales Team**:
+The **app team** or the **network team**. A person's team is set by HR beside their Sales Hub
+access; an Opportunity's team is its **Track** (Software Development or Networking). On a shared
+account a person works their own team's Opportunities, and always the ones they own. A person with
+no team works both. It is the one rule behind the Funnel, Won Projects, the Hand-over and the KPI
+counts (`server/src/modules/sales/sales.team.ts`).
+_Avoid_: department (a department is where HR places a person; it is only the first guess).
+
 **Collaborator**:
 A person, other than the Owner, who is added to a Sales Account and may work on it: edit it,
 add Sales Contacts, log calls. A Collaborator is not answerable for the Sales Account; the
 Owner is. On the account's Opportunities a Collaborator has the same power as the Owner, and
-every quoted one is in their own Funnel too. Only the Owner can give the Sales Account to
+every ongoing, quoted one of their own **Sales Team** is in their own Funnel too. Only the Owner can give the Sales Account to
 someone else, and a Won still counts for the Opportunity Owner alone. The Opportunity Owner of
 any Opportunity on a Sales Account is always its Owner or
 one of its Collaborators.
@@ -191,7 +199,8 @@ _Avoid_: probability, confidence; using Pipeline for the whole list of Opportuni
 **Proposal**:
 What we send a customer for a software Opportunity once the SRS is agreed: scope,
 deliverables, timeline, cost, team, assumptions and terms. It is the software Opportunity's
-quotation; sending it is what puts the Opportunity in the funnel.
+quotation; sending it is what puts the Opportunity in the funnel. It leaves the funnel when it is
+Won, Lost or Cancelled.
 _Avoid_: BRD, BRS (the BRD is the business need written down, with no price or team),
 quotation (the Networking word)
 

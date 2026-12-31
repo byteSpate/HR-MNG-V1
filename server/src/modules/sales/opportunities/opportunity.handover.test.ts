@@ -7,7 +7,6 @@ vi.mock("../../../config/prisma", () => ({
     idCounter: { upsert: vi.fn() },
     user: { findUnique: vi.fn(), findMany: vi.fn() },
     employee: { findUnique: vi.fn(), findMany: vi.fn() },
-    department: { findUnique: vi.fn() },
     salesAccount: { findFirst: vi.fn(), findUnique: vi.fn() },
     salesAccountAssignment: { findUnique: vi.fn(), create: vi.fn() },
     opportunity: {
@@ -21,7 +20,7 @@ vi.mock("../../../config/prisma", () => ({
 }))
 
 import prisma from "../../../config/prisma"
-import { handOverToSoftware, listHandOverOwners, SOFTWARE_DEPARTMENT } from "./opportunity.handover"
+import { handOverToSoftware, listHandOverOwners } from "./opportunity.handover"
 
 const USER = {
   sub: "user-1", role: "EMPLOYEE", email: "sales@example.com",
@@ -52,9 +51,9 @@ const opportunity = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-/** Nadia: on the account, in the Software Development department, able to use Sales Hub. */
+/** Nadia: on the account, in the app team, able to use Sales Hub. */
 const SW = {
-  id: "emp-sw", fullName: "Nadia", departmentId: "dept-sw",
+  id: "emp-sw", fullName: "Nadia", salesTeam: "SOFTWARE_DEVELOPMENT",
   employmentStatus: "ACTIVE", lastWorkingDay: null,
   user: { salesRole: "SALES_USER", isActive: true },
 }
@@ -90,7 +89,6 @@ beforeEach(() => {
   vi.mocked(prisma.opportunity.create).mockResolvedValue(CREATED as any)
   vi.mocked(prisma.opportunity.update).mockImplementation((async (args: any) => opportunity({ ...args.data }) as any) as any)
   vi.mocked(prisma.idCounter.upsert).mockResolvedValue({ id: "OPP", value: 2 } as any)
-  vi.mocked(prisma.department.findUnique).mockResolvedValue({ id: "dept-sw" } as any)
   vi.mocked(prisma.employee.findUnique).mockResolvedValue(SW as any)
   vi.mocked(prisma.employee.findMany).mockResolvedValue([SW] as any)
   vi.mocked(prisma.auditLog.create).mockResolvedValue({} as any)
@@ -163,9 +161,9 @@ describe("Hand-over", () => {
   })
 
   it("refuses an Owner who is not a Software person on the account", async () => {
-    vi.mocked(prisma.employee.findUnique).mockResolvedValue({ ...SW, departmentId: "dept-net" } as any)
+    vi.mocked(prisma.employee.findUnique).mockResolvedValue({ ...SW, salesTeam: "NETWORKING" } as any)
     await expect(handOverToSoftware("opp-1", { ownerEmployeeId: "emp-sw" }, USER))
-      .rejects.toThrow("Nadia is not in the Software Development department and on this account. Pick someone from the list.")
+      .rejects.toThrow("Nadia is not in the app team and on this account. Pick someone from the list.")
   })
 
   it("refuses an Owner who is not on the account at all", async () => {
@@ -173,7 +171,7 @@ describe("Hand-over", () => {
     // The account with no collaborators: only its Owner is on it.
     sourceIs({ salesAccount: ACCOUNT })
     await expect(handOverToSoftware("opp-1", { ownerEmployeeId: "emp-sw" }, USER))
-      .rejects.toThrow("Nadia is not in the Software Development department and on this account.")
+      .rejects.toThrow("Nadia is not in the app team and on this account.")
   })
 
   it("refuses an Owner who cannot use the Sales Hub", async () => {
@@ -194,18 +192,9 @@ describe("Hand-over", () => {
       .rejects.toThrow("That person is not an employee.")
   })
 
-  it("refuses when HR has no Software Development department at all", async () => {
-    vi.mocked(prisma.department.findUnique).mockResolvedValue(null as any)
-    await expect(handOverToSoftware("opp-1", { ownerEmployeeId: "emp-sw" }, USER))
-      .rejects.toThrow("Nadia is not in the Software Development department and on this account.")
-  })
-
-  it("finds the Software team by its department name, which HR can rename", async () => {
-    await handOverToSoftware("opp-1", { ownerEmployeeId: "emp-sw" }, USER)
-    expect(prisma.department.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { name: SOFTWARE_DEPARTMENT } }),
-    )
-    expect(SOFTWARE_DEPARTMENT).toBe("Software Development")
+  it("refuses somebody HR has put in no team", async () => {
+    vi.mocked(prisma.employee.findUnique).mockResolvedValue({ ...SW, salesTeam: null } as any)
+    await expect(handOverToSoftware("opp-1", { ownerEmployeeId: "emp-sw" }, USER)).rejects.toThrow("Nadia is not in the app team")
   })
 
   it("lists only Software people on the account", async () => {
@@ -213,13 +202,8 @@ describe("Hand-over", () => {
     const owners = await listHandOverOwners("opp-1", USER)
     expect(owners).toEqual([{ id: "emp-sw", fullName: "Nadia" }])
     expect(prisma.employee.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ id: { in: ["emp-1", "emp-sw"] }, departmentId: "dept-sw" }),
+      where: expect.objectContaining({ id: { in: ["emp-1", "emp-sw"] }, salesTeam: "SOFTWARE_DEVELOPMENT" }),
     }))
-  })
-
-  it("leaves the picker empty when HR has no Software Development department", async () => {
-    vi.mocked(prisma.department.findUnique).mockResolvedValue(null as any)
-    expect(await listHandOverOwners("opp-1", USER)).toEqual([])
   })
 
   it("hides from the picker a Software person who cannot use the Sales Hub", async () => {

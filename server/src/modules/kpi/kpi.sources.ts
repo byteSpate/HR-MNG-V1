@@ -77,17 +77,17 @@ const winItem = (win: WinEvidence): EvidenceItem => ({
   id: win.opportunityId, serial: win.serial, on: formatDateOnly(officeDateOf(win.wonAt)), counted: true,
 })
 
-const winsAs = (toItem: (win: WinEvidence) => EvidenceItem): Source["read"] => async (input, db) =>
-  new Map([...(await winsByEmployee(input, db))].map(([id, { evidence }]) => [id, evidence.map(toItem)]))
+const winsAs = (toItem: (win: WinEvidence) => EvidenceItem, shared: boolean): Source["read"] => async (input, db) =>
+  new Map([...(await winsByEmployee({ ...input, shared }, db))].map(([id, { evidence }]) => [id, evidence.map(toItem)]))
 
 const SOURCES: Record<string, Source> = {
   [OPPORTUNITIES_WON]: {
-    read: winsAs(winItem),
+    read: winsAs(winItem, true),
     // The whole company: without a winner or a date we cannot say whose or when.
     countMissing: () => countWinsWithMissingData(),
   },
   [VALUE_OF_DEALS_WON]: {
-    read: winsAs((win) => ({ ...winItem(win), amount: win.amount && toMoneyString(win.amount) })),
+    read: winsAs((win) => ({ ...winItem(win), amount: win.amount && toMoneyString(win.amount) }), false),
     countMissing: countWinsWithNoPrice,
   },
   [OPPORTUNITIES_OPENED]: { read: openedByEmployee, countMissing: (_employeeId, period) => countOpenedWithNoOwner(period) },

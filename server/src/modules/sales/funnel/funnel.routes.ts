@@ -19,6 +19,7 @@ import {
   createTakeOutHandler,
   editFunnelCellHandler,
   getPersonWeekHandler,
+  getWeeklyFunnelReportHandler,
   getFunnelHandler,
   getFunnelMeetingHandler,
   listFunnelTeamHandler,
@@ -50,6 +51,14 @@ router.get("/", requireAuth, requireSales(), getFunnelHandler)
 
 /** A cell, edited in place. Deal access decides this, not a sales role. */
 router.patch("/cell", requireAuth, requireSales(), requireSalesPermission("funnel.edit_cell"), editFunnelCellHandler)
+
+/** What everybody did this week. The same figures as the Thursday email. */
+router.get(
+  "/weekly-report",
+  requireAuth,
+  requireSales(SalesRole.SALES_ADMIN, SalesRole.SALES_MANAGER),
+  getWeeklyFunnelReportHandler
+)
 
 // ── the meeting ──
 

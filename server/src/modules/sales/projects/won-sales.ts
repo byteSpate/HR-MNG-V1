@@ -3,8 +3,9 @@ import prisma from "../../../config/prisma"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { officeDateOf } from "../../attendance/attendance.time"
 import { dec, toMoneyString } from "../../payroll/payroll.money"
-import { accountScopeFor, employeeIdFor } from "../sales.access"
+import { employeeIdFor, isSalesLead } from "../sales.access"
 import { containsText } from "../sales.primitives"
+import { teamOf, teamWorkOf } from "../sales.team"
 import type { WonSaleRow } from "../sales.types"
 import { projectListSelect, projectRowOf } from "./project.service"
 import { listProjectSchema } from "./project.validators"
@@ -14,12 +15,15 @@ export const wonSalesSchema = listProjectSchema.pick({ status: true, track: true
 })
 
 export async function listWonSales(query: z.infer<typeof wonSalesSchema>, actor: AccessTokenPayload) {
-  const scope = accountScopeFor(actor, await employeeIdFor(actor))
+  // A lead sees both teams. Everybody else sees their own wins and their team's (owner, 2026-12-31).
+  const employeeId = await employeeIdFor(actor)
+  const team = employeeId ? await teamOf(employeeId) : null
+  const scope = isSalesLead(actor) ? {} : employeeId ? teamWorkOf(employeeId, team) : { id: "__none__" }
   const match = query.q && containsText(query.q)
   const limit = 200
   const wins = await prisma.opportunity.findMany({
     where: {
-      status: "WON", salesAccount: scope,
+      status: "WON", AND: [scope],
       saleType: query.type === "NOT_SORTED" ? null : query.type,
       track: query.track,
       ...(query.status && { project: { status: query.status } }),
@@ -46,5 +50,6 @@ export async function listWonSales(query: z.infer<typeof wonSalesSchema>, actor:
       delivered: win.lines.filter((line) => line.deliveredOn).length, total: win.lines.length,
     } : null,
   }))
-  return { rows, truncated: wins.length > limit }
+  // Null: both teams, so the page opens on everything.
+  return { rows, truncated: wins.length > limit, team: isSalesLead(actor) ? null : team }
 }

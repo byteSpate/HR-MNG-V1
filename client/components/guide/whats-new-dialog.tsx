@@ -23,7 +23,9 @@ export function WhatsNewDialog() {
 
   const { mine, language, mark } = guide
   const t = (words: Words) => inWords(words, language)
-  const isOpen = !closed && user.themeIntroSeen !== false && !mine.marks[NEWS]?.includes(NEWS_ID)
+  const items = newsFor(user)
+  // Nothing new for this person: no window, and nothing is marked as read.
+  const isOpen = items.length > 0 && !closed && user.themeIntroSeen !== false && !mine.marks[NEWS]?.includes(NEWS_ID)
   const close = () => {
     setClosed(true)
     mark(NEWS, [NEWS_ID])
@@ -41,7 +43,7 @@ export function WhatsNewDialog() {
     >
       <div className="flex"><LanguageChoice /></div>
       <ul lang={langOf(language)} className="mt-2 divide-y divide-line">
-        {newsFor(user).map(({ id, title, text, href }) => (
+        {items.map(({ id, title, text, href }) => (
           <li key={id} className="flex items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
               <Heading level="card">{t(title)}</Heading>

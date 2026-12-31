@@ -50,20 +50,14 @@ export const meetingQuerySchema = z.object({
 /** Up to two decimal places, and no more than the column holds. */
 const money = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, "Use an amount like 35536.00")
 
-/** The four filters and five sorts the grid offers (§27.9). */
+/** The filters and sorts the grid offers (§27.9). Ongoing Opportunities only, so there is no status filter. */
 export const funnelQuerySchema = z.object({
   /** Number, name or account. */
   q: searchText,
   /** Whose funnel. Absent means the caller's own. */
   employeeId: z.string().uuid().optional(),
-  status: z.enum(["ONGOING", "WON", "LOST", "CANCELLED"]).optional(),
   track: z.enum(["NETWORKING", "SOFTWARE_DEVELOPMENT"]).optional(),
   salesAccountId: z.string().uuid().optional(),
-  /** Drop Lost and Cancelled from the grid entirely. */
-  hideClosed: z
-    .enum(["true", "false"])
-    .optional()
-    .transform((v) => v === "true"),
   /** Only deals touched in the last seven days. */
   changedLastWeek: z
     .enum(["true", "false"])
@@ -84,7 +78,7 @@ export const funnelQuerySchema = z.object({
     .transform((v) => v === "true"),
   /** Given to employees as well as admins (§27.9). */
   sort: z
-    .enum(["offeredOn", "status", "amount", "expectedCloseDate", "account"])
+    .enum(["offeredOn", "amount", "expectedCloseDate", "account"])
     .optional()
     .default("offeredOn"),
   direction: z.enum(["asc", "desc"]).optional().default("desc"),
@@ -200,6 +194,9 @@ export const personWeekQuerySchema = z.object({
   employeeId: z.string().uuid().optional(),
   week: weekStartDate.optional(),
 })
+
+/** `GET /weekly-report`: a Sunday, or this week when none is named. */
+export const weeklyReportQuerySchema = z.object({ week: weekStartDate.optional() })
 
 /** The team view's quarter (owner, 2026-10-13). Absent means this quarter. */
 export const teamQuerySchema = z.object({

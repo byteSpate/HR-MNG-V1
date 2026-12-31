@@ -55,6 +55,7 @@ const FIELD_LABEL: Record<string, string> = {
   oemAccountManager: "OEM account manager",
   stage: "Technical Stage",
   salesStage: "Sales stage",
+  salesTeam: "Sales team",
   closedOn: "Date it closed",
   stageOn: "Technical Stage date",
   salesStageOn: "Sales stage date",
@@ -93,7 +94,7 @@ const isIdField = (field: string) => EMPLOYEE_ID_FIELDS.has(field) || USER_ID_FI
  * NGO as "Ngo". Whether a value is an enum is a fact about the column, never
  * about how the text happens to be capitalised.
  */
-const ENUM_FIELDS = new Set(["saleType", "status", "salesRole", "employmentStatus", "exitReason", "channel", "stage", "salesStage", "track"])
+const ENUM_FIELDS = new Set(["saleType", "status", "salesRole", "salesTeam", "employmentStatus", "exitReason", "channel", "stage", "salesStage", "track"])
 
 /** ACTIVE → Active, DO_NOT_CONTACT → Do not contact. */
 function humaniseEnum(value: string): string {
@@ -171,6 +172,7 @@ function present(field: string, value: unknown, names: Map<string, string>): str
     // "Verified: —" reads as missing data; "Verified: No" is the actual fact.
     if (field === "verifiedAt" || field === "isPrimary") return "No"
     if (field === "salesRole") return "No access"
+    if (field === "salesTeam") return "Both teams"
     return "—"
   }
   if (typeof value === "boolean") return value ? "Yes" : "No"

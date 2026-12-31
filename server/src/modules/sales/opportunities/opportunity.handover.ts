@@ -13,18 +13,7 @@ import { firstStageFor } from "../sales.stages"
 import { officeDateOf } from "../../attendance/attendance.time"
 import { recordStage } from "./stage.entries"
 
-/** Found by name: the app has no other record of who is on the Software team (seed.ts:156). */
-export const SOFTWARE_DEPARTMENT = "Software Development"
-
 const ALREADY = "This Opportunity was already handed to the Software team."
-
-type Client = typeof prisma
-const asClient = (tx: Prisma.TransactionClient) => tx as unknown as Client
-
-async function softwareDeptId(client: Client): Promise<string | null> {
-  const dept = await client.department.findUnique({ where: { name: SOFTWARE_DEPARTMENT }, select: { id: true } })
-  return dept?.id ?? null
-}
 
 /** Everyone already on the account: its Owner and its collaborators. */
 function accountPeopleIds(account: { ownerEmployeeId: string; assignments: { employeeId: string }[] }): string[] {
@@ -41,7 +30,7 @@ const eligible = (e: Candidate) =>
   !!e.user?.salesRole && e.user.isActive && employmentAllowsSales(e.employmentStatus, e.lastWorkingDay)
 
 const CANDIDATE_SELECT = {
-  id: true, fullName: true, departmentId: true, employmentStatus: true, lastWorkingDay: true,
+  id: true, fullName: true, salesTeam: true, employmentStatus: true, lastWorkingDay: true,
   user: { select: { salesRole: true, isActive: true } },
 } as const
 
@@ -49,11 +38,8 @@ const CANDIDATE_SELECT = {
 export async function listHandOverOwners(opportunityId: string, actor: AccessTokenPayload) {
   return prisma.$transaction(async (tx) => {
     const current = await loadForWrite(tx, opportunityId, actor)
-    const deptId = await softwareDeptId(asClient(tx))
-    // HR has no department by that name: the picker is empty and the dialog says so.
-    if (!deptId) return []
     const people = await tx.employee.findMany({
-      where: { id: { in: accountPeopleIds(current.salesAccount) }, departmentId: deptId },
+      where: { id: { in: accountPeopleIds(current.salesAccount) }, salesTeam: "SOFTWARE_DEVELOPMENT" },
       select: CANDIDATE_SELECT,
       orderBy: { fullName: "asc" },
     })
@@ -79,12 +65,11 @@ export async function handOverToSoftware(opportunityId: string, body: HandOverBo
       const existing = await tx.opportunity.findFirst({ where: { handedOverFromId: opportunityId }, select: { id: true } })
       if (existing) throw new AppError(409, ALREADY)
 
-      const deptId = await softwareDeptId(asClient(tx))
       const owner = await tx.employee.findUnique({ where: { id: body.ownerEmployeeId }, select: CANDIDATE_SELECT })
       if (!owner) throw new AppError(400, "That person is not an employee.")
       const onAccount = accountPeopleIds(source.salesAccount).includes(owner.id)
-      if (!deptId || owner.departmentId !== deptId || !onAccount) {
-        throw new AppError(400, `${owner.fullName} is not in the Software Development department and on this account. Pick someone from the list.`)
+      if (owner.salesTeam !== "SOFTWARE_DEVELOPMENT" || !onAccount) {
+        throw new AppError(400, `${owner.fullName} is not in the app team and on this account. Pick someone from the list.`)
       }
       if (!eligible(owner)) {
         throw new AppError(400, `${owner.fullName} cannot use the Sales Hub right now, so they cannot own an Opportunity.`)

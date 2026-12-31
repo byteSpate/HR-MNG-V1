@@ -17,6 +17,7 @@ import type {
   PersonWeek,
   SalesTaskSummary,
   TakeOutQuery,
+  WeeklyFunnelReport,
 } from "../types"
 
 /**
@@ -30,10 +31,8 @@ function toQuery(options: FunnelQueryOptions): string {
   const params = new URLSearchParams()
   if (options.employeeId) params.set("employeeId", options.employeeId)
   if (options.q) params.set("q", options.q)
-  if (options.status) params.set("status", options.status)
   if (options.track) params.set("track", options.track)
   if (options.salesAccountId) params.set("salesAccountId", options.salesAccountId)
-  if (options.hideClosed) params.set("hideClosed", "true")
   if (options.changedLastWeek) params.set("changedLastWeek", "true")
   if (options.sort) params.set("sort", options.sort)
   if (options.direction) params.set("direction", options.direction)
@@ -52,6 +51,11 @@ export function getFunnel(options: FunnelQueryOptions, accessToken: string): Pro
 export function getFunnelTeam(accessToken: string, quarter?: string): Promise<FunnelTeam> {
   const query = quarter ? `?quarter=${encodeURIComponent(quarter)}` : ""
   return apiFetch<FunnelTeam>(`/api/sales/funnel/team${query}`, { accessToken })
+}
+
+/** What everybody did in a week. `week` is its Sunday; absent means this week. */
+export function getWeeklyFunnelReport(accessToken: string, week?: string): Promise<WeeklyFunnelReport> {
+  return apiFetch<WeeklyFunnelReport>(`/api/sales/funnel/weekly-report${week ? `?week=${encodeURIComponent(week)}` : ""}`, { accessToken })
 }
 
 export function editFunnelCell(
