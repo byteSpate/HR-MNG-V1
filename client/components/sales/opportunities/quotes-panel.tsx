@@ -49,7 +49,7 @@ export function QuotesPanel({ deal, canManage }: { deal: OpportunitySummary; can
   })
   const inQuoteStage = QUOTED_STAGES.has(deal.stage) || deal.offeredOn !== null
   const done = () => {
-    for (const key of opportunityWriteKeys(deal.id)) queryClient.invalidateQueries({ queryKey: key })
+    for (const key of opportunityWriteKeys()) queryClient.invalidateQueries({ queryKey: key })
     queryClient.invalidateQueries({ queryKey: funnelKeys.all })
     setForm(null)
     setRemoving(null)

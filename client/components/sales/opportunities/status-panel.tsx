@@ -56,7 +56,7 @@ export function StatusPanel({ deal, canManage, isSalesAdmin, isSalesLead, people
   const [done, setDone] = useState<string | null>(null)
 
   const invalidate = () => {
-    for (const key of opportunityWriteKeys(deal.id)) queryClient.invalidateQueries({ queryKey: key })
+    for (const key of opportunityWriteKeys()) queryClient.invalidateQueries({ queryKey: key })
     queryClient.invalidateQueries({ queryKey: funnelKeys.all })
   }
 

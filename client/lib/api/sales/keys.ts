@@ -167,13 +167,13 @@ export function planWriteKeys() {
  * the dashboard — the page furthest from the edit and the least likely to be
  * noticed going stale.
  */
-export function opportunityWriteKeys(id: string) {
+export function opportunityWriteKeys() {
   return [
-    salesKeys.opportunity(id),
+    // Everything about Opportunities: this one with its timeline and history,
+    // every list, and the numbers around them. Not `salesKeys.opportunities()`,
+    // whose empty filters match only a key that also has filters in that place.
+    ["sales", "opportunities"] as const,
     ["sales", "projects"] as const,
-    salesKeys.opportunities(),
-    salesKeys.opportunityTimeline(id),
-    salesKeys.opportunityHistory(id),
     ["sales", "dashboard"] as const,
     // Every account's list numbers and overview, for the same reason as the margin.
     ["sales", "accounts"] as const,

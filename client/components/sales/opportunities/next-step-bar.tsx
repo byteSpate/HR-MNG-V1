@@ -36,7 +36,7 @@ export function NextStepBar({ deal, canManage }: { deal: OpportunitySummary; can
   const save = useMutation({
     mutationFn: (body: Parameters<typeof changeOpportunityNextStep>[2]) => changeOpportunityNextStep(accessToken!, deal.id, body),
     onSuccess: async (_data, body) => {
-      for (const key of [...opportunityWriteKeys(deal.id), ...(body.alsoCreateTask ? planWriteKeys() : [])]) void queryClient.invalidateQueries({ queryKey: key })
+      for (const key of [...opportunityWriteKeys(), ...(body.alsoCreateTask ? planWriteKeys() : [])]) void queryClient.invalidateQueries({ queryKey: key })
       setFinished(body.nextStep === null ? deal.nextStep : null)
       setEditing(false)
     },

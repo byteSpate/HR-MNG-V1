@@ -55,7 +55,7 @@ export function WorkflowPanel({
 
   const isOpen = deal.status === "ONGOING"
   const invalidate = () => {
-    for (const key of opportunityWriteKeys(deal.id)) {
+    for (const key of opportunityWriteKeys()) {
       queryClient.invalidateQueries({ queryKey: key })
     }
     queryClient.invalidateQueries({ queryKey: funnelKeys.all })

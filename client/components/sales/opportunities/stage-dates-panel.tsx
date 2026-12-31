@@ -43,7 +43,7 @@ function useSaved(deal: OpportunitySummary, message: string, onDone: () => void)
   const queryClient = useQueryClient()
   return (dates: StageDates) => {
     queryClient.setQueryData(salesKeys.stageDates(deal.id), dates)
-    for (const key of opportunityWriteKeys(deal.id)) void queryClient.invalidateQueries({ queryKey: key })
+    for (const key of opportunityWriteKeys()) void queryClient.invalidateQueries({ queryKey: key })
     void queryClient.invalidateQueries({ queryKey: funnelKeys.all })
     toast.success(message)
     onDone()

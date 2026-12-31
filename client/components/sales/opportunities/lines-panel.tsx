@@ -118,7 +118,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
   }
 
   const invalidate = () => {
-    for (const key of opportunityWriteKeys(deal.id)) {
+    for (const key of opportunityWriteKeys()) {
       queryClient.invalidateQueries({ queryKey: key })
     }
   }
