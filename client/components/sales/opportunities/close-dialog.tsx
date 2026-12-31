@@ -10,7 +10,9 @@ import { longDay, todayIso } from "@/lib/quotes"
 import { quarterNote, startNote } from "@/lib/stage-dates"
 import { Field, PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { OPPORTUNITY_STATUS_LABEL } from "@/components/sales/shared/sales-shared"
+import { InlineBox } from "@/components/sales/shared/inline-box"
 import { AppDialog } from "@/components/ds/app-dialog"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -20,6 +22,13 @@ const REASON_HELP: Record<Closing, string> = {
   WON: "",
   LOST: "A competitor won. Say who, or why.",
   CANCELLED: "The customer dropped it. Say why.",
+}
+
+/** Common answers, to press instead of type. They fill the reason box, where more can be added. */
+const QUICK_REASONS: Record<Closing, string[]> = {
+  WON: [],
+  LOST: ["Price too high", "Chose another company", "Our solution did not fit", "No reply from the customer"],
+  CANCELLED: ["Budget was cut", "The project was stopped", "The need changed"],
 }
 
 const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
@@ -43,7 +52,7 @@ function WonNotes({ day, goLive }: { day: string; goLive: string }) {
  * (owner, 2026-12-20). Only a Sales Admin can pick a past day, because the Won day
  * decides which quarter the sale counts in.
  */
-export function CloseDialog({
+export function CloseForm({
   deal,
   status,
   canBackdate,
@@ -72,15 +81,13 @@ export function CloseDialog({
   })
 
   return (
-    <AppDialog
-      open
-      onOpenChange={(open) => !open && !save.isPending && onClose()}
+    <InlineBox
       title={`Mark as ${label}`}
       description="This cannot be undone. Only a Sales Admin can correct it later."
       footer={
         <>
           <Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose} className={QUIET}>
-            Go back
+            Cancel
           </Button>
           <Button type="button" disabled={save.isPending || !day || (status === "WON" && deal.track === "NETWORKING" && !saleType) || (status !== "WON" && !reason.trim())} onClick={() => save.mutate()} className={PRIMARY}>
             {save.isPending ? "Saving…" : `Mark as ${label}`}
@@ -106,12 +113,28 @@ export function CloseDialog({
           </>
         ) : (
           <Field label="Reason" htmlFor="close-reason" help={REASON_HELP[status]}>
-            <Input id="close-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <div className="mb-2 flex flex-wrap gap-2">
+              {QUICK_REASONS[status].map((quick) => (
+                <button
+                  key={quick}
+                  type="button"
+                  aria-pressed={reason === quick}
+                  onClick={() => setReason(quick)}
+                  className={cn(
+                    "h-8 cursor-pointer rounded-md border px-3 text-caption font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 pointer-coarse:min-h-11 focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
+                    reason === quick ? "border-action bg-action text-on-dark" : "border-line bg-surface hover:border-line-strong"
+                  )}
+                >
+                  {quick}
+                </button>
+              ))}
+            </div>
+            <Input id="close-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Pick one above, or write it here" />
           </Field>
         )}
         {save.isError ? <PanelAlert>{toMessage(save.error)}</PanelAlert> : null}
       </div>
-    </AppDialog>
+    </InlineBox>
   )
 }
 

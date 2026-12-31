@@ -2817,6 +2817,7 @@ model SalesAccount {
   assignments          SalesAccountAssignment[]
   collaboratorRemovals SalesCollaboratorRemoval[]
   contacts             SalesContact[]
+  challenges           SalesChallenge[]
   communications       SalesCommunication[]
   opportunities        Opportunity[]
   meetings             SalesMeeting[]
@@ -2983,6 +2984,30 @@ enum SalesContactStatus {
 /// instead, but Prisma cannot express one, so every later
 /// `migrate diff --from-config-datasource` would emit a DROP for it and
 /// somebody would eventually apply that migration without reading it.
+/// A problem the customer has today, in plain words (owner, 2026-12-31). Shown
+/// on the account's About tab. It can name the one Opportunity that is meant to
+/// solve it, so a manager sees which problems nobody is selling to yet.
+model SalesChallenge {
+  id             String       @id @default(uuid())
+  salesAccountId String
+  salesAccount   SalesAccount @relation(fields: [salesAccountId], references: [id], onDelete: Cascade)
+  text           String
+  opportunityId  String?
+  opportunity    Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  solvedAt  DateTime?
+  solvedBy  String?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  /// Set when it was removed. A removed challenge is in no list.
+  deletedAt DateTime?
+  deletedBy String?
+
+  @@index([salesAccountId, deletedAt])
+  @@index([opportunityId])
+}
+
 model SalesContact {
   id             String       @id @default(uuid())
   salesAccountId String
@@ -3320,6 +3345,9 @@ model Opportunity {
   /// first, range/sort column second. Added with the query rather than on
   /// theory — an index that never shows up in a plan is pure write cost.
   @@index([ownerEmployeeId, offeredOn])
+
+  /// Customer problems this Opportunity is meant to solve.
+  challenges SalesChallenge[]
 }
 
 enum StageKind {

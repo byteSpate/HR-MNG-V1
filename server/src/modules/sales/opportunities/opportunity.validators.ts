@@ -41,8 +41,12 @@ export const createOpportunitySchema = z.object({
 })
 export type CreateOpportunityBody = z.infer<typeof createOpportunitySchema>
 
+export const OPPORTUNITY_SORTS = ["name", "owner", "stage", "nextStep", "value", "close"] as const
+export type OpportunitySort = (typeof OPPORTUNITY_SORTS)[number]
+
 export const listOpportunitySchema = z.object({
-  status: opportunityStatus.optional(),
+  /** CLOSED_OTHER is Lost and Cancelled together, one tab on the list (owner, 2026-12-31). */
+  status: z.enum([...opportunityStatus.options, "CLOSED_OTHER"]).optional(),
   stage: opportunityStage.optional(),
   track: salesTrack.optional(),
   salesAccountId: z.string().uuid().optional(),
@@ -51,6 +55,10 @@ export const listOpportunitySchema = z.object({
   closing: z.coerce.number().int().min(1).max(365).optional(),
   quiet: z.coerce.number().int().min(1).max(365).optional(),
   stuck: z.coerce.number().int().min(1).max(365).optional(),
+  /** The next step's day has passed. */
+  late: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+  /** The expected close date has passed and the Opportunity is still open. */
+  closePassed: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
   /** BEFORE_QUOTATION: ongoing Opportunities before the first quote stage (owner, 2026-11-02). */
   view: z.enum(["BEFORE_QUOTATION"]).optional(),
   /** Closing in this quarter, like 2027-Q2, or NONE for no closing date (owner, 2026-12-20). */
@@ -60,6 +68,10 @@ export const listOpportunitySchema = z.object({
   /** Number, name, account or owner. */
   q: searchText,
   cursor: z.string().uuid().optional(),
+  sort: z.enum(OPPORTUNITY_SORTS).optional(),
+  dir: z.enum(["asc", "desc"]).optional(),
+  /** How many rows to pass over. Used with `sort`, where a cursor on an empty value is not safe. */
+  offset: z.coerce.number().int().min(0).max(100_000).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 })
 export type ListOpportunityQuery = z.infer<typeof listOpportunitySchema>

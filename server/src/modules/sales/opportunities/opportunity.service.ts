@@ -10,7 +10,7 @@ import { formatDateOnly } from "../../../utils/dates"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
 import { officeDateOf } from "../../attendance/attendance.time"
-import { dec } from "../../payroll/payroll.money"
+import { dec, toMoneyString, ZERO } from "../../payroll/payroll.money"
 import {
   accountScopeFor,
   canManageAccount,
@@ -39,9 +39,9 @@ import { clearCurrent, momentOf, recordStage, stageDay } from "./stage.entries"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
 import type {
   BeforeQuotationSummaryQuery, ChangeOpportunityNextStepBody, ChangeOpportunityStageBody, ChangeOpportunityStatusBody,
-  CreateOpportunityBody, ListOpportunityQuery, UpdateOpportunityBody,
+  CreateOpportunityBody, ListOpportunityQuery, OpportunitySort, UpdateOpportunityBody,
 } from "./opportunity.validators"
-import type { BeforeQuotationSummary, OpportunityHistory, OpportunityHistoryEntry, TimelineItem } from "../sales.types"
+import type { BeforeQuotationSummary, OpportunityHistory, OpportunityHistoryEntry, OpportunityListSummary, TimelineItem } from "../sales.types"
 
 const MS_PER_DAY = 86_400_000
 const HISTORY_LIMIT = 100
@@ -227,6 +227,8 @@ function opportunityView(query: ListOpportunityQuery, actor: AccessTokenPayload,
   // In AND, so neither can replace the Before Quotation OR or the closing range.
   const and: Prisma.OpportunityWhereInput[] = [
     ...(query.quarter ? [closingWhere(query.quarter)] : []),
+    ...(query.late ? [{ nextStepDueOn: { lt: today } }] : []),
+    ...(query.closePassed ? [{ expectedCloseDate: { lt: today } }] : []),
     ...(query.q
       ? [{
           OR: [
@@ -240,7 +242,7 @@ function opportunityView(query: ListOpportunityQuery, actor: AccessTokenPayload,
   ]
   return {
     salesAccount: accountScopeFor(actor, employeeId),
-    ...(query.status ? { status: query.status } : {}),
+    ...(query.status ? { status: query.status === "CLOSED_OTHER" ? { in: ["LOST", "CANCELLED"] } : query.status } : {}),
     ...(query.stage ? { stage: query.stage } : {}),
     ...(query.track ? { track: query.track } : {}),
     ...(query.salesAccountId ? { salesAccountId: query.salesAccountId } : {}),
@@ -249,7 +251,7 @@ function opportunityView(query: ListOpportunityQuery, actor: AccessTokenPayload,
     ...(query.closing ? { expectedCloseDate: { gte: today, lte: new Date(today.getTime() + query.closing * MS_PER_DAY) } } : {}),
     ...(query.quiet ? { lastActivityAt: { lt: new Date(now.getTime() - query.quiet * MS_PER_DAY) } } : {}),
     ...(query.stuck ? { stageChangedAt: { lt: new Date(now.getTime() - query.stuck * MS_PER_DAY) } } : {}),
-    ...(query.closing || query.quiet || query.stuck
+    ...(query.closing || query.quiet || query.stuck || query.late || query.closePassed
       ? query.status ? {} : { status: "ONGOING" }
       : {}),
     // Last, so it wins: Before Quotation is only ever ongoing Opportunities.
@@ -269,8 +271,9 @@ export async function listOpportunities(query: ListOpportunityQuery, actor: Acce
   const view = opportunityView(query, actor, employeeId)
   const where = query.forecast ? withForecast(view, query.forecast) : view
   const rows = await prisma.opportunity.findMany({
-    where, include: INCLUDE, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: limit + 1, ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    where, include: INCLUDE, orderBy: opportunityOrder(query.sort, query.dir),
+    take: limit + 1,
+    ...(query.offset ? { skip: query.offset } : query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
   })
   const hasMore = rows.length > limit
   const page = rows.slice(0, limit)
@@ -278,6 +281,47 @@ export async function listOpportunities(query: ListOpportunityQuery, actor: Acce
   return {
     items: page.map((row) => presentOpportunity(row, canManageDeal(row, actor, employeeId), names)),
     nextCursor: hasMore ? page.at(-1)!.id : null,
+  }
+}
+
+/** An empty value sorts last both ways: a missing price or date is not the smallest one. */
+function opportunityOrder(sort: OpportunitySort | undefined, dir: "asc" | "desc" = "asc"): Prisma.OpportunityOrderByWithRelationInput[] {
+  const empty = { sort: dir, nulls: "last" } as const
+  const by: Record<OpportunitySort, Prisma.OpportunityOrderByWithRelationInput> = {
+    name: { name: dir }, owner: { owner: { fullName: dir } }, stage: { stage: dir },
+    nextStep: { nextStepDueOn: empty }, value: { amount: empty }, close: { expectedCloseDate: empty },
+  }
+  return [...(sort ? [by[sort]] : []), { createdAt: "desc" }, { id: "desc" }]
+}
+
+/**
+ * The numbers around the list: the status tabs, the "Needs attention" counts,
+ * the forecast bar and the total line. Each part leaves out its own filter, so
+ * a tab keeps its number while another one is open.
+ */
+export async function opportunitySummary(query: ListOpportunityQuery, actor: AccessTokenPayload): Promise<OpportunityListSummary> {
+  const employeeId = await employeeIdFor(actor)
+  const base: ListOpportunityQuery = { ...query, status: undefined, forecast: undefined, late: undefined, closePassed: undefined, stuck: undefined, quiet: undefined, closing: undefined }
+  const view = (extra: Partial<ListOpportunityQuery>) => opportunityView({ ...base, ...extra }, actor, employeeId)
+  const narrowed = (where: Prisma.OpportunityWhereInput) => (query.forecast ? withForecast(where, query.forecast) : where)
+  const [statuses, late, stuck, closePassed, shown, forecast] = await Promise.all([
+    prisma.opportunity.groupBy({ by: ["status"], where: view({}), _count: { _all: true, amount: true }, _sum: { amount: true } }),
+    prisma.opportunity.count({ where: narrowed(view({ late: true })) }),
+    prisma.opportunity.count({ where: narrowed(view({ stuck: STUCK_DAYS })) }),
+    prisma.opportunity.count({ where: narrowed(view({ closePassed: true })) }),
+    prisma.opportunity.aggregate({ where: narrowed(opportunityView(query, actor, employeeId)), _count: { _all: true, amount: true }, _sum: { amount: true } }),
+    forecastTotals(view({ late: query.late, stuck: query.stuck, closePassed: query.closePassed, quiet: query.quiet, closing: query.closing })),
+  ])
+  const group = (rows: { _count: { _all: number; amount: number }; _sum: { amount: Prisma.Decimal | null } }[]) => {
+    const count = rows.reduce((n, r) => n + r._count._all, 0)
+    const priced = rows.reduce((n, r) => n + r._count.amount, 0)
+    return { count, unpricedCount: count - priced, value: priced > 0 ? toMoneyString(rows.reduce((v, r) => (r._sum.amount ? v.plus(dec(r._sum.amount)) : v), ZERO)) : null }
+  }
+  const of = (...wanted: string[]) => group(statuses.filter((r) => wanted.includes(r.status)))
+  return {
+    ongoing: of("ONGOING"), won: of("WON"), closedOther: of("LOST", "CANCELLED"),
+    attention: { late, stuck, closePassed, stuckDays: STUCK_DAYS },
+    shown: group([shown]), forecast,
   }
 }
 

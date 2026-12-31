@@ -8,10 +8,11 @@ import type {
   ModuleTemplateSummary,
   SaleType,
   ForecastKey,
-  ForecastTotals,
   OpportunityLineBody,
   OpportunityLineSummary,
   OpportunityHistory,
+  OpportunityListSummary,
+  OpportunityOverview,
   OpportunityPage,
   OpportunityStage,
   OpportunityStatus,
@@ -25,10 +26,13 @@ import type {
   TimelineItem,
 } from "../types"
 
+export type OpportunitySort = "name" | "owner" | "stage" | "nextStep" | "value" | "close"
+
 export interface ListOpportunitiesQuery {
   /** The search box (owner, 2026-11-10). Searched on the server. */
   q?: string
-  status?: OpportunityStatus
+  /** CLOSED_OTHER is Lost and Cancelled together. */
+  status?: OpportunityStatus | "CLOSED_OTHER"
   stage?: OpportunityStage
   salesAccountId?: string
   ownerEmployeeId?: string
@@ -36,6 +40,11 @@ export interface ListOpportunitiesQuery {
   closing?: number
   quiet?: number
   stuck?: number
+  late?: boolean
+  closePassed?: boolean
+  sort?: OpportunitySort
+  dir?: "asc" | "desc"
+  offset?: number
   /** BEFORE_QUOTATION: ongoing Opportunities before the first quote stage (owner, 2026-11-02). */
   view?: "BEFORE_QUOTATION"
   /** Closing in "2027-Q2", or "NONE" for no closing date (owner, 2026-12-20). */
@@ -43,6 +52,15 @@ export interface ListOpportunitiesQuery {
   forecast?: ForecastKey
   cursor?: string
   limit?: number
+}
+
+/** The numbers around the list, for the same filters. */
+export function getOpportunitySummary(accessToken: string, query: ListOpportunitiesQuery = {}): Promise<OpportunityListSummary> {
+  return apiFetch<OpportunityListSummary>(`/api/sales/opportunities/summary${listQuery(query)}`, { accessToken })
+}
+
+export function getOpportunityOverview(accessToken: string, id: string): Promise<OpportunityOverview> {
+  return apiFetch<OpportunityOverview>(`/api/sales/opportunities/${id}/overview`, { accessToken })
 }
 
 function listQuery(query: ListOpportunitiesQuery): string {
@@ -59,11 +77,6 @@ export function listOpportunities(
   query: ListOpportunitiesQuery = {}
 ): Promise<OpportunityPage> {
   return apiFetch<OpportunityPage>(`/api/sales/opportunities${listQuery(query)}`, { accessToken })
-}
-
-/** Every forecast group's totals over the whole list, not only the loaded page. */
-export function getOpportunityForecast(accessToken: string, query: ListOpportunitiesQuery = {}): Promise<ForecastTotals> {
-  return apiFetch<ForecastTotals>(`/api/sales/opportunities/forecast${listQuery(query)}`, { accessToken })
 }
 
 export function listOpportunityOwners(

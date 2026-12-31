@@ -291,7 +291,7 @@ function OpportunityFields({
 
   function invalidate() {
     if (deal) {
-      for (const key of opportunityWriteKeys(deal.id)) {
+      for (const key of opportunityWriteKeys()) {
         queryClient.invalidateQueries({ queryKey: key })
       }
     }

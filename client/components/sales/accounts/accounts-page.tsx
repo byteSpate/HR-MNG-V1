@@ -1,18 +1,11 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import {
-  RiAddLine,
-  RiAlertLine,
-  RiArrowRightLine,
-  RiBuilding2Line,
-  RiCheckboxCircleLine,
-  RiGroupLine,
-  RiPauseCircleLine,
-} from "@remixicon/react"
+import { RiAddLine } from "@remixicon/react"
 
 import {
   createSalesAccount,
@@ -25,6 +18,7 @@ import {
 import { ApiError } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session-context"
 import { customAdds, draftProblem, type CustomRow } from "@/lib/account-profile"
+import { AccountListView } from "@/components/sales/accounts/account-list-view"
 import { CustomQnaEditor } from "@/components/sales/accounts/custom-qna-editor"
 import type { CreateSalesAccountBody, SalesAccountSummary } from "@/lib/api/types"
 import { PageHeader } from "@/components/dashboard/page-header"
@@ -34,123 +28,31 @@ import {
   Field,
   FormError,
   PanelAlert,
-  PanelTable,
   TONE,
   toMessage,
 } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
-import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE } from "@/components/sales/shared/sales-shared"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
-import { accountStats } from "@/components/sales/shared/sales-stats"
 import { VisitingCardPicker } from "@/components/sales/accounts/visiting-card-picker"
-import { SalesStatRow, type SalesStat } from "@/components/sales/shared/stat-row"
-import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
-import { matchesAccount } from "@/lib/sales-search"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import type { TableCell } from "@/components/dashboard/types"
 import { salesRoleFlags } from "@/lib/sales-role"
 
-/** 24ms apart, capped at eight rows — a long register must not make row
-    forty wait a third of a second to appear. */
-const STAGGER_STEP_MS = 24
-const STAGGER_MAX_STEPS = 8
-
-function AccountNameCell({
-  account,
-  delayMs,
-  animate,
-}: {
-  account: SalesAccountSummary
-  delayMs: number
-  animate: boolean
-}) {
-  const others = account.assignees.filter((a) => a.id !== account.ownerEmployeeId)
-  return (
-    <div
-      className={animate ? "rise-in min-w-0 text-body-sm" : "min-w-0 text-body-sm"}
-      style={animate ? { animationDelay: `${delayMs}ms` } : undefined}
-    >
-      <div className="flex items-center gap-1.5">
-        <RiBuilding2Line className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-        <span className="truncate font-semibold">{account.name}</span>
-      </div>
-      {account.industry ? (
-        <div className="truncate text-caption text-ink-muted">{account.industry}</div>
-      ) : null}
-      {others.length > 0 ? (
-        <div className="mt-0.5 flex items-center gap-1 text-caption text-ink-muted">
-          <RiGroupLine className="size-3 shrink-0" aria-hidden />
-          <span className="truncate">{others.map((a) => a.fullName).join(", ")}</span>
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-function toRows(accounts: SalesAccountSummary[], animate: boolean): TableCell[][] {
-  return accounts.map((a, i) => [
-    {
-      node: (
-        <AccountNameCell
-          account={a}
-          delayMs={Math.min(i, STAGGER_MAX_STEPS) * STAGGER_STEP_MS}
-          animate={animate}
-        />
-      ),
-    },
-    {
-      node: (
-        <div className="min-w-0 text-body-sm">
-          <div className="truncate">{a.ownerName}</div>
-          {/* Revoking access or recording an exit does not reassign the
-              account, so an owner can end up unable to work their own
-              accounts. Surfaced rather than prevented — see ownerActive. */}
-          {!a.ownerActive ? (
-            <div className="mt-0.5 flex items-center gap-1 text-caption font-semibold text-warning">
-              <RiAlertLine className="size-3 shrink-0" aria-hidden />
-              Needs a new owner
-            </div>
-          ) : null}
-        </div>
-      ),
-    },
-    { tag: ACCOUNT_STATUS_LABEL[a.status], tone: ACCOUNT_STATUS_TONE[a.status] },
-  ])
-}
-
-/** My Accounts only: whose accounts to show (owner, 2026-12-10). In the address as ?role=. */
-export type AccountRoleFilter = "all" | "owner" | "collaborator"
-
-const ROLE_CHOICES: { value: AccountRoleFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "owner", label: "I own" },
-  { value: "collaborator", label: "I am a collaborator" },
-]
+const NO_ACCOUNTS: SalesAccountSummary[] = []
 
 export function AccountsPage({
   scope,
   filters = {},
 }: {
   scope: "mine" | "all"
-  filters?: { unverified?: boolean; ownerEmployeeId?: string; role?: AccountRoleFilter }
+  filters?: { unverified?: boolean; ownerEmployeeId?: string }
 }) {
   const { accessToken, user, status: sessionStatus } = useSession()
   const queryClient = useQueryClient()
   const router = useRouter()
   const unverified = filters.unverified ?? false
   const ownerEmployeeIdFilter = filters.ownerEmployeeId
-  const pathname = usePathname()
-  const role: AccountRoleFilter = scope === "mine" ? (filters.role ?? "all") : "all"
-  // Kept in the address, so Back from an account lands on the same choice.
-  const pickRole = (next: AccountRoleFilter) => {
-    const params = new URLSearchParams(unverified ? { unverified: "true" } : {})
-    if (next !== "all") params.set("role", next)
-    const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-  }
-
   const [createOpen, setCreateOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [name, setName] = useState("")
@@ -163,7 +65,6 @@ export function AccountsPage({
   const [cardFile, setCardFile] = useState<File | null>(null)
   // The account's own questions. Held until the account is saved, like the card.
   const [qnaRows, setQnaRows] = useState<CustomRow[]>([])
-  const search = useSearch()
 
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const { can } = useSalesPermissions()
@@ -308,27 +209,6 @@ export function AccountsPage({
     })
   }
 
-  // The whole list is loaded, so the search runs here (lib/sales-search.ts).
-  const accounts = useMemo(
-    () =>
-      (accountsQuery.data ?? []).filter(
-        (account) =>
-          matchesAccount(account, search.q) &&
-          (role === "all" || (role === "owner" ? account.viewerIsOwner : !account.viewerIsOwner))
-      ),
-    [accountsQuery.data, search.q, role]
-  )
-  const rows = useMemo(() => toRows(accounts, true), [accounts])
-  // Counted from the rows on this list, so a tile always agrees with the table.
-  const stats = useMemo<SalesStat[]>(() => {
-    const c = accountStats(accounts)
-    return [
-      { label: "Accounts", value: String(c.total), sub: "On this list", icon: RiBuilding2Line },
-      { label: "Active", value: String(c.active), sub: "Being worked now", icon: RiCheckboxCircleLine },
-      { label: "Not active", value: String(c.notActive), sub: "Inactive or Do not contact", icon: RiPauseCircleLine },
-      { label: "Need a new owner", value: String(c.needsOwner), sub: "Owner cannot work them", icon: RiAlertLine },
-    ]
-  }, [accounts])
   const employees = eligibleQuery.data ?? []
   const isLoading = sessionStatus === "loading" || accountsQuery.isPending
 
@@ -338,46 +218,30 @@ export function AccountsPage({
       ? "Every company the team sells to, with an owner answerable for each one. Open one to look, even if it is not yours to work."
       : "The companies you own or are assigned to. These are the ones you can work on."
 
-  const roleFiltered = role !== "all"
-  const searching = search.q !== "" || roleFiltered
-  const emptyTitle = searching ? "No accounts match" : scope === "all" ? "No Sales Accounts yet" : "Nothing here yet"
-
   // A Sales Admin can create an account but never own one, so "create one"
-  // is the wrong prompt for them on this page — the account they made would
+  // is the wrong prompt for them on this page: the account they made would
   // still belong to somebody else.
-  const emptyBody = searching
-    ? search.q !== ""
-      ? `No account name, industry, owner or collaborator matches "${search.q}". Change the search, or clear it to see every account.`
-      : role === "owner"
-        ? "You do not own any of your accounts. You are a collaborator on all of them. Choose All to see them."
-        : "You are not a collaborator on any account. You own all of yours. Choose All to see them."
-    : scope === "all"
+  const emptyBody =
+    scope === "all"
       ? canCreate
         ? "Create the first one. Once an account exists, its owner and anyone assigned to it can record calls, meetings and Opportunities against it."
         : "A Sales Admin creates the first one. Once an account exists, its owner and anyone assigned to it can record calls, meetings and Opportunities against it."
       : isSalesAdminOrSuper
-        ? // A Sales Admin never owns one, and a Super Admin never gets here,
-          // having been redirected above.
-          "Sales Admins manage the hub rather than owning accounts in it, so this list stays empty. All Accounts has everything the team is working."
+        ? "You own no Sales Accounts. All Accounts has everything the team is working."
         : canCreate
           ? "You don't own or collaborate on any Sales Accounts yet. Create your first one, or open All Accounts to see what the team is working on."
           : "You don't own or collaborate on any accounts yet. All Accounts has everything the team is working."
-
-  // On All Accounts there is nowhere else to send a Sales User: they cannot
-  // create one, and "View All Accounts" would link this page to itself. The
-  // copy above already tells them who can create the first account, so the
-  // empty state carries no action rather than an inert one.
-  const emptyAction = searching
-    ? roleFiltered ? "Show all my accounts" : "Clear the search"
-    : canCreate ? "New Sales Account" : scope === "all" ? undefined : "View All Accounts"
-
-  const goToAll = () => router.push("/sales/accounts")
-  const onEmptyAction = searching
-    ? () => {
-        search.clear()
-        if (roleFiltered) pickRole("all")
-      }
-    : canCreate ? handleOpenCreate : goToAll
+  // On All Accounts there is nowhere else to send a Sales User who cannot
+  // create one, so the empty list carries no action rather than an inert one.
+  const empty = {
+    title: scope === "all" ? "No Sales Accounts yet" : "Nothing here yet",
+    body: emptyBody,
+    ...(canCreate
+      ? { action: "New Sales Account", onAction: handleOpenCreate }
+      : scope === "mine"
+        ? { action: "View All Accounts", onAction: () => router.push("/sales/accounts"), arrow: true }
+        : {}),
+  }
 
   // Nothing to paint while the redirect above is in flight — rendering the
   // page first would flash an empty table on the way out.
@@ -394,57 +258,23 @@ export function AccountsPage({
         ctaIcon={RiAddLine}
       />
 
-      <SalesStatRow stats={stats} isLoading={isLoading} isError={accountsQuery.isError} />
-
-      {/* Hidden while the list loads: a search box beside a skeleton reads as an answer. */}
-      {!isLoading && !accountsQuery.isError && (accountsQuery.data?.length ?? 0) > 0 ? (
-        <div className="mb-3">
-          <SearchBox value={search.typed} onChange={search.setTyped} label="Search accounts" placeholder="Name, industry, owner or collaborator" />
-          {scope === "mine" ? (
-            <div role="tablist" aria-label="Whose accounts" className="mt-2 flex flex-wrap gap-2">
-              {ROLE_CHOICES.map((choice) => (
-                <Button
-                  key={choice.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={role === choice.value}
-                  onClick={() => pickRole(choice.value)}
-                  className={
-                    role === choice.value
-                      ? "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
-                      : "h-9 rounded-md border border-line bg-surface px-3 text-caption font-bold text-ink hover:bg-surface-subtle"
-                  }
-                >
-                  {choice.label}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+      {unverified || ownerEmployeeIdFilter ? (
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-caption text-ink-muted">
+          {unverified ? "Only accounts where nobody has been reached yet." : "Only one person's accounts."}
+          <Link href={scope === "all" ? "/sales/accounts" : "/sales/my-accounts"} className="font-bold underline">
+            Show every account
+          </Link>
+        </p>
       ) : null}
 
-      <PanelTable
-        title={scope === "all" ? "All accounts" : "My accounts"}
-        emptyIcon={RiBuilding2Line}
-        cols="minmax(0,2fr) 1fr 1fr"
-        headers={["Sales Account", "Owner", "Status"]}
-        rows={rows}
-        // A click anywhere on a row opens the account (owner, 2026-10-18).
-        rowHrefs={accounts.map((a) => `/sales/accounts/${a.id}`)}
+      <AccountListView
+        scope={scope}
+        full={scope === "mine" || isSalesAdminOrSuper}
+        accounts={accountsQuery.data ?? NO_ACCOUNTS}
         isLoading={isLoading}
         isError={accountsQuery.isError}
         onRetry={() => accountsQuery.refetch()}
-        emptyTitle={emptyTitle}
-        emptyBody={emptyBody}
-        emptyAction={emptyAction}
-        // The default glyph is a plus, which promises a create. This action
-        // navigates, so it gets an arrow instead.
-        emptyActionIcon={
-          emptyAction === "View All Accounts" || emptyAction === "Clear the search" || emptyAction === "Show all my accounts" ? (
-            <RiArrowRightLine className="size-4" aria-hidden />
-          ) : undefined
-        }
-        onEmptyAction={onEmptyAction}
+        empty={empty}
       />
 
       {canCreate ? (

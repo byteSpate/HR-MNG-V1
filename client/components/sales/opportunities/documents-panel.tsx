@@ -56,7 +56,7 @@ export function DocumentsPanel({
 
   const key = salesKeys.opportunityDocuments(opportunityId)
   const query = useQuery({ queryKey: key, queryFn: () => listDocumentLinks(accessToken!, opportunityId), enabled: !!accessToken })
-  const saved = () => { setAdding(null); setChanging(null); setError(null); void queryClient.invalidateQueries({ queryKey: key }) }
+  const saved = () => { setAdding(null); setChanging(null); setError(null); void queryClient.invalidateQueries({ queryKey: key }); void queryClient.invalidateQueries({ queryKey: salesKeys.opportunityOverview(opportunityId) }) }
 
   const remove = useMutation({
     mutationFn: (id: string) => removeDocumentLink(accessToken!, id),

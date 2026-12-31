@@ -60,6 +60,9 @@ const FIELD_LABEL: Record<string, string> = {
   stageOn: "Technical Stage date",
   salesStageOn: "Sales stage date",
   nextStep: "Next step",
+  challenge: "Customer challenge",
+  challengeOpportunity: "Challenge solved by",
+  challengeSolved: "Challenge solved",
   nextStepDueOn: "Next step due",
 }
 

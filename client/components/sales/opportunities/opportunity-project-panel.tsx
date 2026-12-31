@@ -28,7 +28,7 @@ export function SaleActions({ id, projectLabel, productLabel }: {
   const start = useMutation({
     mutationFn: (type: SaleType) => changeSaleType(accessToken!, id, type),
     onSuccess: (p) => {
-      for (const key of opportunityWriteKeys(id)) queryClient.invalidateQueries({ queryKey: key })
+      for (const key of opportunityWriteKeys()) queryClient.invalidateQueries({ queryKey: key })
       router.push(saleHref(id, p.saleType, p.project) ?? `/sales/opportunities/${id}?tab=project`)
     },
     onError: (err) => setError(toMessage(err)),

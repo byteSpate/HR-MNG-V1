@@ -12,6 +12,7 @@ import {
   type RemixiconComponentType,
 } from "@remixicon/react"
 
+import { RowLink, type RowIntent } from "@/components/dashboard/row-link"
 import { Tag } from "@/components/dashboard/tag"
 import type { SubpageData, TableCell } from "@/components/dashboard/types"
 
@@ -64,26 +65,6 @@ function CellBody({ cell }: { cell: TableCell }) {
 /** A cell carrying nothing at all — rendered, it would be an orphan label. */
 const isEmpty = (cell: TableCell) => !cell.text && !cell.tag && !cell.node
 
-/**
- * A link stretched over the whole row or card (owner, 2026-10-18), so a click
- * anywhere opens the record. It is a real link, so a right-click or Ctrl+click
- * still opens a new tab. Buttons inside the row sit above it (`relative z-10`,
- * as RowActions does), so they keep their own job.
- */
-function RowLink({ href, row }: { href: string; row: TableCell[] }) {
-  return (
-    <Link
-      href={href}
-      aria-label={`Open ${row[0]?.text ?? "this row"}`}
-      // z-1 (owner, 2026-12-10): a cell with an entrance animation (rise-in,
-      // fill-mode both) paints in its own layer above a z-auto link, so a
-      // click right on an account name or an Opportunity number did nothing.
-      // Buttons and links inside a row sit higher still, at z-10.
-      className="absolute inset-0 z-1 rounded-md focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
-    />
-  )
-}
-
 export function DataTable({
   title,
   cols,
@@ -94,6 +75,9 @@ export function DataTable({
   rowHrefs,
   rowGuides,
   headerNodes,
+  rowIntent,
+  footer,
+  bare = false,
 }: Pick<SubpageData, "cols" | "headers" | "rows"> & {
   /** Rich headers for the wide table, like sort buttons. `headers` still labels the phone cards. */
   headerNodes?: ReactNode[]
@@ -102,13 +86,19 @@ export function DataTable({
   /** Names for the in-app guide, one per row. Works on rows that have a link. */
   rowGuides?: string[]
   title: string
+  /** Given the row's link when a person is about to open it. */
+  rowIntent?: RowIntent
+  /** A line under the rows, like a total. */
+  footer?: ReactNode
+  /** No card of its own: the caller already drew one around it. */
+  bare?: boolean
   action?: string
   /** Makes the action label navigate. Without it the label stays inert text,
       which is what every existing caller expects. */
   actionHref?: string
 }) {
   return (
-    <div data-guide="table" className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
+    <div data-guide="table" className={bare ? "px-4 pt-4 pb-4 sm:px-5 md:pt-1" : "rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5"}>
       {/* Callers that own their own heading (the settings panels, four of the
           attendance sections) pass both of these empty. Rendering the row
           anyway left an empty 15px bar plus its margin above the table. */}
@@ -161,7 +151,7 @@ export function DataTable({
               // A subgrid row, so the row has a box to hover and to link,
               // while its cells still line up with the header tracks.
               <div key={r} data-guide={rowGuides?.[r]} className="relative col-span-full grid grid-cols-subgrid hover:bg-surface-subtle">
-                {rowHrefs[r] ? <RowLink href={rowHrefs[r]!} row={row} /> : null}
+                {rowHrefs[r] ? <RowLink href={rowHrefs[r]!} label={`Open ${row[0]?.text ?? "this row"}`} intent={rowIntent} /> : null}
                 {row.map((cell, c) => (
                   <div key={c} className="flex min-w-0 items-center border-b border-surface-sunken py-3">
                     <div className="min-w-0 flex-1">
@@ -187,7 +177,7 @@ export function DataTable({
       <div className="flex flex-col divide-y divide-line md:hidden">
         {rows.map((row, r) => (
           <div key={r} data-guide={rowGuides?.[r]} className={`relative py-4 first:pt-0 last:pb-0 ${rowHrefs?.[r] ? "hover:bg-surface-subtle" : ""}`}>
-            {rowHrefs?.[r] ? <RowLink href={rowHrefs[r]!} row={row} /> : null}
+            {rowHrefs?.[r] ? <RowLink href={rowHrefs[r]!} label={`Open ${row[0]?.text ?? "this row"}`} intent={rowIntent} /> : null}
             {row[0] && !isEmpty(row[0]) ? (
               <div className="mb-2">
                 <CellBody cell={row[0]} />
@@ -212,6 +202,7 @@ export function DataTable({
           </div>
         ))}
       </div>
+      {footer}
       </>
       )}
     </div>

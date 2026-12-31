@@ -4,6 +4,7 @@ import { requireAuth } from "../../../middleware/requireAuth"
 import { requireSales } from "../../../middleware/requireSales"
 import { requireSalesPermission } from "../../../middleware/requireSalesPermission"
 import { cardUpload } from "../../media/media.upload"
+import { accountOverviewHandler, listAccountFactsHandler } from "./account.facts.controller"
 import {
   addContactHandler,
   createSalesAccountHandler,
@@ -33,7 +34,13 @@ const router = Router()
 // answers "which accounts". Creating one is a Sales Admin act, or a Sales
 // User's own when a Sales Admin has turned on `account.create`.
 router.get("/accounts", requireAuth, requireSales(), listSalesAccountsHandler)
+// The list numbers (open deals, won this year, last activity, next meeting,
+// contact gaps), beside the list. Before /accounts/:id so "facts" is not read
+// as an id.
+router.get("/accounts/facts", requireAuth, requireSales(), listAccountFactsHandler)
 router.get("/accounts/:id", requireAuth, requireSales(), getSalesAccountHandler)
+// The facts at the top of About and the numbers on the tabs, for one account.
+router.get("/accounts/:id/overview", requireAuth, requireSales(), accountOverviewHandler)
 router.post("/accounts", requireAuth, requireSales(), requireSalesPermission("account.create"), createSalesAccountHandler)
 // Editing is requireSales() and not SALES_ADMIN: the write gate inside the
 // service narrows it to the owner, the collaborators and admins. An owner

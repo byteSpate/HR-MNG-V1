@@ -24,7 +24,7 @@ export const FORECAST_LABEL: Record<ForecastKey, string> = {
 }
 
 /** Which sales stages a group holds, in the words on the stage list. */
-const FORECAST_HELP: Record<ForecastKey, string> = {
+export const FORECAST_HELP: Record<ForecastKey, string> = {
   PIPELINE: "Sales stages 1 to 4",
   BEST_CASE: "Sales stages 5 to 7",
   COMMIT: "Sales stages 8 to 10",

@@ -25,7 +25,7 @@ function ProductRow({ line, editable }: { line: OpportunityLineSummary; editable
   const save = useMutation({
     mutationFn: (body: Parameters<typeof updateDelivery>[2]) => updateDelivery(accessToken!, line.id, body),
     onSuccess: async () => {
-      await Promise.all(opportunityWriteKeys(line.opportunityId).map((queryKey) => client.invalidateQueries({ queryKey })))
+      await Promise.all(opportunityWriteKeys().map((queryKey) => client.invalidateQueries({ queryKey })))
     },
   })
   const today = officeDay()

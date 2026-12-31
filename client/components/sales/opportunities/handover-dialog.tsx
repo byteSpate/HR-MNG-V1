@@ -51,7 +51,7 @@ export function HandOverDialog({
     mutationFn: () => handOverToSoftware(accessToken!, deal.id, { name, ownerEmployeeId: ownerId }),
     onSuccess: async (created) => {
       setError(null)
-      await queryClient.invalidateQueries({ queryKey: opportunityWriteKeys(deal.id) })
+      await queryClient.invalidateQueries({ queryKey: opportunityWriteKeys() })
       onOpenChange(false)
       router.push(`/sales/opportunities/${created.id}`)
     },

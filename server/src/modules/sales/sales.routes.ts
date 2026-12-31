@@ -9,6 +9,7 @@
 import { Router } from "express"
 
 import accountRouter from "./accounts/account.routes"
+import challengeRouter from "./challenges/challenge.routes"
 import collaboratorRouter from "./accounts/collaborator.routes"
 import commentRouter from "./comments/comment.routes"
 import contactsRouter from "./contacts/contacts.routes"
@@ -33,6 +34,9 @@ router.use(accountRouter)
 // routes above (`/accounts/:id/collaborators`, `/removal-requests`), so nothing
 // is shadowed in either direction.
 router.use(collaboratorRouter)
+// Customer challenges (owner, 2026-12-31). Only `/accounts/:id/challenges` and
+// `/challenges/:id`, which no router above uses.
+router.use(challengeRouter)
 // The Heatmap tab. Its paths all sit under `/accounts/:id/heatmap`, which no
 // router above uses, so nothing is shadowed in either direction.
 router.use(heatmapRouter)

@@ -55,9 +55,11 @@ export interface SalesAccountSummary {
   visitingCardUrl: string | null
   ownerEmployeeId: string
   ownerName: string
+  /** A signed picture link, or null to show initials. */
+  ownerAvatarUrl: string | null
   assigneeCount: number
   /** Named, not just counted — "All Accounts" shows who, not just how many. */
-  assignees: { id: string; fullName: string }[]
+  assignees: { id: string; fullName: string; avatarUrl: string | null }[]
   /** Owner, assignee, or admin — computed per viewer. Gates write controls
       without re-deriving the server's rule client-side. */
   canManage: boolean
@@ -3074,6 +3076,70 @@ export interface StageDates {
 export interface OpportunityDetail extends OpportunitySummary {
   /** The day money starts being recorded, YYYY-MM-DD. */
   salesGoLive: string
+}
+
+/** The numbers on the account lists, one entry per account id (owner, 2026-12-31). */
+export interface AccountListFacts {
+  openDealCount: number
+  /** Null when no open deal has a price. */
+  openDealAmount: string | null
+  wonThisYearAmount: string | null
+  lastActivityAt: string | null
+  nextMeetingAt: string | null
+  hasChampion: boolean
+  unverifiedContactCount: number
+}
+
+/** One account at a glance. `facts` is null for a person who cannot work it. */
+export interface AccountOverview {
+  facts: {
+    openDealCount: number
+    openDealAmount: string | null
+    wonThisYearCount: number
+    wonThisYearAmount: string | null
+    wonCount: number
+    wonAmount: string | null
+    lastSale: { id: string; name: string; closedAt: string | null } | null
+    lastActivityAt: string | null
+    nextMeeting: { title: string; scheduledAt: string } | null
+    meetingsThisYear: number
+  } | null
+  counts: {
+    contacts: number
+    opportunities: number | null
+    meetings: number | null
+    tasks: number | null
+    lateTasks: number | null
+    remarks: number | null
+  }
+}
+
+/** A problem the customer has today. */
+export interface SalesChallenge {
+  id: string
+  text: string
+  createdByName: string | null
+  createdAt: string
+  solvedAt: string | null
+  opportunity: { id: string; serial: string; name: string } | null
+  opportunityHidden: boolean
+}
+
+export interface OpportunityOverview {
+  counts: { documents: number; meetings: number; tasks: number; lateTasks: number; comments: number }
+  people: { champion: boolean; economicBuyer: boolean }
+}
+
+/** The numbers around the All Opportunities list. */
+export interface OpportunityListSummary {
+  ongoing: ForecastTotals[ForecastKey]
+  won: ForecastTotals[ForecastKey]
+  /** Lost and Cancelled together. */
+  closedOther: ForecastTotals[ForecastKey]
+  attention: { late: number; stuck: number; closePassed: number; stuckDays: number }
+  /** Everything the filters admit, not only the rows loaded so far. */
+  shown: ForecastTotals[ForecastKey]
+  forecast: ForecastTotals
 }
 
 /** The counters above the Before Quotation grid. Mirrors server sales.types.ts. */

@@ -18,6 +18,7 @@ import {
 } from "@remixicon/react"
 
 import { DataTable } from "@/components/dashboard/data-table"
+import type { RowIntent } from "@/components/dashboard/row-link"
 import type { TableCell } from "@/components/dashboard/types"
 import {
   AlertDialog,
@@ -230,7 +231,16 @@ export function PanelTable({
   rowHrefs,
   rowGuides,
   headerNodes,
+  rowIntent,
+  footer,
+  bare = false,
 }: {
+  /** Given the row's link when a person is about to open it, to load it early. */
+  rowIntent?: RowIntent
+  /** A line under the rows, like a total. */
+  footer?: ReactNode
+  /** No card of its own: the caller already drew one around it. */
+  bare?: boolean
   /** Rich headers for the wide table, like sort buttons. */
   headerNodes?: ReactNode[]
   /** One link per row. Given, a click anywhere on a row opens it. */
@@ -267,11 +277,11 @@ export function PanelTable({
   /** What the empty list is about, as a picture. Omitted, the inbox glyph is used, as before. */
   emptyIcon?: RemixiconComponentType
 }) {
-  if (isLoading) return <TableLoading cols={cols} headers={headers} />
+  if (isLoading) return <TableLoading cols={cols} headers={headers} bare={bare} />
 
   if (isError) {
     return (
-      <PanelShell>
+      <PanelShell bare={bare}>
         <div className="flex flex-col items-center gap-3 py-10 text-center">
           <span className="flex size-9 items-center justify-center rounded-md bg-danger-tint text-danger">
             <RiErrorWarningLine className="size-5" aria-hidden />
@@ -296,7 +306,7 @@ export function PanelTable({
 
   if (rows.length === 0) {
     return (
-      <PanelShell guide="table">
+      <PanelShell guide="table" bare={bare}>
         <div className="flex flex-col items-center gap-3 py-10 text-center">
           <span className="flex size-9 items-center justify-center rounded-md bg-surface-hover text-ink-muted">
             {EmptyIcon ? <EmptyIcon className="size-5" aria-hidden /> : <RiInboxLine className="size-5" aria-hidden />}
@@ -323,13 +333,13 @@ export function PanelTable({
     )
   }
 
-  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} rowGuides={rowGuides} headerNodes={headerNodes} />
+  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} rowGuides={rowGuides} headerNodes={headerNodes} rowIntent={rowIntent} footer={footer} bare={bare} />
 }
 
 /** The bordered white surface every panel state is drawn on. */
-function PanelShell({ guide, children }: { guide?: string; children: ReactNode }) {
+function PanelShell({ guide, bare, children }: { guide?: string; bare?: boolean; children: ReactNode }) {
   return (
-    <div data-guide={guide} className="rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5">
+    <div data-guide={guide} className={bare ? "px-4 py-4 sm:px-5" : "rounded-md border border-line bg-surface px-4 py-4 sm:px-5 sm:py-5"}>
       {children}
     </div>
   )
@@ -339,9 +349,9 @@ function PanelShell({ guide, children }: { guide?: string; children: ReactNode }
  * A skeleton shaped like the table it replaces, using the same grid template,
  * so the row height and column widths do not shift when the data lands.
  */
-function TableLoading({ cols, headers }: { cols: string; headers: string[] }) {
+function TableLoading({ cols, headers, bare }: { cols: string; headers: string[]; bare?: boolean }) {
   return (
-    <PanelShell>
+    <PanelShell bare={bare}>
       <div className="hidden items-center gap-x-4 md:grid" style={{ gridTemplateColumns: cols }}>
         {headers.map((header, i) => (
           <div

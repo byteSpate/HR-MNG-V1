@@ -28,6 +28,10 @@ export const salesKeys = {
   /** The Contacts page: every visible contact, searched, sorted and paged. */
   contactDirectory: (q: string, industry: string, status: string, role: string, accountId: string, page: number, sort: string, dir: string) =>
     ["sales", "contacts", q, industry, status, role, accountId, page, sort, dir] as const,
+  /** The list numbers. Under "accounts", so any account write refreshes them. */
+  accountFacts: (scope: string) => ["sales", "accounts", "facts", scope] as const,
+  accountOverview: (id: string) => ["sales", "accounts", id, "overview"] as const,
+  accountChallenges: (id: string) => ["sales", "accounts", id, "challenges"] as const,
   account: (id: string) => ["sales", "accounts", id] as const,
   accountContacts: (id: string) => ["sales", "accounts", id, "contacts"] as const,
   accountTimeline: (id: string) => ["sales", "accounts", id, "timeline"] as const,
@@ -69,12 +73,15 @@ export const salesKeys = {
   /** Under "opportunities", so any Opportunity write also refreshes the Before Quotation counters. */
   beforeQuotationSummary: (filters: Record<string, unknown> = {}) =>
     ["sales", "opportunities", "before-quotation-summary", filters] as const,
-  /** Under "opportunities", so any Opportunity write also refreshes the forecast totals. */
-  opportunityForecast: (filters: Record<string, unknown> = {}) =>
-    ["sales", "opportunities", "forecast", filters] as const,
+  /** The loaded pages of the All Opportunities list. Not the plain list's key: the data has another shape. */
+  opportunityPages: (filters: Record<string, unknown>) => ["sales", "opportunities", "pages", filters] as const,
+  /** Under "opportunities", so any Opportunity write also refreshes the tabs, the forecast and the total. */
+  opportunitySummary: (filters: Record<string, unknown> = {}) =>
+    ["sales", "opportunities", "summary", filters] as const,
   opportunity: (id: string) => ["sales", "opportunities", id] as const,
   /** Under the Opportunity, so every Opportunity write refreshes it too. */
   stageDates: (id: string) => ["sales", "opportunities", id, "stage-dates"] as const,
+  opportunityOverview: (id: string) => ["sales", "opportunities", id, "overview"] as const,
   opportunityTimeline: (id: string) => ["sales", "opportunities", id, "timeline"] as const,
   opportunityHistory: (id: string) => ["sales", "opportunities", id, "history"] as const,
   /** Product, brand and model values already used on deals the viewer can see. */
@@ -160,14 +167,16 @@ export function planWriteKeys() {
  * the dashboard — the page furthest from the edit and the least likely to be
  * noticed going stale.
  */
-export function opportunityWriteKeys(id: string) {
+export function opportunityWriteKeys() {
   return [
-    salesKeys.opportunity(id),
+    // Everything about Opportunities: this one with its timeline and history,
+    // every list, and the numbers around them. Not `salesKeys.opportunities()`,
+    // whose empty filters match only a key that also has filters in that place.
+    ["sales", "opportunities"] as const,
     ["sales", "projects"] as const,
-    salesKeys.opportunities(),
-    salesKeys.opportunityTimeline(id),
-    salesKeys.opportunityHistory(id),
     ["sales", "dashboard"] as const,
+    // Every account's list numbers and overview, for the same reason as the margin.
+    ["sales", "accounts"] as const,
     // Every account's margin, because this write does not know the account.
     // One small read per open account page is cheaper than a stale total.
     ["sales", "account-margin"] as const,

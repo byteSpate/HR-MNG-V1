@@ -13,7 +13,7 @@ import { markNotificationRead, notificationKeys } from "@/lib/api/notifications"
 import type { AnnouncementPopup } from "@/lib/api/types"
 import { useSession } from "@/lib/auth/session-context"
 import { FILL } from "@/lib/design/fills"
-import { NEWS, NEWS_ID } from "@/lib/guides/whats-new"
+import { NEWS, newsIsDone } from "@/lib/guides/whats-new"
 
 const FRESH_MS = 5 * 60_000
 
@@ -34,7 +34,7 @@ export function ImportantAnnouncementDialog() {
   const isReading = useSearchParams().has("open") && pathname.endsWith("/announcements")
   const [, redraw] = useState(0)
   const queryKey = announcementKeys.popups(user?.id)
-  const isTurn = !!user && user.themeIntroSeen !== false && !!guide?.mine?.marks[NEWS]?.includes(NEWS_ID)
+  const isTurn = !!user && user.themeIntroSeen !== false && !!guide?.mine && newsIsDone(user, guide.mine.marks[NEWS])
 
   const { data } = useQuery({
     queryKey,

@@ -179,6 +179,8 @@ export function CommentPanel({
           : salesKeys.opportunityTimeline(entityId),
     })
     queryClient.invalidateQueries({ queryKey: ["sales", "dashboard"] })
+    // The number on the tab.
+    queryClient.invalidateQueries({ queryKey: entity === "OPPORTUNITY" ? salesKeys.opportunityOverview(entityId) : salesKeys.accountOverview(entityId) })
   }
 
   const add = useMutation({
