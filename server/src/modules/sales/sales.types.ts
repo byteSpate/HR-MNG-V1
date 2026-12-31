@@ -146,9 +146,11 @@ export interface SalesAccountSummary {
   visitingCardUrl: string | null
   ownerEmployeeId: string
   ownerName: string
+  /** A signed picture link, or null to show initials. Same for each assignee. */
+  ownerAvatarUrl: string | null
   assigneeCount: number
   /** Named, not just counted — "All Accounts" shows who, not just how many. */
-  assignees: { id: string; fullName: string }[]
+  assignees: { id: string; fullName: string; avatarUrl: string | null }[]
   /**
    * Owner, assignee, or admin — computed per viewer, not stored. Lets the
    * client hide write controls on an account it can only read, without
@@ -471,6 +473,25 @@ export interface StageDates {
   technical: StageDateRow[]
   sales: StageDateRow[]
   canEdit: boolean
+}
+
+/** A set of Opportunities added up. `value` is null when none has a price. */
+export interface OpportunityGroup {
+  count: number
+  value: string | null
+  unpricedCount: number
+}
+
+/** The numbers around the All Opportunities list (owner, 2026-12-31). */
+export interface OpportunityListSummary {
+  ongoing: OpportunityGroup
+  won: OpportunityGroup
+  /** Lost and Cancelled together. */
+  closedOther: OpportunityGroup
+  attention: { late: number; stuck: number; closePassed: number; stuckDays: number }
+  /** Everything the filters admit, not only the rows loaded so far. */
+  shown: OpportunityGroup
+  forecast: Record<"PIPELINE" | "BEST_CASE" | "COMMIT" | "NOT_SET", OpportunityGroup>
 }
 
 /** The counters above the Before Quotation grid (owner, 2026-11-02). */

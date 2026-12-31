@@ -14,9 +14,11 @@ import {
   listOpportunities,
   listOpportunityOwners,
   opportunityForecast,
+  opportunitySummary,
   updateOpportunity,
 } from "./opportunity.service"
 import { deleteOpportunity } from "./opportunity.delete"
+import { opportunityOverview } from "./opportunity.overview"
 import {
   addOpportunityLine,
   deleteOpportunityLine,
@@ -68,6 +70,16 @@ export async function listOpportunitiesHandler(req: Request, res: Response, next
 
 export async function opportunityForecastHandler(req: Request, res: Response, next: NextFunction) {
   try { return res.status(200).json(await opportunityForecast(listOpportunitySchema.parse(req.query), req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function opportunitySummaryHandler(req: Request, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await opportunitySummary(listOpportunitySchema.parse(req.query), req.user!)) }
+  catch (err) { return next(err) }
+}
+
+export async function opportunityOverviewHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
+  try { return res.status(200).json(await opportunityOverview(req.params.id, req.user!)) }
   catch (err) { return next(err) }
 }
 

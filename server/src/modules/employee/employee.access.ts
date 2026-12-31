@@ -135,7 +135,7 @@ function dateOnly(value: Date | null): string | null {
  * unconfigured Cloudinary should degrade an avatar to initials, not make every
  * employee read fail.
  */
-function avatarUrlFor(profilePicture: string | null): string | null {
+export function avatarUrlFor(profilePicture: string | null): string | null {
   if (profilePicture === null || !isMediaConfigured()) return null
   const { publicId, version } = unpackAvatar(profilePicture)
   return signedAvatarUrl(publicId, version)

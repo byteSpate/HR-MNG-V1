@@ -29,6 +29,7 @@ import { resolveCreateOwner } from "./account.create-rules"
 import { assertMayChangeOwner } from "./account.owner-rules"
 import { closePendingRemovals } from "./removal.shared"
 import { liveContact } from "../contacts/contact.live"
+import { avatarUrlFor } from "../../employee/employee.access"
 
 /**
  * How many History rows one read returns.
@@ -119,6 +120,7 @@ async function loadEligibleOwner(client: typeof prisma, employeeId: string) {
     select: {
       id: true,
       fullName: true,
+      profilePicture: true,
       employmentStatus: true,
       lastWorkingDay: true,
       user: { select: { salesRole: true, isActive: true } },
@@ -189,7 +191,7 @@ export async function createSalesAccount(
       // Populated below when there are extras, and reused for the return
       // value so the caller sees names, not just a count, without a second
       // query for the same rows this validation already fetched.
-      let assignees: { id: string; fullName: string }[] = []
+      let assignees: SalesAccountSummary["assignees"] = []
 
       if (extras.length > 0) {
         // The relation is required, so the database would refuse an unknown id
@@ -202,6 +204,7 @@ export async function createSalesAccount(
           select: {
             id: true,
             fullName: true,
+            profilePicture: true,
             employmentStatus: true,
             lastWorkingDay: true,
             user: { select: { salesRole: true, isActive: true } },
@@ -240,7 +243,7 @@ export async function createSalesAccount(
             )
           }
         }
-        assignees = extras.map((id) => ({ id, fullName: byId.get(id)!.fullName }))
+        assignees = extras.map((id) => ({ id, fullName: byId.get(id)!.fullName, avatarUrl: avatarUrlFor(byId.get(id)!.profilePicture) }))
       }
 
       const account = await tx.salesAccount.create({
@@ -302,6 +305,7 @@ export async function createSalesAccount(
         visitingCardUrl: null,
         ownerEmployeeId: owner.id,
         ownerName: owner.fullName,
+        ownerAvatarUrl: avatarUrlFor(owner.profilePicture),
         assigneeCount: extras.length,
         assignees,
         // Just validated as eligible a few lines above, so this is true by
@@ -388,12 +392,13 @@ const SUMMARY_INCLUDE = {
   owner: {
     select: {
       fullName: true,
+      profilePicture: true,
       employmentStatus: true,
       lastWorkingDay: true,
       user: { select: { salesRole: true, isActive: true } },
     },
   },
-  assignments: { select: { employee: { select: { id: true, fullName: true } } } },
+  assignments: { select: { employee: { select: { id: true, fullName: true, profilePicture: true } } } },
 } as const
 
 type AccountRow = {
@@ -409,11 +414,12 @@ type AccountRow = {
   createdAt: Date
   owner: {
     fullName: string
+    profilePicture: string | null
     employmentStatus: EmploymentStatus
     lastWorkingDay: Date | null
     user: { salesRole: SalesRole | null; isActive: boolean } | null
   }
-  assignments: { employee: { id: string; fullName: string } }[]
+  assignments: { employee: { id: string; fullName: string; profilePicture: string | null } }[]
 }
 
 /**
@@ -427,7 +433,7 @@ function toSummary(
   actor: AccessTokenPayload,
   viewerEmployeeId: string | null
 ): SalesAccountSummary {
-  const assignees = account.assignments.map((a) => a.employee)
+  const assignees = account.assignments.map(({ employee: e }) => ({ id: e.id, fullName: e.fullName, avatarUrl: avatarUrlFor(e.profilePicture) }))
   const canManage = canManageAccount(
     actor,
     viewerEmployeeId,
@@ -446,6 +452,7 @@ function toSummary(
     visitingCardUrl: visitingCardUrlOf(account.visitingCard),
     ownerEmployeeId: account.ownerEmployeeId,
     ownerName: account.owner.fullName,
+    ownerAvatarUrl: avatarUrlFor(account.owner.profilePicture),
     assigneeCount: assignees.length,
     assignees,
     // Eligibility is checked when an account is created, but ownership
