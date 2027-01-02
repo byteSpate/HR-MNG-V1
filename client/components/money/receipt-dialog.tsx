@@ -12,7 +12,8 @@ import { paymentMethodLabel, RECEIPT_PAYMENT_METHODS } from "@/lib/receipt-metho
 import { fromPaisa, toPaisa } from "@/components/accounting/accounting-shared"
 import { DialogActions, Field, FormError, PanelNotice, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
@@ -135,8 +136,8 @@ export function ReceiptDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogWidthClass("lg")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={dialogWidthClass("lg")}>
         <DialogHeader>
           <DialogTitle>Record payment received</DialogTitle>
           <DialogDescription>Money the customer paid on this Opportunity, and which invoices it settles.</DialogDescription>
@@ -265,6 +266,6 @@ export function ReceiptDialog({
           <DialogActions pending={save.isPending} disabled={!canSubmit} submitLabel="Save" onCancel={() => onOpenChange(false)} onSubmit={submit} />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

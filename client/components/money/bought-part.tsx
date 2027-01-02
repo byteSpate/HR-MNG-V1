@@ -33,7 +33,8 @@ import {
 import { Tag } from "@/components/dashboard/tag"
 import type { Tone } from "@/components/dashboard/types"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { Heading } from "@/components/ds/heading"
 
@@ -573,8 +574,8 @@ export function BoughtPart({
         onConfirm={() => approvingCn && approveCn.mutate(approvingCn.id)}
       />
 
-      <Dialog open={sendingBackBill !== null} onOpenChange={(open) => !open && setSendingBackBill(null)}>
-        <DialogContent>
+      <AppDialogRoot open={sendingBackBill !== null} onOpenChange={(open) => !open && setSendingBackBill(null)}>
+        <DialogContent fromBottom>
           <DialogHeader>
             <DialogTitle>Send back bill {sendingBackBill?.billNumber}?</DialogTitle>
             <DialogDescription>Say what needs to change. The person who prepared it will see your note.</DialogDescription>
@@ -601,10 +602,10 @@ export function BoughtPart({
             />
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </AppDialogRoot>
 
-      <Dialog open={reversingPayment !== null} onOpenChange={(open) => !open && setReversingPayment(null)}>
-        <DialogContent>
+      <AppDialogRoot open={reversingPayment !== null} onOpenChange={(open) => !open && setReversingPayment(null)}>
+        <DialogContent fromBottom>
           <DialogHeader>
             <DialogTitle>Reverse this payment?</DialogTitle>
             <DialogDescription>
@@ -633,7 +634,7 @@ export function BoughtPart({
             />
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </AppDialogRoot>
     </section>
   )
 }

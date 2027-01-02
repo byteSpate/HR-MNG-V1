@@ -12,6 +12,7 @@ import { useSession } from "@/lib/auth/session-context"
 import { percentText, STATUS_WORD } from "@/lib/payments"
 import { paymentMethodLabel } from "@/lib/receipt-method"
 import { PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
+import { SortSelect } from "@/components/sales/shared/list-controls"
 import { ExportMenu } from "@/components/import-export/export-menu"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -41,6 +42,29 @@ function sortRows(rows: PaymentRow[], key: SortKey, dir: "asc" | "desc"): Paymen
     if (NUMERIC.includes(key)) return sign * ((x === null ? -1 : Number(x)) - (y === null ? -1 : Number(y)))
     return sign * String(x).localeCompare(String(y))
   })
+}
+
+/** The payments of one invoice. A customer can pay in parts. */
+function Receipts({ row }: { row: PaymentRow }) {
+  return (
+    <>
+      <div className={`mb-1 text-caption ${TONE.muted}`}>Invoice date {invoiceDay(row.date)}</div>
+      {row.receipts.length === 0 ? (
+        <p className={`text-caption ${TONE.muted}`}>No payment received yet.</p>
+      ) : (
+        <ul className="grid gap-0.5 text-caption">
+          {row.receipts.map((p) => (
+            <li key={`${p.number}-${p.date}`} className="flex flex-wrap gap-x-3">
+              <span className="font-semibold">{p.number}</span>
+              <span>{invoiceDay(p.date)}</span>
+              <span className={TONE.muted}>{paymentMethodLabel(p.method as never)}</span>
+              <span className="tabular-nums">{money(p.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
 }
 
 /**
@@ -111,7 +135,8 @@ export function PaymentsTable({
 
   return (
     <div className="grid gap-2">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-between gap-2 md:justify-end">
+        <SortSelect columns={columns.map((c) => ({ key: c.key, label: c.label, first: "asc" as const }))} sort={sort} dir={dir} onSort={(key, way) => { setSort(key); setDir(way) }} />
         <ExportMenu
           basePath="/api/sales/payments"
           fileName="payments"
@@ -119,7 +144,41 @@ export function PaymentsTable({
           formats={["csv", "pdf"]}
         />
       </div>
-      <div className="overflow-x-auto rounded-md border border-line bg-surface">
+      {/* On a phone: two lines for each invoice. Press it to see its payments. */}
+      <div className="rounded-md border border-line bg-surface md:hidden">
+        <ul className="divide-y divide-line">
+          {sorted.map((r) => {
+            const open = openId === r.invoiceId
+            return (
+              <li key={r.invoiceId}>
+                <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : r.invoiceId)} className="block w-full px-4 py-3 text-left focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none">
+                  <span className="flex items-baseline justify-between gap-3 text-body-sm font-semibold">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{r.invoiceNumber}</span>
+                    <span className="shrink-0 tabular-nums">{money(r.invoiceTotal)}</span>
+                  </span>
+                  <span className="mt-1 flex items-center justify-between gap-3 text-caption text-ink-muted">
+                    <span className="min-w-0">Due {invoiceDay(r.dueDate)} · {money(r.balance)} left</span>
+                    <span className={cn("shrink-0 rounded-sm px-1.5 py-0.5 font-bold", STATUS_CLASS[r.status])}>{STATUS_WORD[r.status]}</span>
+                  </span>
+                </button>
+                {open ? (
+                  <div className="border-t border-surface-sunken bg-surface-subtle px-4 py-3">
+                    <p className="mb-1 text-caption">Received {money(r.received)}{r.percentPaid === null ? "" : ` (${percentText(r.percentPaid)})`}</p>
+                    <Receipts row={r} />
+                    {showAccount ? <Link href={`/sales/accounts/${r.accountId}`} className="block py-3 text-caption font-semibold text-action-ink underline">{r.accountName}</Link> : null}
+                    {showOpportunity ? <Link href={`/sales/opportunities/${r.opportunityId}`} className="block py-3 text-caption font-semibold text-action-ink underline">{r.opportunityName}</Link> : null}
+                  </div>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+        <p className="border-t border-line bg-surface-subtle px-4 py-3 text-caption">
+          <span className="font-bold">Total ({rows.length}): {money(totals.invoiceTotal)}</span>
+          <span className="block text-ink-muted">Received {money(totals.received)} · {money(totals.balance)} left</span>
+        </p>
+      </div>
+      <div className="hidden overflow-x-auto rounded-md border border-line bg-surface md:block">
         <table className="w-full min-w-184 border-collapse text-caption">
           <thead>
             <tr className="bg-surface-subtle text-left text-caption font-bold tracking-wide text-ink-muted uppercase">
@@ -175,21 +234,7 @@ export function PaymentsTable({
                   {open ? (
                     <tr>
                       <td colSpan={columns.length} className="border-b border-surface-sunken bg-surface px-4 py-3">
-                        <div className={`mb-1 text-caption ${TONE.muted}`}>Invoice date {invoiceDay(r.date)}</div>
-                        {r.receipts.length === 0 ? (
-                          <p className={`text-caption ${TONE.muted}`}>No payment received yet.</p>
-                        ) : (
-                          <ul className="grid gap-0.5 text-caption">
-                            {r.receipts.map((p) => (
-                              <li key={`${p.number}-${p.date}`} className="flex flex-wrap gap-x-3">
-                                <span className="font-semibold">{p.number}</span>
-                                <span>{invoiceDay(p.date)}</span>
-                                <span className={TONE.muted}>{paymentMethodLabel(p.method as never)}</span>
-                                <span className="tabular-nums">{money(p.amount)}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                        <Receipts row={r} />
                       </td>
                     </tr>
                   ) : null}

@@ -7,7 +7,8 @@ import { updateReceiptCertificates, type CertificatesInput } from "@/lib/api/rec
 import { useSession } from "@/lib/auth/session-context"
 import type { Receipt } from "@/lib/api/types"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 
 /**
@@ -51,8 +52,8 @@ export function CertificateDialog({
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>Add the certificate</DialogTitle>
           <DialogDescription>The Mushak 6.6 number and date, for the tax record.</DialogDescription>
@@ -95,6 +96,6 @@ export function CertificateDialog({
           />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

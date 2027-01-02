@@ -16,7 +16,8 @@ import { Field, PanelAlert, TONE, toMessage } from "@/components/dashboard/recor
 import { STAGE_LABEL } from "@/components/sales/shared/sales-shared"
 import { StageChangeDialog } from "@/components/sales/opportunities/stage-change-dialog"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { cx } from "@/components/ds/classes"
@@ -115,8 +116,8 @@ export function StageUpdateDialog({
   const salesHelp = sales ? SALES_STAGE_HELP[sales] : null
 
   return (
-    <Dialog open onOpenChange={(next) => !next && !move.isPending && onClose()}>
-      <DialogContent className={cx(dialogWidthClass("lg"), "max-h-[90vh] overflow-y-auto")}>
+    <AppDialogRoot open onOpenChange={(next) => !next && !move.isPending && onClose()}>
+      <DialogContent fromBottom className={cx(dialogWidthClass("lg"), "max-h-[90vh] overflow-y-auto")}>
         <DialogHeader>
           <DialogTitle>Update stage</DialogTitle>
         </DialogHeader>
@@ -197,6 +198,6 @@ export function StageUpdateDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

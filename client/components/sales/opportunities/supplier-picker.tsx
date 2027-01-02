@@ -7,14 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { findSimilarSuppliers, listSupplierOptions, quickAddSupplier } from "@/lib/api/supplier"
 import { useSession } from "@/lib/auth/session-context"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 
 const SELECT = "h-9 w-full rounded-md border bg-transparent px-3 text-body"
@@ -91,8 +85,8 @@ function AddSupplierDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) close() }}>
-      <DialogContent>
+    <AppDialogRoot open={open} onOpenChange={(next) => { if (!next) close() }}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>Add a new supplier</DialogTitle>
           <DialogDescription>Only the name is needed now. Finance adds the rest later.</DialogDescription>
@@ -131,7 +125,7 @@ function AddSupplierDialog({
           />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }
 

@@ -47,6 +47,7 @@ export function AddContactDialog({ accounts, onClose }: { accounts: SalesAccount
               email: v.email || undefined,
               isChampion: v.isChampion,
               isEconomicBuyer: v.isEconomicBuyer,
+              note: v.note || undefined,
             })
           }
           onCancel={onClose}

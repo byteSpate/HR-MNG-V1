@@ -14,7 +14,8 @@ import { MONEY_PROFILE } from "@/components/money/track-profile"
 import { formatMoney } from "@/lib/money"
 import { DialogActions, Field, FormError, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { VatChoice, vatIncomplete } from "./vat-choice"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
@@ -212,8 +213,8 @@ export function BillDialog({
   // Step 1: choose the supplier. Skipped entirely when editing.
   if (!bill && !supplierId) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent>
+      <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+        <DialogContent fromBottom>
           <DialogHeader>
             <DialogTitle>Add supplier bill</DialogTitle>
             <DialogDescription>Which supplier is this bill from?</DialogDescription>
@@ -271,14 +272,14 @@ export function BillDialog({
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </AppDialogRoot>
     )
   }
 
   // Step 2: the bill itself.
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogWidthClass("lg")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={dialogWidthClass("lg")}>
         <DialogHeader>
           <DialogTitle>{bill ? `Edit bill ${bill.billNumber}` : `New bill from ${supplierName}`}</DialogTitle>
           <DialogDescription>Type the real bill number, amounts and VAT.</DialogDescription>
@@ -383,6 +384,6 @@ export function BillDialog({
           />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

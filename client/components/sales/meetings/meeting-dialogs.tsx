@@ -44,7 +44,8 @@ import { CheckboxField, DialogActions, Field, FormError, PanelAlert, toMessage }
 import { cleanNextSteps, defaultNextStepDue, type NextStepLine } from "@/components/sales/shared/next-steps"
 import { MEETING_MODE_LABEL, toDatetimeLocal } from "@/components/sales/shared/sales-shared"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SearchSelect } from "@/components/ui/search-select"
@@ -207,8 +208,8 @@ export function MeetingFormDialog({
   const draftKey = meeting ? null : `meeting-new:${accountId ?? ""}:${opportunityId ?? ""}`
   const draft = useDraftRound(draftKey ?? "")
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
         <DialogHeader>
           <DialogTitle>{meeting ? "Edit meeting" : "Schedule a meeting"}</DialogTitle>
         </DialogHeader>
@@ -224,7 +225,7 @@ export function MeetingFormDialog({
           />
         ) : null}
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }
 
@@ -603,14 +604,14 @@ export function MeetingStatusDialog({
 }) {
   const open = !!meeting && !!action
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent>
+    <AppDialogRoot open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>{action === "CANCELLED" ? "Cancel this meeting" : "Mark this meeting completed"}</DialogTitle>
         </DialogHeader>
         {meeting && action ? <MeetingStatusForm meeting={meeting} action={action} onDone={onClose} /> : null}
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }
 
@@ -626,9 +627,11 @@ function todayInput(): string {
  */
 function NextStepsBox({
   steps,
+  hasOpportunity,
   onChange,
   onAdd,
 }: {
+  hasOpportunity: boolean
   steps: NextStepLine[]
   onChange: (next: NextStepLine[]) => void
   onAdd: () => void
@@ -664,6 +667,16 @@ function NextStepsBox({
           >
             Remove
           </Button>
+          {hasOpportunity ? (
+            <div className="basis-full">
+              <CheckboxField
+                label="Make this the next step of the Opportunity"
+                checked={step.makeNextStep ?? false}
+                // Only one job can be the next step, so ticking one unticks the others.
+                onChange={(next) => onChange(steps.map((s, j) => ({ ...s, makeNextStep: j === i && next })))}
+              />
+            </div>
+          ) : null}
         </div>
       ))}
       {steps.length < 10 ? (
@@ -787,6 +800,7 @@ function MeetingStatusForm({
       {action === "COMPLETED" ? (
         <NextStepsBox
           steps={steps}
+          hasOpportunity={!!meeting.opportunityId}
           onChange={setSteps}
           onAdd={() => setSteps([...steps, { title: "", dueOn: defaultNextStepDue(todayInput()) }])}
         />

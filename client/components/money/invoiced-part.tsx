@@ -33,7 +33,8 @@ import {
 import { Tag } from "@/components/dashboard/tag"
 import type { Tone } from "@/components/dashboard/types"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { Heading } from "@/components/ds/heading"
 
@@ -511,8 +512,8 @@ export function InvoicedPart({
         onConfirm={() => approvingCn && approveCn.mutate(approvingCn.id)}
       />
 
-      <Dialog open={sendingBackInvoice !== null} onOpenChange={(open) => !open && setSendingBackInvoice(null)}>
-        <DialogContent>
+      <AppDialogRoot open={sendingBackInvoice !== null} onOpenChange={(open) => !open && setSendingBackInvoice(null)}>
+        <DialogContent fromBottom>
           <DialogHeader>
             <DialogTitle>Send back invoice {sendingBackInvoice?.invoiceNumber}?</DialogTitle>
             <DialogDescription>Say what needs to change. The person who prepared it will see your note.</DialogDescription>
@@ -539,7 +540,7 @@ export function InvoicedPart({
             />
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </AppDialogRoot>
     </section>
   )
 }

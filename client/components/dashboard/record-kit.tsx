@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import {
   RiAddLine,
@@ -597,10 +597,14 @@ export function CheckboxField({
 
 /** Inline, below the fields, above the footer. Never a toast: the dialog stays open. */
 export function FormError({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  // In a long form on a phone the message can be off the screen. Bring it into view.
+  useEffect(() => ref.current?.scrollIntoView({ block: "nearest" }), [children])
   return (
     <p
+      ref={ref}
       role="alert"
-      className="flex items-start gap-1.5 text-caption leading-relaxed font-semibold text-danger"
+      className="flex scroll-mb-20 items-start gap-1.5 text-caption leading-relaxed font-semibold text-danger"
     >
       <RiErrorWarningLine className="mt-px size-4 shrink-0" aria-hidden />
       <span>{children}</span>

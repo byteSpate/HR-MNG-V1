@@ -10,7 +10,8 @@ import { billPayments, payOneBill } from "@/lib/bill-payments"
 import { formatMoney } from "@/lib/money"
 import { SUPPLIER_PAYMENT_METHODS, supplierMethodLabel } from "@/lib/supplier-payment-method"
 import { DialogActions, Field, FormError, TONE, toMessage } from "@/components/dashboard/record-kit"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
 import { Heading } from "@/components/ds/heading"
@@ -150,8 +151,8 @@ export function PaymentDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogWidthClass("lg")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={dialogWidthClass("lg")}>
         <DialogHeader>
           <DialogTitle>Pay supplier</DialogTitle>
           <DialogDescription>
@@ -257,6 +258,6 @@ export function PaymentDialog({
           <DialogActions pending={save.isPending} disabled={!canSubmit} submitLabel="Save" onCancel={() => onOpenChange(false)} onSubmit={submit} />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

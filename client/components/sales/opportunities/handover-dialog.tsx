@@ -9,7 +9,8 @@ import { opportunityWriteKeys, salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import type { OpportunitySummary } from "@/lib/api/types"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -62,8 +63,8 @@ export function HandOverDialog({
   const none = !owners.isPending && !owners.isError && list.length === 0
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>Hand software to the Software team</DialogTitle>
           <DialogDescription>
@@ -121,6 +122,7 @@ export function HandOverDialog({
           </p>
         ) : null}
 
+        <DialogFooter>
         <DialogActions
           submitLabel="Hand over"
           onCancel={() => onOpenChange(false)}
@@ -128,7 +130,8 @@ export function HandOverDialog({
           pending={save.isPending}
           disabled={none || owners.isPending || owners.isError || !ownerId || name.trim().length < 2}
         />
+        </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

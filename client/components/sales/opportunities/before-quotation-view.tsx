@@ -12,6 +12,7 @@
  */
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiAlertLine, RiBriefcaseLine, RiCalendarCheckLine, RiFilterOffLine, RiTaskLine, RiTimeLine } from "@remixicon/react"
 
@@ -32,6 +33,7 @@ import type { TableCell } from "@/components/dashboard/types"
 import { Tag } from "@/components/dashboard/tag"
 import { StageBar } from "@/components/sales/opportunities/stage-bar"
 import { daysSince, onDay, STAGE_LABEL, stageSentence } from "@/components/sales/shared/sales-shared"
+import { QuickChangeDialog } from "@/components/sales/shared/quick-change-dialog"
 import { sized } from "@/components/sales/shared/sized-cell"
 import { SalesStatRow, type SalesStat } from "@/components/sales/shared/stat-row"
 import { Button } from "@/components/ui/button"
@@ -116,6 +118,7 @@ export function BeforeQuotationView({
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const isSalesAdmin = salesRoleFlags(user).isLead
 
+  const [changingId, setChangingId] = useState<string | null>(null)
   const [stage, setStage] = useState<OpportunityStage | "">("")
   const [mine, setMine] = useState(false)
   const [owner, setOwner] = useState("")
@@ -205,19 +208,24 @@ export function BeforeQuotationView({
       { node: <span>{`${daysInStage(deal.stageChangedAt, now)}d`}</span> },
       { node: <QuoteDateCell deal={deal} /> },
       {
-        node: next.text ? (
+        node: (
           <span className="block min-w-0">
-            <span className="block truncate">{next.text}</span>
+            <span className={`block truncate ${next.text ? "" : TONE.muted}`}>{next.text ?? "No next step"}</span>
             {next.dueOn ? <span className={`block text-caption ${TONE.muted}`}>{onDay(next.dueOn)}</span> : null}
+            {deal.canManage ? (
+              <button type="button" onClick={() => setChangingId(deal.id)} className="relative z-10 text-caption font-bold text-action-ink hover:underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none">
+                {next.text ? "Change" : "Add the next step"}
+              </button>
+            ) : null}
           </span>
-        ) : (
-          <span className={`block truncate ${TONE.muted}`}>No next step</span>
         ),
       },
       { node: <span>{`${daysSince(deal.lastActivityAt)}d ago`}</span> },
       { node: <span className="block truncate">{deal.ownerName}</span> },
     ] as TableCell[]
   }).map((row) => row.map(sized))
+
+  const changing = deals.find((d) => d.id === changingId)
 
   const clearFilters = () => {
     setStage("")
@@ -278,6 +286,38 @@ export function BeforeQuotationView({
         </section>
       ) : null}
 
+      {changing ? <QuickChangeDialog deal={changing} onClose={() => setChangingId(null)} /> : null}
+
+      {/* On a phone: two lines for each Opportunity, and its buttons. Loading, empty and broken use the table below. */}
+      {rows.length > 0 && !query.isError && !isLoading ? (
+        <section className="rounded-md border border-line bg-surface md:hidden">
+          <ul className="divide-y divide-line">
+            {deals.map((deal) => {
+              const next = nextStepParts(deal)
+              const late = quoteDueState(deal.expectedQuoteOn, todayInput()) === "late"
+              return (
+                <li key={deal.id} className="px-4 py-3">
+                  <p className="text-body-sm font-semibold [overflow-wrap:anywhere]">{deal.name}</p>
+                  <p className="mt-0.5 text-caption text-ink-muted">{deal.salesAccountName} · {stageSentence(deal.status, deal.stage)}, {daysInStage(deal.stageChangedAt, now)} days</p>
+                  <p className="mt-1 text-caption [overflow-wrap:anywhere]">
+                    <span className={late ? "font-semibold text-danger" : ""}>{deal.expectedQuoteOn ? `Quote planned ${onDay(deal.expectedQuoteOn)}` : "No quote day yet"}</span>
+                    {" · "}
+                    {next.text ? `Next: ${next.text}` : "No next step"}
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    {deal.canManage ? <Button type="button" variant="outline" onClick={() => setChangingId(deal.id)} className="h-8 px-3 text-caption font-bold">Change</Button> : null}
+                    {onOpenOpportunity
+                      ? <Button type="button" variant="outline" onClick={() => onOpenOpportunity(deal)} className="h-8 px-3 text-caption font-bold">Open</Button>
+                      : <Button render={<Link href={`/sales/opportunities/${deal.id}`} />} nativeButton={false} variant="outline" className="h-8 px-3 text-caption font-bold">Open</Button>}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      <div className={rows.length > 0 && !query.isError && !isLoading ? "hidden md:block" : undefined}>
       <PanelTable
         title="Before Quotation"
         emptyIcon={RiBriefcaseLine}
@@ -297,6 +337,7 @@ export function BeforeQuotationView({
         emptyAction={isFiltered ? "Clear filters" : undefined}
         onEmptyAction={clearFilters}
       />
+      </div>
       {partial ? <p className={`mt-2 text-caption ${TONE.muted}`}>Showing the first {deals.length}. Use a filter to narrow the list.</p> : null}
     </>
   )

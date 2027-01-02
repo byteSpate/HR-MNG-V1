@@ -6,7 +6,8 @@ import { useMutation } from "@tanstack/react-query"
 import { updateCustomer } from "@/lib/api/customer"
 import { useSession } from "@/lib/auth/session-context"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -51,8 +52,8 @@ export function BillingDetailsDialog({
   const canSubmit = Boolean(legalName.trim() && billingAddress.trim() && Number(paymentDays) > 0)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>Billing details for {customer.legalName}</DialogTitle>
           <DialogDescription>An invoice needs these three things. Add them once, here.</DialogDescription>
@@ -75,6 +76,6 @@ export function BillingDetailsDialog({
           <DialogActions pending={save.isPending} disabled={!canSubmit} submitLabel="Save" onCancel={() => onOpenChange(false)} onSubmit={() => save.mutate()} />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

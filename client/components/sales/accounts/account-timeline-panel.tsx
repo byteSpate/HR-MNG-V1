@@ -9,9 +9,13 @@ import type { LogCommunicationBody, SalesChannel, TimelineItem } from "@/lib/api
 import { CHANNEL_ICON, CHANNEL_LABEL, channelForMeta, EVENT_ICON, MEETING_ICON, TASK_ICON } from "@/components/sales/shared/sales-shared"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { TaskRow } from "@/components/sales/tasks/task-row"
+import { listTasks } from "@/lib/api/sales/tasks"
+import { salesKeys } from "@/lib/api/sales/keys"
+import { ChoiceChips } from "@/components/sales/shared/choice-chips"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Panel, PanelError, PanelHeading, PanelSkeleton } from "@/components/sales/shared/panel"
 
@@ -93,6 +97,14 @@ export function AccountTimelinePanel({
     queryFn: () => getAccountTimeline(accessToken!, accountId),
     enabled: !!accessToken,
   })
+
+  // The reader's own tasks and logs keep their buttons here. The Tasks tab reads the same list.
+  const tasksQuery = useQuery({
+    queryKey: salesKeys.tasks({ salesAccountId: accountId }),
+    queryFn: () => listTasks(accessToken!, { salesAccountId: accountId }),
+    enabled: !!accessToken && canManage,
+  })
+  const mine = new Map((tasksQuery.data?.items ?? []).filter((t) => t.canManage).map((t) => [`task:${t.id}`, t]))
 
   const logMutation = useMutation({
     mutationFn: (body: LogCommunicationBody) => logCommunication(accessToken!, accountId, body),
@@ -177,35 +189,33 @@ export function AccountTimelinePanel({
         </p>
       ) : (
         <ul>
-          {items.map((item, i) => (
-            <TimelineRow key={item.id} item={item} delayMs={Math.min(i, 8) * 24} />
-          ))}
+          {items.map((item, i) => {
+            const task = mine.get(item.id)
+            return task ? (
+              <div key={item.id} className="-mx-4 border-b border-surface-sunken last:border-b-0 sm:-mx-5">
+                <TaskRow task={task} showAccount={false} />
+              </div>
+            ) : (
+              <TimelineRow key={item.id} item={item} delayMs={Math.min(i, 8) * 24} />
+            )
+          })}
         </ul>
       )}
 
-      <Dialog open={logOpen} onOpenChange={setLogOpen}>
-        <DialogContent>
+      <AppDialogRoot open={logOpen} onOpenChange={setLogOpen}>
+        <DialogContent fromBottom>
           <DialogHeader>
             <DialogTitle>Log a call or message</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {/* `id` on the trigger, wired by `htmlFor`: the control is a
-                  button rather than a native <select>, so without this the
-                  label is only visually adjacent and a screen reader reads
-                  the trigger unlabelled. */}
-              <Field label="Channel" htmlFor="log-channel">
-                <Select value={channel} onValueChange={(v) => v && setChannel(v as SalesChannel)}>
-                  <SelectTrigger id="log-channel" className="w-full">
-                    <SelectValue>{(v: string | null) => CHANNEL_LABEL[(v as SalesChannel) ?? "CALL"]}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(CHANNEL_LABEL) as SalesChannel[]).map((c) => (
-                      <SelectItem key={c} value={c}>{CHANNEL_LABEL[c]}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+            <Field label="Channel">
+              <ChoiceChips
+                label="Channel"
+                choices={(Object.keys(CHANNEL_LABEL) as SalesChannel[]).map((value) => ({ value, label: CHANNEL_LABEL[value] }))}
+                value={channel}
+                onChange={setChannel}
+              />
+            </Field>
               <Field label="When" htmlFor="log-when">
                 <Input
                   id="log-when"
@@ -215,7 +225,6 @@ export function AccountTimelinePanel({
                   onChange={(e) => setOccurredAt(e.target.value)}
                 />
               </Field>
-            </div>
             <Field label="What happened" htmlFor="log-summary">
               <Input id="log-summary" value={summary} onChange={(e) => setSummary(e.target.value)} />
             </Field>
@@ -234,7 +243,7 @@ export function AccountTimelinePanel({
             </DialogFooter>
           </form>
         </DialogContent>
-      </Dialog>
+      </AppDialogRoot>
     </Panel>
   )
 }

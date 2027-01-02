@@ -8,7 +8,8 @@ import { useSession } from "@/lib/auth/session-context"
 import type { CustomerCreditNote, DealMoneyInvoice } from "@/lib/api/types"
 import { formatMoney } from "@/lib/money"
 import { CheckboxField, DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
@@ -79,8 +80,8 @@ export function CreditNoteDialog({
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogWidthClass("lg")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={dialogWidthClass("lg")}>
         <DialogHeader>
           <DialogTitle>Fix invoice {invoice.invoiceNumber}</DialogTitle>
           <DialogDescription>Choose the lines to reduce. The VAT is worked out for you.</DialogDescription>
@@ -158,6 +159,6 @@ export function CreditNoteDialog({
           />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

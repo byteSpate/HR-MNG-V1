@@ -16,6 +16,12 @@ test("cleanNextSteps drops blank lines and trims the rest, keeping their order",
   ])
 })
 
+test("cleanNextSteps keeps which line is the next step", () => {
+  assert.deepEqual(cleanNextSteps([{ title: "Send quote", dueOn: "2026-11-17", makeNextStep: true }]), [
+    { title: "Send quote", dueOn: "2026-11-17", makeNextStep: true },
+  ])
+})
+
 test("cleanNextSteps gives an empty list when every line is blank", () => {
   assert.deepEqual(cleanNextSteps([{ title: " ", dueOn: "2026-11-17" }]), [])
   assert.deepEqual(cleanNextSteps([]), [])

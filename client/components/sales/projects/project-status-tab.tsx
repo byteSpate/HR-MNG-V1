@@ -113,8 +113,8 @@ export function ProjectStatusTab({ project, onSaved, renderTasks }: { renderTask
         </div>
 
         {project.people.length > 0 ? (
-          <div className="mt-3 overflow-x-auto contain-inline-size">
-            <table className="w-full min-w-88 border-collapse text-left">
+          <div className="mt-3">
+            <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-line">
                   <th className="py-1.5 pr-3 text-caption font-semibold text-ink-muted">Person</th>

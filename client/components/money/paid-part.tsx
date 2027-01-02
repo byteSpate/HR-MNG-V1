@@ -15,7 +15,8 @@ import { invoiceStillOwed, ReceiptDialog } from "@/components/money/receipt-dial
 import { DialogActions, Field, FormError, PanelAlert, RowActions, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { Heading } from "@/components/ds/heading"
 
@@ -184,8 +185,8 @@ export function PaidPart({
         />
       ) : null}
 
-      <Dialog open={reversing !== null} onOpenChange={(open) => !open && setReversing(null)}>
-        <DialogContent>
+      <AppDialogRoot open={reversing !== null} onOpenChange={(open) => !open && setReversing(null)}>
+        <DialogContent fromBottom>
           <DialogHeader>
             <DialogTitle>Reverse this payment?</DialogTitle>
             <DialogDescription>
@@ -214,7 +215,7 @@ export function PaidPart({
             />
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </AppDialogRoot>
     </section>
   )
 }

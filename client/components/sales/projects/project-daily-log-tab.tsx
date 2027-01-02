@@ -19,6 +19,17 @@ function addDays(iso: string, days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
+type LogCell = Awaited<ReturnType<typeof getProjectDailyLog>>["days"][number]["people"][number]
+
+/** What one person wrote for one day, or why there is nothing. */
+function LogWords({ cell }: { cell: LogCell }) {
+  if (cell.text) return <>{cell.text}</>
+  if (cell.noWork) return <span className={TONE.muted}>No work</span>
+  if (cell.label) return <span className={TONE.muted}>{cell.label}</span>
+  if (cell.missing) return <span className="font-semibold">No Daily Log</span>
+  return <span className={TONE.muted}>Nothing yet</span>
+}
+
 /**
  * The Project's Daily Log, one week at a time (spec §2.2).
  *
@@ -82,7 +93,27 @@ export function ProjectDailyLogTab({ project }: { project: ProjectSummary }) {
           The Daily Log could not be loaded.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {/* On a phone: one block for each person, one line for each day. */}
+        <ul className="divide-y divide-line md:hidden">
+          {(log.data?.days[0]?.people ?? []).map((person) => (
+            <li key={person.employeeId} className="py-3">
+              <p className="text-body-sm font-semibold">{person.fullName}</p>
+              <dl className="mt-1 space-y-1 text-caption">
+                {log.data!.days.map((day) => {
+                  const cell = day.people.find((p) => p.employeeId === person.employeeId)
+                  return cell ? (
+                    <div key={day.date} className="flex gap-3">
+                      <dt className="w-24 shrink-0 text-ink-muted">{dayText(day.date)}</dt>
+                      <dd className={`min-w-0 [overflow-wrap:anywhere] ${cell.missing ? "text-warning" : ""}`}><LogWords cell={cell} /></dd>
+                    </div>
+                  ) : null
+                })}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-168 border-collapse text-left">
             <thead>
               <tr className="border-b border-line">
@@ -108,17 +139,7 @@ export function ProjectDailyLogTab({ project }: { project: ProjectSummary }) {
                           key={day.date}
                           className={`py-2 pr-3 text-caption ${cell.missing ? "text-warning" : ""}`}
                         >
-                          {cell.text ? (
-                            cell.text
-                          ) : cell.noWork ? (
-                            <span className={TONE.muted}>No work</span>
-                          ) : cell.label ? (
-                            <span className={TONE.muted}>{cell.label}</span>
-                          ) : cell.missing ? (
-                            <span className="font-semibold">No Daily Log</span>
-                          ) : (
-                            <span className={TONE.muted}>Nothing yet</span>
-                          )}
+                          <LogWords cell={cell} />
                         </td>
                       )
                     })}
@@ -128,6 +149,7 @@ export function ProjectDailyLogTab({ project }: { project: ProjectSummary }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* Only a Sales User or Sales Manager writes a line, so the box is not offered to anybody else. */}

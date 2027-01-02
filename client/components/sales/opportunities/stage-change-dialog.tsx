@@ -11,7 +11,8 @@ import { Field, PanelAlert, TONE, toMessage } from "@/components/dashboard/recor
 import { STAGE_LABEL } from "@/components/sales/shared/sales-shared"
 import { QuoteFields } from "@/components/sales/opportunities/quote-fields"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 
 const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
@@ -64,8 +65,8 @@ export function StageChangeDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(next) => !next && !move.isPending && onClose()}>
-      <DialogContent>
+    <AppDialogRoot open onOpenChange={(next) => !next && !move.isPending && onClose()}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>Move to {STAGE_LABEL[stage]}</DialogTitle>
         </DialogHeader>
@@ -127,6 +128,6 @@ export function StageChangeDialog({
           )}
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

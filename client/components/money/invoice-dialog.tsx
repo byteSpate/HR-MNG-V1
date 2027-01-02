@@ -11,7 +11,8 @@ import type { CustomerPo, DealMoneyInvoice, Invoice, VatCode, VatMethod } from "
 import { formatMoney } from "@/lib/money"
 import { linesToBill } from "@/lib/po-rules"
 import { DialogActions, Field, FormError, TONE, toMessage } from "@/components/dashboard/record-kit"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { vatFieldsFor } from "@/lib/vat-payload"
 import { VatChoice } from "./vat-choice"
@@ -142,8 +143,8 @@ export function InvoiceDialog({
   const poLabel = invoice ? `${invoice.po.serial} · ${invoice.customer.legalName} · ${invoice.po.customerPoNumber}` : po ? `${po.serial} · ${po.customer.legalName} · ${po.customerPoNumber}` : ""
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogWidthClass("lg")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={dialogWidthClass("lg")}>
         <DialogHeader>
           <DialogTitle>{invoice ? `Edit invoice ${invoice.invoiceNumber}` : "Create invoice"}</DialogTitle>
           <DialogDescription>
@@ -225,6 +226,6 @@ export function InvoiceDialog({
           />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

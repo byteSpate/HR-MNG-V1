@@ -3659,7 +3659,7 @@ export interface UpdateMeetingBody {
 }
 
 export type ChangeMeetingStatusBody =
-  | { status: "COMPLETED"; outcome?: string; nextSteps?: { title: string; dueOn: string }[] }
+  | { status: "COMPLETED"; outcome?: string; nextSteps?: { title: string; dueOn: string; makeNextStep?: boolean }[] }
   | { status: "CANCELLED"; reason: string }
   | { status: "SCHEDULED" }
 
