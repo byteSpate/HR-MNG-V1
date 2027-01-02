@@ -1125,6 +1125,12 @@ The integration map, in one table. This is the contract between the three module
 | Quarterly targets | `SalesTarget` | — | reads |
 | The review itself | `FunnelMeeting` | — | **owns** |
 
+**Changed on 2027-01-02.** The next step of an Opportunity is now a `SalesTask` (`Opportunity.nextStepTaskId`),
+so the Opportunity page, the Funnel and Tasks show one job. What the customer needs is one `SalesChallenge`,
+shown on the account, the Opportunity and the Funnel. The page editors are shared, in
+`client/components/sales/shared/deal-facts.tsx`. A task or log is deleted softly (`deletedAt`), and every
+reader must leave those rows out.
+
 Read the "writes" cells: three modules, and every fact has exactly one of them.
 
 ---

@@ -7,7 +7,7 @@ import type { Words } from "./run"
  * `server/src/modules/guide/guide.steps.ts`.
  */
 export const NEWS = "whats-new"
-export const NEWS_ID = "2027-02"
+export const NEWS_ID = "2027-03"
 
 export interface NewsItem {
   id: string
@@ -26,44 +26,41 @@ export const NEWS_WORDS = {
 
 export function newsFor({ role, salesRole }: Pick<PublicUser, "role" | "salesRole">): NewsItem[] {
   if (role !== "SUPER_ADMIN" && !salesRole) return []
-  const isLead = role === "SUPER_ADMIN" || salesRole === "SALES_ADMIN" || salesRole === "SALES_MANAGER"
   return [
     {
-      id: "accounts",
-      title: { en: "See which accounts need you", bn: "কোন account-এ কাজ দরকার, দেখুন" },
+      id: "tasks",
+      title: { en: "A simpler Tasks and Logs page", bn: "আরও সহজ Tasks and Logs" },
       text: {
-        en: "Your account list now shows open deals, last activity and next meeting. Press a heading to sort.",
-        bn: "Account তালিকায় এখন চলমান ডিল, শেষ কাজ আর পরের মিটিং দেখা যায়। সাজাতে কলামের নামে চাপুন।",
+        en: "Late work comes first. Press the circle to finish a task, then plan the next one. You can also edit or delete.",
+        bn: "দেরি হওয়া কাজ আগে দেখাবে। শেষ হলে গোল ঘরটা চাপুন, তারপর পরেরটা ঠিক করুন। বদলানো আর মোছাও যায়।",
       },
-      // A seller's own accounts carry these numbers. A manager sees them for every account.
-      href: isLead ? "/sales/accounts" : "/sales/my-accounts",
+      href: "/sales/tasks",
     },
     {
-      id: "challenges",
-      title: { en: "Write the customer's challenges", bn: "কাস্টমারের সমস্যা লিখে রাখুন" },
+      id: "connected",
+      title: { en: "Change it once, see it everywhere", bn: "একবার বদলালে সব জায়গায় বদলাবে" },
       text: {
-        en: "Open an account and press Add a challenge. Then start an Opportunity to solve it.",
-        bn: "একটা account খুলে Add a challenge চাপুন। তারপর সেটা সমাধানের জন্য একটা Opportunity শুরু করুন।",
-      },
-      href: isLead ? "/sales/accounts" : "/sales/my-accounts",
-    },
-    {
-      id: "forecast",
-      title: { en: "A clearer Opportunities list", bn: "আরও পরিষ্কার Opportunity তালিকা" },
-      text: {
-        en: "See the forecast in one bar. Find late next steps and stuck deals with one press.",
-        bn: "এক বারেই পুরো forecast দেখুন। দেরি হওয়া কাজ আর আটকে থাকা ডিল এক চাপে খুঁজুন।",
+        en: "The next step of an Opportunity is now a task too. Done in one place is done in both.",
+        bn: "Opportunity-র পরের কাজ এখন Tasks-এও থাকে। এক জায়গায় শেষ করলে দুই জায়গাতেই শেষ।",
       },
       href: "/sales/opportunities",
     },
     {
-      id: "opportunity",
-      title: { en: "The next step is always on top", bn: "পরের কাজ এখন সবার উপরে" },
+      id: "new-opportunity",
+      title: { en: "A better New opportunity form", bn: "আরও ভালো New opportunity ফর্ম" },
       text: {
-        en: "Open a deal to see its next step first. Press Mark done, then add the next one.",
-        bn: "ডিল খুললেই পরের কাজটা আগে দেখবেন। শেষ হলে Mark done চাপুন, তারপর নতুনটা লিখুন।",
+        en: "Write what the customer needs and the next step. Networking and Software have their own questions.",
+        bn: "কাস্টমারের কী দরকার আর পরের কাজ লিখুন। Networking আর Software-এর প্রশ্ন আলাদা।",
       },
-      href: "/sales/opportunities",
+      href: salesRole === "SALES_USER" ? "/sales/my-accounts" : "/sales/accounts",
+    },
+    {
+      id: "phone",
+      title: { en: "Easier on a phone", bn: "ফোনে ব্যবহার আরও সহজ" },
+      text: {
+        en: "Sales lists, tabs and forms now fit your phone. Press Add at the top to log your work.",
+        bn: "Sales-এর তালিকা, ট্যাব আর ফর্ম এখন ফোনে ঠিকমতো আসে। কাজ লিখতে ওপরে Add চাপুন।",
+      },
     },
   ]
 }

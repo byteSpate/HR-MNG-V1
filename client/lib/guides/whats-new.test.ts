@@ -9,7 +9,7 @@ const ROLES: Role[] = ["SUPER_ADMIN", "HR_ADMIN", "FINANCE_OFFICER", "REPORTING_
 const ids = (role: Role, salesRole: SalesRole | null = null) => newsFor({ role, salesRole }).map((item) => item.id)
 
 test("each person reads only about the pages they can open", () => {
-  const sales = ["accounts", "challenges", "forecast", "opportunity"]
+  const sales = ["tasks", "connected", "new-opportunity", "phone"]
   assert.deepEqual(ids("EMPLOYEE"), [])
   assert.deepEqual(ids("HR_ADMIN"), [])
   assert.deepEqual(ids("EMPLOYEE", "SALES_USER"), sales)
@@ -18,7 +18,7 @@ test("each person reads only about the pages they can open", () => {
 })
 
 test("a seller is sent to their own accounts, and a manager to every account", () => {
-  const href = (role: Role, salesRole: SalesRole | null) => newsFor({ role, salesRole }).find((item) => item.id === "accounts")?.href
+  const href = (role: Role, salesRole: SalesRole | null) => newsFor({ role, salesRole }).find((item) => item.id === "new-opportunity")?.href
   assert.equal(href("EMPLOYEE", "SALES_USER"), "/sales/my-accounts")
   assert.equal(href("EMPLOYEE", "SALES_MANAGER"), "/sales/accounts")
   assert.equal(href("SUPER_ADMIN", null), "/sales/accounts")
@@ -47,7 +47,7 @@ test("the words are short and in both languages", () => {
 
 test("a person with no news is done with it at once, so the announcement window can open", () => {
   assert.equal(newsIsDone({ role: "EMPLOYEE", salesRole: null }, undefined), true)
-  assert.equal(newsIsDone({ role: "HR_ADMIN", salesRole: null }, ["2027-01"]), true)
-  assert.equal(newsIsDone({ role: "EMPLOYEE", salesRole: "SALES_USER" }, ["2027-01"]), false)
+  assert.equal(newsIsDone({ role: "HR_ADMIN", salesRole: null }, ["2027-02"]), true)
+  assert.equal(newsIsDone({ role: "EMPLOYEE", salesRole: "SALES_USER" }, ["2027-02"]), false)
   assert.equal(newsIsDone({ role: "EMPLOYEE", salesRole: "SALES_USER" }, [NEWS_ID]), true)
 })

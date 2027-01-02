@@ -39,6 +39,6 @@ export const GUIDE_STEPS: Record<string, readonly string[]> = {
   "kpi-team": ["team", "open"],
   ...Object.fromEntries(PAGES.map((page) => [page, ["look"]])),
   // Which "What is new" messages the person has seen.
-  "whats-new": ["2026-12", "2027-01", "2027-02"],
+  "whats-new": ["2026-12", "2027-01", "2027-02", "2027-03"],
   ...Object.fromEntries(FIRST_LISTS.map((list) => [list, []])),
 }
