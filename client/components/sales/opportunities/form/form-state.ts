@@ -118,8 +118,12 @@ export interface Problem {
   text: string
 }
 
-/** The first thing that stops a save. An old Opportunity may have no need or next step, so an edit does not ask for them. */
-export function problemOf(f: OpportunityFields, mode: "new" | "edit"): Problem | null {
+/**
+ * The first thing that stops a save. An old Opportunity may have no need or next
+ * step, so an edit does not ask for them. `was` is what an edit started from: a
+ * next step nobody touched is never a reason to refuse.
+ */
+export function problemOf(f: OpportunityFields, mode: "new" | "edit", was?: OpportunityFields): Problem | null {
   const isNew = mode === "new"
   if (isNew && !f.needId) return { field: "need", text: "Choose what the customer needs, or press Something new and write it." }
   if (f.needId === NEW_NEED && f.needText.trim().length < 3) return { field: "need-text", text: "Write what the customer needs, in a few words." }
@@ -127,9 +131,12 @@ export function problemOf(f: OpportunityFields, mode: "new" | "edit"): Problem |
   if (f.track === "SOFTWARE_DEVELOPMENT" && f.brief.userCount.trim() && !isWhole(f.brief.userCount, 1_000_000)) return { field: "user-count", text: "Write how many people as a whole number, like 25, or leave it empty." }
   if (nameOf(f).trim().length < 2) return { field: "name", text: "Give it a name, like Firewall upgrade." }
   if (f.buyWhen === "DAY" && !f.buyOn) return { field: "buy-on", text: "Pick the day they want to buy, or choose Not known yet." }
-  const hasStep = f.nextStep.trim().length > 0
-  if ((isNew || hasStep) && f.nextStep.trim().length < 2) return { field: "next-step", text: "Write what you will do next." }
-  if ((isNew || hasStep) && !f.nextStepDay) return { field: "next-step-day", text: "Pick the day for the next step." }
+  const step = f.nextStep.trim()
+  const isStepSame = !isNew && !!was && step === was.nextStep.trim() && f.nextStepDay === was.nextStepDay
+  const asksStep = isNew || (step.length > 0 && !isStepSame)
+  if (!isNew && !step && was?.nextStep) return { field: "next-step", text: "To take the next step off, press Done on the Opportunity page, or cancel it in Tasks." }
+  if (asksStep && step.length < 2) return { field: "next-step", text: "Write what you will do next." }
+  if (asksStep && !f.nextStepDay) return { field: "next-step-day", text: "Pick the day for the next step." }
   if (f.hasPrice && !MONEY.test(cleanAmount(f))) return { field: "amount", text: "Write the value in taka, like 450000, or choose Not yet." }
   return null
 }

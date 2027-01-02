@@ -92,3 +92,17 @@ test("an old Opportunity with no need or next step can still be edited", () => {
   assert.equal(problemOf({ ...fieldsOf(old), nextStep: "Call" }, "edit")?.field, "next-step-day")
   assert.equal(changedBody(old, fieldsOf(old), TODAY), null)
 })
+
+test("an old next step with no day does not stop an edit of something else", () => {
+  const old = { ...deal, nextStepDueOn: null } as unknown as OpportunityDetail
+  const was = fieldsOf(old)
+  assert.equal(problemOf({ ...was, name: "Mail and backup" }, "edit", was), null)
+  assert.equal(problemOf({ ...was, nextStep: "Visit them" }, "edit", was)?.field, "next-step-day")
+})
+
+test("emptying the next step says how to take it off", () => {
+  const was = fieldsOf(deal)
+  const found = problemOf({ ...was, nextStep: " " }, "edit", was)
+  assert.equal(found?.field, "next-step")
+  assert.match(found?.text ?? "", /Done/)
+})

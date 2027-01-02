@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import type { RemixiconComponentType } from "@remixicon/react"
 
+import { replaceAddress } from "@/lib/nav/window-back"
 import { cn } from "@/lib/utils"
 import { PhoneTabs } from "@/components/sales/shared/phone-tabs"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -53,7 +54,7 @@ export function RecordTabs<T extends string>({ tabs, initialTab, wanted, main = 
     const url = new URL(window.location.href)
     if (value === tabs[0].value) url.searchParams.delete("tab")
     else url.searchParams.set("tab", value)
-    window.history.replaceState(window.history.state, "", url)
+    replaceAddress(url)
   }
   const choose = (value: T) => {
     setTab(value)

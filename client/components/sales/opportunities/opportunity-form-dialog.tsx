@@ -216,7 +216,7 @@ function OpportunityForm({ draftKey, onStartAgain, deal, starts, onDone, account
 
   function submit() {
     save.reset()
-    const found = problemOf(fields, mode)
+    const found = problemOf(fields, mode, deal ? fieldsOf(deal) : undefined)
     if (found) return stop(found)
     if (!fields.ownerId && !onRetryPeople) return stop({ field: "owner", text: people.length === 0 ? NOBODY_ON_ACCOUNT : "Choose who will run this Opportunity." })
     if (needsAssignment && !addAssignment) return stop({ field: "add-owner", text: `${ownerName ?? "That person"} is not on ${account.name} yet. Tick "Also add them to this account", or choose somebody already on it.` })

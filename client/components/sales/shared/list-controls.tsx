@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { useSearchParams } from "next/navigation"
 import { RiArrowDownLine, RiArrowUpDownLine, RiArrowUpLine, type RemixiconComponentType } from "@remixicon/react"
 
+import { replaceAddress } from "@/lib/nav/window-back"
 import { createIntent } from "@/lib/query/intent"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,7 @@ export function useListParams() {
       if (value === null || value === "") url.searchParams.delete(key)
       else url.searchParams.set(key, value)
     }
-    window.history.replaceState(null, "", url)
+    replaceAddress(url, { tellRouter: true })
   }
   return { get: (key: string) => params.get(key), set }
 }
