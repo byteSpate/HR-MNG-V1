@@ -37,6 +37,7 @@ import { ForecastBar } from "@/components/sales/shared/forecast-bar"
 import { CountChips, CountTabs, SortHeading, SortSelect, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
 import { ALL_QUARTERS, quarterFilterChoices } from "@/components/sales/shared/quarters"
 import { BeforeQuotationView } from "@/components/sales/opportunities/before-quotation-view"
+import { FilterSheet } from "@/components/sales/shared/filter-sheet"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import type { TableCell } from "@/components/dashboard/types"
 import { cn } from "@/lib/utils"
@@ -94,7 +95,7 @@ const COLUMNS: Record<ColumnKey, { label: string; width: string; sort?: SortColu
   stage: { label: "Technical Stage", width: "minmax(0,1.2fr)", sort: { key: "stage", label: "Technical Stage", first: "asc" } },
   nextStep: { label: "Next step", width: "minmax(0,1.5fr)", sort: { key: "nextStep", label: "Next step", first: "asc" } },
   value: { label: "Value", width: "minmax(0,1fr)", sort: { key: "value", label: "Value", first: "desc" } },
-  close: { label: "Expected close", width: "minmax(0,1fr)", sort: { key: "close", label: "Expected close", first: "asc" } },
+  close: { label: "Tentative closing", width: "minmax(0,1fr)", sort: { key: "close", label: "Tentative closing", first: "asc" } },
   status: { label: "Status", width: "auto" },
   salesStage: { label: "Sales stage", width: "minmax(0,1fr)" },
   forecast: { label: "Forecast", width: "auto" },
@@ -348,6 +349,7 @@ function AllOpportunities({ accessToken }: { accessToken: string | null }) {
 
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
             <SearchBox value={search.typed} onChange={search.setTyped} label="Search Opportunities" placeholder="Number, name, account or owner" />
+            <FilterSheet active={[stage, quarter !== ALL_QUARTERS, ownerEmployeeId, mine].filter(Boolean).length} onClear={() => params.set({ stage: null, quarter: null, ownerEmployeeId: null, mine: null })}>
             <Select value={stage ?? "ANY"} onValueChange={(v) => params.set({ stage: v === "ANY" ? null : v })}>
               <SelectTrigger aria-label="Technical Stage" className="h-9 w-auto min-w-44">
                 <SelectValue>{() => (stage ? STAGE_LABEL[stage] : "Any Technical Stage")}</SelectValue>
@@ -378,7 +380,8 @@ function AllOpportunities({ accessToken }: { accessToken: string | null }) {
               Mine only
             </Button>
             <SortSelect columns={SORTS.map((s) => COLUMNS[s].sort!)} sort={sort} dir={dir} onSort={(s, d) => params.set({ sort: s, dir: d })} />
-            <Button type="button" onClick={() => setPickerOpen((prev) => !prev)} aria-expanded={pickerOpen} className={cn("ml-auto gap-1.5", TOGGLE_OFF)}>
+            </FilterSheet>
+            <Button type="button" onClick={() => setPickerOpen((prev) => !prev)} aria-expanded={pickerOpen} className={cn("ml-auto hidden gap-1.5 md:inline-flex", TOGGLE_OFF)}>
               <RiLayoutColumnLine className="size-3.5" aria-hidden />
               {columns.length} columns
             </Button>

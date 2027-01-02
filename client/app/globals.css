@@ -315,6 +315,11 @@
     }
 }
 
+/* Room for the phone's home bar under a window at the bottom. 0 where there is none. */
+@utility pb-home-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 /* ── Entrance motion ──────────────────────────────────────────────────────
    Two classes, both under the 300ms ceiling a UI animation has before it
    starts reading as slow. `.rise-in` is for a card or row arriving; the

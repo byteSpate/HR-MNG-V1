@@ -9,7 +9,7 @@ const task = (id: string, overrides: Partial<SalesTaskSummary> = {}): SalesTaskS
   salesAccountId: null, salesAccountName: null, opportunityId: null, opportunitySerial: null, opportunityName: null,
   meetingId: null, meetingTitle: null, title: id, detail: null, dueOn: "2026-09-08", priority: "NORMAL",
   assignedToEmployeeId: "emp-1", assignedToName: "Rahim", status: "PENDING", outcome: null, cancelReason: null,
-  completedAt: null, doneOn: null, overdue: false, canManage: true, createdAt: "2026-09-06T06:00:00.000Z",
+  completedAt: null, doneOn: null, overdue: false, canManage: true, canDelete: true, whyNotDelete: null, isNextStep: false, createdAt: "2026-09-06T06:00:00.000Z",
   ...overrides,
 })
 

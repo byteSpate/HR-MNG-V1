@@ -1,300 +1,267 @@
 "use client"
 
 /**
- * "I did this" (owner, 2026-11-02): one line about something already done. It
- * is the fast way into the daily log: a few words, a type, a day, and Save.
- * The account and the Opportunity are optional, because plenty of the week is
- * not about an account (learning, office work).
- *
- * Saved as a Done task, so it shows on the account's Timeline when it has an
- * account, and on the Logs tab when it has none.
+ * "I did this" (owner, 2026-11-02; made again 2027-01-02): one line, a type and a
+ * day. It knows the account or Opportunity of the page it is opened on. A switch
+ * turns it into "I will do this", and a saved log can plan the next task.
  */
 
 import { useState } from "react"
+import { usePathname } from "next/navigation"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { RiCheckboxCircleLine } from "@remixicon/react"
+import { RiAddLine, RiCheckboxCircleLine, RiCloseLine } from "@remixicon/react"
 
-import { listOpportunities } from "@/lib/api/sales/opportunities"
-import { logDoneTask } from "@/lib/api/sales/tasks"
+import { getSalesAccount } from "@/lib/api/sales/accounts"
+import { getOpportunity } from "@/lib/api/sales/opportunities"
+import { createTask, logDoneTask } from "@/lib/api/sales/tasks"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
+import { FILL } from "@/lib/design/fills"
+import { todayIso } from "@/lib/quotes"
+import { cn } from "@/lib/utils"
 import { DraftNotice } from "@/components/dashboard/draft-notice"
-import type { SalesTaskType } from "@/lib/api/types"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
-import { AccountPicker, usePlanRefresh } from "@/components/sales/meetings/meeting-dialogs"
-import { RetryNote } from "@/components/sales/shared/panel"
+import { AppDialogBody, AppDialogFooter, AppDialogForm, AppDialogFrame, AppDialogHeader, AppDialogRoot } from "@/components/ds/app-dialog"
+import { usePlanRefresh } from "@/components/sales/meetings/meeting-dialogs"
+import { ChoiceChips, DayChips } from "@/components/sales/shared/choice-chips"
 import { onDay } from "@/components/sales/shared/sales-shared"
-import { TASK_TYPE_LABEL, TASK_TYPES } from "@/components/sales/shared/task-types"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { dialogWidthClass } from "@/components/ds/dialog-sizes"
-import { cx } from "@/components/ds/classes"
+import { contextFrom } from "./add-context"
+import { addDays } from "./logs-days"
+import { TYPE_CHOICES, WorkLinks } from "./task-dialogs"
+import { EMPTY_TASK, newLogBody, newTaskBody, taskProblem, type TaskFields } from "./task-fields"
+import { NextOne } from "./task-row"
 
-/** A select's "none", since an empty value reads as nothing chosen at all. */
-const NONE = "none"
+const MODES = [{ value: "log", label: "I did this" }, { value: "task", label: "I will do this" }] as const
 
-/** Today as YYYY-MM-DD on this computer's calendar. */
-const todayInput = () => new Date().toLocaleDateString("en-CA")
+interface About {
+  accountId: string
+  opportunityId: string
+  /** What to show on the button that takes it off. */
+  name: string
+}
 
-export function IDidThisDialog({
-  open,
-  onOpenChange,
-  accountId,
-  opportunityId,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Fixed when opened from an account or an Opportunity. */
-  accountId?: string
-  opportunityId?: string
-}) {
-  const draftKey = `i-did-this:${accountId ?? ""}:${opportunityId ?? ""}`
+/** The account and Opportunity of the open page. Undefined while it loads, null when there is none. */
+function usePageContext(isOpen: boolean): About | null | undefined {
+  const { accessToken } = useSession()
+  const here = contextFrom(usePathname())
+  const opportunity = useQuery({
+    queryKey: salesKeys.opportunity(here.opportunityId ?? ""),
+    queryFn: () => getOpportunity(accessToken!, here.opportunityId!),
+    enabled: isOpen && !!accessToken && !!here.opportunityId,
+  })
+  const account = useQuery({
+    queryKey: salesKeys.account(here.accountId ?? ""),
+    queryFn: () => getSalesAccount(accessToken!, here.accountId!),
+    enabled: isOpen && !!accessToken && !!here.accountId,
+  })
+  if (!here.accountId && !here.opportunityId) return null
+  const found = here.opportunityId ? opportunity : account
+  if (found.isError) return null
+  if (opportunity.data) {
+    const o = opportunity.data
+    return o.canManage ? { accountId: o.salesAccountId, opportunityId: o.id, name: `${o.salesAccountName}, ${o.name}` } : null
+  }
+  if (account.data) return account.data.canManage ? { accountId: account.data.id, opportunityId: "", name: account.data.name } : null
+  return undefined
+}
+
+export function IDidThisDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const about = usePageContext(open)
+  const draftKey = `i-did-this:${about?.opportunityId || about?.accountId || ""}`
   const draft = useDraftRound(draftKey)
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
-        <DialogHeader>
-          <DialogTitle>I did this</DialogTitle>
-        </DialogHeader>
-        {open ? (
-          <IDidThisForm
-            key={draft.round}
-            draftKey={draftKey}
-            onStartAgain={draft.startAgain}
-            fixedAccountId={accountId}
-            fixedOpportunityId={opportunityId}
-            onDone={() => onOpenChange(false)}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <AppDialogFrame>
+        <AppDialogHeader title="Add your work" />
+        {open && about !== undefined ? (
+          <AddForm key={`${draftKey}:${draft.round}`} draftKey={draftKey} about={about} onStartAgain={draft.startAgain} onDone={() => onOpenChange(false)} />
+        ) : (
+          <AppDialogBody><p className="text-caption text-ink-muted">Loading…</p></AppDialogBody>
+        )}
+      </AppDialogFrame>
+    </AppDialogRoot>
   )
 }
 
-function IDidThisForm({
-  draftKey,
-  onStartAgain,
-  fixedAccountId,
-  fixedOpportunityId,
-  onDone,
-}: {
-  draftKey: string
-  onStartAgain: () => void
-  fixedAccountId?: string
-  fixedOpportunityId?: string
-  onDone: () => void
-}) {
+function AddForm({ draftKey, about, onStartAgain, onDone }: { draftKey: string; about: About | null; onStartAgain: () => void; onDone: () => void }) {
   const { accessToken } = useSession()
   const refresh = usePlanRefresh()
-
+  const today = todayIso()
   const restored = useRestoredDraft(draftKey)
-  const [title, setTitle] = useDraftState(draftKey, "title", "")
-  const [type, setType] = useDraftState<SalesTaskType>(draftKey, "type", "OTHER")
-  const [detail, setDetail] = useDraftState(draftKey, "detail", "")
-  const [doneOn, setDoneOn] = useDraftState(draftKey, "doneOn", todayInput())
-  const [accountId, setAccountId] = useDraftState(draftKey, "accountId", fixedAccountId ?? "")
-  const [dealId, setDealId] = useDraftState(draftKey, "dealId", fixedOpportunityId ?? "")
+  const initial: TaskFields = { ...EMPTY_TASK, type: "CALL_OR_EMAIL", day: today, accountId: about?.accountId ?? "", opportunityId: about?.opportunityId ?? "" }
+  const [mode, setMode] = useDraftState<"log" | "task">(draftKey, "mode", "log")
+  const [fields, setFields] = useDraftState<TaskFields>(draftKey, "fields", initial)
+  const [when, setWhen] = useDraftState(draftKey, "when", "none")
+  const [next, setNext] = useDraftState(draftKey, "next", "")
+  const [more, setMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // After Save the form says so and offers another, so a person logging a few
-  // things in a row never has to reopen it.
-  const [savedFor, setSavedFor] = useState<string | null>(null)
-
-  const dealsQuery = useQuery({
-    queryKey: salesKeys.opportunities({ salesAccountId: accountId }),
-    queryFn: () => listOpportunities(accessToken!, { salesAccountId: accountId }),
-    enabled: !!accessToken && !!accountId && !fixedOpportunityId,
-  })
-  const deals = dealsQuery.data?.items ?? []
+  const [saved, setSaved] = useState<string | null>(null)
+  const set = (change: Partial<TaskFields>) => setFields((f) => ({ ...f, ...change }))
+  const isLog = mode === "log"
+  const isAbout = !!about && fields.accountId === about.accountId && fields.opportunityId === about.opportunityId
 
   const mutation = useMutation({
-    mutationFn: () =>
-      logDoneTask(accessToken!, {
-        title: title.trim(),
-        type,
-        doneOn,
-        ...(detail.trim() ? { detail: detail.trim() } : {}),
-        ...(accountId ? { salesAccountId: accountId } : {}),
-        ...(accountId && dealId ? { opportunityId: dealId } : {}),
-      }),
-    onSuccess: () => {
-      refresh()
+    mutationFn: async () => {
+      if (!isLog) {
+        await createTask(accessToken!, newTaskBody(fields))
+        return `Added to your tasks for ${onDay(fields.day)}.`
+      }
+      await logDoneTask(accessToken!, newLogBody(fields))
+      const logged = `Saved to your log for ${onDay(fields.day)}.`
+      if (when === "none") return logged
+      // The log is saved by now, so a refused next task must not bring the form
+      // back: pressing Save again would log the same work twice.
+      return createTask(accessToken!, newTaskBody({ ...fields, title: next, detail: "", meetingId: "", day: addDays(today, Number(when)) })).then(
+        () => `${logged} The next task is planned.`,
+        (err) => `${logged} The next task was not added: ${toMessage(err)}`
+      )
+    },
+    onSuccess: (said) => {
       clearDraft(draftKey)
-      setSavedFor(doneOn)
+      setSaved(said)
     },
     onError: (err) => setError(toMessage(err)),
+    onSettled: refresh,
   })
 
-  function submit(e?: React.FormEvent) {
-    e?.preventDefault()
+  function submit() {
     setError(null)
-    if (title.trim().length < 2) return setError("Write what you did, in a few words.")
-    if (!doneOn) return setError("Pick the day you did it.")
-    if (doneOn > todayInput()) return setError("Choose a day that is today or earlier.")
+    const problem = taskProblem(fields, mode, today)
+    if (problem) {
+      if (problem.field === "title") document.getElementById("did-title")?.focus()
+      return setError(problem.text)
+    }
+    if (isLog && when !== "none" && next.trim().length < 2) return setError("Write what the next task is, or choose No.")
     mutation.mutate()
   }
 
-  function another() {
-    setTitle("")
-    setDetail("")
-    setSavedFor(null)
-    setError(null)
-  }
-
-  if (savedFor) {
+  if (saved) {
     return (
-      <div className="space-y-4">
-        <p className="flex items-start gap-2 text-body-sm leading-relaxed text-ink-body">
-          <RiCheckboxCircleLine className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-          <span>
-            Saved. It is in your log for <span className="font-semibold">{onDay(savedFor)}</span>.
-          </span>
-        </p>
-        <DialogFooter>
+      <>
+        <AppDialogBody>
+          <p role="status" className="flex items-start gap-2 text-body-sm leading-relaxed">
+            <RiCheckboxCircleLine className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+            {saved}
+          </p>
+        </AppDialogBody>
+        <AppDialogFooter>
           <Button
             type="button"
             variant="outline"
-            onClick={another}
-            className="h-9 rounded-md px-3 text-caption font-bold"
+            onClick={() => {
+              set({ title: "", detail: "" })
+              setWhen("none")
+              setNext("")
+              setSaved(null)
+            }}
+            className="text-caption font-bold"
           >
             Add another
           </Button>
-          <Button
-            type="button"
-            onClick={onDone}
-            className="h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
-          >
-            Done
-          </Button>
-        </DialogFooter>
-      </div>
+          <Button type="button" onClick={onDone} className={cn("text-caption font-bold", FILL.action)}>Close</Button>
+        </AppDialogFooter>
+      </>
     )
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
-      <Field label="What did you do?" htmlFor="did-title">
-        <Input
-          id="did-title"
-          value={title}
-          maxLength={180}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Sent the BOQ to the customer"
-          autoFocus
-        />
-      </Field>
-
-      <Field label="Details" htmlFor="did-detail" hint="Optional.">
-        <Textarea
-          id="did-detail"
-          value={detail}
-          maxLength={2000}
-          onChange={(e) => setDetail(e.target.value)}
-          placeholder="Who you spoke to, what was agreed, what comes next"
-        />
-      </Field>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Type" htmlFor="did-type">
-          <Select value={type} onValueChange={(v) => v && setType(v as SalesTaskType)}>
-            <SelectTrigger id="did-type" className="w-full">
-              <SelectValue>{(v: string | null) => TASK_TYPE_LABEL[(v ?? type) as SalesTaskType]}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {TASK_TYPES.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {TASK_TYPE_LABEL[t]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="Day" htmlFor="did-day" help="The day you did it. Today or an earlier day.">
-          <Input id="did-day" type="date" max={todayInput()} value={doneOn} onChange={(e) => setDoneOn(e.target.value)} />
-        </Field>
-      </div>
-
-      {!fixedAccountId ? (
-        <Field
-          label="Account"
-          htmlFor="did-account"
-          hint="Optional."
-          help="Leave it empty for work that is not about an account, like learning or office work."
-        >
-          <AccountPicker
-            id="did-account"
-            noneLabel="No account"
-            value={accountId}
-            onChange={(id) => {
-              setAccountId(id)
-              setDealId("")
-            }}
-          />
-        </Field>
-      ) : null}
-
-      {accountId && !fixedOpportunityId ? (
-        <Field label="Opportunity" htmlFor="did-deal" hint={dealsQuery.isPending ? "Loading the Opportunities of this account…" : "Optional."}>
-          <Select disabled={dealsQuery.isPending} value={dealId || NONE} onValueChange={(v) => setDealId(!v || v === NONE ? "" : v)}>
-            <SelectTrigger id="did-deal" className="w-full">
-              <SelectValue>{(v: string | null) => deals.find((d) => d.id === v)?.serial ?? "Not about one Opportunity"}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>Not about one Opportunity</SelectItem>
-              {deals.map((deal) => (
-                <SelectItem key={deal.id} value={deal.id}>{`${deal.serial} · ${deal.name}`}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {dealsQuery.isError ? (
-            <RetryNote onRetry={() => void dealsQuery.refetch()}>The Opportunities could not be loaded.</RetryNote>
-          ) : null}
-        </Field>
-      ) : null}
-
-      {error ? <FormError>{error}</FormError> : null}
-      <DialogFooter>
+    <AppDialogForm onSubmit={submit}>
+      <AppDialogBody>
+        <div className="grid gap-4">
+          {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
+          <ChoiceChips label="Done, or to do" choices={MODES} value={mode} onChange={(v) => { setMode(v); set({ day: v === "log" ? today : addDays(today, 1) }) }} />
+          <Field label={isLog ? "What did you do?" : "What will you do?"} htmlFor="did-title">
+            <Textarea
+              id="did-title"
+              rows={2}
+              value={fields.title}
+              maxLength={180}
+              autoFocus
+              onChange={(e) => set({ title: e.target.value.replace(/\n/g, " ") })}
+              placeholder={isLog ? "Sent the BOQ to the customer" : "Call the IT head about the price"}
+            />
+          </Field>
+          {isAbout ? (
+            <div className="flex flex-wrap items-center gap-2 text-caption">
+              <span className="font-bold text-ink-body">About</span>
+              <button
+                type="button"
+                aria-label={`Take off ${about.name}`}
+                onClick={() => set({ accountId: "", opportunityId: "", meetingId: "" })}
+                className="inline-flex min-h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-md bg-action-soft px-3 py-1 text-left font-semibold text-action-ink focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:min-h-11"
+              >
+                <span className="[overflow-wrap:anywhere]">{about.name}</span>
+                <RiCloseLine className="size-3.5 shrink-0" aria-hidden />
+              </button>
+            </div>
+          ) : (
+            <WorkLinks fields={fields} set={set} />
+          )}
+          <Field label="Type">
+            <ChoiceChips label="Type" choices={TYPE_CHOICES} value={fields.type} onChange={(type) => set({ type })} />
+          </Field>
+          <Field label={isLog ? "When" : "By when"}>
+            <DayChips key={mode} id="did-day" label="Day" today={today} direction={isLog ? "back" : "ahead"} value={fields.day} onChange={(day) => set({ day })} />
+          </Field>
+          {more || fields.detail ? (
+            <Field label="Details" htmlFor="did-detail" hint="Optional.">
+              <Textarea id="did-detail" value={fields.detail} maxLength={2000} onChange={(e) => set({ detail: e.target.value })} placeholder="Who you spoke to, what was agreed" />
+            </Field>
+          ) : (
+            <Button type="button" variant="link" onClick={() => setMore(true)} className="h-8 justify-self-start p-0 text-caption font-bold">Add details</Button>
+          )}
+          {isLog ? <NextOne label="And next?" title={next} when={when} onTitle={setNext} onWhen={setWhen} /> : null}
+          {error ? <FormError>{error}</FormError> : null}
+        </div>
+      </AppDialogBody>
+      <AppDialogFooter>
         <DialogActions
           pending={mutation.isPending}
-          submitLabel="Save"
+          submitLabel={isLog ? "Save to log" : "Add the task"}
           disabled={false}
           onCancel={() => {
             // Cancel throws the draft away. A click outside keeps it.
             clearDraft(draftKey)
             onDone()
           }}
-          onSubmit={() => submit()}
+          onSubmit={submit}
         />
-      </DialogFooter>
-    </form>
+      </AppDialogFooter>
+    </AppDialogForm>
   )
 }
 
 /**
- * The button that is on every Sales page (owner, 2026-11-02). A small floating
- * button, so it is one tap away wherever a person is and no page has to make
- * room for it. It follows the same switch as making a task: when an admin turns
- * task creation off for Sales Users, it is not shown.
+ * The button on every Sales page. On a computer it floats, except on Tasks and
+ * Logs, which has its own line for it. On a phone it is "+ Add" in the top bar,
+ * so it covers nothing. It follows the same switch as making a task.
  */
-export function IDidThisButton() {
+export function IDidThisButton({ place }: { place: "top-bar" | "floating" }) {
   const { can } = useSalesPermissions()
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  if (!can("task.create")) return null
+  if (!can("task.create") || (place === "floating" && pathname === "/sales/tasks")) return null
   return (
     <>
-      <Button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-4 z-30 h-9 gap-1.5 rounded-full bg-action px-4 text-caption font-bold text-on-dark shadow-lift hover:bg-action-hover motion-reduce:transition-none sm:right-6 sm:bottom-6"
-      >
-        <RiCheckboxCircleLine className="size-4" aria-hidden />
-        I did this
-      </Button>
+      {place === "top-bar" ? (
+        <Button type="button" onClick={() => setOpen(true)} className={cn("gap-1 px-2 text-caption font-bold md:hidden pointer-coarse:min-w-11", FILL.action)}>
+          <RiAddLine className="size-4" aria-hidden />
+          <span className="max-[389px]:sr-only">Add</span>
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={cn("fixed right-6 bottom-6 z-30 hidden gap-1.5 rounded-full px-4 text-caption font-bold shadow-lift motion-reduce:transition-none md:inline-flex", FILL.action)}
+        >
+          <RiCheckboxCircleLine className="size-4" aria-hidden />
+          I did this
+        </Button>
+      )}
       <IDidThisDialog open={open} onOpenChange={setOpen} />
     </>
   )

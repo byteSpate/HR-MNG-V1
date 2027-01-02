@@ -523,6 +523,7 @@ export function FunnelPage() {
               direction={filters.direction ?? "desc"}
               onSort={onSort}
               onEdit={onEdit}
+              meetingId={isAdmin && meetingOpen ? meetingQuery.data?.id : undefined}
               canAddManagementNote={isSalesAdmin && meetingOpen}
               onAddManagementNote={async (opportunityId, body) => {
                 await managementNote.mutateAsync({ opportunityId, body })

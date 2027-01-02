@@ -140,6 +140,7 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
         <RecordTabs<AccountTab>
           initialTab={initialTab}
           wanted={wanted}
+          main={["about", "contacts", "opportunities"]}
           tabs={[
             { value: "about", icon: RiInformationLine, label: "About", content: <AccountAboutPanel account={accountQuery.data} overview={overviewQuery} onOpenContacts={() => setWanted({ tab: "contacts" })} /> },
             {

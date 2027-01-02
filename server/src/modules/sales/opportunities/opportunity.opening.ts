@@ -22,7 +22,7 @@ export async function saveOpening(tx: Prisma.TransactionClient, deal: Opportunit
   const twice = items.find((item, i) => names.indexOf(item.name.toLowerCase()) !== i)
   if (isModule && twice) throw new AppError(400, `${twice.name} is on the list two times. Take one off.`)
   await tx.opportunityLine.createMany({
-    data: items.map((item, order) => ({ opportunityId: deal.id, product: item.name, quantity: isModule ? null : (item.quantity ?? 1), order })),
+    data: items.map((item, order) => ({ opportunityId: deal.id, product: item.name, description: item.description || null, quantity: isModule ? null : (item.quantity ?? 1), order })),
   })
   await writeAudit(tx, {
     entity: "OPPORTUNITY", entityId: deal.id, action: "UPDATE", changedBy: actor.sub,

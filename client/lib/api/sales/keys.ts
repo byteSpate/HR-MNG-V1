@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query"
+
 import type { SalesDashboardPartName } from "../types"
 
 /**
@@ -154,8 +156,8 @@ export function planWriteKeys() {
     // or sending minutes moves them on the list. Never the open document.
     ["sales", "minutes", "waiting"] as const,
     ["sales", "minutes", "list"] as const,
-    // A scheduled meeting and a completed task are both source facts for a
-    // Weekly Report, so a write made from that page must refresh its week too.
+    // The Funnel shows next steps, take-outs and each person's week.
+    ["sales", "funnel"] as const,
   ]
 }
 
@@ -180,7 +182,16 @@ export function opportunityWriteKeys() {
     // Every account's margin, because this write does not know the account.
     // One small read per open account page is cheaper than a stale total.
     ["sales", "account-margin"] as const,
+    // One fact, many pages (owner, 2027-01-02): the Funnel and Tasks show the same
+    // closing day, quotes, stages, need and next step.
+    ["sales", "funnel"] as const,
+    ["sales", "tasks"] as const,
   ]
+}
+
+/** After any change to an Opportunity, from any page: every page that shows it loads it again. */
+export function invalidateOpportunity(queryClient: QueryClient) {
+  return Promise.all(opportunityWriteKeys().map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }
 
 /**

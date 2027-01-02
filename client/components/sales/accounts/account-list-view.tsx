@@ -15,6 +15,7 @@ import { Tag } from "@/components/dashboard/tag"
 import type { TableCell } from "@/components/dashboard/types"
 import { CountChips, CountTabs, SortHeading, SortSelect, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, daysSince, meetingWhen, taka } from "@/components/sales/shared/sales-shared"
+import { FilterSheet } from "@/components/sales/shared/filter-sheet"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -22,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const TAB_LABEL: Record<AccountTab, string> = { all: "All", active: "Active", notActive: "Not active", needOwner: "Need owner" }
 const NEED_CHIP = {
   cold: { label: "No activity in 30 days", icon: RiTimeLine, tone: "danger" },
-  open: { label: "Has open deals", icon: RiBriefcaseLine },
+  open: { label: "Has open Opportunities", icon: RiBriefcaseLine },
   noChampion: { label: "No Champion yet", icon: RiUserUnfollowLine, tone: "warning" },
   unverified: { label: "Unverified contacts", icon: RiPhoneLine },
 } as const
@@ -30,7 +31,7 @@ const NEED_CHIP = {
 const FULL: SortColumn<AccountSort>[] = [
   { key: "name", label: "Sales Account", first: "asc" },
   { key: "owner", label: "Owner", first: "asc" },
-  { key: "open", label: "Open deals", first: "desc" },
+  { key: "open", label: "Open Opportunities", first: "desc" },
   { key: "won", label: "Won this year", first: "desc" },
   { key: "activity", label: "Last activity", first: "desc" },
   { key: "meeting", label: "Next meeting", first: "asc" },
@@ -212,6 +213,7 @@ export function AccountListView({
           ) : null}
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
             <SearchBox value={search.typed} onChange={search.setTyped} label="Search accounts" placeholder="Name, industry, owner or collaborator" />
+            <FilterSheet active={[owner, industry, role].filter(Boolean).length} onClear={() => params.set({ owner: null, industry: null, role: null })}>
             {owners.length > 1 ? (
               <Select value={owner ?? "ANY"} onValueChange={(v) => params.set({ owner: v === "ANY" ? null : v })}>
                 <SelectTrigger aria-label="Account owner" className="h-9 w-auto min-w-36">
@@ -247,6 +249,7 @@ export function AccountListView({
               </Select>
             ) : null}
             <SortSelect columns={columns} sort={sort} dir={dir} onSort={(s, d) => params.set({ sort: s, dir: d })} />
+            </FilterSheet>
             <span className="ml-auto flex items-center gap-3 text-caption text-ink-muted tabular-nums">
               {filtered ? `Showing ${rows.length} of ${accounts.length}` : `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"}`}
               {filtered ? (

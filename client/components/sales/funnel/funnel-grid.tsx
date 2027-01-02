@@ -43,6 +43,8 @@ interface FunnelGridProps {
   direction: "asc" | "desc"
   onSort: (sort: FunnelSort) => void
   onEdit: (opportunityId: string, field: FunnelCellField, value: string | null) => Promise<void>
+  /** The Saturday meeting that is open. */
+  meetingId?: string
   canAddManagementNote: boolean
   onAddManagementNote: (opportunityId: string, body: string) => Promise<void>
   /**
@@ -67,6 +69,7 @@ export function FunnelGridTable({
   direction,
   onSort,
   onEdit,
+  meetingId,
   canAddManagementNote,
   onAddManagementNote,
   filtersActive,
@@ -185,6 +188,7 @@ export function FunnelGridTable({
                     setOpenRow(openRow === row.opportunityId ? null : row.opportunityId)
                   }
                   onEdit={onEdit}
+                  meetingId={meetingId}
                   canAddManagementNote={canAddManagementNote}
                   onAddManagementNote={onAddManagementNote}
                   takeOut={takeOuts?.[row.opportunityId]}
@@ -205,6 +209,7 @@ function FunnelGridRow({
   open,
   onToggle,
   onEdit,
+  meetingId,
   canAddManagementNote,
   onAddManagementNote,
   takeOut,
@@ -215,6 +220,8 @@ function FunnelGridRow({
   open: boolean
   onToggle: () => void
   onEdit: (opportunityId: string, field: FunnelCellField, value: string | null) => Promise<void>
+  /** The Saturday meeting that is open. */
+  meetingId?: string
   canAddManagementNote: boolean
   onAddManagementNote: (opportunityId: string, body: string) => Promise<void>
   takeOut?: { count: number; latest: string }
@@ -336,7 +343,7 @@ function FunnelGridRow({
             <FunnelRowDetail
               row={row}
               editable={editable}
-              onEdit={onEdit}
+              meetingId={meetingId}
               canAddManagementNote={canAddManagementNote}
               onAddManagementNote={onAddManagementNote}
             />

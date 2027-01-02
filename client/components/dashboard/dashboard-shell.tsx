@@ -25,6 +25,7 @@ export function DashboardShell({
   badges,
   mainClassName = "max-w-page 2xl:max-w-page-wide",
   profileHref: profileHrefOverride,
+  headerAction,
   children,
 }: {
   navGroups: NavGroup[]
@@ -50,6 +51,8 @@ export function DashboardShell({
   /** Optional module-specific badge payload. When present, Sidebar does not
       ask the HR dashboard endpoint for unrelated counts. */
   badges?: Record<string, number>
+  /** A button in the top bar, left of the bell. The Sales Hub's "+ Add" on a phone. */
+  headerAction?: React.ReactNode
   children: React.ReactNode
 }) {
   // Lets a detail page's Back return to the list as it was left.
@@ -99,7 +102,7 @@ export function DashboardShell({
           content area below already is one. Nested <main> is invalid. */}
       <GuideProvider>
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header profileHref={profileHref} />
+          <Header profileHref={profileHref} action={headerAction} />
           <main className={cn("mx-auto flex w-full flex-1 flex-col px-4 pb-8 sm:px-6 lg:px-8", mainClassName)}>
             {children}
           </main>

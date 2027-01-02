@@ -48,7 +48,7 @@ export interface CountTab<T extends string> {
 
 export function CountTabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: CountTab<T>[]; value: T; onChange: (next: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-6 overflow-x-auto border-b border-line px-4 sm:px-5">
+    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col border-b border-line px-1 md:flex md:flex-wrap md:gap-x-6 md:px-5">
       {tabs.map((tab) => {
         const on = tab.value === value
         return (
@@ -58,18 +58,19 @@ export function CountTabs<T extends string>({ label, tabs, value, onChange }: { 
             aria-pressed={on}
             onClick={() => onChange(tab.value)}
             className={cn(
-              "relative flex h-11 shrink-0 cursor-pointer items-center gap-2 text-body-sm font-semibold whitespace-nowrap transition-colors duration-150",
+              // On a phone every tab gets the same width and its number goes under the name, so none is cut off.
+              "relative flex min-h-14 min-w-0 cursor-pointer flex-col-reverse items-center justify-center gap-0.5 px-1 text-center text-caption leading-tight font-semibold transition-colors duration-150 md:h-11 md:min-h-0 md:flex-row-reverse md:gap-2 md:px-0 md:text-body-sm md:whitespace-nowrap",
               "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-action after:opacity-0 focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none focus-visible:ring-inset",
               on ? "text-ink after:opacity-100" : "text-ink-muted hover:text-ink"
             )}
           >
-            {tab.label}
+            {tab.extra ? <span className="hidden text-caption font-normal text-ink-muted tabular-nums md:inline">{tab.extra}</span> : null}
             {tab.count === undefined ? null : (
               <span className={cn("rounded-sm px-1.5 py-0.5 text-caption font-semibold tabular-nums", tab.alert && tab.count > 0 ? "bg-danger-soft text-danger" : on ? "bg-action-soft text-action-ink" : "bg-surface-sunken text-ink-muted")}>
                 {tab.count}
               </span>
             )}
-            {tab.extra ? <span className="text-caption font-normal text-ink-muted tabular-nums">{tab.extra}</span> : null}
+            {tab.label}
           </button>
         )
       })}

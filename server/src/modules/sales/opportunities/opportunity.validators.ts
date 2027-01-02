@@ -61,6 +61,7 @@ export const createOpportunitySchema = z.object({
   items: z.array(z.object({
     name: z.string().trim().min(1, "Write the name, or take the empty line away.").max(180, "Keep a name under 180 letters."),
     quantity: z.number().int("Write a whole number.").positive("Write 1 or more.").optional(),
+    description: z.string().trim().max(1000, "Keep the description under 1000 characters.").optional(),
   })).max(100, "Add up to 100 at one time.").optional(),
   /** The meeting it came out of, when made from that meeting's minutes (revision §25.6). */
   meetingId: z.string().uuid().optional(),

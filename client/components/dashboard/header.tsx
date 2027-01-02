@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { RiArrowDownSLine, RiLoader4Line, RiLogoutBoxRLine, RiMenuLine, RiUser3Line } from "@remixicon/react"
 
@@ -173,7 +174,7 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
   )
 }
 
-export function Header({ profileHref }: { profileHref: string }) {
+export function Header({ profileHref, action }: { profileHref: string; action?: ReactNode }) {
   return (
     <>
     <ThemeIntroDialog />
@@ -187,6 +188,7 @@ export function Header({ profileHref }: { profileHref: string }) {
           everywhere else. */}
       <div className="ml-auto flex items-center gap-3 sm:gap-4">
         <div className="flex items-center gap-2">
+          {action}
           <HelpTrigger />
           <GuideTrigger />
           <NotificationBell />

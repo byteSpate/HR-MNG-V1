@@ -6,7 +6,6 @@
  * side you act on (revision §23, page layout).
  */
 
-import { openFirst } from "@/lib/project-plan"
 import { useState } from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
@@ -24,17 +23,18 @@ import { listTasks } from "@/lib/api/sales/tasks"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
-import type { SalesMeetingSummary, SalesTaskSummary } from "@/lib/api/types"
+import type { SalesMeetingSummary } from "@/lib/api/types"
 import { Tag } from "@/components/dashboard/tag"
 import { PanelAlert, RowActions, toMessage, type RowAction } from "@/components/dashboard/record-kit"
-import { generalTaskChoices } from "@/components/sales/shared/task-choices"
+import { CountTabs } from "@/components/sales/shared/list-controls"
 import {
   MeetingFormDialog,
   MeetingStatusDialog,
   useMeetingStatus,
   useStartMinutes,
 } from "@/components/sales/meetings/meeting-dialogs"
-import { TaskFormDialog, TaskStatusDialog, useTaskStatus } from "@/components/sales/tasks/task-dialogs"
+import { TaskFormDialog } from "@/components/sales/tasks/task-dialogs"
+import { TaskRow } from "@/components/sales/tasks/task-row"
 import {
   MEETING_ICON,
   MEETING_MODE_LABEL,
@@ -42,13 +42,7 @@ import {
   minutesLine,
   MEETING_STATUS_LABEL,
   MEETING_STATUS_TONE,
-  TASK_ICON,
-  TASK_PRIORITY_LABEL,
-  TASK_PRIORITY_TONE,
-  TASK_STATUS_LABEL,
-  TASK_STATUS_TONE,
   meetingWhen,
-  onDay,
 } from "@/components/sales/shared/sales-shared"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -370,80 +364,21 @@ export function MeetingsPanel({
 /* Tasks                                                                       */
 /* -------------------------------------------------------------------------- */
 
-/** Only the owner may change a task, a Sales Admin included; the server says who that is. */
-export function taskActions(
-  task: SalesTaskSummary,
-  handlers: { onDone: () => void; onCancel: () => void; onEdit: () => void; onReopen: () => void }
-): RowAction[] {
-  if (!task.canManage) return []
-  const choices = generalTaskChoices(task)
-  if (task.status === "PENDING") {
-    return [
-      { kind: "custom", label: "Done", icon: <RiCheckLine className="size-3.5" aria-hidden />, onClick: handlers.onDone },
-      ...(choices.cancel
-        ? [{ kind: "custom" as const, label: "Cancel", icon: <RiCloseLine className="size-3.5" aria-hidden />, onClick: handlers.onCancel }]
-        : []),
-      { kind: "edit", label: "Edit", onClick: handlers.onEdit },
-    ]
-  }
-  // A finished task can be corrected without reopening it (owner, 2026-11-03).
-  const edit = { kind: "edit" as const, label: "Edit", onClick: handlers.onEdit }
-  if (!choices.reopen) return [edit]
-  return [
-    edit,
-    {
-      kind: "custom" as const,
-      label: "Reopen",
-      icon: <RiArrowGoBackLine className="size-3.5" aria-hidden />,
-      onClick: handlers.onReopen,
-    },
-  ]
+type PanelView = "PENDING" | "DONE" | "CANCELLED"
+const PANEL_EMPTY: Record<PanelView, string> = {
+  PENDING: "Nothing to do here. A task is one thing to do by a day, like calling back or sending a quote. It comes in your daily email.",
+  DONE: "Nothing done yet. Press I did this to add work you have done.",
+  CANCELLED: "No cancelled tasks.",
 }
 
-function TaskItem({ task, actions, delayMs }: { task: SalesTaskSummary; actions: RowAction[]; delayMs: number }) {
-  return (
-    <li
-      className="rise-in border-b border-surface-sunken py-3 last:border-b-0 motion-reduce:animate-none"
-      style={{ animationDelay: `${delayMs}ms` }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2">
-          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-hover text-ink-body">
-            <TASK_ICON className="size-3" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <div className="text-body-sm font-semibold text-ink-body [overflow-wrap:anywhere]">{task.title}</div>
-            <div className="mt-0.5 text-caption text-ink-muted">
-              {[`Due ${onDay(task.dueOn)}`, task.canManage ? null : task.assignedToName, task.opportunitySerial]
-                .filter(Boolean)
-                .join(" · ")}
-            </div>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {task.overdue ? <Tag label="Overdue" tone="red" /> : null}
-          {task.priority === "HIGH" ? <Tag label={TASK_PRIORITY_LABEL.HIGH} tone={TASK_PRIORITY_TONE.HIGH} /> : null}
-          {task.status !== "PENDING" ? (
-            <Tag label={TASK_STATUS_LABEL[task.status]} tone={TASK_STATUS_TONE[task.status]} />
-          ) : null}
-        </div>
-      </div>
-      {actions.length > 0 ? (
-        <div className="mt-1.5">
-          <RowActions actions={actions} />
-        </div>
-      ) : null}
-    </li>
-  )
-}
-
+/** Work to do, and work done, with every action (owner, 2027-01-02). */
 export function TasksPanel({
   accountId,
   opportunityId,
   canManage,
 }: {
   accountId: string
-  /** When set, only the tasks about this deal. */
+  /** When set, only the tasks about this Opportunity. */
   opportunityId?: string
   canManage: boolean
 }) {
@@ -451,16 +386,12 @@ export function TasksPanel({
   // A Sales Admin can switch creating Tasks off for Sales Users. For looks
   // only: the server refuses it either way.
   const { can } = useSalesPermissions()
-  const [createOpen, setCreateOpen] = useState(false)
-  const [editing, setEditing] = useState<SalesTaskSummary | null>(null)
-  const [ending, setEnding] = useState<{ task: SalesTaskSummary; action: "DONE" | "CANCELLED" } | null>(null)
+  const [adding, setAdding] = useState<"task" | "log" | null>(null)
+  const [lastKind, setLastKind] = useState<"task" | "log">("task")
+  const [view, setView] = useState<PanelView>("PENDING")
   const [showAll, setShowAll] = useState(false)
-  const reopen = useTaskStatus()
 
-  const filters = {
-    // An Opportunity asks for all of its tasks, so "Show all" has them ready.
-    ...(opportunityId ? { opportunityId } : { salesAccountId: accountId, status: "PENDING" as const }),
-  }
+  const filters = opportunityId ? { opportunityId } : { salesAccountId: accountId }
   const query = useQuery({
     queryKey: salesKeys.tasks(filters),
     queryFn: () => listTasks(accessToken!, filters),
@@ -472,86 +403,70 @@ export function TasksPanel({
   if (!canManage) {
     return (
       <Panel>
-        <PanelHeading title="Tasks" />
+        <PanelHeading title="Tasks and logs" />
         <p className="text-caption leading-relaxed text-ink-muted">
-          Tasks here are open only to the people who work this account, and to Sales Admins.
+          Tasks and logs here are open only to the people who work this account, to Sales Managers, and to Sales Admins.
         </p>
       </Panel>
     )
   }
-  if (query.isPending) return <PanelLoading title="Tasks" />
-  if (query.isError) return <PanelBroken title="Tasks" onRetry={() => query.refetch()} />
+  if (query.isPending) return <PanelLoading title="Tasks and logs" />
+  if (query.isError) return <PanelBroken title="Tasks and logs" onRetry={() => query.refetch()} />
 
-  const tasks = openFirst(query.data.items)
-  const open = tasks.filter((t) => t.status === "PENDING")
-  const shown = showAll ? tasks : open.slice(0, PANEL_ROWS)
+  const of = (status: PanelView) => query.data.items.filter((t) => t.status === status)
+  const done = of("DONE").sort((a, b) => (b.doneOn ?? "").localeCompare(a.doneOn ?? ""))
+  const rows = view === "DONE" ? done : of(view)
+  const shown = showAll ? rows : rows.slice(0, PANEL_ROWS)
+  const add = (kind: "task" | "log") => {
+    setLastKind(kind)
+    setAdding(kind)
+  }
 
   return (
-    <Panel>
-      <PanelHeading
-        title="Tasks"
-        action={
-          can("task.create") ? (
-            <Button onClick={() => setCreateOpen(true)} className={ADD_BUTTON}>
-              New task
-            </Button>
-          ) : undefined
-        }
+    <div className="overflow-hidden rounded-md border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+        <div data-panel-title className="text-body-sm font-bold">Tasks and logs</div>
+        {can("task.create") ? (
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" onClick={() => add("log")} className="h-8 px-3 text-caption font-bold">I did this</Button>
+            <Button type="button" onClick={() => add("task")} className={ADD_BUTTON}>New task</Button>
+          </div>
+        ) : null}
+      </div>
+      <CountTabs
+        label="Tasks and logs"
+        value={view}
+        onChange={(next) => {
+          setView(next)
+          setShowAll(false)
+        }}
+        tabs={[
+          { value: "PENDING", label: "To do", count: of("PENDING").length },
+          { value: "DONE", label: "Done", count: done.length },
+          { value: "CANCELLED", label: "Cancelled", count: of("CANCELLED").length },
+        ]}
       />
-      {shown.length === 0 ? (
-        <p className="text-caption leading-relaxed text-ink-muted">
-          Nothing open. A task is one thing somebody must do by a date, like calling back or sending a quote, and it
-          arrives in their morning email.
-        </p>
+      {rows.length === 0 ? (
+        <p className="px-4 py-4 text-caption leading-relaxed text-ink-muted sm:px-5">{PANEL_EMPTY[view]}</p>
       ) : (
-        <ul>
-          {shown.map((task, i) => (
-            <TaskItem
-              key={task.id}
-              task={task}
-              delayMs={Math.min(i, 6) * 40}
-              actions={taskActions(task, {
-                onDone: () => setEnding({ task, action: "DONE" }),
-                onCancel: () => setEnding({ task, action: "CANCELLED" }),
-                onEdit: () => setEditing(task),
-                onReopen: () => reopen.mutate({ id: task.id, body: { status: "PENDING" } }),
-              })}
-            />
-          ))}
+        <ul className="divide-y divide-line">
+          {shown.map((task) => <TaskRow key={task.id} task={task} showPerson={!task.canManage} showAccount={false} showOpportunity={!opportunityId} />)}
         </ul>
       )}
-      {opportunityId && tasks.length > Math.min(open.length, PANEL_ROWS) ? (
-        <Button
-          type="button"
-          variant="link"
-          onClick={() => setShowAll((v) => !v)}
-          className="mt-2 mr-4 h-auto p-0 text-caption font-bold underline pointer-coarse:py-2"
-        >
-          {showAll ? "Show only open tasks" : `Show all ${tasks.length} tasks for this Opportunity`}
-        </Button>
-      ) : null}
-      {/* Scoped to the viewer's own tasks, so "All my tasks" stays true for a
-          Sales Admin, whose /sales/tasks opens on the whole team. */}
-      <Link
-        href="/sales/tasks?mine=true"
-        className="mt-2 inline-flex items-center gap-1 text-caption font-bold text-ink-muted hover:underline"
-      >
-        {!opportunityId && tasks.length > shown.length ? `Showing ${shown.length} of ${tasks.length}. All my tasks` : "All my tasks"}
-        <RiArrowRightLine className="size-3.5" aria-hidden />
-      </Link>
-
-      <TaskFormDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        accountId={accountId}
-        opportunityId={opportunityId}
-      />
-      <TaskFormDialog
-        open={!!editing}
-        onOpenChange={(open) => (open ? undefined : setEditing(null))}
-        task={editing ?? undefined}
-      />
-      <TaskStatusDialog task={ending?.task ?? null} action={ending?.action ?? null} onClose={() => setEnding(null)} />
-    </Panel>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2 sm:px-5">
+        {rows.length > PANEL_ROWS ? (
+          <Button type="button" variant="link" onClick={() => setShowAll((v) => !v)} className="h-8 p-0 text-caption font-bold">
+            {showAll ? "Show fewer" : `Show all ${rows.length}`}
+          </Button>
+        ) : null}
+        {/* Scoped to the viewer's own tasks, so "All my tasks" stays true for a
+            Sales Admin, whose /sales/tasks opens on the whole team. */}
+        <Link href="/sales/tasks?mine=true" className="inline-flex min-h-8 items-center gap-1 text-caption font-bold text-ink-muted hover:underline pointer-coarse:min-h-11">
+          All my tasks
+          <RiArrowRightLine className="size-3.5" aria-hidden />
+        </Link>
+      </div>
+      <TaskFormDialog key={lastKind} open={adding !== null} onOpenChange={(open) => (open ? undefined : setAdding(null))} kind={lastKind} accountId={accountId} opportunityId={opportunityId} />
+    </div>
   )
 }

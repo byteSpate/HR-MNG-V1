@@ -88,6 +88,7 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
       // means this person can never own one.
       navGroups={navGroups({ canOwnAccounts: !!user?.employeeCode, canTeam: isSalesAdmin || can("team.dashboard"), isAdmin })}
       rootHref="/sales"
+      headerAction={salesRoleFlags(user).isSeller ? <IDidThisButton place="top-bar" /> : null}
       tone="sales"
       systemLabel="Techno Sales Hub"
       // A Super Admin holds no salesRole but is treated as a Sales Admin by
@@ -132,7 +133,7 @@ export function SalesShell({ children }: { children: React.ReactNode }) {
       <OverviewPersonProvider>{children}</OverviewPersonProvider>
       {/* One tap from every Sales page (owner, 2026-11-02). Only a Sales User logs
           work this way. A Sales Admin or Super Admin reads the logs instead. */}
-      {salesRoleFlags(user).isSeller ? <IDidThisButton /> : null}
+      {salesRoleFlags(user).isSeller ? <IDidThisButton place="floating" /> : null}
     </DashboardShell>
   )
 }

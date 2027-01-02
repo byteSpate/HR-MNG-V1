@@ -41,6 +41,15 @@ export function updateTask(accessToken: string, id: string, body: UpdateTaskBody
   })
 }
 
+/** Hidden from every list. `restoreTask` brings it back for ten minutes. */
+export function deleteTask(accessToken: string, id: string): Promise<void> {
+  return apiFetch<void>(`/api/sales/tasks/${id}`, { method: "DELETE", accessToken })
+}
+
+export function restoreTask(accessToken: string, id: string): Promise<SalesTaskSummary> {
+  return apiFetch<SalesTaskSummary>(`/api/sales/tasks/${id}/restore`, { method: "POST", accessToken })
+}
+
 /** Done comes back with `nextFollowUpOn`, the date to offer for the next follow-up. */
 export function changeTaskStatus(
   accessToken: string,
