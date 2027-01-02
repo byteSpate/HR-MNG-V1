@@ -14,6 +14,7 @@ vi.mock("../../../config/prisma", () => ({
       update: vi.fn(), count: vi.fn(), groupBy: vi.fn(),
     },
     opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
+    opportunityBrief: { deleteMany: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn(), findMany: vi.fn() },
     salesComment: { findMany: vi.fn() },
@@ -32,6 +33,8 @@ vi.mock("../sales.permissions", async () => ({
   canDo: vi.fn().mockResolvedValue(true),
 }))
 
+// The need, the answers and the next step have their own tests, on a real database.
+vi.mock("./opportunity.opening", () => ({ saveOpening: vi.fn() }))
 vi.mock("../../customer/customer.link", () => ({ ensureCustomerForAccount: vi.fn() }))
 
 import prisma from "../../../config/prisma"
@@ -173,7 +176,7 @@ describe("opportunity serials and creation", () => {
 
   it("defaults the deal owner to the account owner and writes audit and event rows", async () => {
     const result = await createOpportunity(
-      { salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING" }, USER
+      { salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING" } as any, USER
     )
 
     expect(result.serial).toBe("BS-OPP-00001")
@@ -196,7 +199,7 @@ describe("opportunity serials and creation", () => {
   it("refuses creation on an account the Sales User does not work", async () => {
     vi.mocked(prisma.salesAccount.findFirst).mockResolvedValue(null as any)
     await expect(createOpportunity(
-      { salesAccountId: "other", name: "Hidden", track: "NETWORKING" }, USER
+      { salesAccountId: "other", name: "Hidden", track: "NETWORKING" } as any, USER
     )).rejects.toThrow(/does not exist, or is not yours/i)
     expect(prisma.opportunity.create).not.toHaveBeenCalled()
   })
@@ -208,7 +211,7 @@ describe("opportunity serials and creation", () => {
     await expect(createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2",
-    }, USER)).rejects.toThrow(/Karim.*addAssignment/i)
+    } as any, USER)).rejects.toThrow(/Karim.*addAssignment/i)
   })
 
   it("adds a missing owner assignment inside the creation transaction when requested", async () => {
@@ -216,7 +219,7 @@ describe("opportunity serials and creation", () => {
     await createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2", addAssignment: true,
-    }, USER)
+    } as any, USER)
     expect(prisma.salesAccountAssignment.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ salesAccountId: ACCOUNT.id, employeeId: "emp-2" }),
     })
@@ -229,7 +232,7 @@ describe("opportunity serials and creation", () => {
     await expect(createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2", addAssignment: true,
-    }, USER)).rejects.toThrow(/deactivated|cannot open/i)
+    } as any, USER)).rejects.toThrow(/deactivated|cannot open/i)
     expect(prisma.salesAccountAssignment.create).not.toHaveBeenCalled()
   })
 
@@ -242,7 +245,7 @@ describe("opportunity serials and creation", () => {
     await expect(createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2",
-    }, USER)).rejects.toThrow(/Sales Hub access/i)
+    } as any, USER)).rejects.toThrow(/Sales Hub access/i)
     expect(prisma.opportunity.create).not.toHaveBeenCalled()
   })
 

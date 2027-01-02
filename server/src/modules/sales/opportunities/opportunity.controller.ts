@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express"
 import { AppError } from "../../../middleware/errorHandler"
 import {
   beforeQuotationSummary,
+  changeNeed,
   changeOpportunityNextStep,
   setSoftwareNeeded,
   changeOpportunityStage,
@@ -36,6 +37,7 @@ import {
   beforeQuotationSummarySchema,
   changeClosedDateSchema,
   editStageSchema,
+  changeNeedSchema,
   changeOpportunityNextStepSchema,
   setSoftwareNeededSchema,
   changeOpportunityStageSchema,
@@ -190,6 +192,10 @@ export async function removeDocumentLinkHandler(req: Request<{ linkId: string }>
 export async function changeOpportunityNextStepHandler(req: Request<{ id: string }>, res: Response, next: NextFunction) {
   try { return res.status(200).json(await changeOpportunityNextStep(req.params.id, changeOpportunityNextStepSchema.parse(req.body), req.user!)) }
   catch (err) { return next(err) }
+}
+
+export async function changeNeedHandler(req: Request<{ id: string }>, res: Response) {
+  res.json(await changeNeed(req.params.id, changeNeedSchema.parse(req.body), req.user!))
 }
 
 /** The weekly report's Application column, answered on the deal (§26.9). */

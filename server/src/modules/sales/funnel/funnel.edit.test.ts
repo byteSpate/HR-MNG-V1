@@ -49,14 +49,13 @@ const DEAL = {
   serial: "BS-OPP-00001",
   salesAccountId: "acc-1",
   ownerEmployeeId: "emp-1",
-  useCase: "Old use case",
+  lostToProduct: "Old use case",
   offeredOn: new Date("2026-09-05T00:00:00.000Z"),
   expectedCloseDate: new Date("2026-09-30T00:00:00.000Z"),
   amount: "100.00",
   nextStep: null,
   lostToPartner: null,
   lostToAmount: null,
-  lostToProduct: null,
 }
 
 beforeEach(() => {
@@ -75,14 +74,14 @@ const edit = (field: string, value: string | null, funnelMeetingId?: string, act
 
 describe("editing writes to the real deal", () => {
   it("updates the opportunity itself, not a funnel copy", async () => {
-    await edit("useCase", "Campus core switching")
+    await edit("lostToProduct", "Campus core switching")
     const args = mocked(tx.opportunity.update).mock.calls[0][0]
     expect(args.where).toEqual({ id: "opp-1" })
-    expect(args.data.useCase).toBe("Campus core switching")
+    expect(args.data.lostToProduct).toBe("Campus core switching")
   })
 
   it("touches lastActivityAt, so the changed-last-week filter can see it", async () => {
-    await edit("useCase", "Campus core switching")
+    await edit("lostToProduct", "Campus core switching")
     expect(mocked(tx.opportunity.update).mock.calls[0][0].data.lastActivityAt).toBeInstanceOf(Date)
   })
 
@@ -94,24 +93,24 @@ describe("editing writes to the real deal", () => {
 
   it("turns a cleared cell into null, never an empty string", async () => {
     // A blank that no filter can find is worse than no value at all.
-    await edit("useCase", "")
-    expect(mocked(tx.opportunity.update).mock.calls[0][0].data.useCase).toBeNull()
+    await edit("lostToProduct", "")
+    expect(mocked(tx.opportunity.update).mock.calls[0][0].data.lostToProduct).toBeNull()
   })
 
   it("refuses a deal the caller cannot reach", async () => {
     mocked(tx.opportunity.findFirst).mockResolvedValue(null)
-    await expect(edit("useCase", "Anything")).rejects.toMatchObject({ statusCode: 404 })
+    await expect(edit("lostToProduct", "Anything")).rejects.toMatchObject({ statusCode: 404 })
     expect(tx.opportunity.update).not.toHaveBeenCalled()
   })
 })
 
 describe("the audit trail", () => {
   it("records what the field was and what it became", async () => {
-    await edit("useCase", "Campus core switching")
+    await edit("lostToProduct", "Campus core switching")
     const entry = mocked(tx.auditLog.create).mock.calls[0][0].data
     expect(entry.entity).toBe("OPPORTUNITY")
-    expect(entry.before).toEqual({ useCase: "Old use case" })
-    expect(entry.after).toEqual({ useCase: "Campus core switching" })
+    expect(entry.before).toEqual({ lostToProduct: "Old use case" })
+    expect(entry.after).toEqual({ lostToProduct: "Campus core switching" })
   })
 
   it("writes closing dates as ISO strings, so the slip reader can compare them", async () => {
@@ -124,7 +123,7 @@ describe("the audit trail", () => {
   })
 
   it("carries no meeting note for an edit made outside a meeting", async () => {
-    await edit("useCase", "Campus core switching")
+    await edit("lostToProduct", "Campus core switching")
     expect(mocked(tx.auditLog.create).mock.calls[0][0].data.note).toBeNull()
   })
 })
@@ -191,7 +190,7 @@ describe("the amount and the offer date are not cell edits (owner, 2026-10-13)",
 
 describe("saving what is already there", () => {
   it("writes nothing: no update, no audit row, no Timeline entry", async () => {
-    await edit("useCase", "Old use case")
+    await edit("lostToProduct", "Old use case")
     await edit("expectedCloseDate", "2026-09-30")
 
     expect(tx.opportunity.update).not.toHaveBeenCalled()
@@ -200,8 +199,8 @@ describe("saving what is already there", () => {
   })
 
   it("still answers with the value, so the cell settles", async () => {
-    await expect(edit("useCase", "Old use case")).resolves.toMatchObject({
-      field: "useCase",
+    await expect(edit("lostToProduct", "Old use case")).resolves.toMatchObject({
+      field: "lostToProduct",
       value: "Old use case",
     })
   })

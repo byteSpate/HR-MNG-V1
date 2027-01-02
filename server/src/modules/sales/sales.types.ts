@@ -84,6 +84,8 @@ export interface OpportunitySummary {
   forecast: ForecastKey | null
   nextStep: string | null
   nextStepDueOn: string | null
+  /** What the customer needs, and the account's challenge behind it. */
+  need: { text: string; challengeId: string | null } | null
   /** The task that is the next step, and who does it. */
   nextStepTask: { id: string; personName: string } | null
   /** Whether the requirement includes software (§26.9). Null until answered. */

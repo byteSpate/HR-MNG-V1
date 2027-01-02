@@ -68,7 +68,6 @@ function unchanged(
 }
 
 const LABEL: Record<Writable, string> = {
-  useCase: "use case",
   expectedCloseDate: "closing date",
   lostToPartner: "lost-to partner",
   lostToAmount: "lost-to amount",
@@ -110,7 +109,6 @@ export async function editFunnelCell(
         serial: true,
         salesAccountId: true,
         ownerEmployeeId: true,
-        useCase: true,
         expectedCloseDate: true,
         lostToPartner: true,
         lostToAmount: true,
