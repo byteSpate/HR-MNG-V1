@@ -32,6 +32,7 @@ import type {
   FunnelTotals,
 } from "./funnel.types"
 import type { FunnelQuery } from "./funnel.validators"
+import { liveTask } from "../tasks/task.live"
 
 export const FUNNEL_NOT_YOURS = "You can only see your own funnel"
 export const NO_SALES_PROFILE = "That person has no sales profile"
@@ -411,7 +412,7 @@ export async function listFunnelTeam(
     }),
     prisma.salesTask.groupBy({
       by: ["assignedToEmployeeId"],
-      where: { status: "PENDING", origin: { in: ["TAKE_OUT", "FUNNEL_MEETING"] } },
+      where: { ...liveTask, status: "PENDING", origin: { in: ["TAKE_OUT", "FUNNEL_MEETING"] } },
       _count: { _all: true },
     }),
   ])

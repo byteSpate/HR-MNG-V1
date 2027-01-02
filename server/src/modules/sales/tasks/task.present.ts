@@ -1,6 +1,7 @@
 import { formatDateOnly } from "../../../utils/dates"
 import { officeDateOf } from "../../attendance/attendance.time"
 import type { SalesTaskSummary } from "../sales.types"
+import { taskDeleteRule } from "./task.delete"
 
 export const TASK_STATUS_LABEL: Record<string, string> = {
   PENDING: "Pending",
@@ -15,6 +16,7 @@ export const TASK_STATUS_LABEL: Record<string, string> = {
 export function presentTask(row: any, canManage: boolean, today: Date): SalesTaskSummary {
   // A task somebody gave: a meeting action item or a take-out. Both show who and on which day.
   const given = row.origin === "FUNNEL_MEETING" || row.origin === "TAKE_OUT"
+  const rule = taskDeleteRule(row, today)
   return {
     id: row.id,
     milestoneId: row.milestoneId ?? null,
@@ -45,6 +47,9 @@ export function presentTask(row: any, canManage: boolean, today: Date): SalesTas
     doneOn: row.completedAt ? formatDateOnly(officeDateOf(row.completedAt)) : null,
     overdue: row.status === "PENDING" && row.dueOn.getTime() < today.getTime(),
     canManage,
+    canDelete: canManage && rule.can,
+    whyNotDelete: canManage && !rule.can ? rule.why : null,
+    isNextStep: row.status === "PENDING" && row.nextStepOf?.status === "ONGOING",
     createdAt: row.createdAt.toISOString(),
   }
 }

@@ -10,7 +10,7 @@ vi.mock("../../../config/prisma", () => ({
 
 vi.mock("./task.service", () => ({
   createTask: vi.fn(), listTasks: vi.fn(), getTask: vi.fn(), logDoneTask: vi.fn(),
-  updateTask: vi.fn(), changeTaskStatus: vi.fn(),
+  updateTask: vi.fn(), changeTaskStatus: vi.fn(), deleteTask: vi.fn(), restoreTask: vi.fn(),
 }))
 vi.mock("../opportunities/opportunity.service", async (original) => ({
   ...(await original<typeof import("../opportunities/opportunity.service")>()),
@@ -128,13 +128,15 @@ describe("task routes", () => {
     expect(tasks.getTask).toHaveBeenCalledWith("task-1", expect.anything())
   })
 
-  it("passes the Next step's also-create-a-task box through", async () => {
+  it("passes a next step through, and refuses one that is too long for a task", async () => {
     await request(app).patch("/api/sales/opportunities/opp-1/next-step")
       .set("Authorization", auth("SALES_USER"))
-      .send({ nextStep: "Send revised BOM", nextStepDueOn: "2026-09-20", alsoCreateTask: true }).expect(200)
+      .send({ nextStep: "Send revised BOM", nextStepDueOn: "2026-09-20", mode: "REPLACE" }).expect(200)
 
     expect(opportunities.changeOpportunityNextStep).toHaveBeenCalledWith(
-      "opp-1", expect.objectContaining({ alsoCreateTask: true }), expect.anything()
+      "opp-1", expect.objectContaining({ mode: "REPLACE" }), expect.anything()
     )
+    await request(app).patch("/api/sales/opportunities/opp-1/next-step")
+      .set("Authorization", auth("SALES_USER")).send({ nextStep: "x".repeat(181), nextStepDueOn: "2026-09-20" }).expect(400)
   })
 })

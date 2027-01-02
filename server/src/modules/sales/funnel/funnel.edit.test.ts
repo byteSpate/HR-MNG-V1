@@ -21,7 +21,8 @@ vi.mock("../../../config/prisma", () => {
 })
 
 import prisma from "../../../config/prisma"
-import { editFunnelCell, MEETING_ADMIN_ONLY, MEETING_NOT_OPEN } from "./funnel.edit"
+import { editFunnelCell } from "./funnel.edit"
+import { MEETING_ADMIN_ONLY, MEETING_NOT_OPEN } from "./funnel.note"
 import { editFunnelCellSchema } from "./funnel.validators"
 
 const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>
@@ -138,14 +139,14 @@ describe("an edit made inside a meeting", () => {
   })
 
   it("names the meeting in the audit note", async () => {
-    await edit("nextStep", "Call the CFO", "fm-1", ADMIN)
+    await edit("lostToPartner", "Other Co", "fm-1", ADMIN)
     expect(mocked(tx.auditLog.create).mock.calls[0][0].data.note).toBe(
       "Changed in the funnel meeting of 2026-09-19"
     )
   })
 
   it("words the timeline entry as coming from the meeting", async () => {
-    await edit("nextStep", "Call the CFO", "fm-1", ADMIN)
+    await edit("lostToPartner", "Other Co", "fm-1", ADMIN)
     expect(mocked(tx.event.create).mock.calls[0][0].data.title).toContain(
       "changed in the funnel meeting"
     )
@@ -158,7 +159,7 @@ describe("an edit made inside a meeting", () => {
       status: "COMPLETED",
       heldOn: new Date("2026-09-19T00:00:00.000Z"),
     })
-    await expect(edit("nextStep", "Call the CFO", "fm-1", ADMIN)).rejects.toMatchObject({
+    await expect(edit("lostToPartner", "Other Co", "fm-1", ADMIN)).rejects.toMatchObject({
       statusCode: 409,
       message: MEETING_NOT_OPEN,
     })
@@ -167,12 +168,12 @@ describe("an edit made inside a meeting", () => {
 
   it("is refused when the meeting does not exist at all", async () => {
     mocked(tx.funnelMeeting.findUnique).mockResolvedValue(null)
-    await expect(edit("nextStep", "Call the CFO", "fm-9", ADMIN)).rejects.toMatchObject({ statusCode: 409 })
+    await expect(edit("lostToPartner", "Other Co", "fm-9", ADMIN)).rejects.toMatchObject({ statusCode: 409 })
   })
 
   it("is refused to a Sales User, who cannot attribute a change to a review", async () => {
     // Holding a meeting's id is not the same as having been in the room.
-    await expect(edit("nextStep", "Call the CFO", "fm-1")).rejects.toMatchObject({
+    await expect(edit("lostToPartner", "Other Co", "fm-1")).rejects.toMatchObject({
       statusCode: 403,
       message: MEETING_ADMIN_ONLY,
     })
@@ -206,7 +207,7 @@ describe("saving what is already there", () => {
   })
 
   it("treats clearing an already-empty cell as no change", async () => {
-    await edit("nextStep", "")
+    await edit("lostToPartner", "")
     expect(tx.opportunity.update).not.toHaveBeenCalled()
   })
 })

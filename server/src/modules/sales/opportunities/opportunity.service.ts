@@ -24,7 +24,6 @@ import { nextOpportunitySerial } from "../sales.serial"
 import { deliveryNames, presentOpportunity } from "./opportunity.present"
 import { MEETING_MODE_LABEL, MEETING_STATUS_LABEL } from "../meetings/meeting.present"
 import { presentChanges, resolveNames } from "../accounts/history.present"
-import { createTaskIn } from "../tasks/task.service"
 import {
   BEFORE_QUOTE_STAGES, firstStageFor, lastSalesStageFor, quoteAskFor, salesStageFitsTrack,
   STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
@@ -34,6 +33,8 @@ import { closingWhere } from "../funnel/funnel.summary"
 import { forecastTotals, withForecast, type ForecastTotals } from "../sales.forecast"
 import { canDo } from "../sales.permissions"
 import { closedAtFor, recordWonStage } from "./closed-date"
+import { funnelMeetingNote } from "../funnel/funnel.note"
+import { finishNextStepIn, moveNextStepIn, setNextStepIn } from "./next-step"
 import { createQuoteIn, lockOpportunity } from "./quote.write"
 import { clearCurrent, momentOf, recordStage, stageDay } from "./stage.entries"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
@@ -85,6 +86,7 @@ export const INCLUDE = {
   // without a second read (spec §2.5).
   handedOverFrom: { select: { id: true, serial: true, name: true } },
   handedOverTo: { select: { id: true, serial: true, name: true } },
+  nextStepTask: { select: { id: true, status: true, deletedAt: true, assignedTo: { select: { fullName: true } } } },
 } as const
 
 /** Whether `actor` may write to this deal, decided from its parent account. */
@@ -506,6 +508,7 @@ export async function updateOpportunity(id: string, body: UpdateOpportunityBody,
     if (body.ownerEmployeeId && body.ownerEmployeeId !== current.ownerEmployeeId) {
       const owner = await ownerFor(tx, current.salesAccount, body.ownerEmployeeId, body.addAssignment, actor)
       stage("ownerEmployeeId", owner.id, current.ownerEmployeeId)
+      await moveNextStepIn(tx, current, owner.id, actor)
     }
     if (Object.keys(data).length === 0) return presentOpportunity(current)
     data.lastActivityAt = new Date()
@@ -679,34 +682,12 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
 
 export async function changeOpportunityNextStep(id: string, body: ChangeOpportunityNextStepBody, actor: AccessTokenPayload) {
   return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)
-    const nextStep = body.nextStep === undefined ? current.nextStep : body.nextStep || null
-    const nextStepDueOn = body.nextStepDueOn === undefined ? current.nextStepDueOn : day(body.nextStepDueOn)
-    // Checked before anything is written, so a refused task leaves the step as it was.
-    if (body.alsoCreateTask && (!nextStep || !nextStepDueOn)) {
-      throw new AppError(400, "To also make it a task, give the next step some text and a date")
-    }
-    const now = new Date()
-    const updated = await tx.opportunity.update({
-      where: { id }, data: { nextStep, nextStepDueOn, lastActivityAt: now }, include: INCLUDE,
-    })
-    await writeAudit(tx, {
-      entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
-      before: { nextStep: current.nextStep, nextStepDueOn: current.nextStepDueOn },
-      after: { nextStep, nextStepDueOn },
-    })
-    await emitEvent(tx, {
-      type: "sales.opportunity.next_step_changed", entity: "OPPORTUNITY", entityId: id,
-      actorUserId: actor.sub, subjectEmployeeId: current.ownerEmployeeId, managerEmployeeId: null,
-      title: `${current.serial} next step changed`, meta: nextStep, href: `/opportunities/${id}`,
-    })
-    // The task goes to whoever ticked the box, not the deal's owner (§24.11).
-    if (body.alsoCreateTask) {
-      await createTaskIn(tx, {
-        salesAccountId: current.salesAccountId, opportunityId: id, title: nextStep!, dueOn: nextStepDueOn!,
-      }, actor)
-    }
-    return presentOpportunity(updated)
+    const note = await funnelMeetingNote(tx, body.funnelMeetingId, actor)
+    if (body.done) await finishNextStepIn(tx, current, body, actor)
+    else await setNextStepIn(tx, current, body, actor, note)
+    return presentOpportunity(await tx.opportunity.findFirst({ where: { id }, include: INCLUDE }))
   })
 }
 

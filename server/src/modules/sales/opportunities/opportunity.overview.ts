@@ -3,6 +3,7 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { officeDateOf } from "../../attendance/attendance.time"
 import { liveContact } from "../contacts/contact.live"
 import { commentKindScopeFor, requireOpportunityVisible } from "../sales.access"
+import { liveTask } from "../tasks/task.live"
 
 /**
  * The numbers on one Opportunity's tabs, and who on the customer's side is
@@ -21,8 +22,8 @@ export async function opportunityOverview(id: string, actor: AccessTokenPayload,
   const [documents, meetings, tasks, lateTasks, comments, champions, buyers] = await Promise.all([
     prisma.opportunityDocumentLink.count({ where: on }),
     prisma.salesMeeting.count({ where: on }),
-    prisma.salesTask.count({ where: pending }),
-    prisma.salesTask.count({ where: { ...pending, dueOn: { lt: officeDateOf(now) } } }),
+    prisma.salesTask.count({ where: { ...pending, ...liveTask } }),
+    prisma.salesTask.count({ where: { ...pending, ...liveTask, dueOn: { lt: officeDateOf(now) } } }),
     prisma.salesComment.count({ where: { entity: "OPPORTUNITY", entityId: id, ...commentKindScopeFor(actor) } }),
     role("isChampion"), role("isEconomicBuyer"),
   ])

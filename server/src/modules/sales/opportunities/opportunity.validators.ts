@@ -3,6 +3,7 @@ import { z } from "zod"
 import { quarterFilterSchema } from "../funnel/funnel.summary"
 import { FORECAST_KEYS } from "../sales.forecast"
 import { dateOnly, money, searchText } from "../sales.primitives"
+import { nextTask } from "../tasks/task.validators"
 import { quoteSchema, skipReasonSchema } from "./quote.validators"
 
 // The profit on a deal, as a percentage of its value. Negative is a deal sold
@@ -168,12 +169,20 @@ export const changeClosedDateSchema = z.object({
 })
 export type ChangeClosedDateBody = z.infer<typeof changeClosedDateSchema>
 export type CorrectOpportunityStatusBody = z.infer<typeof correctOpportunityStatusSchema>
+/** The next step is a task, so its words have a task title's limit. */
+const stepWords = z.string().trim().max(180, "Keep the next step under 180 letters. Put more in the task's details.")
 export const changeOpportunityNextStepSchema = z.object({
-  nextStep: z.string().trim().max(500).nullable().optional(),
+  nextStep: stepWords.nullable().optional(),
   nextStepDueOn: dateOnly.nullable().optional(),
-  /** The unticked box under the Next step: also make it a task, for whoever ticks it (§24.11). */
-  alsoCreateTask: z.boolean().optional(),
-}).refine((body) => body.nextStep !== undefined || body.nextStepDueOn !== undefined, { message: "Nothing was changed" })
+  mode: z.enum(["EDIT", "REPLACE"]).optional(),
+  /** Finish it. `next` plans the one after it. */
+  done: z.literal(true).optional(),
+  doneOn: dateOnly.optional(),
+  outcome: z.string().trim().max(2000).optional(),
+  next: nextTask.optional(),
+  /** Set when it is changed during a Saturday meeting, so History says so. */
+  funnelMeetingId: z.string().uuid().optional(),
+}).refine((body) => body.done || body.nextStep !== undefined || body.nextStepDueOn !== undefined, { message: "Nothing was changed" })
 
 export const createOpportunityLineSchema = z.object({
   product: z.string().trim().min(1, "A line needs a product").max(180),

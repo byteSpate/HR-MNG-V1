@@ -389,7 +389,7 @@ describe("the rest of the sales dashboard", () => {
     const due = vi.mocked(prisma.salesTask.count).mock.calls
       .map(([args]: any[]) => args.where).find((where) => where.dueOn.lte)
     expect(due).toEqual({
-      status: "PENDING", assignedToEmployeeId: { in: ["emp-2"] }, dueOn: { lte: new Date("2026-08-15T00:00:00.000Z") },
+      deletedAt: null, status: "PENDING", assignedToEmployeeId: { in: ["emp-2"] }, dueOn: { lte: new Date("2026-08-15T00:00:00.000Z") },
     })
   })
 

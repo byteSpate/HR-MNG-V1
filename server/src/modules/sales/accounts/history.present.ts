@@ -64,6 +64,8 @@ const FIELD_LABEL: Record<string, string> = {
   challengeOpportunity: "Challenge solved by",
   challengeSolved: "Challenge solved",
   nextStepDueOn: "Next step due",
+  accountName: "Account",
+  outcome: "What came of it",
 }
 
 /**

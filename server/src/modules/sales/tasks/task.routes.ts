@@ -4,7 +4,8 @@ import { requireAuth } from "../../../middleware/requireAuth"
 import { requireSales } from "../../../middleware/requireSales"
 import { requireSalesPermission } from "../../../middleware/requireSalesPermission"
 import {
-  changeTaskStatusHandler, createTaskHandler, getTaskHandler, listTasksHandler, logDoneTaskHandler, updateTaskHandler,
+  changeTaskStatusHandler, createTaskHandler, deleteTaskHandler, getTaskHandler, listTasksHandler, logDoneTaskHandler,
+  restoreTaskHandler, updateTaskHandler,
 } from "./task.controller"
 
 const router = Router()
@@ -18,5 +19,7 @@ router.post("/tasks/done", requireAuth, requireSales(), requireSalesPermission("
 router.get("/tasks/:id", requireAuth, requireSales(), getTaskHandler)
 router.patch("/tasks/:id", requireAuth, requireSales(), updateTaskHandler)
 router.patch("/tasks/:id/status", requireAuth, requireSales(), changeTaskStatusHandler)
+router.delete("/tasks/:id", requireAuth, requireSales(), deleteTaskHandler)
+router.post("/tasks/:id/restore", requireAuth, requireSales(), restoreTaskHandler)
 
 export default router

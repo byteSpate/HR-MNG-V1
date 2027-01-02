@@ -21,6 +21,7 @@ import { dayRange, TASK_INCLUDE } from "../tasks/task.service"
 import { giveTaskIn, type FunnelActionInput } from "./funnel.actions"
 import { nextSaturdayFrom } from "./funnel.dates"
 import { subjectOf } from "./funnel.service"
+import { liveTask } from "../tasks/task.live"
 
 export const TAKE_OUT_ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can give a take-out"
 
@@ -82,6 +83,7 @@ export async function readTakeOuts(
 ): Promise<SalesTaskSummary[]> {
   const rows = await prisma.salesTask.findMany({
     where: {
+      ...liveTask,
       assignedToEmployeeId: employeeId,
       origin: { in: ["FUNNEL_MEETING", "TAKE_OUT"] },
       ...(query.opportunityId ? { opportunityId: query.opportunityId } : {}),

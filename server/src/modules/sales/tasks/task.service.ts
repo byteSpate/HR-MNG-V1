@@ -24,6 +24,10 @@ import { closeRequest } from "../../inbox/inbox.fanout"
 import { accountScopeFor, canWorkTask, employeeIdFor, isSalesLead, requireAccountAccess } from "../sales.access"
 import type { SalesTaskStatusResult, SalesTaskSummary } from "../sales.types"
 import type { ChangeTaskStatusBody, CreateTaskBody, ListTaskQuery, LogDoneBody, UpdateTaskBody } from "./task.validators"
+import { syncNextStepFromTaskIn, writeCopy } from "../opportunities/next-step.sync"
+import { lockOpportunity } from "../opportunities/quote.write"
+import { taskDeleteRule } from "./task.delete"
+import { liveTask } from "./task.live"
 import { presentTask, TASK_STATUS_LABEL } from "./task.present"
 
 export const TASK_NOT_VISIBLE = "That task does not exist, or is not yours"
@@ -40,6 +44,7 @@ const INCLUDE = {
   meeting: { select: { title: true } },
   assignedTo: { select: { fullName: true } },
   assignedBy: { select: { fullName: true } },
+  nextStepOf: { select: { id: true, status: true } },
 } satisfies Prisma.SalesTaskInclude
 
 /** The same include for any read that shows a task, so every list presents it the same way. */
@@ -109,6 +114,9 @@ interface NewTask {
    * meeting never fails just because an admin did it.
    */
   fallbackEmployeeId?: string
+  /** A next step belongs to the Opportunity's owner, whoever typed it. */
+  assignToEmployeeId?: string
+  outcome?: string | null
 }
 
 /**
@@ -130,7 +138,7 @@ export async function createTaskIn(tx: Prisma.TransactionClient, input: NewTask,
     }
     employeeId = await employeeIdFor(actor, asClient(tx))
   }
-  if (!employeeId) employeeId = input.fallbackEmployeeId ?? null
+  employeeId = input.assignToEmployeeId ?? employeeId ?? input.fallbackEmployeeId ?? null
   // Super Admin and HR Admin are seeded with no Employee row, and a task needs
   // somebody to belong to.
   if (!employeeId) {
@@ -169,7 +177,7 @@ export async function createTaskIn(tx: Prisma.TransactionClient, input: NewTask,
       assignedToEmployeeId: employeeId,
       assignedByEmployeeId: null,
       ...(input.completed
-        ? { status: "DONE" as const, completedAt: input.completed.at, completedBy: input.completed.by }
+        ? { status: "DONE" as const, outcome: input.outcome ?? null, completedAt: input.completed.at, completedBy: input.completed.by }
         : {}),
     },
     include: INCLUDE,
@@ -231,6 +239,7 @@ export async function logDoneTask(body: LogDoneBody, actor: AccessTokenPayload, 
       {
         salesAccountId: body.salesAccountId ?? null,
         opportunityId: body.opportunityId ?? null,
+        meetingId: body.meetingId ?? null,
         title: body.title,
         detail: body.detail ?? null,
         dueOn: doneOn,
@@ -250,7 +259,14 @@ export async function logDoneTask(body: LogDoneBody, actor: AccessTokenPayload, 
  */
 async function taskForWrite(tx: Prisma.TransactionClient, id: string, actor: AccessTokenPayload) {
   const employeeId = await employeeIdFor(actor, asClient(tx))
-  const task = await tx.salesTask.findFirst({ where: { id }, include: INCLUDE })
+  const read = () => tx.salesTask.findFirst({ where: { ...liveTask, id }, include: INCLUDE })
+  let task = await read()
+  // The next step is also on the Opportunity. That row is locked first, as
+  // `next-step.sync.ts` says, and the task is read again after the wait.
+  if (task?.nextStepOf) {
+    await lockOpportunity(tx, task.nextStepOf.id)
+    task = await read()
+  }
   if (!task || !canWorkTask(actor, employeeId, task)) {
     throw new AppError(404, TASK_NOT_VISIBLE)
   }
@@ -298,17 +314,37 @@ export async function updateTask(id: string, body: UpdateTaskBody, actor: Access
         after.dueOn = body.dueOn
       }
     }
-    if (body.opportunityId !== undefined && body.opportunityId !== current.opportunityId) {
-      if (body.opportunityId !== null) await requireOnAccount(tx, "deal", body.opportunityId, current.salesAccountId)
-      data.opportunityId = body.opportunityId
-      before.opportunityId = current.opportunityId
-      after.opportunityId = body.opportunityId
+    if (body.outcome !== undefined && (body.outcome || null) !== current.outcome) {
+      if (current.status !== "DONE") throw new AppError(400, "Finish the task first. Then you can write what came of it.")
+      data.outcome = body.outcome || null
+      before.outcome = current.outcome
+      after.outcome = body.outcome || null
     }
-    if (body.meetingId !== undefined && body.meetingId !== current.meetingId) {
-      if (body.meetingId !== null) await requireOnAccount(tx, "meeting", body.meetingId, current.salesAccountId)
-      data.meetingId = body.meetingId
+    let accountId = current.salesAccountId
+    let { opportunityId, meetingId } = body
+    if (body.salesAccountId !== undefined && body.salesAccountId !== accountId) {
+      if (current.origin === "PROJECT") throw new AppError(409, "This task belongs to a Project, so its account cannot change.")
+      if (body.salesAccountId !== null) await requireAccountAccess(body.salesAccountId, actor, asClient(tx))
+      accountId = body.salesAccountId
+      data.salesAccountId = accountId
+      before.accountName = current.salesAccount?.name ?? null
+      after.accountName = accountId
+        ? (await tx.salesAccount.findUniqueOrThrow({ where: { id: accountId }, select: { name: true } })).name : null
+      // What belonged to the old account does not come along.
+      opportunityId ??= null
+      meetingId ??= null
+    }
+    if (opportunityId !== undefined && opportunityId !== current.opportunityId) {
+      if (opportunityId !== null) await requireOnAccount(tx, "deal", opportunityId, accountId)
+      data.opportunityId = opportunityId
+      before.opportunityId = current.opportunityId
+      after.opportunityId = opportunityId
+    }
+    if (meetingId !== undefined && meetingId !== current.meetingId) {
+      if (meetingId !== null) await requireOnAccount(tx, "meeting", meetingId, accountId)
+      data.meetingId = meetingId
       before.meetingId = current.meetingId
-      after.meetingId = body.meetingId
+      after.meetingId = meetingId
     }
 
     const today = officeDateOf(new Date())
@@ -323,6 +359,7 @@ export async function updateTask(id: string, body: UpdateTaskBody, actor: Access
       before: before as Prisma.InputJsonObject,
       after: after as Prisma.InputJsonObject,
     })
+    if (current.nextStepOf) await syncNextStepFromTaskIn(tx, updated, actor.sub)
     return presentTask(updated, true, today)
   })
 }
@@ -343,82 +380,149 @@ export async function changeTaskStatus(
   now: Date = new Date()
 ): Promise<SalesTaskStatusResult> {
   return prisma.$transaction(async (tx) => {
-    const current = await taskForWrite(tx, id, actor)
-    if (current.status === body.status) {
-      throw new AppError(400, `This task is already ${TASK_STATUS_LABEL[body.status].toLowerCase()}`)
-    }
-
-    // The Project Manager owns the plan: cancelling a Project Task, and undoing
-    // that, happens on the Project (project.task.service.ts), never from the
-    // assignee's own list.
-    if (current.origin === "PROJECT") {
-      if (body.status === "CANCELLED") throw new AppError(403, PROJECT_TASK_CANCEL)
-      if (current.status === "CANCELLED") throw new AppError(403, PROJECT_TASK_CANCELLED)
-    }
-
-    // The day the work was done counts, not the day the button was pressed.
-    let completedAt = now
-    if (body.status === "DONE" && body.doneOn) {
-      const doneOn = dueDate(body.doneOn)
-      if (doneOn.getTime() > officeDateOf(now).getTime()) throw new AppError(400, "Choose a day that is today or earlier.")
-      completedAt = officeInstantOf(doneOn, "00:00")
-    }
-    const cleared = { outcome: null, cancelReason: null, completedAt: null, completedBy: null, doneMarkedAt: null }
-    const data: Prisma.SalesTaskUncheckedUpdateInput =
-      body.status === "DONE"
-        ? { ...cleared, status: "DONE", outcome: body.outcome ?? null, completedAt, completedBy: actor.sub, doneMarkedAt: now }
-        : body.status === "CANCELLED"
-          ? { ...cleared, status: "CANCELLED", cancelReason: body.reason }
-          : { ...cleared, status: "PENDING" }
-
-    const updated = await tx.salesTask.update({ where: { id }, data, include: INCLUDE })
-    await writeAudit(tx, {
-      entity: "SALES_TASK",
-      entityId: id,
-      action: "UPDATE",
-      changedBy: actor.sub,
-      before: {
-        status: current.status,
-        ...(current.outcome ? { outcome: current.outcome } : {}),
-        ...(current.cancelReason ? { cancelReason: current.cancelReason } : {}),
-      },
-      after: {
-        status: body.status,
-        ...(body.status === "DONE" ? { outcome: body.outcome ?? null } : {}),
-        ...(body.status === "CANCELLED" ? { cancelReason: body.reason } : {}),
-      },
-    })
-    // A cancelled task emits no event, so its "new task", "due today" and
-    // "late" items are closed here.
-    if (body.status === "CANCELLED") {
-      await closeRequest(tx, { entity: "SALES_TASK", entityIds: [id] })
-    }
-    if (body.status === "DONE") {
-      await emitEvent(tx, {
-        type: "sales.task.completed",
-        entity: "SALES_TASK",
-        entityId: id,
-        actorUserId: actor.sub,
-        subjectEmployeeId: current.assignedToEmployeeId,
-        managerEmployeeId: null,
-        title: `Task done: ${current.title}`,
-        meta: body.outcome ?? null,
-        href: "/tasks",
-      })
-    }
-
+    const updated = await setTaskStatusIn(tx, await taskForWrite(tx, id, actor), body, actor, now)
     const today = officeDateOf(now)
     return {
       ...presentTask(updated, true, today),
-      nextFollowUpOn: body.status === "DONE" ? formatDateOnly(addDays(today, FOLLOW_UP_DAYS)) : null,
+      nextFollowUpOn: body.status === "DONE" && !body.next ? formatDateOnly(addDays(today, FOLLOW_UP_DAYS)) : null,
     }
+  })
+}
+
+type TaskRow = Prisma.SalesTaskGetPayload<{ include: typeof INCLUDE }>
+
+/**
+ * The change itself, for a task the caller has checked. Shared with Done on an
+ * Opportunity's next step, which is the same job.
+ */
+export async function setTaskStatusIn(
+  tx: Prisma.TransactionClient, current: TaskRow, body: ChangeTaskStatusBody, actor: AccessTokenPayload, now: Date
+): Promise<TaskRow> {
+  const id = current.id
+  if (current.status === body.status) {
+    throw new AppError(400, `This task is already ${TASK_STATUS_LABEL[body.status].toLowerCase()}`)
+  }
+
+  // The Project Manager owns the plan: cancelling a Project Task, and undoing
+  // that, happens on the Project (project.task.service.ts), never from the
+  // assignee's own list.
+  if (current.origin === "PROJECT") {
+    if (body.status === "CANCELLED") throw new AppError(403, PROJECT_TASK_CANCEL)
+    if (current.status === "CANCELLED") throw new AppError(403, PROJECT_TASK_CANCELLED)
+  }
+
+  // The day the work was done counts, not the day the button was pressed.
+  let completedAt = now
+  if (body.status === "DONE" && body.doneOn) {
+    const doneOn = dueDate(body.doneOn)
+    if (doneOn.getTime() > officeDateOf(now).getTime()) throw new AppError(400, "Choose a day that is today or earlier.")
+    completedAt = officeInstantOf(doneOn, "00:00")
+  }
+  const cleared = { outcome: null, cancelReason: null, completedAt: null, completedBy: null, doneMarkedAt: null }
+  const data: Prisma.SalesTaskUncheckedUpdateInput =
+    body.status === "DONE"
+      ? { ...cleared, status: "DONE", outcome: body.outcome ?? null, completedAt, completedBy: actor.sub, doneMarkedAt: now }
+      : body.status === "CANCELLED"
+        ? { ...cleared, status: "CANCELLED", cancelReason: body.reason }
+        : { ...cleared, status: "PENDING" }
+
+  const updated = await tx.salesTask.update({ where: { id }, data, include: INCLUDE })
+  await writeAudit(tx, {
+    entity: "SALES_TASK",
+    entityId: id,
+    action: "UPDATE",
+    changedBy: actor.sub,
+    before: {
+      status: current.status,
+      ...(current.outcome ? { outcome: current.outcome } : {}),
+      ...(current.cancelReason ? { cancelReason: current.cancelReason } : {}),
+    },
+    after: {
+      status: body.status,
+      ...(body.status === "DONE" ? { outcome: body.outcome ?? null } : {}),
+      ...(body.status === "CANCELLED" ? { cancelReason: body.reason } : {}),
+    },
+  })
+  // A cancelled task emits no event, so its "new task", "due today" and
+  // "late" items are closed here.
+  if (body.status === "CANCELLED") {
+    await closeRequest(tx, { entity: "SALES_TASK", entityIds: [id] })
+  }
+  if (body.status === "DONE") {
+    await emitEvent(tx, {
+      type: "sales.task.completed",
+      entity: "SALES_TASK",
+      entityId: id,
+      actorUserId: actor.sub,
+      subjectEmployeeId: current.assignedToEmployeeId,
+      managerEmployeeId: null,
+      title: `Task done: ${current.title}`,
+      meta: body.outcome ?? null,
+      href: "/tasks",
+    })
+  }
+
+  if (current.nextStepOf) await syncNextStepFromTaskIn(tx, updated, actor.sub)
+  if (body.status === "DONE" && body.next) await planNextIn(tx, current, body.next, actor)
+  return updated
+}
+
+/** "Plan the next one": the same account and Opportunity, for the same person. After a next step, it is the new next step. */
+async function planNextIn(tx: Prisma.TransactionClient, done: TaskRow, next: { title: string; dueOn: string }, actor: AccessTokenPayload) {
+  const task = await createTaskIn(tx, {
+    salesAccountId: done.salesAccountId, opportunityId: done.opportunityId, title: next.title, dueOn: dueDate(next.dueOn),
+    type: done.type, assignToEmployeeId: done.assignedToEmployeeId,
+  }, actor)
+  if (done.nextStepOf?.status !== "ONGOING") return
+  const deal = await tx.opportunity.findUniqueOrThrow({
+    where: { id: done.nextStepOf.id }, select: { id: true, nextStep: true, nextStepDueOn: true },
+  })
+  await writeCopy(tx, deal, { nextStep: task.title, nextStepDueOn: task.dueOn, nextStepTaskId: task.id }, actor.sub)
+}
+
+/** How long Undo works after a delete. */
+const UNDO_MS = 10 * 60_000
+export const UNDO_TOO_LATE = "It is too late to undo this. Add it again."
+
+export async function deleteTask(id: string, actor: AccessTokenPayload, now: Date = new Date()): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const current = await taskForWrite(tx, id, actor)
+    const rule = taskDeleteRule(current, officeDateOf(now))
+    if (!rule.can) throw new AppError(409, rule.why)
+    const deleted = await tx.salesTask.update({ where: { id }, data: { deletedAt: now, deletedBy: actor.sub } })
+    await writeAudit(tx, {
+      entity: "SALES_TASK", entityId: id, action: "DELETE", changedBy: actor.sub,
+      before: { title: current.title, dueOn: formatDateOnly(current.dueOn), status: current.status, type: current.type },
+    })
+    await closeRequest(tx, { entity: "SALES_TASK", entityIds: [id] })
+    if (current.nextStepOf) await syncNextStepFromTaskIn(tx, deleted, actor.sub)
+  })
+}
+
+/** Undo, for the person who deleted it, for ten minutes. */
+export async function restoreTask(id: string, actor: AccessTokenPayload, now: Date = new Date()): Promise<SalesTaskSummary> {
+  return prisma.$transaction(async (tx) => {
+    const read = () => tx.salesTask.findFirst({ where: { NOT: liveTask, id, deletedBy: actor.sub }, include: INCLUDE })
+    let current = await read()
+    if (current?.nextStepOf) {
+      await lockOpportunity(tx, current.nextStepOf.id)
+      current = await read()
+    }
+    if (!current) throw new AppError(404, TASK_NOT_VISIBLE)
+    if (now.getTime() - current.deletedAt!.getTime() > UNDO_MS) throw new AppError(409, UNDO_TOO_LATE)
+    const restored = await tx.salesTask.update({ where: { id }, data: { deletedAt: null, deletedBy: null }, include: INCLUDE })
+    await writeAudit(tx, {
+      entity: "SALES_TASK", entityId: id, action: "UPDATE", changedBy: actor.sub, after: { title: current.title }, note: "Delete undone",
+    })
+    if (current.nextStepOf) await syncNextStepFromTaskIn(tx, restored, actor.sub)
+    return presentTask(restored, true, officeDateOf(now))
   })
 }
 
 export async function getTask(id: string, actor: AccessTokenPayload): Promise<SalesTaskSummary> {
   const employeeId = await employeeIdFor(actor)
   const task = await prisma.salesTask.findFirst({
-    where: { AND: [{ id }, ...taskScopeFor(actor, employeeId)] },
+    where: { ...liveTask, AND: [{ id }, ...taskScopeFor(actor, employeeId)] },
     include: INCLUDE,
   })
   if (!task) throw new AppError(404, TASK_NOT_VISIBLE)
@@ -465,7 +569,7 @@ export async function listTasks(
     ...(query.mine ? { assignedToEmployeeId: employeeId ?? "__none__" } : {}),
   }
   const rows = await prisma.salesTask.findMany({
-    where,
+    where: { ...where, ...liveTask },
     include: INCLUDE,
     orderBy: [{ dueOn: "asc" }, { priority: "desc" }, { createdAt: "asc" }],
     take: 500,

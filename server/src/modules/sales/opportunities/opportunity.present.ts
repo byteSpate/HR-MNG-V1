@@ -57,6 +57,9 @@ export function presentOpportunity(row: any, canManage = true, names?: Map<strin
     forecast: forecastOf(row.salesStage ?? null, row.status),
     nextStep: row.nextStep ?? null,
     nextStepDueOn: row.nextStepDueOn?.toISOString().slice(0, 10) ?? null,
+    // Null for a step saved before it was a task, and when there is no step.
+    nextStepTask: row.nextStep && row.nextStepTask?.status === "PENDING" && !row.nextStepTask.deletedAt
+      ? { id: row.nextStepTask.id, personName: row.nextStepTask.assignedTo?.fullName ?? "" } : null,
     // The weekly report Application column, answered on the deal (§26.9).
     softwareNeeded: row.softwareNeeded ?? null,
     ownerEmployeeId: row.ownerEmployeeId, ownerName: row.owner?.fullName ?? "",

@@ -18,6 +18,7 @@ import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
 import { employeeIdFor, isSalesLead } from "../sales.access"
 import { meetingSaturdayFor, weekReviewedBy } from "./funnel.dates"
+import { liveTask } from "../tasks/task.live"
 
 export const ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can run a funnel meeting"
 export const MEETING_NOT_FOUND = "That funnel meeting does not exist"
@@ -52,7 +53,7 @@ const DETAIL = {
     select: { employeeId: true, reviewedAt: true, employee: { select: { fullName: true } } },
     orderBy: { reviewedAt: "asc" },
   },
-  _count: { select: { tasks: true } },
+  _count: { select: { tasks: { where: liveTask } } },
 } as const
 
 interface DetailRow {

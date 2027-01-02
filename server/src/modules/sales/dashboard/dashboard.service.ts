@@ -47,6 +47,7 @@ import type { SalesActionRow, SalesDashboardPart, SalesDashboardPayload, SalesPe
 import { endedByQuarter, monthsWon, percentOfTarget } from "./charts.dashboard"
 import { assertMaySeeTeam, attendingFor, ownerFilter, salesPeople, subjectOf, type Subject } from "./dashboard.subject"
 import { CLOSING_DAYS, workWheres } from "./work.dashboard"
+import { liveTask } from "../tasks/task.live"
 
 export { ALL_EMPLOYEES } from "./dashboard.subject"
 
@@ -217,8 +218,8 @@ async function actionRows(
     prisma.opportunity.count({ where: where.stuck }),
     prisma.salesMeeting.count({ where: where.meetingsToday }),
     prisma.salesMeeting.count({ where: where.meetings }),
-    prisma.salesTask.count({ where: where.tasks }),
-    prisma.salesTask.count({ where: where.tasksOverdue }),
+    prisma.salesTask.count({ where: { ...where.tasks, ...liveTask } }),
+    prisma.salesTask.count({ where: { ...where.tasksOverdue, ...liveTask } }),
     // The Meeting Minutes page's own rule, so this row, its badge and that
     // page's "Waiting for minutes" can never disagree.
     prisma.salesMeeting.count({ where: where.minutes }),

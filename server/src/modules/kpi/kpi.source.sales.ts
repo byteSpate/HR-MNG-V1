@@ -12,6 +12,7 @@ import { officeDateOf, officeInstantOf } from "../attendance/attendance.time"
 import type { KpiPeriodRange } from "./kpi.period"
 import { onAccountsOf, PEOPLE_SELECT, sharersOf, teamsOf } from "./kpi.source.team"
 import type { Db, EvidenceItem, SourceInput } from "./kpi.sources"
+import { liveTask } from "../sales/tasks/task.live"
 
 type ByEmployee = Map<string, EvidenceItem[]>
 
@@ -94,7 +95,7 @@ export async function accountsVisitedByEmployee(input: SourceInput, db: Db): Pro
     }
   }
   const logs = await db.salesTask.findMany({
-    where: { ...loggedVisit, assignedToEmployeeId: { in: employeeIds }, firstDueOn: daysOf(period) },
+    where: { ...loggedVisit, ...liveTask, assignedToEmployeeId: { in: employeeIds }, firstDueOn: daysOf(period) },
     select: { id: true, assignedToEmployeeId: true, salesAccountId: true, firstDueOn: true },
   })
   for (const row of logs) {
@@ -168,7 +169,7 @@ const daysOf = ({ start, end }: KpiPeriodRange) => ({ gte: officeDateOf(start), 
 export async function followUpsByEmployee({ employeeIds, period, today }: SourceInput, db: Db): Promise<ByEmployee> {
   const rows = await db.salesTask.findMany({
     where: {
-      ...followUp,
+      ...followUp, ...liveTask,
       assignedToEmployeeId: { in: employeeIds },
       firstDueOn: daysOf(period),
       OR: [{ status: "DONE", doneMarkedAt: { not: null } }, { status: "PENDING", firstDueOn: { lt: today } }],
@@ -189,7 +190,7 @@ export async function followUpsByEmployee({ employeeIds, period, today }: Source
 export const countUnsureFollowUps = (employeeId: string, period: KpiPeriodRange) =>
   prisma.salesTask.count({
     where: {
-      ...followUp,
+      ...followUp, ...liveTask,
       assignedToEmployeeId: employeeId,
       OR: [
         { firstDueOn: null, dueOn: daysOf(period) },

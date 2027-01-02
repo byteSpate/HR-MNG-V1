@@ -15,6 +15,7 @@ import {
   requireAccountVisible,
 } from "../sales.access"
 import { liveContact } from "../contacts/contact.live"
+import { liveTask } from "../tasks/task.live"
 
 /**
  * How many rows of each source the Timeline reads.
@@ -193,7 +194,7 @@ export async function getAccountTimeline(
     // be read.
     worksThisAccount
       ? prisma.salesTask.findMany({
-          where: { salesAccountId: accountId },
+          where: { ...liveTask, salesAccountId: accountId },
           orderBy: { createdAt: "desc" },
           take: TIMELINE_LIMIT,
           select: {

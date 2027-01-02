@@ -21,6 +21,7 @@ import { employeeIdFor } from "../sales.access"
 import { AppError } from "../../../middleware/errorHandler"
 import { buildDays, paginate, renderDayLogHtml, type DayLog, type DayLogDay } from "./daylog.render"
 import type { DayLogQuery } from "./daylog.validators"
+import { liveTask } from "../tasks/task.live"
 
 /** The picture's width in CSS pixels. Wide enough for a laptop, readable on a phone. */
 const WIDTH = 820
@@ -42,7 +43,7 @@ export async function getDayLog(query: DayLogQuery, actor: AccessTokenPayload): 
     ? await Promise.all([
         prisma.employee.findUnique({ where: { id: employeeId }, select: { fullName: true } }),
         prisma.salesTask.findMany({
-          where: { assignedToEmployeeId: employeeId, status: "DONE", completedAt: window },
+          where: { ...liveTask, assignedToEmployeeId: employeeId, status: "DONE", completedAt: window },
           select: {
             title: true,
             type: true,
