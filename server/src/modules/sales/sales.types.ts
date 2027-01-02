@@ -84,6 +84,10 @@ export interface OpportunitySummary {
   forecast: ForecastKey | null
   nextStep: string | null
   nextStepDueOn: string | null
+  /** What the customer needs, and the account's challenge behind it. */
+  need: { text: string; challengeId: string | null } | null
+  /** The task that is the next step, and who does it. */
+  nextStepTask: { id: string; personName: string } | null
   /** Whether the requirement includes software (§26.9). Null until answered. */
   softwareNeeded: boolean | null
   ownerEmployeeId: string
@@ -446,6 +450,11 @@ export interface SalesTaskSummary {
   overdue: boolean
   /** Only the owner changes a task, a Sales Admin included. */
   canManage: boolean
+  canDelete: boolean
+  /** Why it cannot be deleted, for its own person. Null when it can, or when it is not theirs. */
+  whyNotDelete: string | null
+  /** True when this is the next step of its Opportunity. */
+  isNextStep: boolean
   createdAt: string
 }
 

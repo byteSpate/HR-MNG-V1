@@ -13,12 +13,17 @@ import { opportunityWriteKeys, salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import type { OpportunityLineSummary, OpportunitySummary } from "@/lib/api/types"
 import {
-  ConfirmDeleteDialog, Field, PanelAlert, PanelNotice, RowActions, TONE, toMessage,
+  ConfirmDeleteDialog, Field, FormError, PanelAlert, PanelNotice, RowActions, TONE, toMessage,
 } from "@/components/dashboard/record-kit"
 import { taka } from "@/components/sales/shared/sales-shared"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { AppDialogBody, AppDialogFooter, AppDialogForm, AppDialogFrame, AppDialogHeader, AppDialogRoot } from "@/components/ds/app-dialog"
+import { RowMenu } from "@/components/sales/shared/inline-box"
+import { MoreDetails } from "@/components/sales/shared/more-details"
+import { FILL } from "@/lib/design/fills"
+import { cn } from "@/lib/utils"
 import { lineQuantity, lineTotal } from "@/lib/line-total"
 import { Panel, PanelHeading } from "@/components/sales/shared/panel"
 import { SupplierPicker } from "@/components/sales/opportunities/supplier-picker"
@@ -117,6 +122,16 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
     setSupplierId(""); setError(null)
   }
 
+  const closeLine = () => {
+    setAdding(false)
+    clearLineForm()
+  }
+  const submitLine = () => {
+    setError(null)
+    if (!product.trim()) return setError("Write the name first.")
+    saveLine.mutate()
+  }
+
   const invalidate = () => {
     for (const key of opportunityWriteKeys()) {
       queryClient.invalidateQueries({ queryKey: key })
@@ -210,7 +225,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
       <PanelHeading
         title={modules ? "Modules" : "Products"}
         action={
-          canManage && !adding ? (
+          canManage ? (
             <span className="flex flex-wrap justify-end gap-2">
               {modules && deal.lines.length > 0 ? (
                 <Button type="button" onClick={() => setDialog("template")} className={HEAD_BUTTON}>Save as template</Button>
@@ -227,7 +242,7 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
         }
       />
 
-      {error ? <PanelAlert>{error}</PanelAlert> : null}
+      {error && !adding ? <PanelAlert>{error}</PanelAlert> : null}
       {dialog === "many" ? <AddModulesDialog deal={deal} onClose={() => setDialog(null)} onAdded={invalidate} /> : null}
       {dialog === "template" ? <SaveTemplateDialog deal={deal} onClose={() => setDialog(null)} /> : null}
 
@@ -300,6 +315,18 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                   ) : null}
                   {canManage ? (
                     <>
+                      <div className="md:hidden">
+                        <RowMenu
+                          label={`More for ${line.product}`}
+                          choices={[
+                            { label: "Edit", onSelect: () => beginEdit(line) },
+                            ...(index > 0 ? [{ label: "Move up", onSelect: () => move(index, -1) }] : []),
+                            ...(index < deal.lines.length - 1 ? [{ label: "Move down", onSelect: () => move(index, 1) }] : []),
+                            { label: "Remove", danger: true, onSelect: () => setRemoving(line) },
+                          ]}
+                        />
+                      </div>
+                      <div className="hidden md:block">
                       <RowActions
                         actions={[
                           { kind: "edit", label: "Edit", onClick: () => beginEdit(line) },
@@ -307,8 +334,9 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                         ]}
                       />
                       <div className="mt-1 flex justify-end gap-1">
-                        <Button type="button" variant="link" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} className="h-auto p-0 text-caption">Up</Button>
-                        <Button type="button" variant="link" disabled={index === deal.lines.length - 1 || reorder.isPending} onClick={() => move(index, 1)} className="h-auto p-0 text-caption">Down</Button>
+                        <Button type="button" variant="link" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} className="h-auto p-0 text-caption pointer-coarse:min-w-11">Up</Button>
+                        <Button type="button" variant="link" disabled={index === deal.lines.length - 1 || reorder.isPending} onClick={() => move(index, 1)} className="h-auto p-0 text-caption pointer-coarse:min-w-11">Down</Button>
+                      </div>
                       </div>
                     </>
                   ) : null}
@@ -347,36 +375,28 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
         </div>
       ) : null}
 
-      {adding ? (
-        <div className="mt-3 space-y-3 border-t border-line pt-3">
+      <AppDialogRoot open={adding} onOpenChange={(open) => { if (!open) closeLine() }}>
+        <AppDialogFrame>
+          <AppDialogHeader title={`${editing ? "Edit" : "Add"} a ${modules ? "module" : "product"}`} />
+          <AppDialogForm onSubmit={submitLine}>
+            <AppDialogBody>
+              <div className="grid gap-4">
           <Field label={modules ? "Module name" : "Product"} htmlFor="line-product">
             <Input id="line-product" list="line-product-suggestions" autoComplete="off" value={product} onChange={(e) => setProduct(e.target.value)} />
             <SuggestionList id="line-product-suggestions" field="product" q={product} />
           </Field>
-          {modules ? null : (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="OEM brand" htmlFor="line-brand" hint="Optional." help="The maker, like Cisco or Fortinet. Names you have used before are suggested.">
-              <Input id="line-brand" list="line-brand-suggestions" autoComplete="off" value={oemBrand} onChange={(e) => setOemBrand(e.target.value)} />
-              <SuggestionList id="line-brand-suggestions" field="brand" q={oemBrand} />
-            </Field>
-            <Field label="Model" htmlFor="line-model" hint="Optional." help="The exact model, like FortiGate 100F.">
-              <Input id="line-model" list="line-model-suggestions" autoComplete="off" value={model} onChange={(e) => setModel(e.target.value)} />
-              <SuggestionList id="line-model-suggestions" field="model" q={model} />
-            </Field>
-            <Field label="Part no" htmlFor="line-part-no" hint="Optional." help="The maker's part number, like FG-100F-BDL. It tells two options of the same model apart.">
-              <Input id="line-part-no" autoComplete="off" value={partNo} onChange={(e) => setPartNo(e.target.value)} maxLength={80} />
-            </Field>
-          </div>
-          )}
-          {modules ? null : (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Supplier" htmlFor="line-supplier" hint="Optional for now." help="Who we buy this product from. Every product needs one before the Opportunity can be marked Won.">
-              <SupplierPicker value={supplierId} onChange={setSupplierId} />
-            </Field>
-          </div>
-          )}
+          {modules ? (
+            <>
+              <Field label="Price" htmlFor="line-value" hint="Optional." help="The price of this module. Leave it empty if there is no price yet.">
+                <Input id="line-value" inputMode="decimal" value={lineValue} onChange={(e) => setLineValue(e.target.value)} />
+              </Field>
+          <Field label="Description" htmlFor="line-description" hint="Optional." help={modules ? "What this part of the software does." : "What this product is, and anything else about it."}>
+            <Textarea id="line-description" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </Field>
+            </>
+          ) : (
+            <>
           <div className="grid gap-3 sm:grid-cols-2">
-            {modules ? null : (
             <Field label="Quantity" htmlFor="line-qty" hint="Starts at 1." help="How many. A service, like installation, is 1.">
               <Input
                 id="line-qty"
@@ -385,17 +405,9 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                 onChange={(e) => setQuantity(e.target.value)}
               />
             </Field>
-            )}
-            {modules ? null : (
             <Field label="Price per unit" htmlFor="line-unit-value" hint="Optional." help="The price of one piece. Total price is Quantity × Price per unit. Leave it empty if there is no price yet.">
               <Input id="line-unit-value" inputMode="decimal" value={unitValue} onChange={(e) => setUnitValue(e.target.value)} />
             </Field>
-            )}
-            {modules ? (
-              <Field label="Price" htmlFor="line-value" hint="Optional." help="The price of this module. Leave it empty if there is no price yet.">
-                <Input id="line-value" inputMode="decimal" value={lineValue} onChange={(e) => setLineValue(e.target.value)} />
-              </Field>
-            ) : (
               <Field label="Total price" htmlFor="line-total" help="Quantity × Price per unit. It is worked out for you.">
                 <output
                   id="line-total"
@@ -407,8 +419,6 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                     : `৳${productTotal.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 </output>
               </Field>
-            )}
-            {modules ? null : (
             <Field
               label="Margin (%)"
               htmlFor="line-margin"
@@ -422,34 +432,42 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                 onChange={(e) => setMarginPercent(e.target.value)}
               />
             </Field>
-            )}
+          </div>
+            <Field label="Supplier" htmlFor="line-supplier" hint="Optional for now." help="Who we buy this product from. Every product needs one before the Opportunity can be marked Won.">
+              <SupplierPicker value={supplierId} onChange={setSupplierId} />
+            </Field>
+            <MoreDetails key={editing?.id ?? "new"} startOpen={!!editing}>
+            <Field label="OEM brand" htmlFor="line-brand" hint="Optional." help="The maker, like Cisco or Fortinet. Names you have used before are suggested.">
+              <Input id="line-brand" list="line-brand-suggestions" autoComplete="off" value={oemBrand} onChange={(e) => setOemBrand(e.target.value)} />
+              <SuggestionList id="line-brand-suggestions" field="brand" q={oemBrand} />
+            </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Model" htmlFor="line-model" hint="Optional." help="The exact model, like FortiGate 100F.">
+              <Input id="line-model" list="line-model-suggestions" autoComplete="off" value={model} onChange={(e) => setModel(e.target.value)} />
+              <SuggestionList id="line-model-suggestions" field="model" q={model} />
+            </Field>
+            <Field label="Part no" htmlFor="line-part-no" hint="Optional." help="The maker's part number, like FG-100F-BDL. It tells two options of the same model apart.">
+              <Input id="line-part-no" autoComplete="off" value={partNo} onChange={(e) => setPartNo(e.target.value)} maxLength={80} />
+            </Field>
           </div>
           <Field label="Description" htmlFor="line-description" hint="Optional." help={modules ? "What this part of the software does." : "What this product is, and anything else about it."}>
             <Textarea id="line-description" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              disabled={saveLine.isPending || !product.trim()}
-              onClick={() => saveLine.mutate()}
-              className="h-8 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
-            >
-              {saveLine.isPending ? "Saving…" : editing ? (modules ? "Save module" : "Save product") : (modules ? "Add module" : "Add product")}
-            </Button>
-            <Button
-              type="button"
-              variant="link"
-              onClick={() => {
-                setAdding(false)
-                clearLineForm()
-              }}
-              className="h-8 p-0 text-caption font-bold text-ink-muted"
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      ) : null}
+            </MoreDetails>
+            </>
+          )}
+          {error ? <FormError>{error}</FormError> : null}
+              </div>
+            </AppDialogBody>
+            <AppDialogFooter>
+              <Button type="button" variant="outline" disabled={saveLine.isPending} onClick={closeLine} className="h-9 px-3 text-caption font-bold">Cancel</Button>
+              <Button type="submit" disabled={saveLine.isPending} className={cn("h-9 px-3 text-caption font-bold", FILL.action)}>
+                {saveLine.isPending ? "Saving…" : editing ? "Save changes" : modules ? "Add module" : "Add product"}
+              </Button>
+            </AppDialogFooter>
+          </AppDialogForm>
+        </AppDialogFrame>
+      </AppDialogRoot>
 
       <ConfirmDeleteDialog
         open={!!removing}

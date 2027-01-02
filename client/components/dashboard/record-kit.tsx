@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import {
   RiAddLine,
@@ -232,11 +232,14 @@ export function PanelTable({
   rowGuides,
   headerNodes,
   rowIntent,
+  phoneRows,
   footer,
   bare = false,
 }: {
   /** Given the row's link when a person is about to open it, to load it early. */
   rowIntent?: RowIntent
+  /** A short form of each row for a phone. */
+  phoneRows?: ReactNode[]
   /** A line under the rows, like a total. */
   footer?: ReactNode
   /** No card of its own: the caller already drew one around it. */
@@ -333,7 +336,7 @@ export function PanelTable({
     )
   }
 
-  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} rowGuides={rowGuides} headerNodes={headerNodes} rowIntent={rowIntent} footer={footer} bare={bare} />
+  return <DataTable title={title} action="" cols={cols} headers={headers} rows={rows} rowHrefs={rowHrefs} rowGuides={rowGuides} headerNodes={headerNodes} rowIntent={rowIntent} phoneRows={phoneRows} footer={footer} bare={bare} />
 }
 
 /** The bordered white surface every panel state is drawn on. */
@@ -548,7 +551,7 @@ export function FieldHelp({ label, children }: { label: string; children: ReactN
                 <button
                   type="button"
                   aria-label={`About ${label}`}
-                  className="relative inline-flex size-4 shrink-0 cursor-help pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-[''] items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink-body focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+                  className="relative inline-flex size-4 shrink-0 cursor-help pointer-coarse:after:absolute pointer-coarse:after:-inset-4 pointer-coarse:after:content-[''] items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink-body focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
                 >
                   <RiQuestionLine className="size-3.5" aria-hidden />
                 </button>
@@ -597,10 +600,17 @@ export function CheckboxField({
 
 /** Inline, below the fields, above the footer. Never a toast: the dialog stays open. */
 export function FormError({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  // In a long form on a phone the message can be off the screen. Bring it into view.
+  // The braces matter: new browsers return a promise here, and an effect must not.
+  useEffect(() => {
+    void ref.current?.scrollIntoView({ block: "nearest" })
+  }, [children])
   return (
     <p
+      ref={ref}
       role="alert"
-      className="flex items-start gap-1.5 text-caption leading-relaxed font-semibold text-danger"
+      className="flex scroll-mb-20 items-start gap-1.5 text-caption leading-relaxed font-semibold text-danger"
     >
       <RiErrorWarningLine className="mt-px size-4 shrink-0" aria-hidden />
       <span>{children}</span>

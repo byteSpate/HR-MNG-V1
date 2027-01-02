@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { RiArrowDownSLine, RiLoader4Line, RiLogoutBoxRLine, RiMenuLine, RiUser3Line } from "@remixicon/react"
 
@@ -173,11 +174,11 @@ function AccountMenu({ profileHref }: { profileHref: string }) {
   )
 }
 
-export function Header({ profileHref }: { profileHref: string }) {
+export function Header({ profileHref, action }: { profileHref: string; action?: ReactNode }) {
   return (
     <>
     <ThemeIntroDialog />
-    <header className="flex h-15 items-center gap-4 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
+    <header className="flex h-15 items-center gap-2 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
       <MenuButton />
       {/* Do not change the outer gap — the grouping div below is what keeps
           the avatar block from moving when the help control is absent. The
@@ -185,8 +186,9 @@ export function Header({ profileHref }: { profileHref: string }) {
           used control and should not move. HelpTrigger renders nothing outside
           the accounting section, so the header keeps its current shape
           everywhere else. */}
-      <div className="ml-auto flex items-center gap-3 sm:gap-4">
-        <div className="flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1 sm:gap-4">
+        <div className="flex items-center gap-1 sm:gap-2">
+          {action}
           <HelpTrigger />
           <GuideTrigger />
           <NotificationBell />

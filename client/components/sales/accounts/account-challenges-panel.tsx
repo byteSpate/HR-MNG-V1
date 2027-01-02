@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { RiAddLine } from "@remixicon/react"
 
@@ -120,7 +119,7 @@ function ChallengeRow({ challenge, accountId, canManage, onStart }: { challenge:
           ) : solved ? null : (
             <p className="mt-1 text-caption font-semibold text-warning">
               No Opportunity yet.{" "}
-              {onStart ? <button type="button" onClick={onStart} className="cursor-pointer font-bold underline underline-offset-2 pointer-coarse:py-2">Start one for this</button> : null}
+              {onStart ? <button type="button" onClick={onStart} className="cursor-pointer font-bold underline underline-offset-2 pointer-coarse:min-h-11">Start one for this</button> : null}
             </p>
           )}
         </div>
@@ -170,7 +169,6 @@ function ChallengeRow({ challenge, accountId, canManage, onStart }: { challenge:
 export function AccountChallengesPanel({ accountId, canManage }: { accountId: string; canManage: boolean }) {
   const { accessToken } = useSession()
   const client = useQueryClient()
-  const router = useRouter()
   const { can } = useSalesPermissions()
   const [adding, setAdding] = useState(false)
   const [starting, setStarting] = useState<SalesChallenge | null>(null)
@@ -186,12 +184,6 @@ export function AccountChallengesPanel({ accountId, canManage }: { accountId: st
       setAdding(false)
     },
   })
-  // The new Opportunity is put on the challenge it was started for, then opened.
-  const link = useMutation({
-    mutationFn: ({ id, dealId }: { id: string; dealId: string }) => updateChallenge(accessToken!, id, { opportunityId: dealId }),
-    onSettled: (_data, _err, { dealId }) => router.push(`/sales/opportunities/${dealId}`),
-  })
-
   if (query.isPending) return <PanelSkeleton />
   if (query.isError) return <PanelError onRetry={() => query.refetch()} />
   const openCount = query.data.filter((c) => !c.solvedAt).length
@@ -227,11 +219,7 @@ export function AccountChallengesPanel({ accountId, canManage }: { accountId: st
         accountId={accountId}
         open={!!starting}
         onOpenChange={(open) => (open ? undefined : setStarting(null))}
-        suggestedName={starting?.text.slice(0, 120)}
-        onCreated={(deal) => {
-          if (starting) link.mutate({ id: starting.id, dealId: deal.id })
-          setStarting(null)
-        }}
+        forChallengeId={starting?.id}
       />
     </Panel>
   )

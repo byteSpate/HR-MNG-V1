@@ -20,6 +20,8 @@ import {
 } from "@remixicon/react"
 
 import { getOpportunity, getOpportunityOverview } from "@/lib/api/sales/opportunities"
+import { listTasks } from "@/lib/api/sales/tasks"
+import { quarterOf } from "@/lib/stage-dates"
 import type { OpportunityDetail as OpportunityDetailData } from "@/lib/api/types"
 import { dayOfMoment, dayText } from "@/lib/day"
 import { todayIso } from "@/lib/quotes"
@@ -37,7 +39,9 @@ import { OpportunityFormDialog } from "@/components/sales/opportunities/opportun
 import { DeleteOpportunityButton } from "@/components/sales/opportunities/delete-opportunity-button"
 import { HandOverDialog } from "@/components/sales/opportunities/handover-dialog"
 import { FactStrip, type StripFact } from "@/components/sales/shared/fact-strip"
-import { NextStepBar } from "@/components/sales/opportunities/next-step-bar"
+import { OpportunityAboutPanel } from "@/components/sales/opportunities/about-panel"
+import { DayBox, FactRow, NeedFact, NextStepFact } from "@/components/sales/shared/deal-facts"
+import { dueWords } from "@/components/sales/tasks/day-plan"
 import { RecordTabs } from "@/components/sales/shared/record-tabs"
 import { WorkflowPanel } from "@/components/sales/opportunities/workflow-panel"
 import { QuotesPanel } from "@/components/sales/opportunities/quotes-panel"
@@ -55,7 +59,7 @@ import { salesRoleFlags } from "@/lib/sales-role"
 type DealTab = "workflow" | "status" | "products" | "money" | "project" | "documents" | "meetings" | "tasks" | "comments" | "timeline"
 
 /** The four numbers people look for first. No price and no margin are words, never ৳0. */
-function factsOf(deal: OpportunityDetailData): StripFact[] {
+function factsOf(deal: OpportunityDetailData, onChangeClosing?: () => void): StripFact[] {
   const open = deal.status === "ONGOING"
   const closeIn = deal.expectedCloseDate ? Math.round((Date.parse(deal.expectedCloseDate.slice(0, 10)) - Date.parse(todayIso())) / 86_400_000) : null
   const days = daysSince(deal.stageChangedAt)
@@ -63,7 +67,9 @@ function factsOf(deal: OpportunityDetailData): StripFact[] {
   return [
     { label: "Value", value: taka(deal.amount), sub: deal.quotes.length > 0 ? "From the latest quote" : "No quote yet", tone: deal.amount === null ? "muted" : undefined },
     { label: "Margin", value: deal.marginAmount === null ? "No margin yet" : marginWords(deal.marginAmount), sub: deal.unmarginedLineCount > 0 && deal.marginAmount !== null ? `Not counting ${deal.unmarginedLineCount} with no margin` : undefined, tone: deal.marginAmount === null ? "muted" : undefined },
-    { label: "Expected close", value: dayText(deal.expectedCloseDate), sub: open && closeIn !== null ? inDays(closeIn) : undefined, tone: closeIn === null ? "muted" : open && closeIn < 0 ? "danger" : undefined },
+    { label: "Tentative closing", value: deal.expectedCloseDate ? dayText(deal.expectedCloseDate) : "Not set",
+      sub: deal.expectedCloseDate ? [quarterOf(deal.expectedCloseDate), open && closeIn !== null ? inDays(closeIn) : null].filter(Boolean).join(" · ") : undefined,
+      action: onChangeClosing ? <Button type="button" variant="link" onClick={onChangeClosing} className="h-7 p-0 text-caption font-bold">{deal.expectedCloseDate ? "Change day" : "Add a day"}</Button> : undefined, tone: closeIn === null ? "muted" : open && closeIn < 0 ? "danger" : undefined },
     open
       ? { label: "In this stage", value: `${days} ${days === 1 ? "day" : "days"}`, sub: STAGE_LABEL[deal.stage] }
       : { label: `${OPPORTUNITY_STATUS_LABEL[deal.status]} on`, value: deal.closedAt ? dayOfMoment(deal.closedAt) : "Not set", sub: `At ${STAGE_LABEL[deal.stage]}` },
@@ -113,6 +119,15 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
   const canDelete = canManage && can("opportunity.delete") && (deal?.status === "ONGOING" || isSalesAdmin)
   const [editOpen, setEditOpen] = useState(false)
   const [handOverOpen, setHandOverOpen] = useState(false)
+  const [dayBox, setDayBox] = useState<"closing" | "quote" | null>(null)
+  const isOpen = deal?.status === "ONGOING"
+  // The Tasks tab's own list, so both show the same and it loads once.
+  const tasksQuery = useQuery({
+    queryKey: salesKeys.tasks({ opportunityId }),
+    queryFn: () => listTasks(accessToken!, { opportunityId }),
+    enabled: isAuthed && canManage && isOpen,
+  })
+  const takeOuts = (tasksQuery.data?.items ?? []).filter((t) => t.status === "PENDING" && (t.origin === "FUNNEL_MEETING" || t.origin === "TAKE_OUT"))
 
   return (
     <>
@@ -180,7 +195,37 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
               </p>
             ) : null}
             <div className="mt-4">
-              <FactStrip facts={factsOf(deal)} footer={<NextStepBar deal={deal} canManage={canManage} />} />
+              <FactStrip
+                facts={factsOf(deal, canManage && isOpen ? () => setDayBox("closing") : undefined)}
+                footer={
+                  <>
+                    {dayBox === "closing" ? <div className="border-t border-line px-4 py-3 sm:px-5"><DayBox deal={deal} kind="closing" onClose={() => setDayBox(null)} /></div> : null}
+                    <NextStepFact deal={deal} canManage={canManage} />
+                    {takeOuts.map((t) => (
+                      <FactRow
+                        key={t.id}
+                        label="Take-out"
+                        actions={<Button type="button" variant="outline" onClick={() => setWanted({ tab: "tasks" })} className="h-8 px-3 text-caption font-bold">See in Tasks</Button>}
+                      >
+                        {t.title}{" "}
+                        <span className={`text-caption ${t.overdue ? "font-semibold text-danger" : "text-ink-muted"}`}>
+                          {[dueWords(t.dueOn, todayIso()), t.assignedToName, t.givenByName ? `from ${t.givenByName}` : null].filter(Boolean).join(" · ")}
+                        </span>
+                      </FactRow>
+                    ))}
+                    <NeedFact deal={deal} canManage={canManage} />
+                    {isOpen && deal.quotes.length === 0 ? (
+                      <FactRow
+                        label="Quote planned"
+                        actions={canManage && dayBox !== "quote" ? <Button type="button" variant="outline" onClick={() => setDayBox("quote")} className="h-8 px-3 text-caption font-bold">{deal.expectedQuoteOn ? "Change day" : "Add a day"}</Button> : null}
+                        box={dayBox === "quote" ? <DayBox deal={deal} kind="quote" onClose={() => setDayBox(null)} /> : null}
+                      >
+                        {deal.expectedQuoteOn ? <>{dayText(deal.expectedQuoteOn)} <span className={`text-caption ${deal.expectedQuoteOn < todayIso() ? "font-semibold text-danger" : "text-ink-muted"}`}>{dueWords(deal.expectedQuoteOn, todayIso())}</span></> : <span className="text-ink-muted">No day yet</span>}
+                      </FactRow>
+                    ) : null}
+                  </>
+                }
+              />
             </div>
           </header>
 
@@ -198,8 +243,14 @@ export function OpportunityDetail({ opportunityId, initialTab }: { opportunityId
           <RecordTabs<DealTab>
             initialTab={initialTab}
             wanted={wanted}
+            main={["workflow", "status", "products"]}
             tabs={[
-              { value: "workflow", icon: RiRouteLine, label: "Workflow", content: <WorkflowPanel deal={deal} canManage={canManage} canChangeStage={can("opportunity.change_stage")} canSkipQuote={can("opportunity.skip_quote")} /> },
+              { value: "workflow", icon: RiRouteLine, label: "Workflow", content: (
+                <div className="grid gap-4">
+                  <WorkflowPanel deal={deal} canManage={canManage} canChangeStage={can("opportunity.change_stage")} canSkipQuote={can("opportunity.skip_quote")} />
+                  <OpportunityAboutPanel deal={deal} onEdit={canManage ? () => setEditOpen(true) : undefined} />
+                </div>
+              ) },
               { value: "status", icon: RiFlagLine, label: "Status", content: (
                 <StatusPanel
                   deal={deal}

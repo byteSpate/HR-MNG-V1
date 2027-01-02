@@ -120,6 +120,7 @@ describe("opportunity routes", () => {
       .send({
         salesAccountId: "11111111-1111-4111-8111-111111111111",
         name: "Core refresh", track: "NETWORKING",
+        need: { text: "The mail server goes down" }, nextStep: "Visit them", nextStepDueOn: "2026-12-01",
       }).expect(201)
     await request(app).get("/api/sales/opportunities?status=ONGOING&mine=true")
       .set("Authorization", auth("SALES_USER")).expect(200)

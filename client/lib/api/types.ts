@@ -2995,6 +2995,10 @@ export interface OpportunitySummary {
   forecast: ForecastKey | null
   nextStep: string | null
   nextStepDueOn: string | null
+  /** The task that is the next step, and who does it. Null for a step saved before it was a task. */
+  nextStepTask: { id: string; personName: string } | null
+  /** What the customer needs, and the account's challenge behind it. */
+  need: { text: string; challengeId: string | null } | null
   ownerEmployeeId: string
   ownerName: string
   wonByEmployeeId: string | null
@@ -3045,6 +3049,14 @@ export interface CreateOpportunityBody {
   addAssignment?: boolean
   /** The meeting it came out of, when made from that meeting's minutes. */
   meetingId?: string
+  need: NeedBody
+  nextStep: string
+  nextStepDueOn: string
+  brief?: Partial<OpportunityBrief>
+  contactIds?: string[]
+  expectedQuoteOn?: string
+  /** Products with a quantity, or the names of modules. */
+  items?: { name: string; quantity?: number; description?: string }[]
 }
 
 export interface UpdateOpportunityBody {
@@ -3057,6 +3069,12 @@ export interface UpdateOpportunityBody {
   oemAccountManager?: string | null
   ownerEmployeeId?: string
   addAssignment?: boolean
+  need?: NeedBody
+  nextStep?: string
+  nextStepDueOn?: string
+  brief?: Partial<OpportunityBrief>
+  contactIds?: string[]
+  meetingId?: string | null
 }
 
 /** One stage an Opportunity reached. A day nobody knows is null. Mirrors server sales.types.ts. */
@@ -3073,9 +3091,63 @@ export interface StageDates {
 }
 
 /** One Opportunity read on its own page. */
+export type BriefReplaceKind = "NEW" | "REPLACING" | "ADDING"
+export type BriefWorkKind = "NEW_APP" | "CHANGE_APP" | "REPLACE_APP"
+export type BriefCurrentTool = "PAPER_OR_EXCEL" | "OTHER_SOFTWARE" | "NOTHING"
+export type BriefPlatform = "WEB" | "MOBILE" | "BOTH"
+
+/** The questions about the job. Null always means "Not known yet". */
+export interface OpportunityBrief {
+  // Networking
+  replaceKind: BriefReplaceKind | null
+  mustInstall: boolean | null
+  brandWanted: string | null
+  // Software
+  workKind: BriefWorkKind | null
+  currentTool: BriefCurrentTool | null
+  userCount: number | null
+  platform: BriefPlatform | null
+  mustConnect: boolean | null
+  connectTo: string | null
+  /** YYYY-MM-DD. */
+  goLiveOn: string | null
+}
+
+export interface OpportunityContact {
+  id: string
+  name: string
+  designation: string | null
+  phone: string | null
+  email: string | null
+  isChampion: boolean
+  isEconomicBuyer: boolean
+}
+
+/** One of the account's challenges, or words. `asNew` writes another challenge in place of changing the words. */
+export type NeedBody = { challengeId: string } | { text: string; asNew?: boolean }
+
+export interface ChangeNextStepBody {
+  nextStep?: string | null
+  nextStepDueOn?: string | null
+  /** REPLACE starts another job and leaves the old one open in Tasks. */
+  mode?: "EDIT" | "REPLACE"
+  done?: true
+  doneOn?: string
+  outcome?: string
+  next?: NextTaskBody
+  /** Set when it is changed during a Saturday meeting. */
+  funnelMeetingId?: string
+}
+
 export interface OpportunityDetail extends OpportunitySummary {
   /** The day money starts being recorded, YYYY-MM-DD. */
   salesGoLive: string
+  brief: OpportunityBrief
+  /** The people we are talking to. */
+  contacts: OpportunityContact[]
+  fromMeeting: { id: string; title: string } | null
+  /** Other challenges of the account that name this Opportunity. */
+  alsoFor: { id: string; text: string }[]
 }
 
 /** The numbers on the account lists, one entry per account id (owner, 2026-12-31). */
@@ -3587,7 +3659,7 @@ export interface UpdateMeetingBody {
 }
 
 export type ChangeMeetingStatusBody =
-  | { status: "COMPLETED"; outcome?: string; nextSteps?: { title: string; dueOn: string }[] }
+  | { status: "COMPLETED"; outcome?: string; nextSteps?: { title: string; dueOn: string; makeNextStep?: boolean }[] }
   | { status: "CANCELLED"; reason: string }
   | { status: "SCHEDULED" }
 
@@ -3654,6 +3726,12 @@ export interface SalesTaskSummary {
   overdue: boolean
   /** Only the owner changes a task, a Sales Admin included. */
   canManage: boolean
+  /** May this viewer delete it. The server decides. */
+  canDelete: boolean
+  /** Why its own person cannot delete it. Null when they can. */
+  whyNotDelete: string | null
+  /** True when this is the next step of its Opportunity. */
+  isNextStep: boolean
   createdAt: string
 }
 
@@ -3683,6 +3761,7 @@ export interface LogDoneBody {
   salesAccountId?: string
   opportunityId?: string
   detail?: string
+  meetingId?: string
 }
 
 export interface UpdateTaskBody {
@@ -3693,10 +3772,20 @@ export interface UpdateTaskBody {
   dueOn?: string
   priority?: SalesTaskPriority
   type?: SalesTaskType
+  /** Another account takes the old Opportunity and meeting off. */
+  salesAccountId?: string | null
+  /** "What came of it?", for a finished task. */
+  outcome?: string | null
+}
+
+/** The job after this one. */
+export interface NextTaskBody {
+  title: string
+  dueOn: string
 }
 
 export type ChangeTaskStatusBody =
-  | { status: "DONE"; outcome?: string; doneOn?: string }
+  | { status: "DONE"; outcome?: string; doneOn?: string; next?: NextTaskBody }
   | { status: "CANCELLED"; reason: string }
   | { status: "PENDING" }
 
@@ -3970,9 +4059,7 @@ export interface FunnelQueryOptions {
  * own rules and lives on the deal page (§27.7).
  */
 export type FunnelCellField =
-  | "useCase"
   | "expectedCloseDate"
-  | "nextStep"
   | "lostToPartner"
   | "lostToAmount"
   | "lostToProduct"

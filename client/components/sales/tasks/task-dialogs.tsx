@@ -1,10 +1,12 @@
 "use client"
 
 /**
- * Making, editing and ending a follow-up task (revision §24, tasks 7-11).
+ * The window for a task or a log, new or saved (owner, 2027-01-02). Everything
+ * a person may change is in it: the account, the Opportunity, the meeting, the
+ * day, and what came of a finished task. Finishing, moving, cancelling and
+ * deleting are on the row itself (task-row.tsx).
  *
- * A task is always the maker's own in this phase, so there is no "for whom"
- * field: the server sets the owner to whoever sends the form.
+ * A task is always the maker's own, so there is no "for whom" field.
  */
 
 import { useState } from "react"
@@ -12,159 +14,102 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { listOpportunities } from "@/lib/api/sales/opportunities"
 import { listMeetings } from "@/lib/api/sales/meetings"
-import { changeTaskStatus, createTask, updateTask } from "@/lib/api/sales/tasks"
+import { createTask, logDoneTask, updateTask } from "@/lib/api/sales/tasks"
 import { salesKeys } from "@/lib/api/sales/keys"
 import { useSession } from "@/lib/auth/session-context"
 import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
+import { todayIso } from "@/lib/quotes"
 import { DraftNotice } from "@/components/dashboard/draft-notice"
-import type { ChangeTaskStatusBody, SalesTaskPriority, SalesTaskSummary, SalesTaskType } from "@/lib/api/types"
+import type { SalesTaskPriority, SalesTaskSummary } from "@/lib/api/types"
 import { DialogActions, Field, FormError, toMessage } from "@/components/dashboard/record-kit"
+import { AppDialogBody, AppDialogFooter, AppDialogForm, AppDialogFrame, AppDialogHeader, AppDialogRoot } from "@/components/ds/app-dialog"
 import { RetryNote } from "@/components/sales/shared/panel"
+import { ChoiceChips, DayChips } from "@/components/sales/shared/choice-chips"
 import { AccountPicker, usePlanRefresh } from "@/components/sales/meetings/meeting-dialogs"
 import { TASK_PRIORITY_LABEL, meetingWhen } from "@/components/sales/shared/sales-shared"
 import { TASK_TYPE_LABEL, TASK_TYPES } from "@/components/sales/shared/task-types"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { dialogWidthClass } from "@/components/ds/dialog-sizes"
-import { cx } from "@/components/ds/classes"
+import { changedTaskBody, EMPTY_TASK, fieldsOf, newLogBody, newTaskBody, taskProblem, type TaskFields } from "./task-fields"
 
-const PRIORITIES = Object.keys(TASK_PRIORITY_LABEL) as SalesTaskPriority[]
+export const TYPE_CHOICES = TASK_TYPES.map((value) => ({ value, label: TASK_TYPE_LABEL[value] }))
+const PRIORITY_CHOICES = (["LOW", "NORMAL", "HIGH"] as SalesTaskPriority[]).map((value) => ({ value, label: TASK_PRIORITY_LABEL[value] }))
 /** A select's "none", since an empty value reads as nothing chosen at all. */
 const NONE = "none"
 
-/** A status change that needs no form: reopening a done or cancelled task. */
-export function useTaskStatus() {
-  const { accessToken } = useSession()
-  const refresh = usePlanRefresh()
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: ChangeTaskStatusBody }) => changeTaskStatus(accessToken!, id, body),
-    onSuccess: refresh,
-  })
-}
-
-interface TaskStart {
+interface Start {
   title?: string
   dueOn?: string
-  opportunityId?: string | null
-  meetingId?: string | null
 }
 
-export function TaskFormDialog({
-  open,
-  onOpenChange,
-  accountId,
-  opportunityId,
-  meetingId,
-  task,
-  start,
-}: {
+export function TaskFormDialog({ open, onOpenChange, kind = "task", accountId, opportunityId, meetingId, task, start }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Fixed when opened from an account or a deal; chosen in the form otherwise. */
+  /** For a new one: work to do, or work already done. A saved one knows by itself. */
+  kind?: "task" | "log"
+  /** Filled in when opened from an account or an Opportunity. */
   accountId?: string
   opportunityId?: string
   meetingId?: string
   /** Present when editing. */
   task?: SalesTaskSummary
-  /** What a new task starts with, like the follow-up the minutes offer. */
-  start?: { title?: string; dueOn?: string }
+  start?: Start
 }) {
-  // Only a new task keeps a draft. An edit starts from what is saved.
-  const draftKey = task ? null : `task-new:${[accountId, opportunityId, meetingId, start?.title, start?.dueOn].join("|")}`
+  const isLog = task ? task.status === "DONE" : kind === "log"
+  // Only new work keeps a draft. An edit starts from what is saved.
+  const draftKey = task ? null : `task-new:${[kind, accountId, opportunityId, meetingId, start?.title, start?.dueOn].join("|")}`
   const draft = useDraftRound(draftKey ?? "")
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
-        <DialogHeader>
-          <DialogTitle>{task ? "Edit task" : "New task"}</DialogTitle>
-        </DialogHeader>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <AppDialogFrame>
+        <AppDialogHeader title={task ? (isLog ? "Edit finished work" : "Edit task") : isLog ? "I did this" : "New task"} />
         {open ? (
           <TaskForm
             key={draft.round}
             draftKey={draftKey}
             onStartAgain={draft.startAgain}
-            fixedAccountId={task?.salesAccountId ?? accountId}
+            isLog={isLog}
             task={task}
-            start={{ opportunityId, meetingId, ...start }}
-            submitLabel={task ? "Save" : "Make the task"}
+            initial={
+              task
+                ? fieldsOf(task)
+                : {
+                    ...EMPTY_TASK,
+                    title: start?.title ?? "", day: start?.dueOn ?? (isLog ? todayIso() : ""),
+                    accountId: accountId ?? "", opportunityId: opportunityId ?? "", meetingId: meetingId ?? "",
+                  }
+            }
             onDone={() => onOpenChange(false)}
           />
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </AppDialogFrame>
+    </AppDialogRoot>
   )
 }
 
-function TaskForm({
-  draftKey,
-  onStartAgain,
-  fixedAccountId,
-  task,
-  start,
-  submitLabel,
-  onDone,
-}: {
+function TaskForm({ draftKey, onStartAgain, isLog, task, initial, onDone }: {
   draftKey: string | null
   onStartAgain: () => void
-  fixedAccountId?: string
+  isLog: boolean
   task?: SalesTaskSummary
-  start?: TaskStart
-  submitLabel: string
+  initial: TaskFields
   onDone: () => void
 }) {
   const { accessToken } = useSession()
   const refresh = usePlanRefresh()
-
   const restored = useRestoredDraft(draftKey)
-  const [accountId, setAccountId] = useDraftState(draftKey, "accountId", fixedAccountId ?? "")
-  const [title, setTitle] = useDraftState(draftKey, "title", task?.title ?? start?.title ?? "")
-  const [detail, setDetail] = useDraftState(draftKey, "detail", task?.detail ?? "")
-  const [dueOn, setDueOn] = useDraftState(draftKey, "dueOn", task?.dueOn ?? start?.dueOn ?? "")
-  const [priority, setPriority] = useDraftState<SalesTaskPriority>(draftKey, "priority", task?.priority ?? "NORMAL")
-  const [type, setType] = useDraftState<SalesTaskType>(draftKey, "type", task?.type ?? "OTHER")
-  const [dealId, setDealId] = useDraftState(draftKey, "dealId", task?.opportunityId ?? start?.opportunityId ?? "")
-  const [meetingId, setMeetingId] = useDraftState(draftKey, "meetingId", task?.meetingId ?? start?.meetingId ?? "")
+  const [fields, setFields] = useDraftState<TaskFields>(draftKey, "fields", initial)
   const [error, setError] = useState<string | null>(null)
-
-  const enabled = !!accessToken && !!accountId
-  const dealsQuery = useQuery({
-    queryKey: salesKeys.opportunities({ salesAccountId: accountId }),
-    queryFn: () => listOpportunities(accessToken!, { salesAccountId: accountId }),
-    enabled,
-  })
-  const meetingsQuery = useQuery({
-    queryKey: salesKeys.meetings({ salesAccountId: accountId }),
-    queryFn: () => listMeetings(accessToken!, { salesAccountId: accountId }),
-    enabled,
-  })
-  const deals = dealsQuery.data?.items ?? []
-  const meetings = meetingsQuery.data?.items ?? []
+  const set = (change: Partial<TaskFields>) => setFields((f) => ({ ...f, ...change }))
+  const today = todayIso()
 
   const mutation = useMutation({
-    mutationFn: () =>
-      task
-        ? updateTask(accessToken!, task.id, {
-            title: title.trim(),
-            detail: detail.trim() || null,
-            dueOn,
-            priority,
-            type,
-            opportunityId: dealId || null,
-            meetingId: meetingId || null,
-          })
-        : createTask(accessToken!, {
-            // No account is fine (owner, 2026-11-02): learning and office work have none.
-            ...(accountId ? { salesAccountId: accountId } : {}),
-            title: title.trim(),
-            dueOn,
-            priority,
-            type,
-            ...(detail.trim() ? { detail: detail.trim() } : {}),
-            ...(dealId ? { opportunityId: dealId } : {}),
-            ...(meetingId ? { meetingId } : {}),
-          }),
+    mutationFn: async () => {
+      if (!task) return isLog ? logDoneTask(accessToken!, newLogBody(fields)) : createTask(accessToken!, newTaskBody(fields))
+      const body = changedTaskBody(task, fields)
+      return body ? updateTask(accessToken!, task.id, body) : task
+    },
     onSuccess: () => {
       if (draftKey) clearDraft(draftKey)
       refresh()
@@ -173,271 +118,130 @@ function TaskForm({
     onError: (err) => setError(toMessage(err)),
   })
 
-  function submit(e?: React.FormEvent) {
-    e?.preventDefault()
+  function submit() {
     setError(null)
-    if (title.trim().length < 2) return setError("Give the task a title.")
-    if (!dueOn) return setError("Pick the day it is due.")
-    if (task?.status === "DONE" && dueOn > new Date().toLocaleDateString("en-CA")) {
-      return setError("Choose a day that is today or earlier. This task is already done.")
+    const problem = taskProblem(fields, isLog ? "log" : "task", today)
+    if (problem) {
+      document.getElementById(`task-${problem.field}`)?.focus()
+      return setError(problem.text)
     }
     mutation.mutate()
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
-      {/* Only when making a task: saving an edit cannot move a task to another account. */}
-      {!fixedAccountId && !task ? (
-        <Field
-          label="Account"
-          htmlFor="task-account"
-          hint="Optional."
-          help="Leave it empty for work that is not about an account, like learning or office work."
-        >
-          <AccountPicker
-            id="task-account"
-            noneLabel="No account"
-            value={accountId}
-            onChange={(id) => {
-              setAccountId(id)
-              setDealId("")
-              setMeetingId("")
-            }}
-          />
-        </Field>
-      ) : null}
-
-      <Field label="Title" htmlFor="task-title">
-        <Input
-          id="task-title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Call back about the quote"
-        />
-      </Field>
-
-      <Field label="Type" htmlFor="task-type" help="What kind of work this is. It helps the week read clearly.">
-        <Select value={type} onValueChange={(v) => v && setType(v as SalesTaskType)}>
-          <SelectTrigger id="task-type" className="w-full">
-            <SelectValue>{(v: string | null) => TASK_TYPE_LABEL[(v ?? type) as SalesTaskType]}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {TASK_TYPES.map((t) => (
-              <SelectItem key={t} value={t}>
-                {TASK_TYPE_LABEL[t]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field
-          label={task?.status === "DONE" ? "Day done" : "Due"}
-          htmlFor="task-due"
-          help={
-            task?.status === "DONE"
-              ? "The day this was done. It decides which day of your log it is on."
-              : "It is in your 00:01 email that day, and every day after until it is done."
-          }
-        >
-          <Input id="task-due" type="date" max={task?.status === "DONE" ? new Date().toLocaleDateString("en-CA") : undefined} value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
-        </Field>
-        <Field label="Priority" htmlFor="task-priority">
-          <Select value={priority} onValueChange={(v) => v && setPriority(v as SalesTaskPriority)}>
-            <SelectTrigger id="task-priority" className="w-full">
-              <SelectValue>{(v: string | null) => TASK_PRIORITY_LABEL[(v ?? priority) as SalesTaskPriority]}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {PRIORITIES.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {TASK_PRIORITY_LABEL[p]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
-
-      {accountId ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Opportunity" htmlFor="task-deal" hint={dealsQuery.isPending ? "Loading the Opportunities of this account…" : "Optional."}>
-            <Select disabled={dealsQuery.isPending} value={dealId || NONE} onValueChange={(v) => setDealId(!v || v === NONE ? "" : v)}>
-              <SelectTrigger id="task-deal" className="w-full">
-                <SelectValue>{(v: string | null) => deals.find((d) => d.id === v)?.serial ?? "Not about one Opportunity"}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>Not about one Opportunity</SelectItem>
-                {deals.map((deal) => (
-                  <SelectItem key={deal.id} value={deal.id}>{`${deal.serial} · ${deal.name}`}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {dealsQuery.isError ? (
-              <RetryNote onRetry={() => void dealsQuery.refetch()}>The Opportunities could not be loaded.</RetryNote>
-            ) : null}
+    <AppDialogForm onSubmit={submit}>
+      <AppDialogBody>
+        <div className="grid gap-4">
+          {restored ? <DraftNotice onStartAgain={onStartAgain} /> : null}
+          <Field label={isLog ? "What did you do?" : "What is the task?"} htmlFor="task-title">
+            <Input id="task-title" value={fields.title} maxLength={180} onChange={(e) => set({ title: e.target.value })} placeholder={isLog ? "Sent the BOQ to the customer" : "Call the IT head about the price"} />
           </Field>
-          <Field label="Meeting" htmlFor="task-meeting" hint={meetingsQuery.isPending ? "Loading the meetings of this account…" : "Optional."}>
-            <Select disabled={meetingsQuery.isPending} value={meetingId || NONE} onValueChange={(v) => setMeetingId(!v || v === NONE ? "" : v)}>
-              <SelectTrigger id="task-meeting" className="w-full">
-                <SelectValue>
-                  {(v: string | null) => meetings.find((m) => m.id === v)?.title ?? "Not from a meeting"}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>Not from a meeting</SelectItem>
-                {meetings.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>{`${m.title} · ${meetingWhen(m.scheduledAt)}`}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {meetingsQuery.isError ? (
-              <RetryNote onRetry={() => void meetingsQuery.refetch()}>The meetings could not be loaded.</RetryNote>
-            ) : null}
+          <Field
+            label={isLog ? "Which day did you do it?" : "Due"}
+            help={isLog ? "It decides which day of your log it is on." : "It is in your daily email that day, and every day after until it is done."}
+          >
+            <DayChips id="task-day" label={isLog ? "Day done" : "Due"} today={today} direction={isLog ? "back" : "ahead"} value={fields.day} onChange={(day) => set({ day })} />
           </Field>
+          <Field label="Type">
+            <ChoiceChips label="Type" choices={TYPE_CHOICES} value={fields.type} onChange={(type) => set({ type })} />
+          </Field>
+          {isLog ? null : (
+            <Field label="Priority">
+              <ChoiceChips label="Priority" choices={PRIORITY_CHOICES} value={fields.priority} onChange={(priority) => set({ priority })} />
+            </Field>
+          )}
+          <WorkLinks fields={fields} set={set} isFixed={task?.origin === "PROJECT"} />
+          <Field label="Details" htmlFor="task-detail" hint="Optional.">
+            <Textarea id="task-detail" value={fields.detail} maxLength={2000} onChange={(e) => set({ detail: e.target.value })} placeholder="Who you spoke to, what was agreed" />
+          </Field>
+          {task?.status === "DONE" ? (
+            <Field label="What came of it?" htmlFor="task-outcome" hint="Optional.">
+              <Textarea id="task-outcome" value={fields.outcome} maxLength={2000} onChange={(e) => set({ outcome: e.target.value })} />
+            </Field>
+          ) : null}
+          {error ? <FormError>{error}</FormError> : null}
         </div>
-      ) : null}
-
-      <Field label="Detail" htmlFor="task-detail" hint="Optional.">
-        <Textarea id="task-detail" value={detail} onChange={(e) => setDetail(e.target.value)} />
-      </Field>
-
-      {error ? <FormError>{error}</FormError> : null}
-      <DialogFooter>
+      </AppDialogBody>
+      <AppDialogFooter>
         <DialogActions
           pending={mutation.isPending}
-          submitLabel={submitLabel}
+          submitLabel={task ? "Save" : isLog ? "Save to log" : "Add the task"}
           disabled={false}
           onCancel={() => {
             // Cancel throws the draft away. A click outside keeps it.
             if (draftKey) clearDraft(draftKey)
             onDone()
           }}
-          onSubmit={() => submit()}
+          onSubmit={submit}
         />
-      </DialogFooter>
-    </form>
+      </AppDialogFooter>
+    </AppDialogForm>
   )
 }
 
-/**
- * Done, with an optional outcome, then the offer of the next follow-up at
- * today plus 15 days (§24.10). Or Cancelled, with a reason.
- */
-export function TaskStatusDialog({
-  task,
-  action,
-  onClose,
-}: {
-  task: SalesTaskSummary | null
-  action: "DONE" | "CANCELLED" | null
-  onClose: () => void
-}) {
-  // The follow-up offer replaces the first step in the same dialog, so the
-  // question is asked while the person still has the task in mind.
-  const [followUpOn, setFollowUpOn] = useState<string | null>(null)
-  const close = () => {
-    setFollowUpOn(null)
-    onClose()
-  }
-
+/** Account, then its Opportunities and meetings. Changing the account takes the other two off. */
+export function WorkLinks({ fields, set, isFixed = false }: { fields: TaskFields; set: (change: Partial<TaskFields>) => void; isFixed?: boolean }) {
+  const { accessToken } = useSession()
+  const { accountId, opportunityId, meetingId } = fields
+  const enabled = !!accessToken && !!accountId && !isFixed
+  const opportunities = useQuery({
+    queryKey: salesKeys.opportunities({ salesAccountId: accountId }),
+    queryFn: () => listOpportunities(accessToken!, { salesAccountId: accountId }),
+    enabled,
+  })
+  const meetings = useQuery({
+    queryKey: salesKeys.meetings({ salesAccountId: accountId }),
+    queryFn: () => listMeetings(accessToken!, { salesAccountId: accountId }),
+    enabled,
+  })
+  if (isFixed) return <p className="text-caption text-ink-muted">This task belongs to a Project, so its account and Opportunity stay the same.</p>
   return (
-    <Dialog open={!!task && !!action} onOpenChange={(next) => (next ? undefined : close())}>
-      <DialogContent className={cx(dialogWidthClass("md"), "max-h-[90vh] overflow-y-auto")}>
-        <DialogHeader>
-          <DialogTitle>
-            {followUpOn ? "Make the next follow-up?" : action === "CANCELLED" ? "Cancel this task" : "Mark this task done"}
-          </DialogTitle>
-        </DialogHeader>
-        {task && action && followUpOn ? (
-          <>
-            <p className="text-caption leading-relaxed text-ink-muted">
-              Done. Here is the next follow-up, due in 15 days. Change anything, or cancel to skip it.
-            </p>
-            <TaskForm
-              draftKey={null}
-              onStartAgain={() => {}}
-              fixedAccountId={task.salesAccountId ?? undefined}
-              start={{ title: task.title, dueOn: followUpOn, opportunityId: task.opportunityId }}
-              submitLabel="Make it"
-              onDone={close}
-            />
-          </>
-        ) : task && action ? (
-          <TaskStatusForm task={task} action={action} onDone={(next) => (next ? setFollowUpOn(next) : close())} />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Field label="Account" htmlFor="task-account" hint="Optional." help="Leave it empty for work that is not about an account, like learning or office work.">
+        <AccountPicker id="task-account" noneLabel="No account" value={accountId} onChange={(id) => set({ accountId: id, opportunityId: "", meetingId: "" })} />
+      </Field>
+      {accountId ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <LinkSelect
+            id="task-opportunity" label="Opportunity" none="Not about one Opportunity" failed="The Opportunities could not be loaded."
+            query={opportunities} value={opportunityId} onChange={(id) => set({ opportunityId: id })}
+            items={(opportunities.data?.items ?? []).map((o) => ({ id: o.id, label: o.name }))}
+          />
+          <LinkSelect
+            id="task-meeting" label="Meeting" none="Not from a meeting" failed="The meetings could not be loaded."
+            query={meetings} value={meetingId} onChange={(id) => set({ meetingId: id })}
+            items={(meetings.data?.items ?? []).map((m) => ({ id: m.id, label: `${m.title}, ${meetingWhen(m.scheduledAt)}` }))}
+          />
+        </div>
+      ) : null}
+    </>
   )
 }
 
-function TaskStatusForm({
-  task,
-  action,
-  onDone,
-}: {
-  task: SalesTaskSummary
-  action: "DONE" | "CANCELLED"
-  /** Called with the follow-up date to offer, or null when there is none. */
-  onDone: (followUpOn: string | null) => void
+function LinkSelect({ id, label, none, failed, query, value, onChange, items }: {
+  id: string
+  label: string
+  none: string
+  failed: string
+  query: { isPending: boolean; isError: boolean; refetch: () => unknown }
+  value: string
+  onChange: (id: string) => void
+  items: { id: string; label: string }[]
 }) {
-  const [text, setText] = useState("")
-  const [doneOn, setDoneOn] = useState(() => new Date().toLocaleDateString("en-CA"))
-  const [error, setError] = useState<string | null>(null)
-  const status = useTaskStatus()
-
-  function submit(e?: React.FormEvent) {
-    e?.preventDefault()
-    setError(null)
-    if (action === "CANCELLED" && text.trim().length < 2) {
-      setError("Say why the task is cancelled.")
-      return
-    }
-    if (action === "DONE") {
-      if (!doneOn) return setError("Pick the day you did it.")
-      if (doneOn > new Date().toLocaleDateString("en-CA")) return setError("Choose a day that is today or earlier.")
-    }
-    const body: ChangeTaskStatusBody =
-      action === "CANCELLED"
-        ? { status: "CANCELLED", reason: text.trim() }
-        : { status: "DONE", doneOn, ...(text.trim() ? { outcome: text.trim() } : {}) }
-    status.mutate(
-      { id: task.id, body },
-      {
-        onSuccess: (result) => onDone(result.nextFollowUpOn ?? null),
-        onError: (err) => setError(toMessage(err)),
-      }
-    )
-  }
-
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <p className="text-caption font-semibold text-ink-body">{task.title}</p>
-      {action === "CANCELLED" ? (
-        <Field label="Why is it cancelled?" htmlFor="task-reason">
-          <Input id="task-reason" value={text} onChange={(e) => setText(e.target.value)} />
-        </Field>
-      ) : (
-        <>
-          <Field label="Day done" htmlFor="task-done-on" help="The day you did the work. It decides which day of your log it is on.">
-            <Input id="task-done-on" type="date" max={new Date().toLocaleDateString("en-CA")} value={doneOn} onChange={(e) => setDoneOn(e.target.value)} />
-          </Field>
-          <Field label="What came of it?" htmlFor="task-outcome" hint="Optional.">
-            <Textarea id="task-outcome" value={text} onChange={(e) => setText(e.target.value)} />
-          </Field>
-        </>
-      )}
-      {error ? <FormError>{error}</FormError> : null}
-      <DialogFooter>
-        <DialogActions
-          pending={status.isPending}
-          submitLabel={action === "CANCELLED" ? "Cancel the task" : "Mark done"}
-          disabled={false}
-          onCancel={() => onDone(null)}
-          onSubmit={() => submit()}
-        />
-      </DialogFooter>
-    </form>
+    <div className="min-w-0">
+      <Field label={label} htmlFor={id} hint={query.isPending ? "Loading…" : "Optional."}>
+        <Select disabled={query.isPending} value={value || NONE} onValueChange={(v) => onChange(!v || v === NONE ? "" : v)}>
+          <SelectTrigger id={id} className="w-full min-w-0">
+            <SelectValue>{(v: string | null) => <span className="truncate">{items.find((i) => i.id === v)?.label ?? none}</span>}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NONE}>{none}</SelectItem>
+            {items.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {query.isError ? <RetryNote onRetry={() => void query.refetch()}>{failed}</RetryNote> : null}
+      </Field>
+    </div>
   )
 }

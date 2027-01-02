@@ -134,7 +134,7 @@ describe("customer meetings", () => {
 describe("new opportunities", () => {
   const opened = (who: Person) => evidence("OPPORTUNITIES_OPENED", who)
   const deal = async (who = seller, over: object = {}) => {
-    const made = await sales("post", "/opportunities", { salesAccountId: accountId, name: "Deal", track: "NETWORKING", ...over }, who)
+    const made = await sales("post", "/opportunities", { salesAccountId: accountId, name: "Deal", track: "NETWORKING", need: { text: "Mail goes down" }, nextStep: "Visit them", nextStepDueOn: "2027-12-30", ...over }, who)
     expect(made.status).toBe(201)
     return made.body.id as string
   }

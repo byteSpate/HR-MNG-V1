@@ -26,6 +26,7 @@ import type { SalesTaskSummary } from "../sales.types"
 import { presentTask } from "../tasks/task.present"
 import { nextSaturdayFrom } from "./funnel.dates"
 import { lockMeeting } from "./funnel.meeting"
+import { liveTask } from "../tasks/task.live"
 
 export const ACTIONS_ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can give out an action item"
 export const ASSIGNEE_NOT_SALES = "That person is not in the Sales Hub"
@@ -38,6 +39,7 @@ const INCLUDE = {
   meeting: { select: { title: true } },
   assignedTo: { select: { fullName: true } },
   assignedBy: { select: { fullName: true } },
+  nextStepOf: { select: { id: true, status: true } },
 } as const
 
 export interface FunnelActionInput {
@@ -188,7 +190,7 @@ export async function listMeetingActions(
   if (!isSalesLead(actor)) throw new AppError(403, ACTIONS_ADMIN_ONLY)
 
   const rows = await prisma.salesTask.findMany({
-    where: { funnelMeetingId: meetingId },
+    where: { ...liveTask, funnelMeetingId: meetingId },
     include: INCLUDE,
     orderBy: [{ dueOn: "asc" }, { createdAt: "asc" }],
     take: 200,

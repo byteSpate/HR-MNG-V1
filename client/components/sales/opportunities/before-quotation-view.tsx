@@ -32,6 +32,8 @@ import type { TableCell } from "@/components/dashboard/types"
 import { Tag } from "@/components/dashboard/tag"
 import { StageBar } from "@/components/sales/opportunities/stage-bar"
 import { daysSince, onDay, STAGE_LABEL, stageSentence } from "@/components/sales/shared/sales-shared"
+import { PhoneRow } from "@/components/sales/shared/phone-row"
+import { QuickChangeDialog } from "@/components/sales/shared/quick-change-dialog"
 import { sized } from "@/components/sales/shared/sized-cell"
 import { SalesStatRow, type SalesStat } from "@/components/sales/shared/stat-row"
 import { Button } from "@/components/ui/button"
@@ -116,6 +118,7 @@ export function BeforeQuotationView({
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const isSalesAdmin = salesRoleFlags(user).isLead
 
+  const [changingId, setChangingId] = useState<string | null>(null)
   const [stage, setStage] = useState<OpportunityStage | "">("")
   const [mine, setMine] = useState(false)
   const [owner, setOwner] = useState("")
@@ -205,19 +208,45 @@ export function BeforeQuotationView({
       { node: <span>{`${daysInStage(deal.stageChangedAt, now)}d`}</span> },
       { node: <QuoteDateCell deal={deal} /> },
       {
-        node: next.text ? (
+        node: (
           <span className="block min-w-0">
-            <span className="block truncate">{next.text}</span>
+            <span className={`block truncate ${next.text ? "" : TONE.muted}`}>{next.text ?? "No next step"}</span>
             {next.dueOn ? <span className={`block text-caption ${TONE.muted}`}>{onDay(next.dueOn)}</span> : null}
+            {deal.canManage ? (
+              <button type="button" onClick={() => setChangingId(deal.id)} className="relative z-10 text-caption font-bold text-action-ink hover:underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none">
+                {next.text ? "Change" : "Add the next step"}
+              </button>
+            ) : null}
           </span>
-        ) : (
-          <span className={`block truncate ${TONE.muted}`}>No next step</span>
         ),
       },
       { node: <span>{`${daysSince(deal.lastActivityAt)}d ago`}</span> },
       { node: <span className="block truncate">{deal.ownerName}</span> },
     ] as TableCell[]
   }).map((row) => row.map(sized))
+
+  const changing = deals.find((d) => d.id === changingId)
+
+  const phoneRow = (deal: OpportunitySummary) => {
+    const next = nextStepParts(deal)
+    const late = quoteDueState(deal.expectedQuoteOn, todayInput()) === "late"
+    return (
+      <div key={deal.id}>
+        <PhoneRow name={deal.name} figure={`${daysInStage(deal.stageChangedAt, now)}d`}>
+          <span className="line-clamp-1">{deal.salesAccountName} · {stageSentence(deal.status, deal.stage)}</span>
+          <span className="block">
+            <span className={late ? "font-semibold text-danger" : undefined}>{deal.expectedQuoteOn ? `Quote planned ${onDay(deal.expectedQuoteOn)}` : "No quote day yet"}</span>
+            {" · "}
+            {next.text ?? "No next step"}
+          </span>
+        </PhoneRow>
+        <div className="relative z-10 mt-2 flex w-fit gap-2">
+          {deal.canManage ? <Button type="button" variant="outline" onClick={() => setChangingId(deal.id)} className="h-8 px-3 text-caption font-bold">Change</Button> : null}
+          {onOpenOpportunity ? <Button type="button" variant="outline" onClick={() => onOpenOpportunity(deal)} className="h-8 px-3 text-caption font-bold">Open</Button> : null}
+        </div>
+      </div>
+    )
+  }
 
   const clearFilters = () => {
     setStage("")
@@ -278,6 +307,8 @@ export function BeforeQuotationView({
         </section>
       ) : null}
 
+      {changing ? <QuickChangeDialog deal={changing} onClose={() => setChangingId(null)} /> : null}
+
       <PanelTable
         title="Before Quotation"
         emptyIcon={RiBriefcaseLine}
@@ -285,6 +316,7 @@ export function BeforeQuotationView({
         headers={HEADERS}
         rows={rows}
         rowHrefs={onOpenOpportunity ? undefined : deals.map((deal) => `/sales/opportunities/${deal.id}`)}
+        phoneRows={deals.map(phoneRow)}
         isLoading={isLoading}
         isError={query.isError}
         onRetry={() => query.refetch()}

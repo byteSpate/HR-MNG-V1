@@ -1,5 +1,7 @@
 import { apiFetch } from "../client"
 import type {
+  ChangeNextStepBody,
+  NeedBody,
   BeforeQuotationSummary,
   CreateOpportunityBody,
   DocumentLinkSummary,
@@ -213,14 +215,22 @@ export function deleteStage(accessToken: string, id: string, entryId: string): P
 export function changeOpportunityNextStep(
   accessToken: string,
   id: string,
-  /** `alsoCreateTask` makes the step a task for whoever ticked the box too. */
-  body: { nextStep?: string | null; nextStepDueOn?: string | null; alsoCreateTask?: boolean }
+  body: ChangeNextStepBody
 ): Promise<OpportunitySummary> {
   return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}/next-step`, {
     method: "PATCH",
     accessToken,
     body: JSON.stringify(body),
   })
+}
+
+/** "Needed for", from the Opportunity page or the Funnel. */
+export function changeNeed(
+  accessToken: string,
+  id: string,
+  body: (NeedBody | { clear: true }) & { funnelMeetingId?: string }
+): Promise<OpportunitySummary> {
+  return apiFetch<OpportunitySummary>(`/api/sales/opportunities/${id}/need`, { method: "PATCH", accessToken, body: JSON.stringify(body) })
 }
 
 export function getOpportunityTimeline(

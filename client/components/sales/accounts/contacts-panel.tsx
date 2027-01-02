@@ -3,17 +3,19 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { RiStarFill } from "@remixicon/react"
+import { RiArrowDownSLine, RiMailLine, RiPhoneLine, RiStarFill } from "@remixicon/react"
 
-import { PanelAlert, RowActions, toMessage } from "@/components/dashboard/record-kit"
+import { PanelAlert, RowActions, type RowAction, toMessage } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
-import { ContactForm } from "@/components/sales/contacts/contact-form"
+import { ContactForm, type ContactValues } from "@/components/sales/contacts/contact-form"
+import { saveContact } from "@/components/sales/contacts/save-contact"
 import { Panel, PanelError, PanelHeading, PanelSkeleton } from "@/components/sales/shared/panel"
 import { InlineBox } from "@/components/sales/shared/inline-box"
 import { CONTACT_STATUS_LABEL } from "@/components/sales/shared/sales-shared"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { addContact, deleteContact, listContacts, updateContact } from "@/lib/api/sales/accounts"
+import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
+import { addContact, deleteContact, listContacts } from "@/lib/api/sales/accounts"
 import type { CreateSalesContactBody, SalesContactSummary } from "@/lib/api/types"
 import { useSession } from "@/lib/auth/session-context"
 import { clearDraft, useDraftRound } from "@/lib/drafts"
@@ -38,8 +40,8 @@ export function AccountContactDialog({ accountId, open, onOpenChange }: { accoun
     onError: (err) => setFormError(toMessage(err)),
   })
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>Add a contact</DialogTitle>
         </DialogHeader>
@@ -62,6 +64,7 @@ export function AccountContactDialog({ accountId, open, onOpenChange }: { accoun
                 email: v.email || undefined,
                 isChampion: v.isChampion,
                 isEconomicBuyer: v.isEconomicBuyer,
+                note: v.note || undefined,
               })
             }
             onCancel={() => {
@@ -72,14 +75,17 @@ export function AccountContactDialog({ accountId, open, onOpenChange }: { accoun
           />
         ) : null}
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }
+
+const TOUCH = "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-4 text-caption font-bold text-ink"
 
 function ContactRow({ contact, canManage }: { contact: SalesContactSummary; canManage: boolean }) {
   const { accessToken } = useSession()
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<"edit" | "delete" | null>(null)
+  const [isOpen, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const show = (next: "edit" | "delete") => {
     setError(null)
@@ -88,7 +94,7 @@ function ContactRow({ contact, canManage }: { contact: SalesContactSummary; canM
   // Everything under "sales": the list, Key people, the tab's number, and the Contacts page.
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["sales"] })
   const edit = useMutation({
-    mutationFn: (body: Parameters<typeof updateContact>[2]) => updateContact(accessToken!, contact.id, body),
+    mutationFn: (values: ContactValues) => saveContact(accessToken!, contact, values),
     onSuccess: async () => {
       await refresh()
       setMode(null)
@@ -101,9 +107,15 @@ function ContactRow({ contact, canManage }: { contact: SalesContactSummary; canM
     onError: (err) => setError(toMessage(err)),
   })
 
+  const actions: RowAction[] = [
+    { kind: "edit", label: "Edit", onClick: () => show("edit") },
+    { kind: "delete", label: "Delete", onClick: () => show("delete") },
+  ]
+
   return (
     <li className="border-b border-surface-sunken py-3 last:border-b-0">
-      <div className="flex items-start justify-between gap-3">
+      <div className="relative flex items-start justify-between gap-3">
+        <button type="button" aria-expanded={isOpen} aria-label={`Show what you can do with ${contact.name}`} onClick={() => setOpen(!isOpen)} className="absolute -inset-y-2 inset-x-0 z-10 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none md:hidden" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {contact.isPrimary ? <RiStarFill className="size-3.5 shrink-0 text-warning" aria-label="Main contact" /> : null}
@@ -116,16 +128,18 @@ function ContactRow({ contact, canManage }: { contact: SalesContactSummary; canM
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {contact.status === "VERIFIED" ? null : <span className="text-caption font-semibold text-warning">{CONTACT_STATUS_LABEL[contact.status]}</span>}
-          {canManage ? (
-            <RowActions
-              actions={[
-                { kind: "edit", label: "Edit", onClick: () => show("edit") },
-                { kind: "delete", label: "Delete", onClick: () => show("delete") },
-              ]}
-            />
-          ) : null}
+          {canManage ? <span className="hidden md:block"><RowActions actions={actions} /></span> : null}
+          <RiArrowDownSLine className={cn("size-5 text-ink-muted transition-transform motion-reduce:transition-none md:hidden", isOpen && "rotate-180")} aria-hidden />
         </div>
       </div>
+      {isOpen ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2 md:hidden">
+          {contact.phone ? <a href={`tel:${contact.phone}`} className={TOUCH}><RiPhoneLine className="size-4" aria-hidden />Call</a> : null}
+          {contact.email ? <a href={`mailto:${contact.email}`} className={TOUCH}><RiMailLine className="size-4" aria-hidden />Email</a> : null}
+          {canManage ? <RowActions actions={actions} /> : null}
+          {!contact.phone && !contact.email && !canManage ? <p className="text-caption text-ink-muted">No phone or email yet.</p> : null}
+        </div>
+      ) : null}
       {mode === "edit" ? (
         <div className="mt-3 animate-in rounded-md border border-line bg-surface-subtle p-3 duration-150 ease-out-quint fade-in-0 slide-in-from-top-1 motion-reduce:slide-in-from-top-0">
           <ContactForm
@@ -136,17 +150,7 @@ function ContactRow({ contact, canManage }: { contact: SalesContactSummary; canM
             pending={edit.isPending}
             error={error}
             onError={setError}
-            onSubmit={(v) =>
-              edit.mutate({
-                name: v.name,
-                designation: v.designation || null,
-                phone: v.phone,
-                otherPhones: v.otherPhones,
-                email: v.email || null,
-                isChampion: v.isChampion,
-                isEconomicBuyer: v.isEconomicBuyer,
-              })
-            }
+            onSubmit={(v) => edit.mutate(v)}
             onCancel={() => setMode(null)}
           />
         </div>
@@ -199,7 +203,7 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
         action={
           canManage ? (
             <span className="flex items-center gap-3">
-              <Link href={`/sales/contacts?accountId=${accountId}`} className="text-caption font-bold underline">
+              <Link href={`/sales/contacts?accountId=${accountId}`} className="text-caption font-bold underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                 Open in Contacts
               </Link>
               <Button

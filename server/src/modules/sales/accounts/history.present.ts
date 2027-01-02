@@ -50,7 +50,7 @@ const FIELD_LABEL: Record<string, string> = {
   quote: "Quote",
   offeredOn: "Funnel date",
   marginPercent: "Margin (%)",
-  expectedCloseDate: "Expected close date",
+  expectedCloseDate: "Tentative closing",
   expectedQuoteOn: "Expected quote date",
   oemAccountManager: "OEM account manager",
   stage: "Technical Stage",
@@ -60,10 +60,25 @@ const FIELD_LABEL: Record<string, string> = {
   stageOn: "Technical Stage date",
   salesStageOn: "Sales stage date",
   nextStep: "Next step",
+  useCase: "Needed for",
+  contacts: "Who we are talking to",
+  productsAdded: "Products added",
+  replaceKind: "New or replacing old",
+  mustInstall: "We must install it",
+  brandWanted: "Brand they want",
+  workKind: "Kind of work",
+  currentTool: "What they use now",
+  userCount: "How many people will use it",
+  platform: "Where they will use it",
+  mustConnect: "Connects to another system",
+  connectTo: "Which system",
+  goLiveOn: "Must go live",
   challenge: "Customer challenge",
   challengeOpportunity: "Challenge solved by",
   challengeSolved: "Challenge solved",
   nextStepDueOn: "Next step due",
+  accountName: "Account",
+  outcome: "What came of it",
 }
 
 /**
@@ -97,7 +112,7 @@ const isIdField = (field: string) => EMPLOYEE_ID_FIELDS.has(field) || USER_ID_FI
  * NGO as "Ngo". Whether a value is an enum is a fact about the column, never
  * about how the text happens to be capitalised.
  */
-const ENUM_FIELDS = new Set(["saleType", "status", "salesRole", "salesTeam", "employmentStatus", "exitReason", "channel", "stage", "salesStage", "track"])
+const ENUM_FIELDS = new Set(["saleType", "status", "salesRole", "salesTeam", "employmentStatus", "exitReason", "channel", "stage", "salesStage", "track", "replaceKind", "workKind", "currentTool", "platform"])
 
 /** ACTIVE → Active, DO_NOT_CONTACT → Do not contact. */
 function humaniseEnum(value: string): string {

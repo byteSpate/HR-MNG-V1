@@ -14,17 +14,23 @@
 import Link from "next/link"
 
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 
 import { RiArrowRightLine } from "@remixicon/react"
 
 import { PanelAlert, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
-import type { FunnelCellField, FunnelRemark, FunnelRow } from "@/lib/api/types"
+import type { FunnelRemark, FunnelRow } from "@/lib/api/types"
 import { longDay, quoteTitle } from "@/lib/quotes"
 import { SALES_STAGE_LABEL } from "@/lib/api/sales/sales-stage-help"
 import { STAGE_LABEL, taka } from "@/components/sales/shared/sales-shared"
-import { FunnelCell } from "./funnel-cell"
 import { cn } from "@/lib/utils"
+import { getOpportunity } from "@/lib/api/sales/opportunities"
+import { salesKeys } from "@/lib/api/sales/keys"
+import { useSession } from "@/lib/auth/session-context"
+import { NeedFact, NextStepFact } from "@/components/sales/shared/deal-facts"
+import { RetryNote } from "@/components/sales/shared/panel"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const KIND_LABEL: Record<FunnelRemark["kind"], string> = {
   GENERAL: "Note",
@@ -43,16 +49,36 @@ function when(iso: string): string {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
 }
 
+/** The next step and the need, with the same editors as the Opportunity page. */
+function SharedFacts({ row, editable, meetingId }: { row: FunnelRow; editable: boolean; meetingId?: string }) {
+  const { accessToken } = useSession()
+  const query = useQuery({
+    queryKey: salesKeys.opportunity(row.opportunityId),
+    queryFn: () => getOpportunity(accessToken!, row.opportunityId),
+    enabled: !!accessToken,
+  })
+  if (query.isError) return <RetryNote onRetry={() => void query.refetch()}>The next step could not be loaded.</RetryNote>
+  if (!query.data) return <Skeleton className="h-24 w-full" />
+  const canManage = editable && query.data.canManage
+  return (
+    <div className="sticky left-4 max-w-3xl overflow-hidden rounded-md border border-line bg-surface [&>*:first-child]:border-t-0">
+      <NextStepFact deal={query.data} canManage={canManage} funnelMeetingId={meetingId} />
+      <NeedFact deal={query.data} canManage={canManage} funnelMeetingId={meetingId} />
+    </div>
+  )
+}
+
 export function FunnelRowDetail({
   row,
   editable,
-  onEdit,
+  meetingId,
   canAddManagementNote,
   onAddManagementNote,
 }: {
   row: FunnelRow
   editable: boolean
-  onEdit: (opportunityId: string, field: FunnelCellField, value: string | null) => Promise<void>
+  /** The Saturday meeting that is open, so a change says it was made there. */
+  meetingId?: string
   canAddManagementNote: boolean
   onAddManagementNote: (opportunityId: string, body: string) => Promise<void>
 }) {
@@ -75,7 +101,6 @@ export function FunnelRowDetail({
     }
   }
 
-  const save = (field: FunnelCellField) => (value: string | null) => onEdit(row.opportunityId, field, value)
   const label = "text-caption font-medium uppercase tracking-wide text-ink-muted"
 
   return (
@@ -110,12 +135,10 @@ export function FunnelRowDetail({
           <dd>{STAGE_LABEL[row.stage]}</dd>
           <dt className={label}>Sales Stage</dt>
           <dd>{row.salesStage ? SALES_STAGE_LABEL[row.salesStage] : <span className={TONE.muted}>Not set</span>}</dd>
-          <dt className={label}>Use Case</dt>
-          <dd><FunnelCell value={row.useCase} editable={editable} placeholder="Add" onSave={save("useCase")} /></dd>
-          <dt className={label}>Next Step</dt>
-          <dd><FunnelCell value={row.nextStep} editable={editable} placeholder="Add" onSave={save("nextStep")} /></dd>
         </dl>
       </div>
+
+      <SharedFacts row={row} editable={editable} meetingId={meetingId} />
 
       <div className="grid gap-6 md:grid-cols-2">
       <div>

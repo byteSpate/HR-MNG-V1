@@ -3,7 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react"
 import type { RemixiconComponentType } from "@remixicon/react"
 
+import { replaceAddress } from "@/lib/nav/window-back"
 import { cn } from "@/lib/utils"
+import { PhoneTabs } from "@/components/sales/shared/phone-tabs"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export interface RecordTab<T extends string> {
@@ -31,8 +33,10 @@ export function pickTab<T extends string>(tabs: readonly { value: T }[], wanted:
  * link with no `?tab` still opens the first one. `replaceState`, not a
  * navigation: switching tabs must not refetch the page or add history steps.
  */
-export function RecordTabs<T extends string>({ tabs, initialTab, wanted }: {
+export function RecordTabs<T extends string>({ tabs, initialTab, wanted, main = tabs.slice(0, 3).map((t) => t.value) }: {
   tabs: RecordTab<T>[]
+  /** The three a phone shows. The others are behind More. */
+  main?: readonly T[]
   initialTab: string | null
   /** Set by the page to open a tab from outside the bar. A new object each time, so asking twice works. */
   wanted?: { tab: T } | null
@@ -50,7 +54,7 @@ export function RecordTabs<T extends string>({ tabs, initialTab, wanted }: {
     const url = new URL(window.location.href)
     if (value === tabs[0].value) url.searchParams.delete("tab")
     else url.searchParams.set("tab", value)
-    window.history.replaceState(window.history.state, "", url)
+    replaceAddress(url)
   }
   const choose = (value: T) => {
     setTab(value)
@@ -64,7 +68,8 @@ export function RecordTabs<T extends string>({ tabs, initialTab, wanted }: {
 
   return (
     <Tabs value={current} onValueChange={(v) => choose(v as T)} className="mt-4 gap-3">
-      <TabsList variant="line" className="w-full justify-start overflow-y-hidden border-b border-line pb-0">
+      <PhoneTabs tabs={tabs} main={main} value={current} onChange={choose} />
+      <TabsList variant="line" className="hidden w-full flex-wrap justify-start md:flex md:h-auto overflow-y-hidden border-b border-line pb-0">
         {tabs.map((t) => (
           <TabsTrigger
             key={t.value}

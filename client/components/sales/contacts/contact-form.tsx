@@ -3,13 +3,17 @@
 import { useState } from "react"
 import { RiAddLine, RiCloseLine } from "@remixicon/react"
 
-import { DialogActions, Field, FormError } from "@/components/dashboard/record-kit"
+import { CheckboxField, DialogActions, Field, FormError } from "@/components/dashboard/record-kit"
 import { DraftNotice } from "@/components/dashboard/draft-notice"
+import { ChoiceChips } from "@/components/sales/shared/choice-chips"
+import { MoreDetails } from "@/components/sales/shared/more-details"
+import { CONTACT_STATUS_LABEL } from "@/components/sales/shared/sales-shared"
+import { Textarea } from "@/components/ui/textarea"
 import { RoleTickBox } from "@/components/sales/contacts/contact-role-help"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import type { SalesContactSummary } from "@/lib/api/types"
+import type { SalesContactStatus, SalesContactSummary } from "@/lib/api/types"
 import { useDraftState, useRestoredDraft } from "@/lib/drafts"
 
 /** A person can have more than one number (owner, 2026-12-10): the main one and up to 4 more. */
@@ -23,7 +27,13 @@ export type ContactValues = {
   email: string
   isChampion: boolean
   isEconomicBuyer: boolean
+  note: string
+  /** Edit only: a new contact starts as not checked. */
+  status?: SalesContactStatus
+  isPrimary?: boolean
 }
+
+const CHECKED = (Object.keys(CONTACT_STATUS_LABEL) as SalesContactStatus[]).map((value) => ({ value, label: CONTACT_STATUS_LABEL[value] }))
 
 /** One form for Add and Edit. Add keeps a draft when it is closed by a click outside. */
 export function ContactForm({
@@ -56,6 +66,9 @@ export function ContactForm({
   const [email, setEmail] = useDraftState(draftKey, "email", initial?.email ?? "")
   const [isChampion, setChampion] = useDraftState(draftKey, "isChampion", initial?.isChampion ?? false)
   const [isEconomicBuyer, setEconomicBuyer] = useDraftState(draftKey, "isEconomicBuyer", initial?.isEconomicBuyer ?? false)
+  const [note, setNote] = useDraftState(draftKey, "note", initial?.note ?? "")
+  const [status, setStatus] = useState(initial?.status)
+  const [isPrimary, setPrimary] = useState(initial?.isPrimary)
   // The box just added gets the cursor, so the person can type at once.
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
 
@@ -75,6 +88,9 @@ export function ContactForm({
       email: email.trim(),
       isChampion,
       isEconomicBuyer,
+      note: note.trim(),
+      status,
+      isPrimary,
     })
   }
 
@@ -119,7 +135,7 @@ export function ContactForm({
                 setFocusIndex(phones.length)
                 setPhones((prev) => [...prev, ""])
               }}
-              className="inline-flex items-center gap-1 text-caption font-bold text-ink-body hover:underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:py-2"
+              className="inline-flex items-center gap-1 text-caption font-bold text-ink-body hover:underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:min-h-11"
             >
               <RiAddLine className="size-3.5" aria-hidden />
               Add another number
@@ -137,6 +153,21 @@ export function ContactForm({
       </p>
       <RoleTickBox idPrefix={idPrefix} role="CHAMPION" checked={isChampion} onChange={setChampion} />
       <RoleTickBox idPrefix={idPrefix} role="ECONOMIC_BUYER" checked={isEconomicBuyer} onChange={setEconomicBuyer} />
+      {status ? (
+        <>
+          <Field label="Checked" help="Have you reached this person with these details?">
+            <ChoiceChips label="Checked" choices={CHECKED} value={status} onChange={setStatus} />
+          </Field>
+          {initial?.isPrimary ? null : (
+            <CheckboxField label="Main contact" checked={isPrimary ?? false} onChange={setPrimary} />
+          )}
+        </>
+      ) : null}
+      <MoreDetails startOpen={!!initial?.note}>
+        <Field label="Note" htmlFor={`${idPrefix}-note`} hint="Optional.">
+          <Textarea id={`${idPrefix}-note`} rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </MoreDetails>
       {error ? <FormError>{error}</FormError> : null}
       <DialogFooter>
         <DialogActions pending={pending} submitLabel={submitLabel} disabled={false} onCancel={onCancel} onSubmit={() => submit()} />

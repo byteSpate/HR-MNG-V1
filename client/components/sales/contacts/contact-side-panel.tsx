@@ -6,11 +6,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { ConfirmDialog, PanelAlert, toMessage } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
-import { ContactForm } from "@/components/sales/contacts/contact-form"
+import { ContactForm, type ContactValues } from "@/components/sales/contacts/contact-form"
+import { saveContact } from "@/components/sales/contacts/save-contact"
 import { CONTACT_STATUS_LABEL, CONTACT_STATUS_TONE } from "@/components/sales/shared/sales-shared"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { deleteContact, setContactStatus, setPrimaryContact, updateContact } from "@/lib/api/sales/accounts"
+import { deleteContact, setContactStatus, setPrimaryContact } from "@/lib/api/sales/accounts"
 import type { ContactDirectoryRow, SalesContactStatus } from "@/lib/api/types"
 import { useSession } from "@/lib/auth/session-context"
 import { CONTACT_ROLE_HELP, type ContactRoleKey } from "@/lib/help/contact-roles"
@@ -45,7 +46,7 @@ export function ContactSidePanel({
   }
 
   const edit = useMutation({
-    mutationFn: (body: Parameters<typeof updateContact>[2]) => updateContact(accessToken!, contact.id, body),
+    mutationFn: (values: ContactValues) => saveContact(accessToken!, contact, values),
     ...options,
     onSuccess: async () => {
       setEditing(false)
@@ -93,17 +94,7 @@ export function ContactSidePanel({
               pending={edit.isPending}
               error={error}
               onError={setError}
-              onSubmit={(v) =>
-                edit.mutate({
-                  name: v.name,
-                  designation: v.designation || null,
-                  phone: v.phone,
-                  otherPhones: v.otherPhones,
-                  email: v.email || null,
-                  isChampion: v.isChampion,
-                  isEconomicBuyer: v.isEconomicBuyer,
-                })
-              }
+              onSubmit={(v) => edit.mutate(v)}
               onCancel={() => setEditing(false)}
             />
           ) : (

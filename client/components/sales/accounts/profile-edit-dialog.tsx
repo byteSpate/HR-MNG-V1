@@ -10,7 +10,8 @@ import { useSession } from "@/lib/auth/session-context"
 import type { AccountProfile, ProfileQuestionView, UpdateAccountProfileBody } from "@/lib/api/types"
 import { DialogActions, FormError, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { CustomQnaEditor } from "@/components/sales/accounts/custom-qna-editor"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
@@ -220,8 +221,8 @@ export function ProfileEditDialog({
   onOpenChange: (open: boolean) => void
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogWidthClass("lg")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={dialogWidthClass("lg")}>
         <DialogHeader>
           <DialogTitle>Edit company profile</DialogTitle>
         </DialogHeader>
@@ -229,6 +230,6 @@ export function ProfileEditDialog({
           <ProfileForm key={accountId} profile={profile} accountId={accountId} onDone={() => onOpenChange(false)} />
         ) : null}
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

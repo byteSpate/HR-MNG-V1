@@ -86,7 +86,7 @@ describe("somebody with no Sales Hub role is turned away from all of it", () => 
     await request(app)
       .patch("/api/sales/funnel/cell")
       .set("Authorization", auth(OUTSIDER))
-      .send({ opportunityId: ID, edit: { field: "useCase", value: "x" } })
+      .send({ opportunityId: ID, edit: { field: "lostToProduct", value: "x" } })
       .expect(403)
   })
 })

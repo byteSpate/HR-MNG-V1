@@ -213,7 +213,7 @@ export function ContactsPage({ accountId, contactId }: { accountId: string; cont
                 <option key={key} value={key}>{CONTACT_ROLE_HELP[key].label}</option>
               ))}
             </select>
-            <button type="button" onClick={() => setHelpOpen(true)} className="text-caption font-bold underline">
+            <button type="button" onClick={() => setHelpOpen(true)} className="text-caption font-bold underline pointer-coarse:min-h-11">
               What do these roles mean?
             </button>
             <label htmlFor="contact-status" className={`ml-1 text-caption font-semibold ${TONE.muted}`}>

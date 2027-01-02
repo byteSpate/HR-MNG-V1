@@ -24,7 +24,6 @@ import { nextOpportunitySerial } from "../sales.serial"
 import { deliveryNames, presentOpportunity } from "./opportunity.present"
 import { MEETING_MODE_LABEL, MEETING_STATUS_LABEL } from "../meetings/meeting.present"
 import { presentChanges, resolveNames } from "../accounts/history.present"
-import { createTaskIn } from "../tasks/task.service"
 import {
   BEFORE_QUOTE_STAGES, firstStageFor, lastSalesStageFor, quoteAskFor, salesStageFitsTrack,
   STAGE_LABEL, stageFitsTrack, WRONG_TRACK_SALES_STAGE, WRONG_TRACK_STAGE,
@@ -34,11 +33,17 @@ import { closingWhere } from "../funnel/funnel.summary"
 import { forecastTotals, withForecast, type ForecastTotals } from "../sales.forecast"
 import { canDo } from "../sales.permissions"
 import { closedAtFor, recordWonStage } from "./closed-date"
+import { funnelMeetingNote } from "../funnel/funnel.note"
+import { finishNextStepIn, moveNextStepIn, setNextStepIn } from "./next-step"
+import { presentBrief, saveBriefIn } from "./brief"
+import { setNeedIn } from "./need"
+import { CONTACTS_INCLUDE, setContactsIn } from "./opportunity.contacts"
+import { saveOpening } from "./opportunity.opening"
 import { createQuoteIn, lockOpportunity } from "./quote.write"
 import { clearCurrent, momentOf, recordStage, stageDay } from "./stage.entries"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
 import type {
-  BeforeQuotationSummaryQuery, ChangeOpportunityNextStepBody, ChangeOpportunityStageBody, ChangeOpportunityStatusBody,
+  BeforeQuotationSummaryQuery, ChangeNeedBody, ChangeOpportunityNextStepBody, ChangeOpportunityStageBody, ChangeOpportunityStatusBody,
   CreateOpportunityBody, ListOpportunityQuery, OpportunitySort, UpdateOpportunityBody,
 } from "./opportunity.validators"
 import type { BeforeQuotationSummary, OpportunityHistory, OpportunityHistoryEntry, OpportunityListSummary, TimelineItem } from "../sales.types"
@@ -58,6 +63,7 @@ export const TRACK_IN_FUNNEL = "This Opportunity is already in the funnel, so it
 export const QUOTE_REQUIRED = "Add the quote amount and date to move to this stage. Or click Move without a quote."
 export const SKIP_OFF = "A Sales Admin has turned off moving without a quote. Add the quote to move to this stage."
 export const AMOUNT_FROM_QUOTES = "This Opportunity has quotes. To change the amount, add a new quote."
+export const ITEMS_OFF = "A Sales Admin has turned off adding products. Save without them, or ask a Sales Admin."
 export const TRACK_LOCKED = "Remove the products first. The track can only change while the Opportunity has no products or modules."
 
 /** The supplier-before-Won rule is for bought goods; a Software Opportunity buys nothing. */
@@ -85,6 +91,7 @@ export const INCLUDE = {
   // without a second read (spec §2.5).
   handedOverFrom: { select: { id: true, serial: true, name: true } },
   handedOverTo: { select: { id: true, serial: true, name: true } },
+  nextStepTask: { select: { id: true, status: true, deletedAt: true, assignedTo: { select: { fullName: true } } } },
 } as const
 
 /** Whether `actor` may write to this deal, decided from its parent account. */
@@ -182,6 +189,7 @@ export async function createOpportunity(body: CreateOpportunityBody, actor: Acce
       })
       if (!origin) throw new AppError(400, "That meeting is not on this account")
     }
+    if (body.items?.length && !(await canDo(actor, "opportunity.edit_products"))) throw new AppError(403, ITEMS_OFF)
     const owner = await ownerFor(tx, account, body.ownerEmployeeId, body.addAssignment, actor)
     const serial = await nextOpportunitySerial(tx)
     const now = new Date()
@@ -189,7 +197,7 @@ export async function createOpportunity(body: CreateOpportunityBody, actor: Acce
       data: {
         serial, salesAccountId: account.id, name: body.name, track: body.track,
         amount: body.amount === undefined ? null : dec(body.amount),
-        expectedCloseDate: day(body.expectedCloseDate),
+        expectedCloseDate: day(body.expectedCloseDate), expectedQuoteOn: day(body.expectedQuoteOn),
         oemAccountManager: body.oemAccountManager ?? null,
         ownerEmployeeId: owner.id, firstOwnerEmployeeId: owner.id, stage: firstStageFor(body.track), status: "ONGOING",
         stageChangedAt: now, lastActivityAt: now, createdBy: actor.sub,
@@ -213,7 +221,8 @@ export async function createOpportunity(body: CreateOpportunityBody, actor: Acce
       title: `${serial} · ${body.name} created`, meta: `Owner: ${owner.fullName}`,
       href: `/opportunities/${created.id}`,
     })
-    return presentOpportunity(created)
+    await saveOpening(tx, created, body, actor)
+    return presentOpportunity(await tx.opportunity.findFirst({ where: { id: created.id }, include: INCLUDE }))
   })
 }
 
@@ -429,12 +438,23 @@ export async function getOpportunity(id: string, actor: AccessTokenPayload) {
   const employeeId = await employeeIdFor(actor)
   const row = await prisma.opportunity.findFirst({
     where: { AND: [{ id }, { salesAccount: accountScopeFor(actor, employeeId) }] },
-    include: INCLUDE,
+    include: {
+      ...INCLUDE, brief: true, contacts: CONTACTS_INCLUDE, meeting: { select: { id: true, title: true } },
+      challenges: { where: { deletedAt: null }, select: { id: true, text: true }, orderBy: { createdAt: "asc" } },
+    },
   })
   if (!row) throw new AppError(404, OPPORTUNITY_NOT_VISIBLE)
   // The day money starts being recorded, so the Won box can warn about an
   // earlier Won date without a copy of it in the browser.
-  return { ...presentOpportunity(row, canManageDeal(row, actor, employeeId), await deliveryNames(row.lines ?? [])), salesGoLive: env.SALES_GO_LIVE }
+  return {
+    ...presentOpportunity(row, canManageDeal(row, actor, employeeId), await deliveryNames(row.lines ?? [])),
+    salesGoLive: env.SALES_GO_LIVE,
+    brief: presentBrief(row.brief ?? null),
+    contacts: (row.contacts ?? []).map(({ contact }) => contact),
+    fromMeeting: row.meeting ?? null,
+    /** Other challenges of the account that name this Opportunity. */
+    alsoFor: (row.challenges ?? []).filter((c) => c.id !== row.needChallengeId),
+  }
 }
 
 export async function loadForWrite(tx: Prisma.TransactionClient, id: string, actor: AccessTokenPayload) {
@@ -506,10 +526,26 @@ export async function updateOpportunity(id: string, body: UpdateOpportunityBody,
     if (body.ownerEmployeeId && body.ownerEmployeeId !== current.ownerEmployeeId) {
       const owner = await ownerFor(tx, current.salesAccount, body.ownerEmployeeId, body.addAssignment, actor)
       stage("ownerEmployeeId", owner.id, current.ownerEmployeeId)
+      await moveNextStepIn(tx, current, owner.id, actor)
     }
-    if (Object.keys(data).length === 0) return presentOpportunity(current)
-    data.lastActivityAt = new Date()
-    const updated = await tx.opportunity.update({ where: { id }, data, include: INCLUDE })
+    if (body.meetingId !== undefined && body.meetingId !== current.meetingId) {
+      if (body.meetingId && !(await tx.salesMeeting.findFirst({ where: { id: body.meetingId, salesAccountId: current.salesAccountId }, select: { id: true } }))) {
+        throw new AppError(400, "That meeting is not on this account")
+      }
+      data.meetingId = body.meetingId
+    }
+    if (after.track !== undefined) await tx.opportunityBrief.deleteMany({ where: { opportunityId: id } })
+    const track = body.track ?? current.track
+    const isAnswered = [
+      body.brief ? await saveBriefIn(tx, { id, track }, body.brief, actor.sub) : false,
+      body.contactIds ? await setContactsIn(tx, current, body.contactIds, actor.sub) : false,
+    ].some(Boolean)
+    if (body.need) await setNeedIn(tx, current, body.need, actor)
+    if (body.nextStep !== undefined || body.nextStepDueOn !== undefined) await setNextStepIn(tx, { ...current, ownerEmployeeId: body.ownerEmployeeId ?? current.ownerEmployeeId }, body, actor)
+    if (Object.keys(data).length > 0 || isAnswered) data.lastActivityAt = new Date()
+    const updated = Object.keys(data).length > 0
+      ? await tx.opportunity.update({ where: { id }, data, include: INCLUDE })
+      : await tx.opportunity.findFirst({ where: { id }, include: INCLUDE })
     if (after.track !== undefined) {
       // The old track's stages stay on the path. The new one starts again.
       await recordStage(tx, {
@@ -679,34 +715,22 @@ export async function changeOpportunityStatus(id: string, body: ChangeOpportunit
 
 export async function changeOpportunityNextStep(id: string, body: ChangeOpportunityNextStepBody, actor: AccessTokenPayload) {
   return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, id)
     const current = await loadForWrite(tx, id, actor)
-    const nextStep = body.nextStep === undefined ? current.nextStep : body.nextStep || null
-    const nextStepDueOn = body.nextStepDueOn === undefined ? current.nextStepDueOn : day(body.nextStepDueOn)
-    // Checked before anything is written, so a refused task leaves the step as it was.
-    if (body.alsoCreateTask && (!nextStep || !nextStepDueOn)) {
-      throw new AppError(400, "To also make it a task, give the next step some text and a date")
-    }
-    const now = new Date()
-    const updated = await tx.opportunity.update({
-      where: { id }, data: { nextStep, nextStepDueOn, lastActivityAt: now }, include: INCLUDE,
-    })
-    await writeAudit(tx, {
-      entity: "OPPORTUNITY", entityId: id, action: "UPDATE", changedBy: actor.sub,
-      before: { nextStep: current.nextStep, nextStepDueOn: current.nextStepDueOn },
-      after: { nextStep, nextStepDueOn },
-    })
-    await emitEvent(tx, {
-      type: "sales.opportunity.next_step_changed", entity: "OPPORTUNITY", entityId: id,
-      actorUserId: actor.sub, subjectEmployeeId: current.ownerEmployeeId, managerEmployeeId: null,
-      title: `${current.serial} next step changed`, meta: nextStep, href: `/opportunities/${id}`,
-    })
-    // The task goes to whoever ticked the box, not the deal's owner (§24.11).
-    if (body.alsoCreateTask) {
-      await createTaskIn(tx, {
-        salesAccountId: current.salesAccountId, opportunityId: id, title: nextStep!, dueOn: nextStepDueOn!,
-      }, actor)
-    }
-    return presentOpportunity(updated)
+    const note = await funnelMeetingNote(tx, body.funnelMeetingId, actor)
+    if (body.done) await finishNextStepIn(tx, current, body, actor)
+    else await setNextStepIn(tx, current, body, actor, note)
+    return presentOpportunity(await tx.opportunity.findFirst({ where: { id }, include: INCLUDE }))
+  })
+}
+
+/** "Needed for", from the Opportunity page or the Funnel. */
+export async function changeNeed(id: string, body: ChangeNeedBody, actor: AccessTokenPayload) {
+  return prisma.$transaction(async (tx) => {
+    await lockOpportunity(tx, id)
+    const current = await loadForWrite(tx, id, actor)
+    await setNeedIn(tx, current, body, actor, await funnelMeetingNote(tx, body.funnelMeetingId, actor))
+    return presentOpportunity(await tx.opportunity.findFirst({ where: { id }, include: INCLUDE }))
   })
 }
 

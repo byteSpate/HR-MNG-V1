@@ -13,7 +13,8 @@ import { MONEY_PROFILE } from "@/components/money/track-profile"
 import { formatMoney } from "@/lib/money"
 import { DialogActions, Field, FormError, TONE, toMessage } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { VatChoice, vatIncomplete } from "./vat-choice"
 import { dialogWidthClass } from "@/components/ds/dialog-sizes"
@@ -154,8 +155,8 @@ export function CustomerPoDialog({
     })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={dialogWidthClass("lg")}>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom className={dialogWidthClass("lg")}>
         <DialogHeader>
           <DialogTitle>{po ? `Edit ${po.serial}` : "Record customer PO"}</DialogTitle>
           <DialogDescription>What the customer ordered on this Opportunity.</DialogDescription>
@@ -267,6 +268,6 @@ export function CustomerPoDialog({
           />
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   )
 }

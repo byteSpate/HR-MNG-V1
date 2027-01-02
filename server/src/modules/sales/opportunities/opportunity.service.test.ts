@@ -14,6 +14,7 @@ vi.mock("../../../config/prisma", () => ({
       update: vi.fn(), count: vi.fn(), groupBy: vi.fn(),
     },
     opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
+    opportunityBrief: { deleteMany: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn(), findMany: vi.fn() },
     salesComment: { findMany: vi.fn() },
@@ -32,6 +33,8 @@ vi.mock("../sales.permissions", async () => ({
   canDo: vi.fn().mockResolvedValue(true),
 }))
 
+// The need, the answers and the next step have their own tests, on a real database.
+vi.mock("./opportunity.opening", () => ({ saveOpening: vi.fn() }))
 vi.mock("../../customer/customer.link", () => ({ ensureCustomerForAccount: vi.fn() }))
 
 import prisma from "../../../config/prisma"
@@ -39,7 +42,6 @@ import { AppError } from "../../../middleware/errorHandler"
 import { dec } from "../../payroll/payroll.money"
 import { ensureCustomerForAccount } from "../../customer/customer.link"
 import {
-  changeOpportunityNextStep,
   changeOpportunityStage,
   changeOpportunityStatus,
   createOpportunity,
@@ -174,7 +176,7 @@ describe("opportunity serials and creation", () => {
 
   it("defaults the deal owner to the account owner and writes audit and event rows", async () => {
     const result = await createOpportunity(
-      { salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING" }, USER
+      { salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING" } as any, USER
     )
 
     expect(result.serial).toBe("BS-OPP-00001")
@@ -197,7 +199,7 @@ describe("opportunity serials and creation", () => {
   it("refuses creation on an account the Sales User does not work", async () => {
     vi.mocked(prisma.salesAccount.findFirst).mockResolvedValue(null as any)
     await expect(createOpportunity(
-      { salesAccountId: "other", name: "Hidden", track: "NETWORKING" }, USER
+      { salesAccountId: "other", name: "Hidden", track: "NETWORKING" } as any, USER
     )).rejects.toThrow(/does not exist, or is not yours/i)
     expect(prisma.opportunity.create).not.toHaveBeenCalled()
   })
@@ -209,7 +211,7 @@ describe("opportunity serials and creation", () => {
     await expect(createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2",
-    }, USER)).rejects.toThrow(/Karim.*addAssignment/i)
+    } as any, USER)).rejects.toThrow(/Karim.*addAssignment/i)
   })
 
   it("adds a missing owner assignment inside the creation transaction when requested", async () => {
@@ -217,7 +219,7 @@ describe("opportunity serials and creation", () => {
     await createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2", addAssignment: true,
-    }, USER)
+    } as any, USER)
     expect(prisma.salesAccountAssignment.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ salesAccountId: ACCOUNT.id, employeeId: "emp-2" }),
     })
@@ -230,7 +232,7 @@ describe("opportunity serials and creation", () => {
     await expect(createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2", addAssignment: true,
-    }, USER)).rejects.toThrow(/deactivated|cannot open/i)
+    } as any, USER)).rejects.toThrow(/deactivated|cannot open/i)
     expect(prisma.salesAccountAssignment.create).not.toHaveBeenCalled()
   })
 
@@ -243,7 +245,7 @@ describe("opportunity serials and creation", () => {
     await expect(createOpportunity({
       salesAccountId: ACCOUNT.id, name: "Core refresh", track: "NETWORKING",
       ownerEmployeeId: "emp-2",
-    }, USER)).rejects.toThrow(/Sales Hub access/i)
+    } as any, USER)).rejects.toThrow(/Sales Hub access/i)
     expect(prisma.opportunity.create).not.toHaveBeenCalled()
   })
 
@@ -576,47 +578,6 @@ describe("stage, status, and next step", () => {
   it("leaves customers alone when the deal is Lost", async () => {
     await changeOpportunityStatus("opp-1", { status: "LOST", statusReason: "Price" }, USER)
     expect(ensureCustomerForAccount).not.toHaveBeenCalled()
-  })
-
-  it("updates next-step date at UTC midnight with one audit and one event", async () => {
-    await changeOpportunityNextStep("opp-1", {
-      nextStep: "Send revised BOM", nextStepDueOn: "2026-09-12",
-    }, USER)
-    expect(prisma.opportunity.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        nextStepDueOn: new Date("2026-09-12T00:00:00.000Z"), lastActivityAt: NOW,
-      }),
-    }))
-    expect(prisma.auditLog.create).toHaveBeenCalledTimes(1)
-    expect(prisma.event.create).toHaveBeenCalledTimes(1)
-    expect(prisma.salesTask.create).not.toHaveBeenCalled()
-  })
-
-  it("also makes a task for whoever ticked the box, with the step's text and date", async () => {
-    vi.mocked(prisma.salesTask.create).mockResolvedValue({ id: "task-1" } as any)
-
-    await changeOpportunityNextStep("opp-1", {
-      nextStep: "Send revised BOM", nextStepDueOn: "2026-09-12", alsoCreateTask: true,
-    }, USER)
-
-    expect(prisma.salesTask.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({
-        title: "Send revised BOM", dueOn: new Date("2026-09-12T00:00:00.000Z"),
-        assignedToEmployeeId: "emp-1", origin: "SELF",
-        salesAccountId: "account-1", opportunityId: "opp-1",
-      }),
-    }))
-    expect(prisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ entity: "SALES_TASK", action: "CREATE" }),
-    }))
-  })
-
-  it("refuses the box without a step and a date, and changes nothing", async () => {
-    await expect(changeOpportunityNextStep("opp-1", {
-      nextStep: "Send revised BOM", nextStepDueOn: null, alsoCreateTask: true,
-    }, USER)).rejects.toThrow(/date/i)
-    expect(prisma.opportunity.update).not.toHaveBeenCalled()
-    expect(prisma.salesTask.create).not.toHaveBeenCalled()
   })
 })
 

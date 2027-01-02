@@ -35,7 +35,7 @@ describe("getDayLog", () => {
     // Dhaka is UTC+6, so the office day 10 Nov starts at 18:00 UTC on the 9th.
     const window = { gte: new Date("2026-11-09T18:00:00.000Z"), lt: new Date("2026-11-10T18:00:00.000Z") }
     expect(m.salesTask.findMany.mock.calls[0][0].where).toEqual({
-      assignedToEmployeeId: "emp-1", status: "DONE", completedAt: window,
+      deletedAt: null, assignedToEmployeeId: "emp-1", status: "DONE", completedAt: window,
     })
     expect(m.salesMeeting.findMany.mock.calls[0][0].where).toEqual({
       status: "COMPLETED", scheduledAt: window, attendees: { some: { side: "OURS", employeeId: "emp-1" } },

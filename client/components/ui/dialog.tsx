@@ -42,24 +42,50 @@ function DialogOverlay({
   )
 }
 
+/**
+ * Below 768 px: full width, from the bottom edge, with room for the phone's home
+ * bar. `dvh` shrinks with the keyboard, so Save stays above it.
+ */
+const BOTTOM_ON_PHONE =
+  "max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-h-[92dvh] max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-home-bar max-md:duration-200 max-md:data-open:zoom-in-100 max-md:data-closed:zoom-out-100 max-md:data-open:slide-in-from-bottom-8 max-md:data-closed:slide-out-to-bottom-8 motion-reduce:max-md:data-open:slide-in-from-bottom-0 motion-reduce:max-md:data-closed:slide-out-to-bottom-0"
+
+/** A long form's buttons stay in view while it scrolls. */
+const FOOTER_ON_PHONE =
+  "max-md:[&_[data-slot=dialog-footer]]:sticky max-md:[&_[data-slot=dialog-footer]]:bottom-0 max-md:[&_[data-slot=dialog-footer]]:z-10 max-md:[&_[data-slot=dialog-footer]]:mb-0 max-md:[&_[data-slot=dialog-footer]]:flex-row max-md:[&_[data-slot=dialog-footer]]:flex-wrap max-md:[&_[data-slot=dialog-footer]]:rounded-none max-md:[&_[data-slot=dialog-footer]]:bg-surface-subtle max-md:[&_[data-slot=dialog-footer]>button]:flex-1"
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  fromBottom = false,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  /** On a phone the window is a full-width sheet at the bottom. Turned on by `AppDialog`. */
+  fromBottom?: boolean
 }) {
+  const popup = React.useRef<HTMLDivElement>(null)
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
+        ref={popup}
         data-slot="dialog-content"
+        // Start in the first field. By default it is the first thing that can be
+        // focused, which can be a "?" button, and then its help covers the window.
+        // With a finger, no field: the keyboard would jump up at once.
+        initialFocus={(openType) => {
+          const box = popup.current
+          if (!box || box.contains(document.activeElement)) return false
+          if (openType === "touch") return box
+          return box.querySelector<HTMLElement>("input:not([type=hidden],[type=file],:disabled), textarea:not(:disabled), select:not(:disabled), [role=combobox], button[aria-pressed]:not(:disabled)") ?? true
+        }}
         className={cn(
           // `svh`, not `vh`: on mobile browsers `100vh` excludes the
           // collapsing address bar, which parks a tall form's submit button
           // underneath the browser chrome.
           "fixed top-1/2 left-1/2 z-50 grid max-h-[85svh] w-[calc(100%-2rem)] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl bg-popover p-4 text-body text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          fromBottom && [BOTTOM_ON_PHONE, FOOTER_ON_PHONE],
           className
         )}
         {...props}

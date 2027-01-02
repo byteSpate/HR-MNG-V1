@@ -28,6 +28,8 @@ import { waitingForMinutesWhere } from "./minutes.waiting"
 import { canManageAccount, employeeIdFor, isSalesLead, requireAccountAccess } from "../sales.access"
 import { canWorkAccounts } from "../sales.eligibility"
 import { sendMeetingChanged, type MeetingChange } from "../sales.mailer"
+import { linkNextStepIn } from "../opportunities/next-step"
+import { lockOpportunity } from "../opportunities/quote.write"
 import { createTaskIn } from "../tasks/task.service"
 import type { SalesMeetingSummary } from "../sales.types"
 import type {
@@ -38,6 +40,7 @@ import type {
 } from "./meeting.validators"
 import { liveContact } from "../contacts/contact.live"
 
+export const NO_DEAL_FOR_STEP = "This meeting is not about one Opportunity, so its job cannot be a next step."
 export const MEETING_NOT_VISIBLE = "That meeting does not exist, or is not yours"
 
 const asClient = (tx: Prisma.TransactionClient) => tx as unknown as typeof prisma
@@ -440,6 +443,7 @@ export async function changeMeetingStatus(
   const nextSteps = (body.status === "COMPLETED" ? (body.nextSteps ?? []) : []).map((step) => ({
     title: step.title,
     dueOn: nextStepDate(step.dueOn),
+    makeNextStep: step.makeNextStep ?? false,
   }))
   const { updated, notices } = await prisma.$transaction(async (tx) => {
     const { meeting: current, employeeId } = await meetingForWrite(tx, id, actor)
@@ -483,7 +487,7 @@ export async function changeMeetingStatus(
     // Each next step is a task for the caller (the account owner when the caller has no Employee record), linked to this meeting. They
     // are made in this transaction, so a refusal undoes the completion too.
     for (const step of nextSteps) {
-      await createTaskIn(
+      const task = await createTaskIn(
         tx,
         {
           salesAccountId: current.salesAccountId,
@@ -497,6 +501,11 @@ export async function changeMeetingStatus(
         },
         actor
       )
+      if (!step.makeNextStep) continue
+      if (!current.opportunityId) throw new AppError(400, NO_DEAL_FOR_STEP)
+      await lockOpportunity(tx, current.opportunityId)
+      const deal = await tx.opportunity.findUniqueOrThrow({ where: { id: current.opportunityId } })
+      await linkNextStepIn(tx, deal, task, actor, "From a meeting")
     }
     const type =
       body.status === "COMPLETED"

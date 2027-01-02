@@ -79,7 +79,7 @@ function Group({ title, lines }: { title: string; lines: ReactNode[] }) {
 function PersonCard({ person }: { person: WeeklyFunnelPerson }) {
   const groups: [string, ReactNode[]][] = [
     ["Won", person.won.map((d) => <DealLink key={d.opportunityId} deal={d} extra={price(d.amount)} />)],
-    ["Deals added", person.added.map((d) => <DealLink key={d.opportunityId} deal={d} />)],
+    ["Opportunities added", person.added.map((d) => <DealLink key={d.opportunityId} deal={d} />)],
     ["Stage updates", person.stages.map((d) => <DealLink key={d.opportunityId + d.stage} deal={d} extra={`${d.stage}, ${dayText(d.reachedOn)}`} />)],
     ["Quotes", person.quotes.map((d) => <DealLink key={d.opportunityId + d.amount} deal={d} extra={taka(d.amount)} />)],
     ["Lost or cancelled", person.lost.map((d) => <DealLink key={d.opportunityId} deal={d} extra={d.reason ?? undefined} />)],

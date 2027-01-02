@@ -16,7 +16,7 @@ export const taskType = z.enum([
 
 const NEEDS_ACCOUNT = "A task with an Opportunity or a meeting needs an account."
 /** An Opportunity or a meeting always belongs to an account, so a task with one needs the account too. */
-const needsAccountForLinks = (body: { salesAccountId?: string; opportunityId?: string; meetingId?: string }) =>
+const needsAccountForLinks = (body: { salesAccountId?: string | null; opportunityId?: string | null; meetingId?: string | null }) =>
   Boolean(body.salesAccountId) || (!body.opportunityId && !body.meetingId)
 
 /**
@@ -49,14 +49,19 @@ export const logDoneSchema = z
     doneOn: dateOnly,
     salesAccountId: z.string().uuid().optional(),
     opportunityId: z.string().uuid().optional(),
+    meetingId: z.string().uuid().optional(),
     detail: z.string().trim().max(2000).optional(),
   })
   .refine(needsAccountForLinks, { message: NEEDS_ACCOUNT, path: ["salesAccountId"] })
 
 export const updateTaskSchema = z
   .object({
+    /** Another account takes the old Opportunity and meeting off, unless new ones come with it. */
+    salesAccountId: z.string().uuid().nullable().optional(),
     opportunityId: z.string().uuid().nullable().optional(),
     meetingId: z.string().uuid().nullable().optional(),
+    /** "What came of it?", for a finished task only. */
+    outcome: z.string().trim().max(2000).nullable().optional(),
     title: z.string().trim().min(2, "Give the task a title").max(180).optional(),
     detail: z.string().trim().max(2000).nullable().optional(),
     dueOn: dateOnly.optional(),
@@ -65,12 +70,20 @@ export const updateTaskSchema = z
   })
   .refine((body) => Object.keys(body).length > 0, { message: "Nothing was changed" })
 
+/** The job after this one. */
+export const nextTask = z.object({
+  title: z.string().trim().min(2, "Write what the next task is").max(180, "Keep the next task under 180 letters."),
+  dueOn: dateOnly,
+})
+
 export const changeTaskStatusSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("DONE"),
     outcome: z.string().trim().max(2000).optional(),
     /** The day the work was done. Today when left out. Never a future day. */
     doneOn: dateOnly.optional(),
+    /** Plan the next one. It keeps the same account and Opportunity. */
+    next: nextTask.optional(),
   }),
   z.object({
     status: z.literal("CANCELLED"),

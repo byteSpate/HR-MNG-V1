@@ -24,13 +24,8 @@ import {
   toMessage,
 } from "@/components/dashboard/record-kit";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -76,8 +71,8 @@ export function AccountEditDialog({
   focusOwner?: boolean;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+    <AppDialogRoot open={open} onOpenChange={onOpenChange}>
+      <DialogContent fromBottom>
         <DialogHeader>
           <DialogTitle>
             {focusOwner
@@ -100,7 +95,7 @@ export function AccountEditDialog({
           />
         ) : null}
       </DialogContent>
-    </Dialog>
+    </AppDialogRoot>
   );
 }
 

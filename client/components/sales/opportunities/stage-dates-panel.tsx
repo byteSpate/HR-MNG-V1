@@ -454,7 +454,7 @@ export function StageDatesPanel({ deal, canSkipQuote, canManage }: { deal: Oppor
                   {asksLink && form !== "link" ? (
                     <p className="mt-1.5 text-caption text-ink-muted">
                       {config.empty}{" "}
-                      <button type="button" onClick={() => setOpen({ row: i, form: "link" })} className="cursor-pointer font-bold text-action-ink underline underline-offset-2 pointer-coarse:py-2">Add a link</button>
+                      <button type="button" onClick={() => setOpen({ row: i, form: "link" })} className="cursor-pointer font-bold text-action-ink underline underline-offset-2 pointer-coarse:min-h-11">Add a link</button>
                     </p>
                   ) : null}
                   {form ? (

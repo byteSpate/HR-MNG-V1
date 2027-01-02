@@ -16,6 +16,7 @@ import { QUIET_DAYS, STUCK_DAYS } from "../sales.thresholds"
 import type { SalesWorkList, SalesWorkloadRow } from "../sales.types"
 import { assertMaySeeTeam, attendingFor, ownerFilter, salesPeople, subjectOf, type Subject } from "./dashboard.subject"
 import type { WorkKey } from "./dashboard.validators"
+import { liveTask } from "../tasks/task.live"
 
 const MS_PER_DAY = 86_400_000
 /** How far ahead the closing-soon row looks. */
@@ -124,9 +125,9 @@ async function meetings(where: Prisma.SalesMeetingWhereInput): Promise<SalesWork
 
 async function tasks(where: Prisma.SalesTaskWhereInput): Promise<SalesWorkList> {
   const [total, rows] = await Promise.all([
-    prisma.salesTask.count({ where }),
+    prisma.salesTask.count({ where: { ...where, ...liveTask } }),
     prisma.salesTask.findMany({
-      where,
+      where: { ...where, ...liveTask },
       orderBy: [{ dueOn: "asc" }, { id: "asc" }],
       take: LIST_LIMIT,
       select: {
@@ -200,7 +201,7 @@ export async function getWorkload(actor: AccessTokenPayload, now = new Date()): 
     dealsOf(where.closing),
     dealsOf(where.quiet),
     dealsOf(where.stuck),
-    prisma.salesTask.groupBy({ by: ["assignedToEmployeeId"], where: where.tasks, _count: { _all: true } }),
+    prisma.salesTask.groupBy({ by: ["assignedToEmployeeId"], where: { ...where.tasks, ...liveTask }, _count: { _all: true } }),
     prisma.salesAccount.groupBy({ by: ["ownerEmployeeId"], where: where.unverified, _count: { _all: true } }),
   ])
   const tasksOf = new Map(taskRows.map((row) => [row.assignedToEmployeeId, row._count._all]))

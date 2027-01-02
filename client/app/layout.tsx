@@ -41,6 +41,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets a window at the bottom leave room for the phone's home bar.
+  viewportFit: "cover",
+  // The keyboard makes the page shorter, so a window's Save stays above it.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({

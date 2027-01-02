@@ -12,6 +12,7 @@ vi.mock("../../../config/prisma", () => ({
     opportunity: { create: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
     opportunityQuote: { create: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
     opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    opportunityBrief: { deleteMany: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn() },
   },
@@ -20,6 +21,7 @@ vi.mock("../sales.permissions", async () => ({
   ...(await vi.importActual<object>("../sales.permissions")),
   canDo: vi.fn().mockResolvedValue(true),
 }))
+vi.mock("./opportunity.opening", () => ({ saveOpening: vi.fn() }))
 vi.mock("../../customer/customer.link", () => ({ ensureCustomerForAccount: vi.fn() }))
 
 import prisma from "../../../config/prisma"

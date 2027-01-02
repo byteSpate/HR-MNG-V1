@@ -15,7 +15,8 @@ import { DialogActions, Field, FormError, PanelAlert, RowActions, TONE, toMessag
 import { Tag } from "@/components/dashboard/tag"
 import type { Tone } from "@/components/dashboard/types"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { Heading } from "@/components/ds/heading"
 
@@ -201,8 +202,8 @@ export function PoPart({
         />
       ) : null}
 
-      <Dialog open={cancelling !== null} onOpenChange={(open) => !open && setCancelling(null)}>
-        <DialogContent>
+      <AppDialogRoot open={cancelling !== null} onOpenChange={(open) => !open && setCancelling(null)}>
+        <DialogContent fromBottom>
           <DialogHeader>
             <DialogTitle>Cancel {cancelling?.serial}?</DialogTitle>
             <DialogDescription>Only a PO with no invoice yet can be cancelled. Say why.</DialogDescription>
@@ -229,7 +230,7 @@ export function PoPart({
             />
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </AppDialogRoot>
     </section>
   )
 }

@@ -109,9 +109,7 @@ export type FunnelQuery = z.infer<typeof funnelQuerySchema>
  * reimplementing it badly.
  */
 export const editFunnelCellSchema = z.discriminatedUnion("field", [
-  z.object({ field: z.literal("useCase"), value: z.string().trim().max(200).nullable() }),
   z.object({ field: z.literal("expectedCloseDate"), value: dateOnly.nullable() }),
-  z.object({ field: z.literal("nextStep"), value: z.string().trim().max(500).nullable() }),
   z.object({ field: z.literal("lostToPartner"), value: z.string().trim().max(200).nullable() }),
   z.object({ field: z.literal("lostToAmount"), value: money.nullable() }),
   z.object({ field: z.literal("lostToProduct"), value: z.string().trim().max(200).nullable() }),

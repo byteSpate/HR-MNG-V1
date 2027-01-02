@@ -1,7 +1,7 @@
 "use client"
 
-import type { ReactNode } from "react"
-import { RiAddLine, RiAlertLine, RiBuilding2Line, RiEyeLine, RiGlobalLine, RiGroupLine, RiMapPinLine, RiUserStarLine, type RemixiconComponentType } from "@remixicon/react"
+import { useState, type ReactNode } from "react"
+import { RiAddLine, RiAlertLine, RiBuilding2Line, RiEyeLine, RiGlobalLine, RiGroupLine, RiMapPinLine, RiPhoneLine, RiUserStarLine, type RemixiconComponentType } from "@remixicon/react"
 
 import type { SalesAccountSummary } from "@/lib/api/types"
 import { initialsFrom } from "@/lib/auth/use-identity"
@@ -10,6 +10,7 @@ import { Tag } from "@/components/dashboard/tag"
 import { UserAvatar } from "@/components/dashboard/user-avatar"
 import { Heading } from "@/components/ds/heading"
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE } from "@/components/sales/shared/sales-shared"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
 const QUIET = "h-9 px-3 text-caption font-bold"
@@ -26,6 +27,8 @@ function Fact({ icon: Icon, label, children }: { icon: RemixiconComponentType; l
   )
 }
 
+const TOUCH = "inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2 text-caption font-bold whitespace-nowrap text-ink focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none"
+
 const missing = <span className="font-normal text-ink-muted">Not recorded</span>
 
 export interface AccountActions {
@@ -41,13 +44,19 @@ export interface AccountActions {
  * status, what a person does most from here, and the five facts that used to
  * be small grey text.
  */
-export function AccountHeader({ account, actions }: { account: SalesAccountSummary; actions: AccountActions }) {
+export function AccountHeader({ account, actions, phone }: {
+  account: SalesAccountSummary
+  actions: AccountActions
+  /** The main contact's number, for the Call button on a phone. */
+  phone?: string | null
+}) {
+  const [showFacts, setShowFacts] = useState(false)
   const website = account.website ? websiteHref(account.website) : null
   const added = new Date(account.createdAt).toLocaleDateString("en-GB", { month: "long", year: "numeric" })
   return (
     <header className="overflow-hidden rounded-md border border-line bg-surface">
-      <div className="flex flex-wrap items-center gap-4 px-4 py-4 sm:px-5 sm:py-5">
-        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-md bg-action font-heading text-title-sm font-bold text-on-dark">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5 sm:py-5">
+        <span aria-hidden className="hidden size-12 shrink-0 place-items-center rounded-md bg-action font-heading text-title-sm font-bold text-on-dark md:grid">
           {initialsFrom(account.name)}
         </span>
         <div className="min-w-0 flex-1 basis-60">
@@ -61,6 +70,7 @@ export function AccountHeader({ account, actions }: { account: SalesAccountSumma
           </div>
         </div>
         {actions.onNewOpportunity || actions.onLogMeeting || actions.onAddContact || actions.onEdit ? (
+          // On a phone a meeting and a contact are added from their own tabs.
           <div className="flex flex-wrap gap-2">
             {actions.onNewOpportunity ? (
               <Button type="button" onClick={actions.onNewOpportunity} className="h-9 gap-1.5 bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover">
@@ -68,14 +78,22 @@ export function AccountHeader({ account, actions }: { account: SalesAccountSumma
                 New opportunity
               </Button>
             ) : null}
-            {actions.onLogMeeting ? <Button type="button" variant="outline" onClick={actions.onLogMeeting} className={QUIET}>Schedule meeting</Button> : null}
-            {actions.onAddContact ? <Button type="button" variant="outline" onClick={actions.onAddContact} className={QUIET}>Add contact</Button> : null}
+            {actions.onLogMeeting ? <Button type="button" variant="outline" onClick={actions.onLogMeeting} className={cn(QUIET, "max-md:hidden")}>Schedule meeting</Button> : null}
+            {actions.onAddContact ? <Button type="button" variant="outline" onClick={actions.onAddContact} className={cn(QUIET, "max-md:hidden")}>Add contact</Button> : null}
             {actions.onEdit ? <Button type="button" variant="outline" onClick={actions.onEdit} className={QUIET}>Edit</Button> : null}
           </div>
         ) : null}
       </div>
 
-      <dl className="grid gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_0.9fr_1.1fr_1.6fr]">
+      {/* On a phone: what a seller needs on the road, then the facts on request. */}
+      <div className="flex flex-wrap gap-2 border-t border-line px-4 py-3 md:hidden">
+        {phone ? <a href={`tel:${phone}`} className={TOUCH}><RiPhoneLine className="size-4" aria-hidden />Call</a> : null}
+        {account.address ? <a href={mapsHref(account.address)} target="_blank" rel="noopener noreferrer" className={TOUCH}><RiMapPinLine className="size-4" aria-hidden />Map</a> : null}
+        {website ? <a href={website} target="_blank" rel="noopener noreferrer" className={TOUCH}><RiGlobalLine className="size-4" aria-hidden />Website</a> : null}
+        <button type="button" aria-expanded={showFacts} onClick={() => setShowFacts(!showFacts)} className={TOUCH}>{showFacts ? "Hide details" : "Details"}</button>
+      </div>
+
+      <dl className={cn("gap-px border-t border-line bg-line sm:grid-cols-2 md:grid lg:grid-cols-[1fr_1.4fr_0.9fr_1.1fr_1.6fr]", showFacts ? "grid" : "hidden")}>
         <Fact icon={RiUserStarLine} label="Owner">
           <span className="flex items-center gap-2">
             <UserAvatar name={account.ownerName} avatarUrl={account.ownerAvatarUrl} className="size-7" textClassName="text-caption" />

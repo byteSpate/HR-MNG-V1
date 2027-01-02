@@ -3,6 +3,7 @@ import type { Prisma } from "../../../generated/prisma/client"
 import { AppError } from "../../../middleware/errorHandler"
 import { writeAudit } from "../../../utils/audit"
 import type { AccessTokenPayload } from "../../auth/auth.types"
+import { LINKED, syncNeedFromChallengeIn } from "../opportunities/need"
 import { canManageAccount, employeeIdFor, requireAccountAccess, requireAccountVisible } from "../sales.access"
 import type { CreateChallengeBody, UpdateChallengeBody } from "./challenge.validators"
 
@@ -26,9 +27,6 @@ export interface SalesChallengeView {
 }
 
 export const CHALLENGE_NOT_FOUND = "That challenge does not exist, or was deleted. Load the page again."
-
-/** The account history is open to the whole hub, so it never names the deal. */
-const LINKED = "An Opportunity on this account"
 
 const INCLUDE = { opportunity: { select: { id: true, serial: true, name: true } } } as const
 type Row = Prisma.SalesChallengeGetPayload<{ include: typeof INCLUDE }>
@@ -100,6 +98,7 @@ export async function createChallenge(accountId: string, body: CreateChallengeBo
       after: { challenge: body.text, ...(deal ? { challengeOpportunity: LINKED } : {}) },
       note: "Challenge added",
     })
+    await syncNeedFromChallengeIn(tx, created, actor.sub)
     return created
   })
   return present(row, await namesOf([row]), true)
@@ -142,6 +141,7 @@ export async function updateChallenge(id: string, body: UpdateChallengeBody, act
       entity: "SALES_ACCOUNT", entityId: current.salesAccountId, action: "UPDATE", changedBy: actor.sub,
       before: before as Prisma.InputJsonObject, after: after as Prisma.InputJsonObject, note: `Challenge changed: ${current.text}`,
     })
+    await syncNeedFromChallengeIn(tx, updated, actor.sub)
     return updated
   })
   return present(row, await namesOf([row]), true)
@@ -150,7 +150,8 @@ export async function updateChallenge(id: string, body: UpdateChallengeBody, act
 export async function deleteChallenge(id: string, actor: AccessTokenPayload): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const current = await loadForWrite(tx, id, actor)
-    await tx.salesChallenge.update({ where: { id }, data: { deletedAt: new Date(), deletedBy: actor.sub } })
+    const deleted = await tx.salesChallenge.update({ where: { id }, data: { deletedAt: new Date(), deletedBy: actor.sub } })
+    await syncNeedFromChallengeIn(tx, deleted, actor.sub)
     await writeAudit(tx, {
       entity: "SALES_ACCOUNT", entityId: current.salesAccountId, action: "UPDATE", changedBy: actor.sub,
       before: { challenge: current.text }, after: { challenge: null }, note: "Challenge deleted",

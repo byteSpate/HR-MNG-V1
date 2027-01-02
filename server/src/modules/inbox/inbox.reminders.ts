@@ -17,6 +17,7 @@ import { officeDateOf, officeTimeOf } from "../attendance/attendance.time"
 import { formatLeaveRange } from "../leave/leave.events"
 import { isWorkingDay } from "../sales/sales.reminders"
 import { NOT_CHECKED_OUT, REQUEST_KINDS } from "./inbox.rules"
+import { liveTask } from "../sales/tasks/task.live"
 
 const HOUR = 3_600_000
 
@@ -128,7 +129,7 @@ export async function remindTasksDueAndLate(now: Date = new Date()): Promise<num
 
   const [tasks, shifts, holidays] = await Promise.all([
     prisma.salesTask.findMany({
-      where: { status: "PENDING", dueOn: { in: [today, yesterday] } },
+      where: { ...liveTask, status: "PENDING", dueOn: { in: [today, yesterday] } },
       select: { id: true, title: true, dueOn: true, assignedTo: { select: { userId: true, shiftId: true } } },
     }),
     prisma.shift.findMany(),

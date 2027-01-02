@@ -5,6 +5,7 @@ import { toMoneyString } from "../../payroll/payroll.money"
 import { liveContact } from "../contacts/contact.live"
 import { canManageAccount, commentKindScopeFor, employeeIdFor, requireAccountVisible } from "../sales.access"
 import { currentQuarter, quarterRange } from "../targets/sales.quarters"
+import { liveTask } from "../tasks/task.live"
 
 /**
  * One account at a glance (owner, 2026-12-31): the facts at the top of About,
@@ -63,8 +64,8 @@ export async function accountOverview(accountId: string, actor: AccessTokenPaylo
     prisma.salesMeeting.findFirst({ where: { ...on, status: "SCHEDULED", scheduledAt: { gte: now } }, orderBy: { scheduledAt: "asc" }, select: { title: true, scheduledAt: true } }),
     prisma.salesMeeting.count({ where: on }),
     prisma.salesMeeting.count({ where: { ...on, status: "COMPLETED", scheduledAt: thisYear } }),
-    prisma.salesTask.count({ where: pending }),
-    prisma.salesTask.count({ where: { ...pending, dueOn: { lt: officeDateOf(now) } } }),
+    prisma.salesTask.count({ where: { ...pending, ...liveTask } }),
+    prisma.salesTask.count({ where: { ...pending, ...liveTask, dueOn: { lt: officeDateOf(now) } } }),
     prisma.salesComment.count({ where: { entity: "SALES_ACCOUNT", entityId: accountId, ...commentKindScopeFor(actor) } }),
   ])
   const of = (status: string) => byStatus.find((r) => r.status === status)

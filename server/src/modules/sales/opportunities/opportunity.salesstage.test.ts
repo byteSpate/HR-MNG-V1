@@ -10,6 +10,7 @@ vi.mock("../../../config/prisma", () => ({
     salesAccountAssignment: { findUnique: vi.fn(), create: vi.fn() },
     opportunity: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), count: vi.fn() },
     opportunityStageEntry: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
+    opportunityBrief: { deleteMany: vi.fn() },
     auditLog: { create: vi.fn(), findMany: vi.fn() },
     event: { create: vi.fn() },
     customerPo: { count: vi.fn() },

@@ -13,13 +13,10 @@ import {
   listSalesAccounts,
   listSalesEligibleEmployees,
   setVisitingCard,
-  updateAccountProfile,
 } from "@/lib/api/sales/accounts"
 import { ApiError } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session-context"
-import { customAdds, draftProblem, type CustomRow } from "@/lib/account-profile"
 import { AccountListView } from "@/components/sales/accounts/account-list-view"
-import { CustomQnaEditor } from "@/components/sales/accounts/custom-qna-editor"
 import type { CreateSalesAccountBody, SalesAccountSummary } from "@/lib/api/types"
 import { PageHeader } from "@/components/dashboard/page-header"
 import {
@@ -33,8 +30,10 @@ import {
 } from "@/components/dashboard/record-kit"
 import { Button } from "@/components/ui/button"
 import { useSalesPermissions } from "@/components/sales/shared/use-sales-permissions"
+import { MoreDetails } from "@/components/sales/shared/more-details"
 import { VisitingCardPicker } from "@/components/sales/accounts/visiting-card-picker"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { AppDialogRoot } from "@/components/ds/app-dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { salesRoleFlags } from "@/lib/sales-role"
@@ -64,7 +63,6 @@ export function AccountsPage({
   // Held until the account is saved: the picture needs the new account's id.
   const [cardFile, setCardFile] = useState<File | null>(null)
   // The account's own questions. Held until the account is saved, like the card.
-  const [qnaRows, setQnaRows] = useState<CustomRow[]>([])
 
   const isAuthed = sessionStatus === "authenticated" && !!accessToken
   const { can } = useSalesPermissions()
@@ -116,7 +114,6 @@ export function AccountsPage({
     setAddress("")
     setAssigneeIds([])
     setCardFile(null)
-    setQnaRows([])
     setFormError(null)
   }
 
@@ -126,19 +123,15 @@ export function AccountsPage({
   }
 
   const createMutation = useMutation({
-    // Three calls, because a picture goes as a file and the account and its
-    // questions as JSON. The account comes first: if the card or the
-    // questions then fail, the account still exists and the person is told, in
-    // words, where to add them instead. Never the other way round, which would
-    // save extras for an account that failed.
+    // Two calls, because a picture goes as a file. The account comes first: if
+    // the card then fails, the account still exists and the person is told, in
+    // words, where to add it.
     mutationFn: async ({
       body,
       card,
-      qna,
     }: {
       body: CreateSalesAccountBody
       card: File | null
-      qna: ReturnType<typeof customAdds>
     }) => {
       const created = await createSalesAccount(accessToken!, body)
       const problems: string[] = []
@@ -149,13 +142,6 @@ export function AccountsPage({
           problems.push(`The visiting card did not upload. ${toMessage(err)} Add it on the account's Contacts tab.`)
         }
       }
-      if (qna) {
-        try {
-          await updateAccountProfile(accessToken!, created.id, qna)
-        } catch (err) {
-          problems.push(`Your own questions were not saved. ${toMessage(err)} Add them with Edit profile on the account's About tab.`)
-        }
-      }
       return { created, problems }
     },
     onSuccess: ({ created, problems }) => {
@@ -163,8 +149,6 @@ export function AccountsPage({
       queryClient.invalidateQueries({ queryKey: ["sales", "accounts"] })
       queryClient.invalidateQueries({ queryKey: ["sales", "dashboard"] })
       if (problems.length > 0) {
-        // Each problem already says where to fix it, because the card and the
-        // own questions live on different tabs.
         toast.warning(
           `${created.name} was created, but something was not saved. ${problems.join(" ")}`,
           { duration: 9000 },
@@ -188,12 +172,6 @@ export function AccountsPage({
       return
     }
 
-    const rowProblem = draftProblem({ custom: qnaRows })
-    if (rowProblem) {
-      setFormError(rowProblem)
-      return
-    }
-
     createMutation.mutate({
       body: {
         name: name.trim(),
@@ -205,7 +183,6 @@ export function AccountsPage({
         assigneeIds: assigneeIds.length > 0 ? assigneeIds : undefined,
       },
       card: cardFile,
-      qna: customAdds(qnaRows),
     })
   }
 
@@ -278,8 +255,8 @@ export function AccountsPage({
       />
 
       {canCreate ? (
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-          <DialogContent>
+        <AppDialogRoot open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogContent fromBottom>
             <DialogHeader>
               <DialogTitle>New Sales Account</DialogTitle>
             </DialogHeader>
@@ -341,15 +318,14 @@ export function AccountsPage({
                 <p className={`text-caption ${TONE.muted}`}>You will be the Owner of this Sales Account.</p>
               )}
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Industry" htmlFor="sa-industry" hint="Optional." help="The customer's line of business, like Garments or Banking.">
+              <Field label="Industry" htmlFor="sa-industry" hint="Optional." help="The customer's line of business, like Garments or Banking.">
                   <Input id="sa-industry" value={industry} onChange={(e) => setIndustry(e.target.value)} />
                 </Field>
+
+              <MoreDetails>
                 <Field label="Website" htmlFor="sa-website" hint="Optional.">
                   <Input id="sa-website" value={website} onChange={(e) => setWebsite(e.target.value)} />
                 </Field>
-              </div>
-
               <Field label="Address" htmlFor="sa-address" hint="Optional.">
                 <Input id="sa-address" value={address} onChange={(e) => setAddress(e.target.value)} />
               </Field>
@@ -360,19 +336,6 @@ export function AccountsPage({
                 help="A photo or scan of the customer's visiting card. You can also add or change it later on the account's Contacts tab."
               >
                 <VisitingCardPicker file={cardFile} onChange={setCardFile} disabled={createMutation.isPending} />
-              </Field>
-
-              <Field
-                label="Your own questions"
-                hint="Optional."
-                help="Add a question and its answer about this company, like who the CTO is. The ready-made questions are on the account page."
-              >
-                <CustomQnaEditor
-                  rows={qnaRows}
-                  onChange={setQnaRows}
-                  idPrefix="sa-create-qna"
-                  disabled={createMutation.isPending}
-                />
               </Field>
 
               {employees.length > 0 ? (
@@ -399,6 +362,8 @@ export function AccountsPage({
                 </Field>
               ) : null}
 
+              </MoreDetails>
+
               {formError ? <FormError>{formError}</FormError> : null}
 
               <DialogFooter>
@@ -412,7 +377,7 @@ export function AccountsPage({
               </DialogFooter>
             </form>
           </DialogContent>
-        </Dialog>
+        </AppDialogRoot>
       ) : null}
     </>
   )

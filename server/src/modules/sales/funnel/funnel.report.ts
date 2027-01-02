@@ -17,6 +17,7 @@ import { canWorkAccounts } from "../sales.eligibility"
 import { firstStageFor, STAGE_LABEL } from "../sales.stages"
 import { weekEndOf, weekStartOf } from "../sales.week"
 import { sharePerPerson } from "./funnel.members"
+import { liveTask } from "../tasks/task.live"
 
 /** A deal, as a line of the report names it. */
 export interface ReportDeal {
@@ -101,7 +102,7 @@ export async function getWeeklyFunnelReport(week?: string, now: Date = new Date(
     }),
     prisma.salesTask.findMany({
       where: {
-        assignedToEmployeeId: { in: ids }, status: "DONE",
+        ...liveTask, assignedToEmployeeId: { in: ids }, status: "DONE",
         // "I did this" is saved already done, so it has no moment of pressing Done.
         OR: [{ doneMarkedAt: inWeek }, { loggedDone: true, createdAt: inWeek }],
       },

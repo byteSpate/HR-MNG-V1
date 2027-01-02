@@ -18,10 +18,8 @@ import { parseDateOnly } from "../../../utils/dates"
 import type { AccessTokenPayload } from "../../auth/auth.types"
 import { emitEvent } from "../../event/event.emit"
 import { accountScopeFor, employeeIdFor, isSalesLead, OPPORTUNITY_NOT_VISIBLE } from "../sales.access"
+import { funnelMeetingNote, MEETING_ADMIN_ONLY } from "./funnel.note"
 import type { EditFunnelCell } from "./funnel.validators"
-
-export const MEETING_NOT_OPEN = "That funnel meeting is not open"
-export const MEETING_ADMIN_ONLY = "Only a Sales Manager or a Sales Admin can make a change on behalf of a funnel meeting"
 
 /** The columns the grid may write. */
 type Writable = EditFunnelCell["field"]
@@ -70,9 +68,7 @@ function unchanged(
 }
 
 const LABEL: Record<Writable, string> = {
-  useCase: "use case",
   expectedCloseDate: "closing date",
-  nextStep: "next step",
   lostToPartner: "lost-to partner",
   lostToAmount: "lost-to amount",
   lostToProduct: "lost-to product",
@@ -113,9 +109,7 @@ export async function editFunnelCell(
         serial: true,
         salesAccountId: true,
         ownerEmployeeId: true,
-        useCase: true,
         expectedCloseDate: true,
-        nextStep: true,
         lostToPartner: true,
         lostToAmount: true,
         lostToProduct: true,
@@ -123,18 +117,7 @@ export async function editFunnelCell(
     })
     if (!current) throw new AppError(404, OPPORTUNITY_NOT_VISIBLE)
 
-    // A meeting named on the edit must exist and still be open. Attributing a
-    // change to a meeting that was never held is a false record, and a
-    // completed meeting takes no new work (§27.11).
-    let meetingNote: string | null = null
-    if (input.funnelMeetingId) {
-      const meeting = await tx.funnelMeeting.findUnique({
-        where: { id: input.funnelMeetingId },
-        select: { id: true, status: true, heldOn: true },
-      })
-      if (!meeting || meeting.status !== "SCHEDULED") throw new AppError(409, MEETING_NOT_OPEN)
-      meetingNote = `Changed in the funnel meeting of ${meeting.heldOn.toISOString().slice(0, 10)}`
-    }
+    const meetingNote = await funnelMeetingNote(tx, input.funnelMeetingId, actor)
 
     const next = toColumn(edit.field, edit.value)
     const before = current[edit.field] as Date | string | Prisma.Decimal | null

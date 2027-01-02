@@ -776,8 +776,8 @@ const sales = {
     ["One Sales Account", "একটা Sales Account"],
     ["Everything about one company", "এক কোম্পানির সবকিছু"],
     ["title", "Everything about one company is on this page.", "এক কোম্পানির সবকিছু এই পেজে।"],
-    ["tabs", "About shows how the account is doing. Contacts, meetings and tasks each have a tab.", "About-এ account কেমন চলছে দেখুন। Contact, মিটিং আর কাজের আলাদা ট্যাব আছে।"],
-    ["button:Add a challenge", "Write the problems this customer has today.", "এই কাস্টমারের এখনকার সমস্যাগুলো লিখুন।"]
+    ["tabs", "About shows how the account is doing. On a phone, More has the other tabs.", "About-এ account কেমন চলছে দেখুন। ফোনে বাকি ট্যাবগুলো More-এ আছে।"],
+    ["button:Add a challenge", "Write the problems this customer has today. One Opportunity can solve each of them.", "এই কাস্টমারের এখনকার সমস্যাগুলো লিখুন। প্রতিটা একটা Opportunity দিয়ে সমাধান করা যায়।"]
   ),
   "sales-contacts": page(
     ["/sales/contacts"],
@@ -789,18 +789,19 @@ const sales = {
   ),
   "sales-opportunities": page(
     ["/sales/opportunities"],
-    ["Opportunities", "Opportunities (ডিল)"],
-    ["Every deal you may win", "যেসব ডিল জেতা যেতে পারে"],
-    ["title", "One Opportunity is one deal with a customer.", "একটা Opportunity মানে কাস্টমারের সাথে একটা ডিল।"],
-    ["label:Which Opportunities", "Before Quotation shows deals that did not get a price yet.", "Before Quotation-এ সেই ডিল, যেগুলোতে এখনো দাম দেওয়া হয়নি।"],
+    ["Opportunities", "Opportunities (বিক্রির সুযোগ)"],
+    ["Every sale you may win", "যেসব বিক্রি জেতা যেতে পারে"],
+    ["title", "One Opportunity is one sale you hope to make.", "একটা Opportunity মানে একটা বিক্রির সুযোগ।"],
+    ["label:Which Opportunities", "Before Quotation shows the ones that did not get a price yet.", "যেগুলোতে এখনো দাম দেওয়া হয়নি, সেগুলো Before Quotation-এ।"],
     ["button:Mine only", "Press Mine only to see just your own.", "শুধু নিজেরগুলো দেখতে Mine only চাপুন।"],
     ["table", "Open one to change its stage, quotation or status. Start a new one from its account.", "ধাপ, কোটেশন বা অবস্থা বদলাতে একটা খুলুন। নতুনটা তার account থেকে শুরু করুন।"]
   ),
   "sales-opportunity": page(
     ["/sales/opportunities/*"],
     ["One Opportunity", "একটা Opportunity"],
-    ["Move one deal forward", "একটা ডিল এগিয়ে নেওয়া"],
-    ["title", "This is one deal, from the first talk to Won or Lost.", "এটা একটা ডিল, প্রথম কথা থেকে Won বা Lost পর্যন্ত।"],
+    ["Move one Opportunity forward", "একটা Opportunity এগিয়ে নেওয়া"],
+    ["title", "This is one Opportunity, from the first talk to Won or Lost.", "এটা একটা Opportunity, প্রথম কথা থেকে Won বা Lost পর্যন্ত।"],
+    ["button:Change day", "Change the tentative closing here. The Funnel shows the same day.", "Tentative closing এখানেই বদলান। Funnel-এও একই দিন দেখাবে।"],
     ["tabs", "Use Workflow to change the stage. Use Status to say Won, Lost or Cancelled.", "ধাপ বদলাতে Workflow। Won, Lost বা Cancelled বলতে Status।"]
   ),
   "sales-projects": page(
@@ -854,15 +855,16 @@ const sales = {
     ["Tasks and Logs", "Tasks and Logs (কাজ আর দিনের লেখা)"],
     ["Work to do, and work you did", "যে কাজ বাকি আর যা করেছেন"],
     ["title", "Tasks are work still to do. Logs are work already done.", "Tasks মানে যে কাজ বাকি। Logs মানে যা করা হয়েছে।"],
+    ["label:What did you do?", "Did some work? Write it here, pick the type and save.", "কোনো কাজ করেছেন? এখানে লিখুন, ধরন বাছুন, তারপর সেভ করুন।"],
     ["button:Add a future task", "Press Add a future task so you do not forget a follow-up.", "ফলো-আপ যেন ভুলে না যান, তাই Add a future task চাপুন।"],
-    ["label:Tasks or Logs", "Finished some work? Open Logs and press I did this.", "কোনো কাজ শেষ করেছেন? Logs খুলে I did this চাপুন।"]
+    ["label:Tasks or Logs", "Press the circle when a task is done. Then plan the next one.", "কাজ শেষ হলে গোল ঘরটা চাপুন। তারপর পরেরটা ঠিক করুন।"]
   ),
   "sales-funnel": page(
     ["/sales/funnel"],
     ["Funnel", "Funnel (সাপ্তাহিক দেখা)"],
-    ["Quoted deals, checked each Saturday", "দাম দেওয়া ডিল, প্রতি শনিবার দেখা হয়"],
-    ["title", "A deal comes here when its quotation goes out. It leaves when it is Won, Lost or Cancelled.", "কোটেশন গেলে ডিল এখানে আসে। Won, Lost বা Cancelled হলে চলে যায়।"],
-    ["label:Search the funnel", "Find a deal by its number, name or account.", "নম্বর, নাম বা account দিয়ে ডিল খুঁজুন।"]
+    ["Quoted Opportunities, checked each Saturday", "দাম দেওয়া Opportunity, প্রতি শনিবার দেখা হয়"],
+    ["title", "An Opportunity comes here when its quotation goes out. It leaves when it is Won, Lost or Cancelled.", "কোটেশন গেলে Opportunity এখানে আসে। Won, Lost বা Cancelled হলে চলে যায়।"],
+    ["label:Search the funnel", "Find an Opportunity by its number, name or account.", "নম্বর, নাম বা account দিয়ে Opportunity খুঁজুন।"]
   ),
   "sales-weekly": page(
     ["/sales/funnel/weekly"],

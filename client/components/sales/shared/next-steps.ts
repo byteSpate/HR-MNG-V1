@@ -7,6 +7,8 @@
 export interface NextStepLine {
   title: string
   dueOn: string
+  /** Also the next step of the meeting's Opportunity. One line at most. */
+  makeNextStep?: boolean
 }
 
 /**
@@ -19,7 +21,7 @@ export const FOLLOW_UP_DAYS = 15
 /** Drops lines with no title and trims the rest. Order is kept. */
 export function cleanNextSteps(lines: NextStepLine[]): NextStepLine[] {
   return lines
-    .map((line) => ({ title: line.title.trim(), dueOn: line.dueOn }))
+    .map((line) => ({ title: line.title.trim(), dueOn: line.dueOn, ...(line.makeNextStep ? { makeNextStep: true } : {}) }))
     .filter((line) => line.title.length > 0)
 }
 

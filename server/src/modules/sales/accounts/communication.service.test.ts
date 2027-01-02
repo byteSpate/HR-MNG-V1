@@ -290,7 +290,7 @@ describe("getAccountTimeline, tasks", () => {
     const { items } = await getAccountTimeline("sa-1", USER)
 
     expect(prisma.salesTask.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { salesAccountId: "sa-1" },
+      where: { deletedAt: null, salesAccountId: "sa-1" },
     }))
     expect(items).toContainEqual(expect.objectContaining({
       id: "task:task-1", kind: "task", title: "Call back about the quote", by: "Rahim",

@@ -16,6 +16,7 @@ import { canWorkAccounts } from "../modules/sales/sales.eligibility"
 import { sendSalesDailyEmail } from "../modules/sales/sales.mailer"
 import { buildDailyDigests } from "../modules/sales/sales.reminders"
 import { addDays } from "../utils/dates"
+import { liveTask } from "../modules/sales/tasks/task.live"
 
 export async function runSalesDailyEmail(now: Date = new Date()): Promise<number> {
   const today = officeDateOf(now)
@@ -39,7 +40,7 @@ export async function runSalesDailyEmail(now: Date = new Date()): Promise<number
     }),
     // Due today or before: an overdue task is in every email until it is closed.
     prisma.salesTask.findMany({
-      where: { status: "PENDING", dueOn: { lte: today } },
+      where: { ...liveTask, status: "PENDING", dueOn: { lte: today } },
       select: {
         id: true,
         title: true,

@@ -18,7 +18,7 @@ export function earliestMove(kind: "TECHNICAL" | "SALES", rows: StageDateRow[]):
   return kind === "TECHNICAL" && rows.length === 1 ? undefined : current.reachedOn
 }
 
-const quarterOf = (day: string) => `Q${Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1} ${day.slice(0, 4)}`
+export const quarterOf = (day: string) => `Q${Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1} ${day.slice(0, 4)}`
 
 /** Said only when the Won date puts the sale in another quarter than today's. */
 export function quarterNote(wonOn: string, today: string): string | null {

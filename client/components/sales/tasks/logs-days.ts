@@ -22,7 +22,7 @@ function format(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const moved = parse(date)
   moved.setUTCDate(moved.getUTCDate() + days)
   return format(moved)

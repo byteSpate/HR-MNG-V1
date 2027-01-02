@@ -125,7 +125,7 @@ describe("the rules that change for a Sales Manager", () => {
     await prisma.opportunity.update({ where: { id: oppId }, data: { quotedAt: new Date("2026-12-01T06:00:00Z") } }).catch(() => undefined)
     const meeting = await call("post", "/api/sales/funnel/meeting", manager, {})
     const edit = await call("patch", "/api/sales/funnel/cell", manager, {
-      opportunityId: oppId, edit: { field: "nextStep", value: "Call the CFO" }, funnelMeetingId: meeting.body.id,
+      opportunityId: oppId, edit: { field: "lostToProduct", value: "Mail server" }, funnelMeetingId: meeting.body.id,
     })
     expect(edit.status).not.toBe(403)
     expect(JSON.stringify(edit.body)).not.toContain("Only a Sales Manager or a Sales Admin")

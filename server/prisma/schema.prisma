@@ -3004,6 +3004,9 @@ model SalesChallenge {
   deletedAt DateTime?
   deletedBy String?
 
+  /// The Opportunity that is for this problem.
+  neededFor Opportunity? @relation("OpportunityNeed")
+
   @@index([salesAccountId, deletedAt])
   @@index([opportunityId])
 }
@@ -3043,6 +3046,7 @@ model SalesContact {
 
   communications     SalesCommunication[]
   meetingAttendances SalesMeetingAttendee[]
+  opportunities      OpportunityContact[]
 
   @@index([salesAccountId, status])
   @@index([salesAccountId, deletedAt])
@@ -3248,6 +3252,11 @@ model Opportunity {
   nextStep      String?
   /// Date only, stored at UTC midnight.
   nextStepDueOn DateTime?
+  /// The task that is this next step. `nextStep` and `nextStepDueOn` are a copy
+  /// of it, written only by `opportunities/next-step.ts`. Null with words in
+  /// `nextStep`: a step saved before 2027, which has no task yet.
+  nextStepTaskId String?    @unique
+  nextStepTask   SalesTask? @relation("OpportunityNextStep", fields: [nextStepTaskId], references: [id], onDelete: SetNull)
 
   /// Whether this deal's requirement includes software — the weekly report's
   /// Application column (§26.9). Null until somebody answers, because "not
@@ -3260,6 +3269,15 @@ model Opportunity {
   /// values, the same treatment `OpportunityLine.oemBrand` gets and for the
   /// same reason: a closed list would be wrong within a month.
   useCase String?
+  /// The customer challenge this Opportunity is for. `useCase` always holds the
+  /// same words. Written only by `opportunities/need.ts`.
+  needChallengeId String?         @unique
+  needChallenge   SalesChallenge? @relation("OpportunityNeed", fields: [needChallengeId], references: [id], onDelete: SetNull)
+
+  /// What the seller knows about the job. No row: nothing was answered yet.
+  brief    OpportunityBrief?
+  /// The people on the customer's side this Opportunity is talked about with.
+  contacts OpportunityContact[]
 
   /// The date we quoted, date-only at UTC midnight. Stamped when `stage`
   /// first reaches COMMERCIAL_NEGOTIATION, and editable afterwards, because the
@@ -3331,6 +3349,9 @@ model Opportunity {
   supplierPayments SupplierPayment[]
   receipts         Receipt[]
 
+  /// Customer problems this Opportunity is meant to solve.
+  challenges SalesChallenge[]
+
   @@index([salesAccountId])
   @@index([status, expectedCloseDate])
   @@index([ownerEmployeeId, status])
@@ -3345,9 +3366,63 @@ model Opportunity {
   /// first, range/sort column second. Added with the query rather than on
   /// theory — an index that never shows up in a plan is pure write cost.
   @@index([ownerEmployeeId, offeredOn])
+}
 
-  /// Customer problems this Opportunity is meant to solve.
-  challenges SalesChallenge[]
+model OpportunityContact {
+  opportunityId String
+  opportunity   Opportunity  @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  contactId     String
+  contact       SalesContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([opportunityId, contactId])
+  @@index([contactId])
+}
+
+/// The answers a seller gives about one Opportunity. Every answer is optional,
+/// and null means "Not known yet". The first three are for Networking, the rest
+/// for Software Development.
+model OpportunityBrief {
+  opportunityId String      @id
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  replaceKind BriefReplaceKind?
+  mustInstall Boolean?
+  brandWanted String?
+
+  workKind    BriefWorkKind?
+  currentTool BriefCurrentTool?
+  userCount   Int?
+  platform    BriefPlatform?
+  mustConnect Boolean?
+  connectTo   String?
+  /// Date only, UTC midnight.
+  goLiveOn    DateTime?
+
+  updatedAt DateTime @updatedAt
+}
+
+enum BriefReplaceKind {
+  NEW
+  REPLACING
+  ADDING
+}
+
+enum BriefWorkKind {
+  NEW_APP
+  CHANGE_APP
+  REPLACE_APP
+}
+
+enum BriefCurrentTool {
+  PAPER_OR_EXCEL
+  OTHER_SOFTWARE
+  NOTHING
+}
+
+enum BriefPlatform {
+  WEB
+  MOBILE
+  BOTH
 }
 
 enum StageKind {
@@ -3954,6 +4029,15 @@ model SalesTask {
   doneMarkedAt DateTime?
   /// Made with "I did this", so it never had a due day to keep.
   loggedDone   Boolean   @default(false)
+
+  /// Set when its owner deleted it. A deleted task is in no list, count,
+  /// email or KPI: every read uses `liveTask`.
+  deletedAt     DateTime?
+  deletedBy     String?
+  /// When the person was told about a take-out by email, so it is sent once.
+  givenMailedAt DateTime?
+  /// The Opportunity whose next step this task is. At most one.
+  nextStepOf    Opportunity? @relation("OpportunityNextStep")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

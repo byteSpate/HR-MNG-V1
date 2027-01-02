@@ -14,6 +14,7 @@ import { toMoneyString } from "../payroll/payroll.money"
 import { ACCOUNTS_VISITED, addsMoney, CUSTOMER_MEETINGS, CUSTOMER_VISITS, FOLLOW_UPS_ON_TIME } from "./kpi.metrics"
 import { finalReviews, loadSources, snapshotFrom } from "./kpi.snapshot"
 import { evidenceKey, moneyOf, type EvidenceItem } from "./kpi.sources"
+import { liveTask } from "../sales/tasks/task.live"
 
 interface Names {
   title: string
@@ -37,7 +38,7 @@ async function namesFor(metricKey: string, ids: string[], actor: AccessTokenPayl
   }
   const taskNames = async (): Promise<Array<[string, Names]>> => {
     const rows = await prisma.salesTask.findMany({
-      where: { AND: [{ id: { in: ids } }, ...taskScopeFor(actor, employeeId)] },
+      where: { ...liveTask, AND: [{ id: { in: ids } }, ...taskScopeFor(actor, employeeId)] },
       select: { id: true, title: true, salesAccount },
     })
     return rows.map((row) => [row.id, { title: row.title, customer: row.salesAccount?.name ?? "" }])

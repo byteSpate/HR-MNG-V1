@@ -58,9 +58,12 @@ export const changeMeetingStatusSchema = z.discriminatedUnion("status", [
         z.object({
           title: z.string().trim().min(2, "Give the next step a title").max(180),
           dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+          /** Also make it the next step of the meeting's Opportunity. */
+          makeNextStep: z.boolean().optional(),
         })
       )
       .max(10, "Add up to 10 next steps")
+      .refine((steps) => steps.filter((step) => step.makeNextStep).length <= 1, "Only one job can be the next step.")
       .optional(),
   }),
   z.object({

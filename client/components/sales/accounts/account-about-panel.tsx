@@ -25,7 +25,7 @@ function Facts({ facts }: { facts: NonNullable<AccountOverview["facts"]> }) {
   return (
     <FactStrip
       facts={[
-        { label: "Open deals", value: facts.openDealCount === 0 ? "None" : taka(facts.openDealAmount), sub: facts.openDealCount === 0 ? undefined : count(facts.openDealCount, "Opportunity", "Opportunities"), tone: facts.openDealCount === 0 ? "muted" : undefined },
+        { label: "Open Opportunities", value: facts.openDealCount === 0 ? "None" : taka(facts.openDealAmount), sub: facts.openDealCount === 0 ? undefined : count(facts.openDealCount, "Opportunity", "Opportunities"), tone: facts.openDealCount === 0 ? "muted" : undefined },
         { label: "Won this year", value: facts.wonThisYearCount === 0 ? "None" : taka(facts.wonThisYearAmount), sub: facts.wonThisYearCount === 0 ? undefined : count(facts.wonThisYearCount, "sale", "sales"), tone: facts.wonThisYearCount === 0 ? "muted" : undefined },
         {
           label: "Last activity",

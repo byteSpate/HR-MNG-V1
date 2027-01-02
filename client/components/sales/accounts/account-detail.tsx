@@ -17,7 +17,7 @@ import {
   RiTaskLine,
 } from "@remixicon/react"
 
-import { getAccountOverview, getSalesAccount } from "@/lib/api/sales/accounts"
+import { getAccountOverview, getSalesAccount, listContacts } from "@/lib/api/sales/accounts"
 import { salesKeys } from "@/lib/api/sales/keys"
 import type { SalesAccountSummary } from "@/lib/api/types"
 import { ApiError } from "@/lib/api/client"
@@ -93,6 +93,15 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
     setEditOpen(true)
   }
 
+  // The Contacts tab reads the same list, so this is not a second request there.
+  const contactsQuery = useQuery({
+    queryKey: salesKeys.accountContacts(accountId),
+    queryFn: () => listContacts(accessToken!, accountId),
+    enabled: !!accessToken,
+  })
+  const callable = (contactsQuery.data ?? []).filter((c) => c.phone && c.status !== "INVALID")
+  const mainPhone = (callable.find((c) => c.isPrimary) ?? callable[0])?.phone ?? null
+
   return (
     <>
       <div className="pt-6 pb-4">
@@ -122,6 +131,7 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
       ) : (
         <AccountHeader
           account={accountQuery.data}
+          phone={mainPhone}
           actions={
             accountQuery.data.canManage
               ? {
@@ -140,6 +150,7 @@ export function AccountDetail({ accountId, initialTab }: { accountId: string; in
         <RecordTabs<AccountTab>
           initialTab={initialTab}
           wanted={wanted}
+          main={["about", "contacts", "opportunities"]}
           tabs={[
             { value: "about", icon: RiInformationLine, label: "About", content: <AccountAboutPanel account={accountQuery.data} overview={overviewQuery} onOpenContacts={() => setWanted({ tab: "contacts" })} /> },
             {

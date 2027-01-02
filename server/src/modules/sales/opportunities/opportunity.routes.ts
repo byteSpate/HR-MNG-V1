@@ -19,6 +19,7 @@ import {
   updateModuleTemplateHandler,
   addOpportunityLineHandler,
   beforeQuotationSummaryHandler,
+  changeNeedHandler,
   changeOpportunityNextStepHandler,
   changeOpportunityStageHandler,
   changeOpportunityStatusHandler,
@@ -91,6 +92,7 @@ router.delete("/documents/:linkId", requireAuth, requireSales(), requireSalesPer
 router.patch("/opportunities/:id/sale-type", requireAuth, requireSales(), changeSaleTypeHandler)
 router.post("/opportunities/:id/correct-status", requireAuth, requireSales(), correctOpportunityStatusHandler)
 router.patch("/opportunities/:id/next-step", requireAuth, requireSales(), changeOpportunityNextStepHandler)
+router.patch("/opportunities/:id/need", requireAuth, requireSales(), changeNeedHandler)
 // The weekly report Application column, answered on the deal (§26.9).
 router.patch("/opportunities/:id/software-needed", requireAuth, requireSales(), setSoftwareNeededHandler)
 router.get("/opportunities/:id/timeline", requireAuth, requireSales(), getOpportunityTimelineHandler)

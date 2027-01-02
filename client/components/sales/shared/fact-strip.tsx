@@ -6,6 +6,8 @@ export interface StripFact {
   label: string
   value: ReactNode
   sub?: ReactNode
+  /** A small button under it, like "Change day". */
+  action?: ReactNode
   tone?: "danger" | "warning" | "muted"
 }
 
@@ -21,6 +23,7 @@ export function FactStrip({ facts, footer }: { facts: StripFact[]; footer?: Reac
             <dt className="text-caption text-ink-muted">{fact.label}</dt>
             <dd className={cn("mt-0.5 text-title-sm font-bold tabular-nums [overflow-wrap:anywhere]", fact.tone ? TONES[fact.tone] : "text-ink")}>{fact.value}</dd>
             {fact.sub ? <dd className={cn("text-caption [overflow-wrap:anywhere]", fact.tone === "danger" ? "text-danger" : "text-ink-muted")}>{fact.sub}</dd> : null}
+            {fact.action ? <dd>{fact.action}</dd> : null}
           </div>
         ))}
       </dl>

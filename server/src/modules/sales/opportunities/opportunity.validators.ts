@@ -3,6 +3,8 @@ import { z } from "zod"
 import { quarterFilterSchema } from "../funnel/funnel.summary"
 import { FORECAST_KEYS } from "../sales.forecast"
 import { dateOnly, money, searchText } from "../sales.primitives"
+import { briefSchema } from "./brief"
+import { nextTask } from "../tasks/task.validators"
 import { quoteSchema, skipReasonSchema } from "./quote.validators"
 
 // The profit on a deal, as a percentage of its value. Negative is a deal sold
@@ -27,6 +29,19 @@ const salesStage = z.enum([
 const salesTrack = z.enum(["NETWORKING", "SOFTWARE_DEVELOPMENT"])
 const opportunityStatus = z.enum(["ONGOING", "WON", "LOST", "CANCELLED"])
 
+/** The next step is a task, so its words have a task title's limit. */
+const stepWords = z.string().trim().max(180, "Keep the next step under 180 letters. Put more in the task's details.")
+const needText = z.string().trim().min(3, "Write what the customer needs.").max(500, "Keep this under 500 letters.")
+/** Choose one of the account's challenges, or write the need. */
+export const needSchema = z.union([
+  z.object({ challengeId: z.string().uuid() }),
+  z.object({ text: needText, asNew: z.boolean().optional() }),
+], "Write what the customer needs, or choose one of their challenges.")
+export const changeNeedSchema = z.union([needSchema, z.object({ clear: z.literal(true) })], "Write what the customer needs, or choose one of their challenges.")
+  .and(z.object({ funnelMeetingId: z.string().uuid().optional() }))
+export type ChangeNeedBody = z.infer<typeof changeNeedSchema>
+const contactIds = z.array(z.string().uuid()).max(50)
+
 export const createOpportunitySchema = z.object({
   salesAccountId: z.string().uuid(),
   name: z.string().trim().min(2, "An Opportunity needs a name").max(180),
@@ -36,6 +51,18 @@ export const createOpportunitySchema = z.object({
   oemAccountManager: z.string().trim().max(160).optional(),
   ownerEmployeeId: z.string().uuid().optional(),
   addAssignment: z.boolean().optional(),
+  need: needSchema,
+  nextStep: stepWords.min(2, "Write what the next step is."),
+  nextStepDueOn: dateOnly,
+  brief: briefSchema.optional(),
+  contactIds: contactIds.optional(),
+  expectedQuoteOn: dateOnly.optional(),
+  /** Products with a quantity, or the names of modules. */
+  items: z.array(z.object({
+    name: z.string().trim().min(1, "Write the name, or take the empty line away.").max(180, "Keep a name under 180 letters."),
+    quantity: z.number().int("Write a whole number.").positive("Write 1 or more.").optional(),
+    description: z.string().trim().max(1000, "Keep the description under 1000 characters.").optional(),
+  })).max(100, "Add up to 100 at one time.").optional(),
   /** The meeting it came out of, when made from that meeting's minutes (revision §25.6). */
   meetingId: z.string().uuid().optional(),
 })
@@ -93,6 +120,13 @@ export const updateOpportunitySchema = z.object({
   oemAccountManager: z.string().trim().max(160).nullable().optional(),
   ownerEmployeeId: z.string().uuid().optional(),
   addAssignment: z.boolean().optional(),
+  need: needSchema.optional(),
+  nextStep: stepWords.optional(),
+  nextStepDueOn: dateOnly.optional(),
+  brief: briefSchema.optional(),
+  contactIds: contactIds.optional(),
+  /** The meeting it came from. */
+  meetingId: z.string().uuid().nullable().optional(),
 }).refine((body) => Object.keys(body).some((key) => key !== "addAssignment"), { message: "Nothing was changed" })
 export type UpdateOpportunityBody = z.infer<typeof updateOpportunitySchema>
 
@@ -169,11 +203,17 @@ export const changeClosedDateSchema = z.object({
 export type ChangeClosedDateBody = z.infer<typeof changeClosedDateSchema>
 export type CorrectOpportunityStatusBody = z.infer<typeof correctOpportunityStatusSchema>
 export const changeOpportunityNextStepSchema = z.object({
-  nextStep: z.string().trim().max(500).nullable().optional(),
+  nextStep: stepWords.nullable().optional(),
   nextStepDueOn: dateOnly.nullable().optional(),
-  /** The unticked box under the Next step: also make it a task, for whoever ticks it (§24.11). */
-  alsoCreateTask: z.boolean().optional(),
-}).refine((body) => body.nextStep !== undefined || body.nextStepDueOn !== undefined, { message: "Nothing was changed" })
+  mode: z.enum(["EDIT", "REPLACE"]).optional(),
+  /** Finish it. `next` plans the one after it. */
+  done: z.literal(true).optional(),
+  doneOn: dateOnly.optional(),
+  outcome: z.string().trim().max(2000).optional(),
+  next: nextTask.optional(),
+  /** Set when it is changed during a Saturday meeting, so History says so. */
+  funnelMeetingId: z.string().uuid().optional(),
+}).refine((body) => body.done || body.nextStep !== undefined || body.nextStepDueOn !== undefined, { message: "Nothing was changed" })
 
 export const createOpportunityLineSchema = z.object({
   product: z.string().trim().min(1, "A line needs a product").max(180),

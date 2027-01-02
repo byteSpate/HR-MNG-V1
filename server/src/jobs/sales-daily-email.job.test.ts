@@ -59,7 +59,7 @@ describe("the 00:01 daily email", () => {
     expect(meetings.scheduledAt.lt.toISOString()).toBe("2026-09-15T18:00:00.000Z")
 
     const tasks = (vi.mocked(prisma.salesTask.findMany).mock.calls[0][0] as any).where
-    expect(tasks).toEqual({ status: "PENDING", dueOn: { lte: TODAY } })
+    expect(tasks).toEqual({ deletedAt: null, status: "PENDING", dueOn: { lte: TODAY } })
   })
 
   it("sends one email per person, meetings and tasks together, and counts them", async () => {
