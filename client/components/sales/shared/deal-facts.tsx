@@ -16,6 +16,7 @@ import { invalidateOpportunity, salesKeys } from "@/lib/api/sales/keys"
 import { changeNeed, changeOpportunityNextStep, updateOpportunity } from "@/lib/api/sales/opportunities"
 import type { ChangeNextStepBody, OpportunityDetail, OpportunitySummary, UpdateOpportunityBody } from "@/lib/api/types"
 import { useSession } from "@/lib/auth/session-context"
+import { freeChallenges } from "@/lib/challenges"
 import { dayText } from "@/lib/day"
 import { FILL } from "@/lib/design/fills"
 import { todayIso } from "@/lib/quotes"
@@ -241,7 +242,7 @@ export function NeedFact({ deal, canManage, funnelMeetingId }: { deal: Opportuni
 function NeedBox({ deal, funnelMeetingId, onClose }: { deal: OpportunityDetail; funnelMeetingId?: string; onClose: () => void }) {
   const { accessToken } = useSession()
   const challenges = useQuery({ queryKey: salesKeys.accountChallenges(deal.salesAccountId), queryFn: () => listChallenges(accessToken!, deal.salesAccountId), enabled: !!accessToken })
-  const others = (challenges.data ?? []).filter((c) => !c.solvedAt && c.id !== deal.need?.challengeId)
+  const others = freeChallenges(challenges.data ?? [])
   const [pick, setPick] = useState(deal.need ? WORDS : NEW)
   const [text, setText] = useState(deal.need?.text ?? "")
   const [problem, setProblem] = useState<string | null>(null)

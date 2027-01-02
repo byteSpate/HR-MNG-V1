@@ -78,7 +78,7 @@ function DialogContent({
           const box = popup.current
           if (!box || box.contains(document.activeElement)) return false
           if (openType === "touch") return box
-          return box.querySelector<HTMLElement>("input:not([type=hidden],[type=file],[type=checkbox],[type=radio],:disabled), textarea:not(:disabled), select:not(:disabled)") ?? true
+          return box.querySelector<HTMLElement>("input:not([type=hidden],[type=file],:disabled), textarea:not(:disabled), select:not(:disabled), [role=combobox], button[aria-pressed]:not(:disabled)") ?? true
         }}
         className={cn(
           // `svh`, not `vh`: on mobile browsers `100vh` excludes the

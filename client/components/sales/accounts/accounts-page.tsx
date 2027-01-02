@@ -13,7 +13,6 @@ import {
   listSalesAccounts,
   listSalesEligibleEmployees,
   setVisitingCard,
-  updateAccountProfile,
 } from "@/lib/api/sales/accounts"
 import { ApiError } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session-context"

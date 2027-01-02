@@ -62,7 +62,7 @@ export function QuickLog() {
         <Field label="What did you do?" htmlFor="quick-log">
           <div className="flex gap-2">
             <Input id="quick-log" maxLength={180} value={fields.title} onChange={(e) => set({ title: e.target.value })} placeholder="Sent the BOQ to the customer" />
-            <Button type="submit" disabled={save.isPending} className={cn("text-caption font-bold", FILL.action)}>{save.isPending ? "Saving…" : <>Save<span className="hidden sm:inline">&nbsp;to log</span></>}</Button>
+            <Button type="submit" disabled={save.isPending} className={cn("text-caption font-bold", FILL.action)}>{save.isPending ? "Saving…" : <span>Save<span className="hidden sm:inline"> to log</span></span>}</Button>
           </div>
         </Field>
         <ChoiceChips label="Type" choices={TYPE_CHOICES} value={fields.type} onChange={(type) => set({ type })} className="hidden md:flex" />

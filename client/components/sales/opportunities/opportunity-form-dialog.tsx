@@ -19,6 +19,7 @@ import { listMeetings } from "@/lib/api/sales/meetings"
 import { createOpportunity, listModuleTemplates, updateOpportunity } from "@/lib/api/sales/opportunities"
 import { invalidateOpportunity, salesKeys } from "@/lib/api/sales/keys"
 import { TRACK_LABEL } from "@/lib/api/sales/stages"
+import { freeChallenges } from "@/lib/challenges"
 import { useSession } from "@/lib/auth/session-context"
 import { clearDraft, useDraftRound, useDraftState, useRestoredDraft } from "@/lib/drafts"
 import { todayIso } from "@/lib/quotes"
@@ -138,13 +139,17 @@ function OpportunityForm({ draftKey, onStartAgain, deal, starts, onDone, account
   const ownerCanRun = people.some((p) => p.id === account.ownerEmployeeId)
 
   const restored = useRestoredDraft(draftKey)
-  const [fields, setFields] = useDraftState<OpportunityFields>(draftKey, "fields", deal ? fieldsOf(deal) : {
+  const [typed, setFields] = useDraftState<OpportunityFields>(draftKey, "fields", deal ? fieldsOf(deal) : {
     ...EMPTY_FORM,
     name: starts.fromMeeting?.title ?? starts.suggestedName ?? null,
     needId: starts.forChallengeId ?? "",
     meetingId: starts.fromMeeting?.id ?? "",
     ownerId: ownerCanRun ? account.ownerEmployeeId : "",
   })
+  const challenges = useQuery({ queryKey: salesKeys.accountChallenges(account.id), queryFn: () => listChallenges(accessToken!, account.id), enabled: !!accessToken })
+  // With no challenge to pick from, go straight to writing one.
+  const mustWrite = !deal && !typed.needId && !challenges.isPending && freeChallenges(challenges.data ?? []).length === 0
+  const fields = mustWrite ? { ...typed, needId: NEW_NEED } : typed
   const [addAssignment, setAddAssignment] = useState(false)
   const [more, setMore] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
@@ -155,7 +160,6 @@ function OpportunityForm({ draftKey, onStartAgain, deal, starts, onDone, account
   const setBrief = (change: Partial<OpportunityFields["brief"]>) => set({ brief: { ...fields.brief, ...change } })
   const isSoftware = fields.track === "SOFTWARE_DEVELOPMENT"
 
-  const challenges = useQuery({ queryKey: salesKeys.accountChallenges(account.id), queryFn: () => listChallenges(accessToken!, account.id), enabled: !!accessToken })
   const contacts = useQuery({ queryKey: salesKeys.accountContacts(account.id), queryFn: () => listContacts(accessToken!, account.id), enabled: !!accessToken })
   const profile = useQuery({ queryKey: salesKeys.accountProfile(account.id), queryFn: () => getAccountProfile(accessToken!, account.id), enabled: !!accessToken && isSoftware })
   const templates = useQuery({ queryKey: salesKeys.moduleTemplates(), queryFn: () => listModuleTemplates(accessToken!), enabled: !!accessToken && isSoftware && !deal })
@@ -165,7 +169,7 @@ function OpportunityForm({ draftKey, onStartAgain, deal, starts, onDone, account
   const said = (key: string) => answers.find((q) => q.key === key)?.answer ?? null
 
   // The one it has stays on offer, even when it is solved or the list did not load.
-  const needs = (challenges.data ?? []).filter((c) => !c.solvedAt || c.id === fields.needId).map((c) => ({ value: c.id, label: c.text }))
+  const needs = freeChallenges(challenges.data ?? [], fields.needId).map((c) => ({ value: c.id, label: c.text }))
   if (deal?.need?.challengeId && !needs.some((n) => n.value === deal.need!.challengeId)) needs.unshift({ value: deal.need.challengeId, label: deal.need.text })
 
   const ownerChanged = fields.ownerId !== deal?.ownerEmployeeId
@@ -365,7 +369,7 @@ function OpportunityForm({ draftKey, onStartAgain, deal, starts, onDone, account
         </div>
       </AppDialogBody>
       {/* Outside the scrolling part, so a long form still shows why it did not save. */}
-      {error ? <div role="alert" className="shrink-0 px-4 py-2"><FormError>{error}</FormError></div> : null}
+      {error ? <div className="shrink-0 px-4 py-2"><FormError>{error}</FormError></div> : null}
       <AppDialogFooter>
         <DialogActions
           pending={save.isPending}
