@@ -61,7 +61,7 @@ function SharedFacts({ row, editable, meetingId }: { row: FunnelRow; editable: b
   if (!query.data) return <Skeleton className="h-24 w-full" />
   const canManage = editable && query.data.canManage
   return (
-    <div className="overflow-hidden rounded-md border border-line bg-surface [&>*:first-child]:border-t-0">
+    <div className="sticky left-4 max-w-3xl overflow-hidden rounded-md border border-line bg-surface [&>*:first-child]:border-t-0">
       <NextStepFact deal={query.data} canManage={canManage} funnelMeetingId={meetingId} />
       <NeedFact deal={query.data} canManage={canManage} funnelMeetingId={meetingId} />
     </div>
