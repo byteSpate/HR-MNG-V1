@@ -135,7 +135,7 @@ export function ContactForm({
                 setFocusIndex(phones.length)
                 setPhones((prev) => [...prev, ""])
               }}
-              className="inline-flex items-center gap-1 text-caption font-bold text-ink-body hover:underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:py-2"
+              className="inline-flex items-center gap-1 text-caption font-bold text-ink-body hover:underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:min-h-11"
             >
               <RiAddLine className="size-3.5" aria-hidden />
               Add another number

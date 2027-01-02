@@ -203,7 +203,7 @@ export function ContactsPanel({ accountId, canManage }: { accountId: string; can
         action={
           canManage ? (
             <span className="flex items-center gap-3">
-              <Link href={`/sales/contacts?accountId=${accountId}`} className="text-caption font-bold underline">
+              <Link href={`/sales/contacts?accountId=${accountId}`} className="text-caption font-bold underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                 Open in Contacts
               </Link>
               <Button

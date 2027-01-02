@@ -88,8 +88,10 @@ export interface CountChip<T extends string> {
 
 /** Filters that say how many rows each one leaves. Press again to take it off. */
 export function CountChips<T extends string>({ title, chips, value, onChange, children }: { title: string; chips: CountChip<T>[]; value: T | null; onChange: (next: T | null) => void; children?: ReactNode }) {
+  // On a phone only the buttons that lead somewhere, so the list itself is on the first screen.
+  const isQuiet = !children && !value && chips.every((chip) => chip.count === 0)
   return (
-    <div role="group" aria-label={title} className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-subtle px-4 py-3 sm:px-5">
+    <div role="group" aria-label={title} className={cn("flex flex-wrap items-center gap-2 border-b border-line bg-surface-subtle px-4 py-3 sm:px-5", isQuiet && "max-md:hidden")}>
       <span className="mr-1 text-caption font-bold text-ink">{title}</span>
       {chips.map((chip) => {
         const on = chip.value === value
@@ -103,7 +105,8 @@ export function CountChips<T extends string>({ title, chips, value, onChange, ch
             className={cn(
               "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-caption font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 pointer-coarse:min-h-11",
               "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
-              on ? "border-action bg-action text-on-dark" : "border-line bg-surface text-ink hover:border-line-strong"
+              on ? "border-action bg-action text-on-dark" : "border-line bg-surface text-ink hover:border-line-strong",
+              chip.count === 0 && !on && "max-md:hidden"
             )}
           >
             <chip.icon className={cn("size-3.5", on ? "" : color)} aria-hidden />

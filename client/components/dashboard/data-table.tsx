@@ -76,6 +76,7 @@ export function DataTable({
   rowGuides,
   headerNodes,
   rowIntent,
+  phoneRows,
   footer,
   bare = false,
 }: Pick<SubpageData, "cols" | "headers" | "rows"> & {
@@ -88,6 +89,8 @@ export function DataTable({
   title: string
   /** Given the row's link when a person is about to open it. */
   rowIntent?: RowIntent
+  /** A short form of each row for a phone. Without it a phone shows every column as a line. */
+  phoneRows?: ReactNode[]
   /** A line under the rows, like a total. */
   footer?: ReactNode
   /** No card of its own: the caller already drew one around it. */
@@ -178,6 +181,7 @@ export function DataTable({
         {rows.map((row, r) => (
           <div key={r} data-guide={rowGuides?.[r]} className={`relative py-4 first:pt-0 last:pb-0 ${rowHrefs?.[r] ? "hover:bg-surface-subtle" : ""}`}>
             {rowHrefs?.[r] ? <RowLink href={rowHrefs[r]!} label={`Open ${row[0]?.text ?? "this row"}`} intent={rowIntent} /> : null}
+            {phoneRows?.[r] ?? (<>
             {row[0] && !isEmpty(row[0]) ? (
               <div className="mb-2">
                 <CellBody cell={row[0]} />
@@ -199,6 +203,7 @@ export function DataTable({
                 )
               })}
             </div>
+            </>)}
           </div>
         ))}
       </div>

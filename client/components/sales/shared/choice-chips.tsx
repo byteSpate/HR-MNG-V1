@@ -31,7 +31,7 @@ export function ChoiceChips<T extends string>({ label, choices, value, onChange,
             aria-pressed={on}
             onClick={() => onChange(choice.value)}
             className={cn(
-              "inline-flex min-h-8 cursor-pointer items-center rounded-md border px-3 py-1 text-left text-caption font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 pointer-coarse:min-h-11",
+              "inline-flex min-h-8 cursor-pointer items-center justify-center rounded-md pointer-coarse:min-w-11 border px-3 py-1 text-left text-caption font-semibold transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100 pointer-coarse:min-h-11",
               "focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none",
               on ? "border-action bg-action text-on-dark" : "border-line bg-surface text-ink hover:border-line-strong"
             )}

@@ -56,7 +56,7 @@ export function SearchSelect({
         />
         <Combobox.Trigger
           aria-label="Show the whole list"
-          className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-muted-foreground disabled:opacity-50"
+          className="absolute inset-y-0 right-0 flex w-8 pointer-coarse:w-11 items-center justify-center text-muted-foreground disabled:opacity-50"
         >
           <RiArrowDownSLine className="size-4" />
         </Combobox.Trigger>

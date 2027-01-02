@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { AppDialogBody, AppDialogFooter, AppDialogForm, AppDialogFrame, AppDialogHeader, AppDialogRoot } from "@/components/ds/app-dialog"
+import { RowMenu } from "@/components/sales/shared/inline-box"
 import { MoreDetails } from "@/components/sales/shared/more-details"
 import { FILL } from "@/lib/design/fills"
 import { cn } from "@/lib/utils"
@@ -314,6 +315,18 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                   ) : null}
                   {canManage ? (
                     <>
+                      <div className="md:hidden">
+                        <RowMenu
+                          label={`More for ${line.product}`}
+                          choices={[
+                            { label: "Edit", onSelect: () => beginEdit(line) },
+                            ...(index > 0 ? [{ label: "Move up", onSelect: () => move(index, -1) }] : []),
+                            ...(index < deal.lines.length - 1 ? [{ label: "Move down", onSelect: () => move(index, 1) }] : []),
+                            { label: "Remove", danger: true, onSelect: () => setRemoving(line) },
+                          ]}
+                        />
+                      </div>
+                      <div className="hidden md:block">
                       <RowActions
                         actions={[
                           { kind: "edit", label: "Edit", onClick: () => beginEdit(line) },
@@ -321,8 +334,9 @@ export function LinesPanel({ deal, canManage }: { deal: OpportunitySummary; canM
                         ]}
                       />
                       <div className="mt-1 flex justify-end gap-1">
-                        <Button type="button" variant="link" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} className="h-auto p-0 text-caption">Up</Button>
-                        <Button type="button" variant="link" disabled={index === deal.lines.length - 1 || reorder.isPending} onClick={() => move(index, 1)} className="h-auto p-0 text-caption">Down</Button>
+                        <Button type="button" variant="link" disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} className="h-auto p-0 text-caption pointer-coarse:min-w-11">Up</Button>
+                        <Button type="button" variant="link" disabled={index === deal.lines.length - 1 || reorder.isPending} onClick={() => move(index, 1)} className="h-auto p-0 text-caption pointer-coarse:min-w-11">Down</Button>
+                      </div>
                       </div>
                     </>
                   ) : null}

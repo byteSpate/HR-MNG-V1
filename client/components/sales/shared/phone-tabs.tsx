@@ -33,7 +33,8 @@ export function PhoneTabs<T extends string>({ tabs, main, value, onChange }: { t
       ))}
       <button type="button" aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(true)} className={cell(!!inMore)}>
         <span className="inline-flex items-center gap-1">{inMore ? inMore.label : "More"}<RiMoreLine className="size-4 shrink-0" aria-hidden /></span>
-        {hidden ? <Count tab={{ alert: hidden.alert }} /> : null}
+        {/* Under another tab's name the number would read as that tab's. */}
+        {hidden && (!inMore || inMore.value === hidden.value) ? <Count tab={{ alert: hidden.alert }} /> : null}
       </button>
       <AppDialog open={isOpen} onOpenChange={setOpen} title="Go to">
         <ul className="divide-y divide-line">

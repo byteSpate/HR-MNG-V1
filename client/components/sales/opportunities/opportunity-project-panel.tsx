@@ -63,7 +63,7 @@ export function OpportunityProjectPanel({ deal, canStart }: { deal: OpportunityS
         <p className={`text-caption ${TONE.muted}`}>
           {deal.canManage && (canStart || deal.track === "NETWORKING")
             ? "Choose if this sale is products only or a project."
-            : "This sale has no type yet. Ask the deal owner or a Sales Admin to choose one."}
+            : "This sale has no type yet. Ask the owner or a Sales Admin to choose one."}
         </p>
       )}
       {deal.status === "WON" && deal.canManage && (

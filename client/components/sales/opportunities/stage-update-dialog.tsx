@@ -25,7 +25,7 @@ import { cx } from "@/components/ds/classes"
 const PRIMARY = "h-9 rounded-md bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover"
 const QUIET = "h-9 rounded-md px-3 text-caption font-bold text-ink-muted hover:bg-surface-hover hover:text-ink-body"
 const OPTION =
-  "flex w-full flex-wrap items-baseline gap-2 rounded-md border px-2 py-2 text-left text-caption transition-colors " +
+  "flex w-full flex-wrap items-baseline gap-2 rounded-md border px-2 py-2 text-left text-caption transition-colors pointer-coarse:min-h-11 " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
 const OPTION_ON = "border-ink bg-surface-hover font-semibold"
 const OPTION_OFF = "border-line bg-surface hover:border-line-strong"
@@ -117,7 +117,7 @@ export function StageUpdateDialog({
 
   return (
     <AppDialogRoot open onOpenChange={(next) => !next && !move.isPending && onClose()}>
-      <DialogContent fromBottom className={cx(dialogWidthClass("lg"), "max-h-[90vh] overflow-y-auto")}>
+      <DialogContent fromBottom className={cx(dialogWidthClass("lg"), "overflow-y-auto")}>
         <DialogHeader>
           <DialogTitle>Update stage</DialogTitle>
         </DialogHeader>

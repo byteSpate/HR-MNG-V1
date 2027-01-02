@@ -52,7 +52,7 @@ export function FactRow({ label, children, actions, box }: { label: string; chil
   return (
     <div className="border-t border-line px-4 py-3 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body-sm">
-        <div className="min-w-0 flex-1 basis-60 sm:flex sm:gap-3">
+        <div className="min-w-0 flex-1 basis-48 sm:flex sm:gap-3">
           <p className="shrink-0 font-bold sm:w-28">{label}</p>
           <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>
         </div>

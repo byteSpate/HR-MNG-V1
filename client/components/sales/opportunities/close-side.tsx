@@ -33,7 +33,7 @@ export function BeforeYouClose({ deal, people, onOpenProducts }: { deal: Opportu
             {check.fix?.tab ? (
               <Button type="button" variant="link" onClick={onOpenProducts} className="h-auto shrink-0 p-0 text-caption font-bold">{check.fix.label}</Button>
             ) : check.fix?.account ? (
-              <Link href={`/sales/accounts/${deal.salesAccountId}?tab=contacts`} className="shrink-0 text-caption font-bold text-action-ink underline-offset-4 hover:underline">{check.fix.label}</Link>
+              <Link href={`/sales/accounts/${deal.salesAccountId}?tab=contacts`} className="shrink-0 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-caption font-bold text-action-ink underline-offset-4 hover:underline">{check.fix.label}</Link>
             ) : null}
           </li>
         ))}

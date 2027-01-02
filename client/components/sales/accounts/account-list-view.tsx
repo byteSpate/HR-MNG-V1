@@ -13,6 +13,7 @@ import { matchesAccount } from "@/lib/sales-search"
 import { PanelAlert, PanelTable, toMessage } from "@/components/dashboard/record-kit"
 import { Tag } from "@/components/dashboard/tag"
 import type { TableCell } from "@/components/dashboard/types"
+import { PhoneRow } from "@/components/sales/shared/phone-row"
 import { CountChips, CountTabs, SortHeading, SortSelect, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
 import { ACCOUNT_STATUS_LABEL, ACCOUNT_STATUS_TONE, daysSince, meetingWhen, taka } from "@/components/sales/shared/sales-shared"
 import { FilterSheet } from "@/components/sales/shared/filter-sheet"
@@ -197,6 +198,26 @@ export function AccountListView({
     ]
   }
 
+  /** Two lines on a phone: who it is, then what is going on there. */
+  const phoneRow = (a: SalesAccountSummary) => {
+    const f = facts[a.id]
+    const warn = !a.ownerActive ? "Needs a new owner" : f && !f.hasChampion ? "No Champion yet" : null
+    return (
+      <PhoneRow key={a.id} name={a.name} figure={f && f.openDealCount > 0 ? taka(f.openDealAmount) : null}>
+        <span className="block">
+          {[a.status === "ACTIVE" ? null : ACCOUNT_STATUS_LABEL[a.status], a.ownerName, full ? null : a.industry, full ? null : PART[yourPart(a)], f?.openDealCount ? `${f.openDealCount} open` : null].filter(Boolean).join(" · ")}
+        </span>
+        {f || warn ? (
+          <span className="block">
+            {f ? <span className={isCold(f.lastActivityAt, now) ? "font-semibold text-danger" : undefined}>{f.lastActivityAt ? `Last activity ${ago(f.lastActivityAt).toLowerCase()}` : "No activity yet"}</span> : null}
+            {f?.nextMeetingAt ? ` · Meeting ${meetingWhen(f.nextMeetingAt)}` : null}
+            {warn ? <span className="font-semibold text-warning">{f ? " · " : ""}{warn}</span> : null}
+          </span>
+        ) : null}
+      </PhoneRow>
+    )
+  }
+
   const ready = !isLoading && !isError && accounts.length > 0
   return (
     <section className="rounded-md border border-line bg-surface">
@@ -291,6 +312,7 @@ export function AccountListView({
         rows={rows.map(cells)}
         rowHrefs={rows.map((a) => `/sales/accounts/${a.id}`)}
         rowIntent={intent}
+        phoneRows={rows.map(phoneRow)}
         isLoading={isLoading}
         isError={isError}
         onRetry={onRetry}

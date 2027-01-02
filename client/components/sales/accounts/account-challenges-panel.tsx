@@ -119,7 +119,7 @@ function ChallengeRow({ challenge, accountId, canManage, onStart }: { challenge:
           ) : solved ? null : (
             <p className="mt-1 text-caption font-semibold text-warning">
               No Opportunity yet.{" "}
-              {onStart ? <button type="button" onClick={onStart} className="cursor-pointer font-bold underline underline-offset-2 pointer-coarse:py-2">Start one for this</button> : null}
+              {onStart ? <button type="button" onClick={onStart} className="cursor-pointer font-bold underline underline-offset-2 pointer-coarse:min-h-11">Start one for this</button> : null}
             </p>
           )}
         </div>

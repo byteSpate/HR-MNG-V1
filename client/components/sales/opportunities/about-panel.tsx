@@ -43,7 +43,7 @@ export function OpportunityAboutPanel({ deal, onEdit }: { deal: OpportunityDetai
                     <span className="font-semibold">{c.name}</span>
                     <span className="block text-caption text-ink-muted">
                       {[c.designation, c.isChampion ? "Champion" : null, c.isEconomicBuyer ? "Economic Buyer" : null].filter(Boolean).join(" · ")}
-                      {c.phone ? <>{" "}<a href={`tel:${c.phone}`} className="font-semibold whitespace-nowrap text-action-ink underline underline-offset-2 pointer-coarse:inline-block pointer-coarse:py-3">{c.phone}</a></> : null}
+                      {c.phone ? <>{" "}<a href={`tel:${c.phone}`} className="font-semibold whitespace-nowrap text-action-ink underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">{c.phone}</a></> : null}
                     </span>
                   </li>
                 ))}

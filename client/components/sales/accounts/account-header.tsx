@@ -70,6 +70,7 @@ export function AccountHeader({ account, actions, phone }: {
           </div>
         </div>
         {actions.onNewOpportunity || actions.onLogMeeting || actions.onAddContact || actions.onEdit ? (
+          // On a phone a meeting and a contact are added from their own tabs.
           <div className="flex flex-wrap gap-2">
             {actions.onNewOpportunity ? (
               <Button type="button" onClick={actions.onNewOpportunity} className="h-9 gap-1.5 bg-action px-3 text-caption font-bold text-on-dark hover:bg-action-hover">
@@ -77,8 +78,8 @@ export function AccountHeader({ account, actions, phone }: {
                 New opportunity
               </Button>
             ) : null}
-            {actions.onLogMeeting ? <Button type="button" variant="outline" onClick={actions.onLogMeeting} className={QUIET}>Schedule meeting</Button> : null}
-            {actions.onAddContact ? <Button type="button" variant="outline" onClick={actions.onAddContact} className={QUIET}>Add contact</Button> : null}
+            {actions.onLogMeeting ? <Button type="button" variant="outline" onClick={actions.onLogMeeting} className={cn(QUIET, "max-md:hidden")}>Schedule meeting</Button> : null}
+            {actions.onAddContact ? <Button type="button" variant="outline" onClick={actions.onAddContact} className={cn(QUIET, "max-md:hidden")}>Add contact</Button> : null}
             {actions.onEdit ? <Button type="button" variant="outline" onClick={actions.onEdit} className={QUIET}>Edit</Button> : null}
           </div>
         ) : null}

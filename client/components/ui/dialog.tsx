@@ -64,11 +64,22 @@ function DialogContent({
   /** On a phone the window is a full-width sheet at the bottom. Turned on by `AppDialog`. */
   fromBottom?: boolean
 }) {
+  const popup = React.useRef<HTMLDivElement>(null)
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
+        ref={popup}
         data-slot="dialog-content"
+        // Start in the first field. By default it is the first thing that can be
+        // focused, which can be a "?" button, and then its help covers the window.
+        // With a finger, no field: the keyboard would jump up at once.
+        initialFocus={(openType) => {
+          const box = popup.current
+          if (!box || box.contains(document.activeElement)) return false
+          if (openType === "touch") return box
+          return box.querySelector<HTMLElement>("input:not([type=hidden],[type=file],[type=checkbox],[type=radio],:disabled), textarea:not(:disabled), select:not(:disabled)") ?? true
+        }}
         className={cn(
           // `svh`, not `vh`: on mobile browsers `100vh` excludes the
           // collapsing address bar, which parks a tall form's submit button

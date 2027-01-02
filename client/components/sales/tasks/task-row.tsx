@@ -116,7 +116,7 @@ export function TaskRow({ task, showPerson = false, showAccount = true, showOppo
             aria-expanded={ask === "done"}
             disabled={change.isPending}
             onClick={() => open(ask === "done" ? null : "done")}
-            className="group relative mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-line-strong text-transparent transition-colors duration-150 hover:border-action hover:text-action focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"
+            className="group relative mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-line-strong text-transparent transition-colors duration-150 hover:border-action hover:text-action focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-4 pointer-coarse:after:content-['']"
           >
             <RiCheckLine className="size-3.5" aria-hidden />
           </button>

@@ -35,7 +35,7 @@ export function RoleTickBox({
   const id = `${idPrefix}-${role}`
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 pointer-coarse:min-h-11">
         <Checkbox id={id} checked={checked} onCheckedChange={(next) => onChange(next === true)} />
         <label htmlFor={id} className="text-body-sm font-semibold">{help.label}</label>
       </div>
@@ -44,7 +44,7 @@ export function RoleTickBox({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="text-caption font-bold text-ink-body underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:py-2"
+        className="text-caption font-bold text-ink-body underline focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none pointer-coarse:min-h-11"
       >
         {open ? "Hide the example" : "See an example"}
       </button>

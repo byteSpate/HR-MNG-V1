@@ -37,6 +37,9 @@ import { ForecastBar } from "@/components/sales/shared/forecast-bar"
 import { CountChips, CountTabs, SortHeading, SortSelect, oneOf, useListParams, useRowIntent, type SortColumn } from "@/components/sales/shared/list-controls"
 import { ALL_QUARTERS, quarterFilterChoices } from "@/components/sales/shared/quarters"
 import { BeforeQuotationView } from "@/components/sales/opportunities/before-quotation-view"
+import { PhoneRow } from "@/components/sales/shared/phone-row"
+import { dueWords as dayWords } from "@/components/sales/tasks/day-plan"
+import { onDay } from "@/components/sales/shared/sales-shared"
 import { FilterSheet } from "@/components/sales/shared/filter-sheet"
 import { SearchBox, useSearch } from "@/components/sales/shared/search-box"
 import type { TableCell } from "@/components/dashboard/types"
@@ -305,6 +308,29 @@ function AllOpportunities({ accessToken }: { accessToken: string | null }) {
   const isFiltered = !!(stage || mine || ownerEmployeeId || closing || quiet || stuck || warning || search.q || quarter !== ALL_QUARTERS || forecast)
   const rows = useMemo(() => deals.map((deal) => columns.map((column) => sized(cellFor(column, deal, stuckDays)))), [deals, columns, stuckDays])
 
+  /** Two lines on a phone: what it is and its value, then the next step and its day. */
+  const phoneRow = (deal: OpportunitySummary) => {
+    const due = deal.nextStepDueOn?.slice(0, 10)
+    const isOpen = deal.status === "ONGOING"
+    const passed = isOpen && !!deal.expectedCloseDate && deal.expectedCloseDate.slice(0, 10) < todayIso()
+    return (
+      <PhoneRow key={deal.id} name={deal.name} figure={deal.amount === null ? <span className="text-caption font-normal text-ink-muted">No price</span> : taka(deal.amount)}>
+        <span className="line-clamp-1">{deal.salesAccountName} · {stageSentence(deal.status, deal.stage)}</span>
+        <span className="block">
+          {isOpen ? (
+            <>
+              <span className={due && due < todayIso() ? "font-semibold text-danger" : deal.nextStep ? undefined : "font-semibold text-warning"}>
+                {deal.nextStep ? `${deal.nextStep}${due ? `, ${dayWords(due, todayIso()).toLowerCase()}` : ""}` : "No next step"}
+              </span>
+              {" · "}
+            </>
+          ) : null}
+          <span className={passed ? "font-semibold text-danger" : undefined}>{deal.expectedCloseDate ? `Closes ${onDay(deal.expectedCloseDate)}` : "No closing day"}</span>
+        </span>
+      </PhoneRow>
+    )
+  }
+
   const clearFilters = () => {
     search.clear()
     params.set({ q: null, stage: null, quarter: null, forecast: null, warn: null, stuck: null, quiet: null, closing: null, mine: null, ownerEmployeeId: null })
@@ -461,6 +487,7 @@ function AllOpportunities({ accessToken }: { accessToken: string | null }) {
           // A click anywhere on a row opens the Opportunity (owner, 2026-10-18).
           rowHrefs={deals.map((deal) => `/sales/opportunities/${deal.id}`)}
           rowIntent={intent}
+        phoneRows={deals.map(phoneRow)}
           isLoading={isLoading}
           isError={query.isError}
           onRetry={() => query.refetch()}

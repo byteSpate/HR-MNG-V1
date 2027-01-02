@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+
 import { FORECASTS, FORECAST_HELP, FORECAST_LABEL } from "@/components/sales/shared/forecast"
 import { taka } from "@/components/sales/shared/sales-shared"
 import type { ForecastKey, ForecastTotals } from "@/lib/api/types"
@@ -32,11 +34,18 @@ function share(value: number, total: number): string {
 export function ForecastBar({ totals, value, onChange }: { totals: ForecastTotals; value: ForecastKey | null; onChange: (next: ForecastKey | null) => void }) {
   const amount = (key: ForecastKey) => Number(totals[key].value ?? 0)
   const total = FORECASTS.reduce((sum, key) => sum + amount(key), 0)
+  // On a phone the numbers are on request: the list comes first.
+  const [isOpen, setOpen] = useState(false)
   const toggle = (key: ForecastKey) => onChange(value === key ? null : key)
 
   return (
     <div role="group" aria-label="Forecast" className="border-b border-line px-4 py-4 sm:px-5">
-      <div className="mb-2 text-caption font-bold text-ink">Forecast</div>
+      <div className="mb-2 flex items-center justify-between gap-3 text-caption font-bold text-ink">
+        Forecast
+        <button type="button" aria-expanded={isOpen || !!value} onClick={() => { setOpen(!isOpen && !value); if (value) onChange(null) }} className="inline-flex min-h-11 cursor-pointer items-center text-action-ink underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:outline-none md:hidden">
+          {isOpen || value ? "Hide the numbers" : "See the numbers"}
+        </button>
+      </div>
       {total > 0 ? (
         <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
           {FORECASTS.filter((key) => amount(key) > 0).map((key) => (
@@ -48,7 +57,7 @@ export function ForecastBar({ totals, value, onChange }: { totals: ForecastTotal
           ))}
         </div>
       ) : null}
-      <div className="mt-3 grid grid-cols-2 items-start gap-2 lg:grid-cols-4">
+      <div className={cn("mt-3 grid-cols-2 items-start gap-2 md:grid lg:grid-cols-4", isOpen || value ? "grid" : "hidden")}>
         {FORECASTS.map((key) => {
           const group = totals[key]
           const on = value === key
