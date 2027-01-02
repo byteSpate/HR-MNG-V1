@@ -200,7 +200,9 @@ describe("series sources", () => {
         leaveType: { countsHolidays: true },
       },
     ] as any)
-    const result = await getEmployeeInsights(viewer("HR_ADMIN"), "emp-1")
+    // The chart covers the last months, so July needs a "today" that is near it.
+    vi.useFakeTimers({ now: new Date("2026-08-10T06:00:00.000Z"), toFake: ["Date"] })
+    const result = await getEmployeeInsights(viewer("HR_ADMIN"), "emp-1").finally(() => vi.useRealTimers())
     const july = result.personal!.leaveDaysTaken.find((b) => b.label === "Jul")
     expect(july?.display).toBe("0.5")
   })
